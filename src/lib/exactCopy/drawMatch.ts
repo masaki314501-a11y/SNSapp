@@ -1,5 +1,5 @@
 /**
- * 完全模倣(EC-5): 手本の文字を、アプリにある15書体で実際に描いて比べ、書体と「字の色・縁の色」を決める。
+ * 手本の型(EC-5): 手本の文字を、アプリにある15書体で実際に描いて比べ、書体と「字の色・縁の色」を決める。
  * AIに見て答えさせると、ふつうのゴシックをポップ体と読んだり、字の色と縁の色を取り違えたりしたため、ツールが描いて確かめる。
  *
  * やり方:
@@ -224,15 +224,6 @@ export type DrawMatch = { fontFamily: CaptionFontFamily; swapped: boolean; score
 
 /** この値より似ていなければ、描いて比べた結果は使わない(字の形を取り出せていない)。 */
 export const MIN_MATCH_SCORE = 0.45;
-
-/**
- * 手本の文字(字の色 color・縁の色 strokeColor)を、15書体で描いて比べ、一番近い書体と、字と縁の色を入れ替えるべきかを返す。
- * 比べられなかった時は null。pixels は RGB の画素(幅 width)、box は字の箱(画素)。
- */
-export const matchLook = async (input: Parameters<typeof bestLook>[0]): Promise<DrawMatch | null> => {
-  const best = await bestLook(input);
-  return best && best.score >= MIN_MATCH_SCORE ? best : null;
-};
 
 /** 描いて比べた一番近い書体(似かたの基準を問わない。記録に出すため)。 */
 export const bestLook = async (input: {

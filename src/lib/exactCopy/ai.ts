@@ -1,6 +1,6 @@
 /**
- * 完全模倣(EC)で使う、AIへの頼み方。今までの作り方(src/lib/editSteps/ai.ts、1123の時の物)の写しから始め、
- * 完全模倣の直しはこちらだけに入れる(今までの作り方は変えない)。何をどう直したかは docs/change-tree.md に残す。
+ * 手本の型作りで使う、AIへの頼み方。今までの作り方(src/lib/editSteps/ai.ts、1123の時の物)の写しから始め、
+ * 型作りの直しはこちらだけに入れる。何をどう直したかは docs/change-tree.md に残す。
  */
 import { GoogleGenAI, Type, type Part, type Schema } from "@google/genai";
 import { z } from "zod";

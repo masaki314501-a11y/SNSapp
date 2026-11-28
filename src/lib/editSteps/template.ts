@@ -51,13 +51,13 @@ export type TemplateEmphasisStyle = {
   bandColor: string | null;
   strokeColor?: string;
   glowColor?: string;
-  /** 基本の字幕に対する文字の大きさ(倍)。完全模倣で手本から測った時だけ。無ければ描く部品の決まった倍率。 */
+  /** 基本の字幕に対する文字の大きさ(倍)。手本から測った時だけ。無ければ描く部品の決まった倍率。 */
   scale?: number;
-  /** 縁の外側にもう1本ある、くっきりした線の色と太さ(横1080pxでのpx)。完全模倣で手本から測った時だけ。 */
+  /** 縁の外側にもう1本ある、くっきりした線の色と太さ(横1080pxでのpx)。手本から測った時だけ。 */
   outerStroke?: { color: string; widthPx: number };
-  /** 完全模倣だけ: 手本から測った、この強調が出る時の動き。 */
+  /** 手本から測った時だけ: 手本から測った、この強調が出る時の動き。 */
   animation?: CaptionAnimation;
-  /** 完全模倣だけ: この強調で寄る時に鳴らす、手本から切り出した効果音の id(手本で鳴っていなければ無し)。 */
+  /** 手本から測った時だけ: この強調で寄る時に鳴らす、手本から切り出した効果音の id(手本で鳴っていなければ無し)。 */
   sound?: string;
 };
 
@@ -83,9 +83,9 @@ export type ReferenceTemplate = {
     textColor: string;
     /** 縁取り(outline)か帯(pill)の色。 */
     accentColor: string;
-    /** 完全模倣だけ: 手本から測った、ふつうの字幕が出る時の動き。 */
+    /** 手本から測った時だけ: 手本から測った、ふつうの字幕が出る時の動き。 */
     animation?: CaptionAnimation;
-    /** 完全模倣だけ: 手本から測った、ふつうの字幕の縁の太さの倍率と影(CSSの text-shadow)。 */
+    /** 手本から測った時だけ: 手本から測った、ふつうの字幕の縁の太さの倍率と影(CSSの text-shadow)。 */
     strokeScale?: number;
     textShadow?: string;
   };
@@ -150,23 +150,23 @@ export type ReferenceTemplate = {
   };
   /** 最後の一言(予約への案内など)。文言は動画ごとにAIが決める。 */
   cta?: { xPercent: number; yPercent: number; fontSizePx: number; look: TemplateTextLook; seconds: number; maxWidthPercent: number };
-  /** 完全模倣だけ: 締めの段(手本の終わりに、ふつうの字幕の後に続く見た目の違う字幕を、出た順に。最後の段に動画ごとの最後の一言を入れる)。 */
+  /** 手本から測った時だけ: 締めの段(手本の終わりに、ふつうの字幕の後に続く見た目の違う字幕を、出た順に。最後の段に動画ごとの最後の一言を入れる)。 */
   ctaStages?: { text: string; look: TemplateTextLook; yPercent: number; seconds: number; fontSizePx?: number }[];
-  /** 完全模倣だけ: 手本から切り出した効果音(id は「exact:<置き場所>」、label は音の感じ)。 */
+  /** 手本から測った時だけ: 手本から切り出した効果音(id は「exact:<置き場所>」、label は音の感じ)。 */
   sounds?: { id: string; label: string }[];
-  /** 完全模倣だけ: 手本で、画面が切り替わらずに続いたいちばん長い秒数(画面から測定)。これより長く続く所に寄りを入れる。 */
+  /** 手本から測った時だけ: 手本で、画面が切り替わらずに続いたいちばん長い秒数(画面から測定)。これより長く続く所に寄りを入れる。 */
   longestShotSeconds?: number;
-  /** 完全模倣だけ: 手本の、10秒あたりの画面の切り替わりの回数(画面から測定)。 */
+  /** 手本から測った時だけ: 手本の、10秒あたりの画面の切り替わりの回数(画面から測定)。 */
   changesPerTenSeconds?: number;
-  /** 完全模倣だけ: 生成で、寄り以外(字幕・強調の出入り)で切り替わりと数えられる、10秒あたりの回数(生成を測った値)。 */
+  /** 手本から測った時だけ: 生成で、寄り以外(字幕・強調の出入り)で切り替わりと数えられる、10秒あたりの回数(生成を測った値)。 */
   otherChangesPerTenSeconds?: number;
-  /** 完全模倣だけ: 締めに入る時に鳴らす、手本から切り出した効果音の id。 */
+  /** 手本から測った時だけ: 締めに入る時に鳴らす、手本から切り出した効果音の id。 */
   closingSound?: string;
   /** 手本で、見出し・次の項目・写真が出るたびに毎回同じに鳴らしていた効果音の id(手本から切り出した物)。 */
   structureSound?: string;
-  /** 完全模倣だけ: 手本から測った寄りの倍率(手本では、寄るのは強調の字幕の時だけだった)。 */
+  /** 手本から測った時だけ: 手本から測った寄りの倍率(手本では、寄るのは強調の字幕の時だけだった)。 */
   zoomScale?: number;
-  /** 完全模倣だけ: 手本から取り出したBGM(置き場所と、声に対する音量)。 */
+  /** 手本から測った時だけ: 手本から取り出したBGM(置き場所と、声に対する音量)。 */
   bgm?: { src: string; volume: number };
 };
 
