@@ -8,7 +8,7 @@
  */
 import type { ProjectSegment } from "@/lib/videoProject";
 import type { StepState } from "./logic";
-import { fillStartSeconds, TOPIC_FRAME, type ReferenceTemplate } from "./template";
+import { ctaStageStart, fillStartSeconds, TOPIC_FRAME, type ReferenceTemplate } from "./template";
 
 const team = (file: string) => `exact:audio/team-sfx/${file}`;
 
@@ -91,12 +91,15 @@ export const collectSfxEvents = (state: StepState, template: ReferenceTemplate |
     if ((image.startOffsetSeconds ?? 0) > 0.05) push(image.startOffsetSeconds ?? 0, "写真");
   }
   // 締めの一言
-  if (template?.cta && state.templateCta?.trim()) push(Math.max(0, total - template.cta.seconds), "締め", state.templateCta);
+  const stageStart = ctaStageStart(state);
+  if (template?.cta && state.templateCta?.trim()) push(stageStart ?? Math.max(0, total - template.cta.seconds), "締め", state.templateCta);
   // 強調の字幕(同じ字幕の続きは除く)
   state.segments.forEach((segment, i) => {
     if (segment.captionEmphasis && segment.captionAnimation !== "none" && segment.caption.trim()) push(starts[i], "強調", segment.caption.replace(/\n/g, ""));
   });
-  return events.sort((a, b) => a.seconds - b.seconds || PRIORITY.indexOf(a.kind) - PRIORITY.indexOf(b.kind));
+  // 締めの段が出ている間は、見出し・項目などは画面に出ないので鳴らさない(締めの音だけ)
+  const shown = stageStart === undefined ? events : events.filter((event) => event.kind === "締め" || event.seconds < stageStart - 0.05);
+  return shown.sort((a, b) => a.seconds - b.seconds || PRIORITY.indexOf(a.kind) - PRIORITY.indexOf(b.kind));
 };
 
 /** AIに見せる、強調の字幕のどれに鳴らすかを決める指示文(docs/se-usage-analysis.md の指示文から、強調の分だけ)。 */

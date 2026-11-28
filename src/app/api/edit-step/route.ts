@@ -632,7 +632,10 @@ export async function POST(request: Request) {
                 endingSound: TEAM_SFX.ending,
               })
             : placed;
-          const count = (kind: string) => events.filter((event) => event.kind === kind && sounded[event.segmentIndex]?.emphasisSfxPresetId).length;
+          // 強調の字幕でも、同じ所に見出し・項目などがあればその音が鳴る(強調の音としては数えない)
+          const structural = new Set(events.filter((event) => event.kind !== "強調").map((event) => event.segmentIndex));
+          const count = (kind: string) =>
+            events.filter((event) => event.kind === kind && sounded[event.segmentIndex]?.emphasisSfxPresetId && !(kind === "強調" && structural.has(event.segmentIndex))).length;
           const total = sounded.filter((segment) => segment.emphasisSfxPresetId).length;
           const emphasisTotal = events.filter((event) => event.kind === "強調").length;
           return {

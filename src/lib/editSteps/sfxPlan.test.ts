@@ -43,3 +43,25 @@ describe("工程11の効果音の置き方", () => {
     expect(fallbackEmphasisPicks(5)).toEqual([{ index: 0, sound: 1 }, { index: 2, sound: 2 }, { index: 4, sound: 3 }]);
   });
 });
+
+describe("締めの段の間の効果音", () => {
+  it("締めの段が出てからは、見出し・項目の音を鳴らさず、締めの音だけ", async () => {
+    const { collectSfxEvents } = await import("./sfxPlan");
+    const { CTA_STAGE_TAG, TOPIC_FRAME } = await import("./template");
+    const seg = (key: string, seconds: number) => ({ key, durationInSeconds: seconds, caption: "字幕", startFromSeconds: 0 }) as never;
+    const state = {
+      segments: [seg("a", 5), seg("b", 5), seg("c", 5)],
+      globalOverlays: [{ text: "ご予約は", tag: CTA_STAGE_TAG, startOffsetSeconds: 10 }],
+      globalShapes: [],
+      frameFills: [
+        { frame: TOPIC_FRAME, label: "価格", key: "a", sourceSeconds: 0 },
+        { frame: TOPIC_FRAME, label: "保証", key: "c", sourceSeconds: 0 },
+      ],
+      templateCta: "ご予約は",
+    } as never;
+    const template = { cta: { seconds: 4 } } as never;
+    const kinds = collectSfxEvents(state, template).map((event) => [event.kind, event.seconds]);
+    expect(kinds.filter(([kind]) => kind === "締め")).toEqual([["締め", 10]]);
+    expect(kinds.some(([kind, seconds]) => kind === "見出し" && (seconds as number) >= 10)).toBe(false);
+  });
+});

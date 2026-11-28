@@ -431,7 +431,7 @@ const totalSeconds = (state: StepState) => state.segments.reduce((sum, segment) 
  * 選ばれた方の絵に丸(言い切った字幕の間だけ)。
  */
 export const placeTemplateFills = (state: StepState, template: ReferenceTemplate): StepState => {
-  const base = state.globalOverlays.filter((overlay) => overlay.tag !== TEMPLATE_FILL_TAG);
+  const base = state.globalOverlays.filter((overlay) => overlay.tag !== TEMPLATE_FILL_TAG && overlay.tag !== CTA_STAGE_TAG);
   const fills = state.frameFills ?? [];
   const kind = effectiveKind(state, template);
   const startOf = fillStartSeconds(state);
@@ -563,10 +563,13 @@ export const placeTemplateFills = (state: StepState, template: ReferenceTemplate
     }
   }
 
-  // 最後の一言: 動画の終わりの手本と同じ秒数だけ、手本と同じ所に出す
+  // 最後の一言: 動画の終わりの手本と同じ秒数だけ、手本と同じ所に出す(手本に締めの段があれば、段ごとに出す)
   const cta = template.cta;
   const ctaText = state.templateCta?.trim();
-  if (cta && ctaText) {
+  const stageTexts = cta && template.ctaStages?.length ? ctaStageTexts(state, template, ctaText) : [];
+  if (stageTexts.length > 0) {
+    texts.push(...stageTexts);
+  } else if (cta && ctaText) {
     const end = totalSeconds(state);
     const start = Math.max(0, end - cta.seconds);
     const lines = ctaText.split("\n").map((line) => line.trim()).filter(Boolean);
@@ -577,7 +580,113 @@ export const placeTemplateFills = (state: StepState, template: ReferenceTemplate
     });
   }
 
-  return { ...state, globalOverlays: [...base, ...texts], templateImages: images, templateShapes: marks };
+  const filled = { ...state, globalOverlays: [...base, ...texts], templateImages: images, templateShapes: marks };
+  return template.ctaStages?.length ? clearUnderCta(filled, template) : filled;
+};
+
+/**
+ * 締めの段の行。改行があればそのまま。無くて、1行では字が型の大きさの8割未満に縮む時は、
+ * 真ん中に近い助詞(は・から・を・に・で・が)の後ろで2行に分ける(手本の締めは「カウンセリングは/無料ですか?」のように2行)。
+ */
+export const linesOf = (text: string, fits: (line: string) => boolean): string[] => {
+  const lines = text.split("\n").map((line) => line.trim()).filter(Boolean);
+  if (lines.length !== 1 || fits(lines[0])) return lines;
+  const chars = [...lines[0]];
+  let best: number | null = null;
+  for (const particle of ["から", "は", "を", "に", "で", "が"]) {
+    for (let at = lines[0].indexOf(particle); at >= 0; at = lines[0].indexOf(particle, at + 1)) {
+      const cut = [...lines[0].slice(0, at + particle.length)].length;
+      if (cut < chars.length * 0.3 || cut > chars.length * 0.7) continue;
+      if (best === null || Math.abs(cut - chars.length / 2) < Math.abs(best - chars.length / 2)) best = cut;
+    }
+  }
+  const cut = best ?? Math.ceil(chars.length / 2);
+  return [chars.slice(0, cut).join(""), chars.slice(cut).join("")];
+};
+
+/** 締めの段の文字の目印(締めの始まりを見分けるため)。 */
+export const CTA_STAGE_TAG = "cta-stage";
+
+/** 締めの段の文字が出始める秒(締めの段が無ければ無し)。 */
+export const ctaStageStart = (state: Pick<StepState, "globalOverlays">): number | undefined => {
+  const starts = state.globalOverlays.filter((overlay) => overlay.tag === CTA_STAGE_TAG).map((overlay) => overlay.startOffsetSeconds ?? 0);
+  return starts.length > 0 ? Math.min(...starts) : undefined;
+};
+
+/**
+ * 手本の終わりの「締めの段」(例: 問いかけ → 無料の案内 → 予約の案内)を、手本と同じ順番・長さ・見た目・位置で、動画の終わりに出す。
+ * 最後の段は、この動画の最後の一言(finalText)。前の段は手本の文言のまま(同じ医院の案内)。
+ * 始まりは近い方の字幕の切れ目に合わせる(字幕の途中から始めると、言いかけで字幕が消える)。ずれた分は1段目の長さで合わせる。
+ */
+const ctaStageTexts = (state: StepState, template: ReferenceTemplate, finalText: string | undefined): TextOverlay[] => {
+  const stages = template.ctaStages ?? [];
+  const cta = template.cta;
+  if (stages.length === 0 || !cta) return [];
+  const end = totalSeconds(state);
+  const texts = stages.map((stage, i) => (i === stages.length - 1 && finalText ? finalText : stage.text).replace(/\\n/g, "\n"));
+  const total = stages.reduce((sum, stage) => sum + stage.seconds, 0);
+  const planned = Math.max(0, end - total);
+  const cuts: number[] = [];
+  let edge = 0;
+  for (const segment of state.segments) {
+    cuts.push(round2(edge));
+    edge += segment.durationInSeconds;
+  }
+  const lastStart = end - (total - stages[0].seconds) - 0.8;
+  const candidates = cuts.filter((cut) => cut <= lastStart + 0.05);
+  const snapped = candidates.length > 0 ? candidates.reduce((best, cut) => (Math.abs(cut - planned) < Math.abs(best - planned) ? cut : best)) : planned;
+  const durations = stages.map((stage, i) => (i === 0 ? stage.seconds + (planned - snapped) : stage.seconds));
+  let at = snapped;
+  return stages.flatMap((stage, i) => {
+    const base = stage.fontSizePx ?? cta.fontSizePx;
+    const lines = linesOf(texts[i], (text) => fitFontSize([{ text, look: stage.look }], base, cta.maxWidthPercent) >= base * 0.8);
+    const size = fitFontSize(lines.map((text) => ({ text, look: stage.look })), base, cta.maxWidthPercent);
+    const start = round2(at);
+    at += durations[i];
+    const duration = round2(i === stages.length - 1 ? end - start : durations[i]);
+    return lines.map((line, index) => ({
+      ...textOverlay(line, stage.look, { xPercent: cta.xPercent, yPercent: stage.yPercent + (index - (lines.length - 1) / 2) * lineStepPercent(size), fontSizePx: size }),
+      startOffsetSeconds: start,
+      durationInSeconds: duration,
+      // 手本の締めの字幕は、ぱっと出る
+      animation: "none" as const,
+      tag: CTA_STAGE_TAG,
+    }));
+  });
+};
+
+/**
+ * 締めの段が出ている間は、ふつうの字幕・話題の見出し・丸を出さない
+ * (手本では、締めの字幕は字幕の所に出て、その間は字幕も見出しも出ていなかった。上のタイトルと、カードとその中身は出したまま)。
+ * 締めの始まりにかかる字幕は、言いかけで消えないよう、まるごと出さない。
+ */
+const clearUnderCta = (state: StepState, template: ReferenceTemplate): StepState => {
+  const start = ctaStageStart(state);
+  if (start === undefined) return state;
+  let at = 0;
+  const segments = state.segments.map((segment) => {
+    const end = at + segment.durationInSeconds;
+    at = end;
+    return end > start + 0.05 && segment.caption.trim() ? { ...segment, caption: "", captionEmphasis: undefined } : segment;
+  });
+  const endAt = <T extends { startOffsetSeconds?: number; durationInSeconds?: number }>(item: T): T | null => {
+    const from = item.startOffsetSeconds ?? 0;
+    if (from >= start - 0.01) return null;
+    const to = item.durationInSeconds !== undefined ? from + item.durationInSeconds : Infinity;
+    return to > start ? { ...item, durationInSeconds: round2(start - from) } : item;
+  };
+  const topicY = template.compare?.topic?.yPercent;
+  const isTopic = (overlay: TextOverlay) => overlay.tag === TEMPLATE_FILL_TAG && topicY !== undefined && Math.abs(overlay.yPercent - topicY) < 2;
+  const globalOverlays = state.globalOverlays.flatMap((overlay) => {
+    if (!isTopic(overlay)) return [overlay];
+    const kept = endAt(overlay);
+    return kept ? [kept] : [];
+  });
+  const templateShapes = state.templateShapes?.flatMap((shape) => {
+    const kept = endAt(shape);
+    return kept ? [kept] : [];
+  });
+  return { ...state, segments, globalOverlays, templateShapes };
 };
 
 /**

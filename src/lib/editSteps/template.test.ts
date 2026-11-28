@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ProjectSegment } from "@/lib/videoProject";
 import { framingToMatch, type StepState } from "./logic";
-import { buildTemplateObjects, placeTemplateFills, TEMPLATE_FILL_TAG, TOPIC_FRAME, type ReferenceTemplate } from "./template";
+import { buildTemplateObjects, CTA_STAGE_TAG, linesOf, placeTemplateFills, TEMPLATE_FILL_TAG, TOPIC_FRAME, type ReferenceTemplate } from "./template";
 import { countCaptionLooks, dominantColors, keepGlow, measureNameCenter, referenceIdOf, snapColor, strokeLooksSwapped, toReferenceTemplate, type ExtractedTemplate } from "./templateExtract";
 
 /** テスト用の型(ランキング)。手本から読み取った形と同じ。 */
@@ -366,5 +366,53 @@ describe("手本から型を読み取る", () => {
     expect(template.title.lineCount).toBe(2);
     expect(template.compare?.marker?.color).toBe("#E00000");
     expect(template.emphasisStyles.length).toBeGreaterThan(0);
+  });
+});
+
+describe("締めの段(手本の終わりの段を、手本どおりに出す)", () => {
+  const look = (color: string) => ({ color, fontFamily: "Noto Sans JP" as const });
+  const template = {
+    kind: "compare",
+    cta: { xPercent: 50, yPercent: 50, fontSizePx: 80, maxWidthPercent: 90, seconds: 4, look: look("#FBFCFB") },
+    ctaStages: [
+      { text: "カウンセリングは\n無料ですか？", look: look("#010101"), yPercent: 50, seconds: 1.5 },
+      { text: "カウンセリングは\n無料実施中！", look: look("#FBFCFB"), yPercent: 50, seconds: 0.7 },
+      { text: "プロフィールリンクから\nご予約ください！", look: look("#3FB7F6"), yPercent: 49, seconds: 3.2 },
+    ],
+    compare: { topic: { yPercent: 55 } },
+  } as never;
+  const seg = (key: string, seconds: number, caption: string) => ({ key, durationInSeconds: seconds, caption }) as never;
+  const state = {
+    segments: [seg("a", 8, "はじめ"), seg("b", 7, "途中"), seg("c", 5, "最後の字幕")],
+    globalOverlays: [{ text: "タイトル" }],
+    globalShapes: [],
+    frameFills: [],
+    templateCta: "ご予約は\nプロフィールから！",
+    templateShapes: [],
+  } as never;
+
+  it("段の順番・長さで終わりに並べ、最後の段にこの動画の最後の一言を入れる(始まりは字幕の切れ目)", () => {
+    const out = placeTemplateFills(state, template) as unknown as { globalOverlays: { text: string; startOffsetSeconds?: number; durationInSeconds?: number; tag?: string }[]; segments: { caption: string }[] };
+    const stages = out.globalOverlays.filter((o) => o.tag === CTA_STAGE_TAG);
+    expect(stages.map((o) => [o.text, o.startOffsetSeconds])).toEqual([
+      ["カウンセリングは", 15],
+      ["無料ですか？", 15],
+      ["カウンセリングは", 16.1],
+      ["無料実施中！", 16.1],
+      ["ご予約は", 16.8],
+      ["プロフィールから！", 16.8],
+    ]);
+    expect(stages.at(-1)?.durationInSeconds).toBe(3.2);
+    // 締めの間は、ふつうの字幕を出さない
+    expect(out.segments.map((s) => s.caption)).toEqual(["はじめ", "途中", ""]);
+    expect(out.globalOverlays.find((o) => o.text === "タイトル")).toEqual({ text: "タイトル" });
+  });
+
+  it("改行が無く1行に収まらない時は、真ん中に近い助詞の後ろで2行に分ける", () => {
+    const tooLong = () => false;
+    expect(linesOf("カウンセリングは無料ですか?", tooLong)).toEqual(["カウンセリングは", "無料ですか?"]);
+    expect(linesOf("プロフィールリンクからご予約ください!", tooLong)).toEqual(["プロフィールリンクから", "ご予約ください!"]);
+    expect(linesOf("ご予約は\nプロフィールから!", tooLong)).toEqual(["ご予約は", "プロフィールから!"]);
+    expect(linesOf("短い", () => true)).toEqual(["短い"]);
   });
 });
