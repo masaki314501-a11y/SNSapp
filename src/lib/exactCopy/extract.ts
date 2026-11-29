@@ -44,7 +44,9 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 36: タイトルの縁の太さと、縁の外側のもう1本の線を画面から測る
 // 37: タイトル・字幕の中で、一部の言葉だけ色を変えているのを読み取る
 // 38: タイトルの行ごとの字の大きさを測る・下に物がある時は字幕の下の端を固定する
-const EXTRACT_VERSION = 38;
+// 39: ふつうの字幕の横の中心と幅を画面から測る
+// 40: 行ごとに大きさが違うタイトルの縦の位置を、最初と最後の行の位置から出す
+const EXTRACT_VERSION = 40;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 const FROZEN_DIR = path.join(process.cwd(), "data", "exact-copy-templates");
@@ -811,6 +813,67 @@ const outerLayerSays = (classOf: (x: number, y: number) => 0 | 1 | 2, x0: number
 };
 
 const FULL_BOX = { xPercent: 50, yPercent: 50, widthPercent: 100, heightPercent: 100 };
+
+/**
+ * K-12: 字幕の文字が横のどこからどこまであるか(%)。箱の高さの行で、字の色の画素の2画素以内に縁(か帯)の色がある列を数え、
+ * 列が続いている一番広いかたまりの左右の端にする(背景にたまたま同じ色が1列だけあっても数えない)。
+ * 型を読む時のAIの見積もりは、ランキングの手本で字幕の幅を70%と答えたが、画面では45%ほどで、字幕が枠に重なった。
+ */
+export const measureTextSpan = (
+  pixels: Uint8Array,
+  width: number,
+  height: number,
+  box: { xPercent: number; yPercent: number; widthPercent: number; heightPercent: number },
+  fill: string,
+  edge: string
+): { left: number; right: number } | null => {
+  const fillRgb = hexToRgb(fill);
+  const edgeRgb = hexToRgb(edge);
+  if (distance(fillRgb, edgeRgb) < 60) return null;
+  const y0 = Math.max(0, Math.floor(((box.yPercent - box.heightPercent * 0.6) / 100) * height));
+  const y1 = Math.min(height, Math.ceil(((box.yPercent + box.heightPercent * 0.6) / 100) * height));
+  const near = (x: number, y: number, rgb: Rgb) => {
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dx = -2; dx <= 2; dx++) {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= width || yy >= height) continue;
+        const i = (yy * width + xx) * 3;
+        if (distance([pixels[i], pixels[i + 1], pixels[i + 2]], rgb) <= 60) return true;
+      }
+    return false;
+  };
+  const columns: number[] = [];
+  for (let x = 0; x < width; x++) {
+    let pairs = 0;
+    for (let y = y0; y < y1; y++) {
+      const i = (y * width + x) * 3;
+      if (distance([pixels[i], pixels[i + 1], pixels[i + 2]], fillRgb) <= 60 && near(x, y, edgeRgb)) pairs++;
+    }
+    columns.push(pairs);
+  }
+  // 字の間のすき間(字の高さほど)はつなげて、列のかたまりを作る
+  const gapLimit = Math.max(4, Math.round((y1 - y0) * 0.6));
+  let best: { left: number; right: number; ink: number } | null = null;
+  let start = -1;
+  let last = -1;
+  let ink = 0;
+  for (let x = 0; x <= width; x++) {
+    const on = x < width && columns[x] >= 2;
+    if (on) {
+      if (start < 0 || x - last > gapLimit) {
+        if (start >= 0 && (!best || ink > best.ink)) best = { left: start, right: last, ink };
+        start = x;
+        ink = 0;
+      }
+      last = x;
+      ink += columns[x];
+    }
+    if (x === width && start >= 0 && (!best || ink > best.ink)) best = { left: start, right: last, ink };
+  }
+  if (!best || best.right - best.left < width * 0.05) return null;
+  return { left: (best.left / width) * 100, right: ((best.right + 1) / width) * 100 };
+};
 
 /**
  * 箱の中で「文字の色の画素で、2画素以内に縁取り(か帯)の色がある物」が、箱の広さの何割あるか。
@@ -1639,11 +1702,29 @@ const surveyCaptions = async (raw: ExtractedTemplate, file: StyleReferenceFile, 
   const stageOnly = new Set(runs.filter((run) => run.members.every((m) => m.seconds >= tailStart)).map((run) => run.members));
   const others = ctaStages ? rest.filter((members) => !stageOnly.has(members)) : rest;
   const cta = raw.cta;
+  // K-12: ふつうの字幕の横の中心と幅を、画面から測る(測れた秒が3つ以上ある時だけ。幅は広い方から1割の所)
+  const spans = normal.flatMap((m) => {
+    const pixels = cropPixels.get(m.seconds.toFixed(1));
+    if (!pixels || !m.measured || !m.edge) return [];
+    const span = measureTextSpan(pixels, outWidth, outHeight, m.box, m.fill, m.edge);
+    return span ? [span] : [];
+  });
+  const captionPlace =
+    spans.length >= 3
+      ? (() => {
+          const widths = spans.map((span) => span.right - span.left).sort((a, b) => b - a);
+          const centers = spans.map((span) => (span.left + span.right) / 2).sort((a, b) => a - b);
+          const maxWidthPercent = Math.round(widths[Math.floor(widths.length * 0.1)] * 1.05 * 10) / 10;
+          const xPercent = Math.round(centers[Math.floor(centers.length / 2)] * 10) / 10;
+          console.info(`[exactCopy] ふつうの字幕の横: AIの答え 中心${raw.caption.xPercent}%・幅${raw.caption.maxWidthPercent}% → 画面から 中心${xPercent}%・幅${maxWidthPercent}%(${spans.length}秒)`);
+          return { xPercent, maxWidthPercent };
+        })()
+      : null;
   return {
     ...raw,
     cta,
     ...(ctaStages ? { ctaStages } : {}),
-    caption: { ...raw.caption, look: lookOf(normal) },
+    caption: { ...raw.caption, ...(captionPlace ?? {}), look: lookOf(normal) },
     // 手本の強調は5種類以上あることがある(日韓は白字青縁・明朝白字黒影・明朝青濃淡光・明朝白字青光・黄字黒縁・赤字白縁)
     emphasisStyles: others.slice(0, 10).map((members) => ({ role: roleOf(members), look: lookOf(members), scale: 1, seen: members.map((m) => m.seconds).sort((a, b) => a - b) })),
   };
@@ -1894,7 +1975,19 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
     const lines = refined.title.lines;
     const sameColor = lines.every((line) => distance(hexToRgb(line.color), hexToRgb(titleLook.color)) <= 50);
     const step = (lineStepPercent(fontPx(refined.title.charHeightPercent, 28, 120)) * (lines.length - 1)) / 2;
-    const center = measured === null ? null : sameColor ? measured : Math.round((measured + step) * 10) / 10;
+    // K-12: 行ごとに大きさが違う時(1行目は小さい問いかけ・2〜3行目は大きいテーマ)は、1行目と最後の行の、画面に合わせた箱の
+    // 縦の位置から、全体の真ん中を出す(描く側と同じく、行の高さは字の大きさ×行の倍で数える)
+    const scaled = lines.some((line) => line.sizeScale && Math.abs(line.sizeScale - 1) > 0.1);
+    const fromBoxes = (() => {
+      if (!scaled || lines.length < 2) return null;
+      const base = fontPx(refined.title.charHeightPercent, 28, 120);
+      const firstStep = lineStepPercent(base * (lines[0].sizeScale ?? 1));
+      const lastStep = lineStepPercent(base * (lines[lines.length - 1].sizeScale ?? 1));
+      const top = lines[0].box.yPercent - firstStep / 2;
+      const bottom = lines[lines.length - 1].box.yPercent + lastStep / 2;
+      return bottom > top ? Math.round(((top + bottom) / 2) * 10) / 10 : null;
+    })();
+    const center = fromBoxes ?? (measured === null ? null : sameColor ? measured : Math.round((measured + step) * 10) / 10);
     if (center !== null) {
       console.info(`[exactCopy] タイトルの縦の位置: AIの答え${refined.title.yPercent}% → 画面から${center}%`);
       refined.title.yPercent = center;
