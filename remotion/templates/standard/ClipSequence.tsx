@@ -67,6 +67,7 @@ export const ClipSequence: React.FC<Props> = ({
   volume,
   emphasisWords,
   emphasisColor,
+  captionWordColors,
   captionAccentColor,
   captionFontFamily,
   captionGlowColor,
@@ -121,6 +122,7 @@ export const ClipSequence: React.FC<Props> = ({
         fontSize={clipFontSize ?? fontSize}
         emphasisWords={emphasisWords}
         emphasisColor={emphasisColor}
+        wordColors={captionWordColors}
         textStyleId={captionTextStyleId}
         // このクリップだけフォントを選んだ時は、文字スタイルの書体よりそちらを使う
         fontPinned={captionFontPinned || Boolean(captionFontFamily)}

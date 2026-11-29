@@ -22,7 +22,7 @@ type FontDefinition = {
 // captionFontFamilySchema / CAPTION_FONT_FAMILY_OPTIONS と対応させること。
 const FONT_DEFINITIONS: Record<CaptionFontFamily, FontDefinition> = {
   "Noto Sans JP": { slug: "noto-sans-jp", weights: ["400", "700", "800", "900"] },
-  "M PLUS Rounded 1c": { slug: "m-plus-rounded-1c", weights: ["700"] },
+  "M PLUS Rounded 1c": { slug: "m-plus-rounded-1c", weights: ["700", "800", "900"] },
   "Zen Maru Gothic": { slug: "zen-maru-gothic", weights: ["700"] },
   "Kosugi Maru": { slug: "kosugi-maru", weights: ["400"] },
   "Zen Kaku Gothic New": { slug: "zen-kaku-gothic-new", weights: ["700"] },

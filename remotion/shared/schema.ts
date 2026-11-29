@@ -236,6 +236,8 @@ export const textOverlaySchema = z.object({
   textAlign: z.enum(["left", "center"]).optional(),
   /** 見える縁取りの太さ(横1080pxの画面でのpx)。省略時は文字の大きさの約8%。 */
   strokeWidthPx: z.number().min(1).max(40).optional(),
+  /** 言葉ごとに色を変える時の、文字の区切りと色(つなげると text と同じ。手本のタイトル「日本(赤)vs韓国(青)」など)。 */
+  parts: z.array(z.object({ text: z.string(), color: zColor(), strokeColor: zColor().optional() })).optional(),
   /** 縁の外側のもう1本の線(手本のタイトルの「白い字・青い縁・外に細い白の線」等)。 */
   outerStroke: z.object({ color: zColor(), widthPx: z.number().min(1).max(30) }).optional(),
   /**
@@ -423,6 +425,8 @@ export const mediaItemBaseSchema = z.object({
     .describe("このカットの元動画の音量(0=ミュート、1=そのまま、2=倍量)"),
   /** テロップ中で色を変えて大きく見せる単語(数字・キーワード)。自動編集が決める。 */
   emphasisWords: z.array(z.string()).optional(),
+  /** テロップ中で、大きさは変えずに色だけ変える言葉(手本の字幕の「日本で【全体矯正】」のように大事な言葉だけ赤くする)。 */
+  captionWordColors: z.array(z.object({ word: z.string(), color: zColor() })).optional(),
   emphasisColor: zColor().optional(),
   /** このクリップだけテロップの差し色(縁取り/背景の色)を変える。結論の言葉だけ赤く縁取る等。省略時は全体の差し色。 */
   captionAccentColor: zColor().optional(),

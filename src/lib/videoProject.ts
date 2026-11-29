@@ -59,6 +59,8 @@ export type ProjectSegment = {
   speechText?: string;
   /** 以下は自動編集(Gemini)が決める演出。手動で作ったクリップには無い。 */
   emphasisWords?: string[];
+  /** 大きさは変えずに色だけ変える言葉(手本の字幕の大事な言葉)。 */
+  captionWordColors?: { word: string; color: string }[];
   emphasisColor?: string;
   /** このクリップだけテロップの差し色・書体・光を変える(自動編集が決める)。 */
   captionAccentColor?: string;
@@ -399,6 +401,7 @@ export const buildStandardVideoProps = (params: {
       captionAnimation: segment.captionAnimation,
       volume: narratedSegmentKeys.has(segment.key) ? 0 : segment.volume,
       emphasisWords: segment.emphasisWords,
+      captionWordColors: segment.captionWordColors,
       emphasisColor: segment.emphasisColor,
       captionAccentColor: segment.captionAccentColor,
       captionFontFamily: segment.captionFontFamily,

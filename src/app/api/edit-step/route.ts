@@ -37,7 +37,7 @@ import {
   type StepState,
 } from "@/lib/editSteps/logic";
 import { captionBandHeight } from "@/lib/editSteps/logic";
-import { buildTemplateObjects, effectiveKind, placeTemplateFills, templateCaption, templateSounds, TOPIC_FRAME, type ReferenceTemplate } from "@/lib/editSteps/template";
+import { buildTemplateObjects, plainTitle, effectiveKind, placeTemplateFills, templateCaption, templateSounds, TOPIC_FRAME, type ReferenceTemplate } from "@/lib/editSteps/template";
 import { findReferenceTemplate } from "@/lib/editSteps/templateStore";
 import { collectSfxEvents, EMPHASIS_SFX, pickEmphasisSfx, placeSfx, TEAM_SFX } from "@/lib/editSteps/sfxPlan";
 import { figureArea, figureImageColors, figureViewBoxHeight, placeFigure, type FigureDraft, type FigureLayer } from "@/lib/editSteps/figure";
@@ -307,7 +307,13 @@ export async function POST(request: Request) {
             references,
             figureViewBoxHeight: area ? figureViewBoxHeight(area) : null,
             template: template
-              ? { titleLines: template.title.lineCount, kind: template.kind, wording: template.title.wording, hasCta: Boolean(template.cta) }
+              ? {
+                  titleLines: template.title.lineCount,
+                  kind: template.kind,
+                  wording: template.title.wording,
+                  hasCta: Boolean(template.cta),
+                  titleParts: template.title.lines.map((line) => (line.parts ?? []).map((part) => part.role)),
+                }
               : undefined,
           });
           // タイトルの指定があれば、文言はそれを使う(見た目と枠の数はAIの案のまま)
@@ -356,7 +362,7 @@ export async function POST(request: Request) {
                 templateMarks: [],
                 fillImageSrcs: {},
               }),
-              note: `見た目の手本から読み取った型どおりに、タイトル「${objects.title.replace(/\n/g, "")}」を置きました${placedNote}`,
+              note: `見た目の手本から読み取った型どおりに、タイトル「${plainTitle(objects.title).replace(/\n/g, "")}」を置きました${placedNote}`,
               details: [
                 "書体・色・帯・位置・大きさ・出方は手本どおり。文言と数だけ、この動画の話に合わせました",
                 ...(template.cta && objects.cta ? [`最後の一言: 「${objects.cta.replace(/\n/g, "")}」(手本と同じ見た目で、動画の最後に出します)`] : []),
@@ -509,7 +515,7 @@ export async function POST(request: Request) {
                   frameCount: rects.length,
                 }
               : { kind: "none" };
-          const { picks, look: aiLook, lookReason: aiLookReason, frameItems, figureItems, marks } = await pickEmphasis({
+          const { picks, accents, look: aiLook, lookReason: aiLookReason, frameItems, figureItems, marks } = await pickEmphasis({
             absolutePath: video.absolutePath,
             mimeType: video.mimeType,
             captions: withCaption.map((segment) => segment.caption),
@@ -517,6 +523,7 @@ export async function POST(request: Request) {
             objects,
             references: await resolveReferences(),
             emphasisRoles: template?.emphasisStyles.map((style) => style.role),
+            accentWordsWhen: template?.caption.accentWords?.when,
           });
           // 型がある時は、字幕の見た目は型どおり(AIが決めるのは、どの字幕を強調するか・どの種類の見た目にするかと、枠に入れる項目だけ)
           const emphasisLookOf = (style: number) => {
@@ -539,7 +546,13 @@ export async function POST(request: Request) {
           const lookReason = template ? `字幕の見た目は、見た目の手本から読み取った型どおりにしました` : aiLookReason;
           // 同じ字幕が続くクリップ(カットの切れ目の後)も、そろえて強調する。見た目の種類ごとに付ける
           const keys = withContinuedKeys(segments, new Set(picks.map((pick) => withCaption[pick.index].key)));
-          let emphasized = applyEmphasis(segments, keys, chosen.emphasis, chosen.base);
+          // やり直した時に、前に色を変えた言葉が残らないよう外してから決める
+          let emphasized = applyEmphasis(
+            segments.map(({ captionWordColors: _previous, ...segment }) => segment),
+            keys,
+            chosen.emphasis,
+            chosen.base
+          );
           if (template && template.emphasisStyles.length >= 2) {
             for (let style = 0; style < template.emphasisStyles.length; style++) {
               const styleKeys = withContinuedKeys(
@@ -558,6 +571,19 @@ export async function POST(request: Request) {
           } else if (template?.emphasisStyles[0]?.glowColor) {
             const glow = template.emphasisStyles[0].glowColor;
             emphasized = emphasized.map((segment) => (keys.has(segment.key) ? { ...segment, captionGlowColor: glow } : segment));
+          }
+          // K-11: 手本の字幕で大事な言葉だけ色を変えている時は、選んだ言葉だけ手本の色にする(同じ字幕が続くクリップもそろえる)
+          const accentColor = template?.caption.accentWords?.color;
+          if (accentColor && accents.length > 0) {
+            const wordOf = new Map(accents.map((accent) => [withCaption[accent.index].key, accent.word]));
+            const accentKeys = withContinuedKeys(segments, new Set(wordOf.keys()));
+            let lastWord = "";
+            emphasized = emphasized.map((segment) => {
+              if (!accentKeys.has(segment.key) || segment.captionEmphasis) return segment;
+              const word = wordOf.get(segment.key) ?? (segment.caption.includes(lastWord) ? lastWord : "");
+              if (wordOf.has(segment.key)) lastWord = word;
+              return word ? { ...segment, captionWordColors: [{ word, color: accentColor }] } : segment;
+            });
           }
           // ランキング・「〇選」の枠に、項目名を入れる(言い始めた時から最後まで出す)
           const frameFills: FrameFill[] = frameItems.map((item) => ({

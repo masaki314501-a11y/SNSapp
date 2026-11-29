@@ -43,6 +43,8 @@ type Props = {
   fontPinned?: boolean;
   /** 重大ワード(全クリップ共通)。言葉ごとに色を決めて、大きく見せる。 */
   keywordHighlights?: { word: string; color: string }[];
+  /** 大きさは変えずに色だけ変える言葉(手本の字幕の大事な言葉)。 */
+  wordColors?: { word: string; color: string }[];
   /** このクリップの字幕の強調(帯・書体・色。本人が選ぶ)。 */
   emphasis?: CaptionEmphasis;
   /** 話している言葉に合わせて見せるか、そのための「話している区間」(クリップの先頭からの秒数)と光らせる色。 */
@@ -112,6 +114,7 @@ export const AnimatedCaption: React.FC<Props> = ({
   textStyleId,
   fontPinned = false,
   keywordHighlights,
+  wordColors: plainWordColors,
   emphasis,
   wordSync = "none",
   speechSpans = [],
@@ -157,6 +160,9 @@ export const AnimatedCaption: React.FC<Props> = ({
   const wordColors = new Map<string, string>();
   for (const word of emphasisWords ?? []) if (word.trim()) wordColors.set(word.trim(), emphasisColor);
   for (const highlight of keywordHighlights ?? []) if (highlight.word.trim()) wordColors.set(highlight.word.trim(), highlight.color);
+  // 大きくする語(強調する語・重大ワード)。色だけ変える語(手本の字幕の大事な言葉)は大きくしない
+  const scaledWords = [...wordColors.keys()];
+  for (const item of plainWordColors ?? []) if (item.word.trim() && !wordColors.has(item.word.trim())) wordColors.set(item.word.trim(), item.color);
   const highlightWords = [...wordColors.keys()];
 
   const textStyle: React.CSSProperties = emphasis?.band
@@ -206,7 +212,7 @@ export const AnimatedCaption: React.FC<Props> = ({
         };
   const fontSizePx = preset ? 48 * sizeScale : Number(textStyle.fontSize);
   const hasBox = !preset && (emphasis?.band || captionStyle === "pill");
-  const lines = breakIntoLines(text, fontSizePx, Math.min(maxWidthPx, 1080 - sidePadding.left - sidePadding.right) - (hasBox ? 64 : 0), highlightWords, EMPHASIS_SCALE);
+  const lines = breakIntoLines(text, fontSizePx, Math.min(maxWidthPx, 1080 - sidePadding.left - sidePadding.right) - (hasBox ? 64 : 0), highlightWords, scaledWords.length > 0 ? EMPHASIS_SCALE : 1);
   // 話に合わせる時の、今話している言葉のかたまり(全行をつないだ文字の位置)。
   const current =
     wordSync === "none"
@@ -221,7 +227,7 @@ export const AnimatedCaption: React.FC<Props> = ({
     let offset = lineStarts[lineIndex];
     for (const part of splitByEmphasis(line, highlightWords)) {
       const base: StyledTextPart = part.emphasized
-        ? { text: part.text, color: wordColors.get(part.text), scale: EMPHASIS_SCALE }
+        ? { text: part.text, color: wordColors.get(part.text), ...(scaledWords.includes(part.text) ? { scale: EMPHASIS_SCALE } : {}) }
         : { text: part.text };
       // 今話しているかたまり・まだ話していない所の境目で区切り、それぞれに見せ方を付ける
       const cuts = [0, part.text.length];

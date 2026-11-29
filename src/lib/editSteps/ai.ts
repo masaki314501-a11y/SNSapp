@@ -527,9 +527,28 @@ const cleanFigureLayer = (layer: { svg: string; texts: z.infer<typeof figureText
 });
 
 /** 工程8で、見た目の手本から読み取った型がある時に足す指示文。 */
-export const TEMPLATE_OBJECTS_NOTE = (template: { titleLines: number; kind: "ranking" | "compare" | "none"; wording?: string; hasCta: boolean }) => `
+type TemplateObjectsInput = {
+  titleLines: number;
+  kind: "ranking" | "compare" | "none";
+  wording?: string;
+  hasCta: boolean;
+  /** 行ごとの、色を変える言葉の役目(手本の行の中で、一部の言葉だけ色が違う時)。 */
+  titleParts?: string[][];
+};
+
+/** タイトルの行の中で色を変える言葉の、印の付け方(手本に色を変える言葉がある時だけ)。 */
+const titlePartsNote = (parts: string[][] | undefined): string => {
+  const lines = (parts ?? []).map((roles, index) => ({ roles, index })).filter((line) => line.roles.length > 0);
+  if (lines.length === 0) return "";
+  return `
+- 手本のタイトルは、行の中で一部の言葉だけ色を変えています。今回のタイトルでも、同じ役目の言葉を {番号:言葉} の形で囲んでください(番号の色で描きます。囲まない言葉は行のふつうの色)。
+${lines.map((line) => `  ${line.index + 1}行目: ${line.roles.map((role, k) => `{${k + 1}:…}=${role}`).join("、")}`).join("\n")}
+  例: 1行目が「{1:…}=比べる物の1つ目、{2:…}=比べる物の2つ目」なら「{1:日本}vs{2:韓国}」。`;
+};
+
+export const TEMPLATE_OBJECTS_NOTE = (template: TemplateObjectsInput) => `
 【見た目の手本から読み取った型があります】書体・色・帯・位置・大きさ・出方は、こちらで手本どおりにします。あなたは中身(文言と数)だけを決めてください。
-- title: 手本と同じ${template.titleLines}行で書く(行の切れ目に改行\\nを入れる。言葉の途中で切らない)。${template.wording ? `言い回しの形も手本に合わせる(手本の形: ${template.wording})。手本の文言・題材は持ち込まず、今回の動画で話している内容で書く。` : ""}
+- title: 手本と同じ${template.titleLines}行で書く(行の切れ目に改行\\nを入れる。言葉の途中で切らない)。${template.wording ? `言い回しの形も手本に合わせる(手本の形: ${template.wording})。手本の文言・題材は持ち込まず、今回の動画で話している内容で書く。` : ""}${titlePartsNote(template.titleParts)}
 - layout: 今回の動画の話の内容から選ぶ。手本の出し方は「${{ ranking: "ranking(ランキングの枠)", compare: "compare(比べるカード)", none: "none(枠なし)" }[template.kind]}」。
   話の内容が手本の出し方に合う時はそれを選ぶ。合わない時(手本はランキングなのに、話は2つを比べている等)は、話の内容に合う物を選ぶ(話の内容を優先する)。
 - frameCount: ranking なら挙げる項目の数(順位の数)。compare なら比べている物の数(2〜4。表側と裏側なら2)。
@@ -547,7 +566,7 @@ export const decideObjects = async (input: {
   /** 図を描く箱の縦の大きさ(横は1000)。図を置ける所が無ければ null。 */
   figureViewBoxHeight: number | null;
   /** 見た目の手本の型がある時: タイトルの行数・言い回しの形と、手本の出し方(見た目と置き方は型どおりにするので、AIには文言と数だけを考えてもらう)。 */
-  template?: { titleLines: number; kind: "ranking" | "compare" | "none"; wording?: string; hasCta: boolean };
+  template?: TemplateObjectsInput;
 }): Promise<{
   title: string;
   layout: ObjectLayout;
@@ -647,7 +666,8 @@ export const decideObjects = async (input: {
   const layout: ObjectLayout =
     result.layout === "figure" ? (figure ? "figure" : "none") : result.layout === "ranking" && result.frameCount < 2 ? "none" : result.layout;
   return {
-    title: result.title.trim().slice(0, 20),
+    // 色を変える言葉の印({1:日本})は数えずに20文字まで(印ごと切ると、印が壊れる)
+    title: result.title.trim().replace(/\{\d+:[^{}]*\}/g, '').length + [...result.title.trim().matchAll(/\{\d+:([^{}]*)\}/g)].reduce((sum, m) => sum + m[1].length, 0) <= 20 ? result.title.trim() : result.title.trim().replace(/\{\d+:([^{}]*)\}/g, '$1').slice(0, 20),
     layout,
     // 比べるカードの数: 型がある時は比べている物の数(2〜4)。型が無い時は今まで通り2枚
     frameCount: layout === "ranking" ? clamp(result.frameCount, 2, 10) : layout === "compare" ? (input.template ? clamp(result.frameCount, 2, 4) : 2) : 0,
@@ -804,7 +824,11 @@ export const pickEmphasis = async (input: {
   references?: StyleReferenceFile[];
   /** 見た目の手本の型の、強調した字幕の見た目の種類(役割)。2つ以上ある時は、選んだ字幕ごとにどれを使うかも決めてもらう。 */
   emphasisRoles?: string[];
+  /** 見た目の手本の字幕で、大事な言葉だけ色を変えている時の、どんな言葉に使っているか(字幕ごとに色を変える言葉も選んでもらう)。 */
+  accentWordsWhen?: string;
 }): Promise<{
+  /** 色だけ変える言葉(index は0始まりの字幕の番号。word は字幕の中にある言葉)。 */
+  accents: { index: number; word: string }[];
   /** style は emphasisRoles の番号(0始まり。種類が1つ以下なら0)。 */
   picks: { index: number; reason: string; style: number }[];
   look: CaptionLook;
@@ -830,6 +854,11 @@ export const pickEmphasis = async (input: {
           .map((role, index) => `${index + 1}: ${role}`)
           .join("\n")}\n手本でその見た目を使っている役割に合う字幕に使う。迷ったら1。`
       : "";
+  const accentNote = input.accentWordsWhen
+    ? `\n\n【見た目の手本の字幕は、ふつうの字幕の中で大事な言葉だけ色を変えています(手本で色を変えている言葉: ${input.accentWordsWhen})】
+強調テロップに選ばなかった字幕のうち、同じような言葉がある字幕では、その言葉を accents に入れてください(index=字幕の番号、word=字幕の中の言葉をそのまま。1つの字幕に1つまで、2〜8文字)。
+色を変える字幕は、手本と同じくらいの割合にする(手本で多ければ多く。迷ったら、ふつうの字幕の3〜4割)。`
+    : "";
   const result = await askJson({
     model: STEP_MODEL,
     label: "強調テロップ",
@@ -838,7 +867,7 @@ export const pickEmphasis = async (input: {
       ...guide,
       ...references,
       { text: "【ここから、今回編集する動画】" },
-      { text: EMPHASIS_PROMPT(captions, colorsLine, input.objects, references.length > 0) + rolesNote },
+      { text: EMPHASIS_PROMPT(captions, colorsLine, input.objects, references.length > 0) + rolesNote + accentNote },
     ],
     schema: {
       type: Type.OBJECT,
@@ -846,6 +875,10 @@ export const pickEmphasis = async (input: {
         picks: { type: Type.ARRAY, items: { type: Type.INTEGER } },
         reasons: { type: Type.ARRAY, items: { type: Type.STRING } },
         styles: { type: Type.ARRAY, items: { type: Type.INTEGER } },
+        accents: {
+          type: Type.ARRAY,
+          items: { type: Type.OBJECT, properties: { index: { type: Type.INTEGER }, word: { type: Type.STRING } }, required: ["index", "word"] },
+        },
         marks: {
           type: Type.ARRAY,
           items: {
@@ -896,6 +929,7 @@ export const pickEmphasis = async (input: {
       picks: z.array(z.number().int()),
       reasons: z.array(z.string()),
       styles: z.array(z.number().int()).default([]),
+      accents: z.array(z.object({ index: z.number().int(), word: z.string() })).default([]),
       marks: z.array(z.object({ frame: z.number().int(), index: z.number().int() })).default([]),
       baseLook: z.object({ fontFamily: z.enum(FONT_VALUES), style: z.enum(["outline", "pill"]), accentColor: color }),
       emphasisLook: z.object({ fontFamily: z.enum(FONT_VALUES), textColor: color, bandColor: nullableColor }),
@@ -957,7 +991,16 @@ export const pickEmphasis = async (input: {
           return [{ frame: mark.frame, index }];
         })
       : [];
-  return { picks, look: { base: result.baseLook, emphasis: result.emphasisLook }, lookReason: result.lookReason, frameItems, figureItems, marks };
+  // 色だけ変える言葉: 手本にある時だけ。強調に選んだ字幕・範囲外・字幕に無い言葉は外す
+  const accents = input.accentWordsWhen
+    ? result.accents.flatMap((accent) => {
+        const index = accent.index - 1;
+        const word = accent.word.trim();
+        if (index < 0 || index >= captions.length || seen.has(index) || word.length < 2 || !captions[index].replace(/\n/g, "").includes(word)) return [];
+        return [{ index, word }];
+      })
+    : [];
+  return { picks, accents, look: { base: result.baseLook, emphasis: result.emphasisLook }, lookReason: result.lookReason, frameItems, figureItems, marks };
 };
 
 /** 画像の棚から、項目に合う画像を選ばせる指示文。 */

@@ -114,7 +114,21 @@ const OverlayText: React.FC<{ overlay: TextOverlay; fontFamilyStack: string }> =
             {/* 改行位置はresolveOverlayLayoutで決めた物を使い、1行ずつ描く(重なりの見積もりとも一致させる) */}
             {lines.map((line, index) => (
               <span key={index} style={LINE_STYLE}>
-                {line}
+                {overlay.parts && overlay.parts.length > 0
+                  ? partsOfLine(overlay.parts, lines, index).map((part, i) => (
+                      <span
+                        key={i}
+                        style={{
+                          color: part.color,
+                          ...(part.strokeColor && strokeColor
+                            ? { WebkitTextStroke: `${overlay.strokeWidthPx !== undefined ? overlay.strokeWidthPx * 2 : Math.max(3, Math.round(fontSizePx * 0.16))}px ${part.strokeColor}` }
+                            : {}),
+                        }}
+                      >
+                        {part.text}
+                      </span>
+                    ))
+                  : line}
               </span>
             ))}
           </span>
@@ -122,6 +136,32 @@ const OverlayText: React.FC<{ overlay: TextOverlay; fontFamilyStack: string }> =
       </div>
     </div>
   );
+};
+
+/**
+ * 言葉ごとに色を変える文字(parts)を、改行した後の1行ぶんに切り分ける。
+ * 行は文字をつなげた物の何文字目から何文字目かで数える(改行で消えた空白の分はずれないよう、行の頭を探して合わせる)。
+ */
+const partsOfLine = (
+  parts: { text: string; color: string; strokeColor?: string }[],
+  lines: string[],
+  lineIndex: number
+): { text: string; color: string; strokeColor?: string }[] => {
+  const full = parts.map((part) => part.text).join("");
+  let from = 0;
+  for (let i = 0; i < lineIndex; i++) from = full.indexOf(lines[i], from) + lines[i].length;
+  from = full.indexOf(lines[lineIndex], from);
+  if (from < 0) return [{ text: lines[lineIndex], color: parts[0]?.color ?? "#FFFFFF", strokeColor: parts[0]?.strokeColor }];
+  const to = from + lines[lineIndex].length;
+  const out: { text: string; color: string; strokeColor?: string }[] = [];
+  let at = 0;
+  for (const part of parts) {
+    const start = Math.max(from, at);
+    const end = Math.min(to, at + part.text.length);
+    if (end > start) out.push({ ...part, text: full.slice(start, end) });
+    at += part.text.length;
+  }
+  return out;
 };
 
 /**

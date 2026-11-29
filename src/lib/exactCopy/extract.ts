@@ -42,7 +42,8 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 34: 画面が変わらない音を捨て、毎回同じに鳴らす音(見出し・次の項目)も型に入れる
 // 35: タイトルの縦の位置・帯の上下・透け方を画面から測る
 // 36: タイトルの縁の太さと、縁の外側のもう1本の線を画面から測る
-const EXTRACT_VERSION = 36;
+// 37: タイトル・字幕の中で、一部の言葉だけ色を変えているのを読み取る
+const EXTRACT_VERSION = 37;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 const FROZEN_DIR = path.join(process.cwd(), "data", "exact-copy-templates");
@@ -137,11 +138,15 @@ export const TEMPLATE_EXTRACT_PROMPT = (stillTimes: number[]) => `
 - caption: 話した言葉のふつうの字幕。動画の中で一番多く・長く出ている字幕の見た目がふつうの字幕(場面の絵を全部見比べて決める)。
   それより少ない回数だけ出る、目立つ見た目の字幕は emphasisStyles に入れる。caption の look.seconds には、ふつうの字幕が出ている場面の秒数を答える。
   topPercent=1行目の上端、xPercent=字幕の横の中心、maxWidthPercent=字幕1行の幅の上限、charHeightPercent、
-  style(outline=縁取り文字 / pill=色の帯の上の文字)、look、lines(よく出る行数。1か2)。
+  style(outline=縁取り文字 / pill=色の帯の上の文字)、look、lines(よく出る行数。1か2)、
+  accentWords(ふつうの字幕の中で、一部の言葉だけ色を変えている時(「日本で【全体矯正】」の【】だけ赤い等)の、その言葉の色(color)と、どんな言葉に使っているか(when。例「数字・治療の名前・結論の言葉」)。
+  字幕まるごとの色が違う物は emphasisStyles に入れ、ここには入れない。無ければnull)。
 - emphasisStyles: 強調した字幕(ふつうの字幕より目立つ見た目の字幕)。種類ごとに、role(どんな字幕に使っているか。例「数字・金額」「話の要点・強い言葉」「問いかけ」)、
   look、scale(ふつうの字幕に対する文字の大きさの倍)。よく使う物から順に。強調が無ければ空。
 - title: 動画のあいだずっと出ているタイトル。align、xPercent(中央寄せなら中心・左寄せなら左端)、yPercent(全体の縦の中心)、charHeightPercent、maxWidthPercent(1行の幅)、
-  lines(行ごとの look。行の数=タイトルの行数)、wording(言い回しの形)、band(タイトルの後ろの、画面の端から端までの帯。color・topPercent・heightPercent。無ければnull)、
+  lines(行ごとの look。行の数=タイトルの行数。行の中で色の違う言葉がある時は、色を変えていない言葉の見た目)、
+  wordColors(行の中で一部の言葉だけ色が違う時、その言葉ごとに、line(何行目か。1から)・role(その言葉の役目。例「比べる物の1つ目」「テーマの言葉」。手本の文言は書かない)・color・strokeColor。
+  「日本(赤い字)vs韓国(青い字)」なら、1行目に「比べる物の1つ目=赤」「比べる物の2つ目=青」の2つ。行の言葉がすべて同じ色なら空)、wording(言い回しの形)、band(タイトルの後ろの、画面の端から端までの帯。color・topPercent・heightPercent。無ければnull)、
   intro(冒頭に、別の所に大きく出してから、いつもの所へ動くなら、その秒数と、大きく出した時の中心と文字の高さ。無ければnull)。
 - frames(kind=rankingの時): 枠を並べる範囲(xPercent・widthPercent・topPercent=1つ目の上端・bottomPercent=最後の下端・gapPercent=枠の間)、count(手本の枠の数)、
   枠の形(borderColor・borderWidthPx(横1080pxでの太さ)・fillColor・cornerRadiusPx)、numberFormat(番号の書き方。数字を{n}に。例「{n}位」)、numberCharHeightPercent、
@@ -170,6 +175,7 @@ export const RESPONSE_SCHEMA: Schema = obj({
     style: { type: Type.STRING, format: "enum", enum: ["outline", "pill"] },
     look: lookSchema,
     lines: num,
+    accentWords: obj({ color: colorSchema, when: str }, true),
   }),
   emphasisStyles: { type: Type.ARRAY, items: obj({ role: str, look: lookSchema, scale: num }) },
   title: obj({
@@ -179,6 +185,7 @@ export const RESPONSE_SCHEMA: Schema = obj({
     charHeightPercent: num,
     maxWidthPercent: num,
     lines: { type: Type.ARRAY, items: lookSchema },
+    wordColors: { type: Type.ARRAY, items: obj({ line: num, role: str, color: colorSchema, strokeColor: nullableColorSchema }) },
     wording: str,
     band: obj({ color: colorSchema, topPercent: num, heightPercent: num }, true),
     intro: obj({ seconds: num, xPercent: num, yPercent: num, charHeightPercent: num }, true),
@@ -240,6 +247,7 @@ const RESPONSE_PARSE = z.object({
     style: z.enum(["outline", "pill"]),
     look: lookParse,
     lines: z.number().default(1),
+    accentWords: z.object({ color: colorParse, when: z.string() }).nullable().default(null),
   }),
   emphasisStyles: z
     .array(
@@ -260,6 +268,7 @@ const RESPONSE_PARSE = z.object({
     charHeightPercent: percent,
     maxWidthPercent: percent,
     lines: z.array(lookParse).min(1),
+    wordColors: z.array(z.object({ line: z.number(), role: z.string(), color: colorParse, strokeColor: nullableColorParse })).default([]),
     wording: z.string().default(""),
     band: z.object({ color: colorParse, topPercent: percent, heightPercent: percent }).nullable().default(null),
     intro: z.object({ seconds: positive, xPercent: percent, yPercent: percent, charHeightPercent: percent }).nullable().default(null),
@@ -956,6 +965,10 @@ export const toReferenceTemplate = (raw: ExtractedTemplate, meta: { name: string
       style: raw.caption.style,
       textColor: captionLook.color,
       accentColor: raw.caption.style === "pill" ? captionLook.bandColor ?? "#000000" : captionLook.strokeColor ?? "#000000",
+      // K-11: 字幕の中で大事な言葉だけ色を変える(字幕と同じ色なら使わない)
+      ...(raw.caption.accentWords && raw.caption.accentWords.color.toUpperCase() !== captionLook.color
+        ? { accentWords: { color: raw.caption.accentWords.color.toUpperCase(), when: raw.caption.accentWords.when.trim() } }
+        : {}),
     },
     emphasisStyles:
       emphasisStyles.length > 0
@@ -969,10 +982,15 @@ export const toReferenceTemplate = (raw: ExtractedTemplate, meta: { name: string
       maxWidthPercent: clamp(raw.title.maxWidthPercent, 20, 96),
       lineCount: clamp(raw.title.lines.length, 1, 3),
       // タイトルの後ろに端から端までの帯がある時は、行ごとの帯は描かない(帯が二重になるため)
-      lines: raw.title.lines.map((line) => {
+      lines: raw.title.lines.map((line, index) => {
         const look = toLook(line);
         if (raw.title.band && raw.title.band.heightPercent >= 1) delete look.bandColor;
-        return look;
+        // K-11: 行の中で一部の言葉だけ色を変える(行のふつうの色と同じ物は外す)
+        const parts = raw.title.wordColors
+          .filter((word) => Math.round(word.line) === index + 1 && word.color.toUpperCase() !== look.color)
+          .slice(0, 4)
+          .map((word) => ({ role: word.role.trim() || "強調する言葉", color: word.color.toUpperCase(), ...(word.strokeColor ? { strokeColor: word.strokeColor.toUpperCase() } : {}) }));
+        return parts.length > 0 ? { ...look, parts } : look;
       }),
       ...(raw.title.wording.trim() ? { wording: raw.title.wording.trim() } : {}),
       ...(raw.title.band && raw.title.band.heightPercent >= 1 ? { band: raw.title.band } : {}),

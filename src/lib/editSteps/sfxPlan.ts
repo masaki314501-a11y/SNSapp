@@ -8,7 +8,7 @@
  */
 import type { ProjectSegment } from "@/lib/videoProject";
 import type { StepState } from "./logic";
-import { ctaStageStart, fillStartSeconds, TOPIC_FRAME, type ReferenceTemplate } from "./template";
+import { ctaStageStart, fillStartSeconds, plainTitle, TOPIC_FRAME, type ReferenceTemplate } from "./template";
 
 const team = (file: string) => `exact:audio/team-sfx/${file}`;
 
@@ -71,7 +71,7 @@ export const collectSfxEvents = (state: StepState, template: ReferenceTemplate |
     events.push({ seconds, kind, text, segmentIndex: segmentAt(starts, seconds) });
   };
   // 冒頭: タイトル・枠が出る動画の頭
-  if (state.globalOverlays.length > 0 || state.globalShapes.length > 0) push(0, "冒頭", state.templateTitle ?? "");
+  if (state.globalOverlays.length > 0 || state.globalShapes.length > 0) push(0, "冒頭", plainTitle(state.templateTitle ?? ""));
   // 枠・カード・見出しに項目が入る
   const startOf = fillStartSeconds(state);
   for (const fill of state.frameFills ?? []) {

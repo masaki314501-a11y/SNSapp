@@ -416,3 +416,16 @@ describe("締めの段(手本の終わりの段を、手本どおりに出す)",
     expect(linesOf("短い", () => true)).toEqual(["短い"]);
   });
 });
+
+describe("タイトルの行の中で、一部の言葉だけ色を変える", () => {
+  it("{番号:言葉} の印を読み、印を外した文字にする", async () => {
+    const { titleSegments, plainTitle } = await import("./template");
+    expect(plainTitle("{1:日本}vs{2:韓国}\n矯正治療どっちがいい？")).toBe("日本vs韓国\n矯正治療どっちがいい？");
+    expect(titleSegments("{1:日本}vs{2:韓国}")).toEqual([
+      { text: "日本", part: 0 },
+      { text: "vs", part: null },
+      { text: "韓国", part: 1 },
+    ]);
+    expect(titleSegments("印の無い行")).toEqual([{ text: "印の無い行", part: null }]);
+  });
+});

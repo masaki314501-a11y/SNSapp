@@ -30,6 +30,11 @@ export type TemplateTextLook = {
   glowColor?: string;
   /** 縁の外側のもう1本の線(手本から測った物)。 */
   outerStroke?: { color: string; widthPx: number };
+  /**
+   * タイトルの行の中で、一部の言葉だけ色を変える時の、色を変える言葉の見た目(手本の「日本(赤)vs韓国(青)」なら、赤と青の2つ)。
+   * role はその言葉の役目(「比べる物の1つ目」など)。文言は、工程8のAIが {番号:言葉} の印で決める。
+   */
+  parts?: { role: string; color: string; strokeColor?: string }[];
 };
 
 /** 箱(中心の位置と大きさ。画面に対する%)。 */
@@ -90,6 +95,8 @@ export type ReferenceTemplate = {
     /** 手本から測った時だけ: 手本から測った、ふつうの字幕の縁の太さの倍率と影(CSSの text-shadow)。 */
     strokeScale?: number;
     textShadow?: string;
+    /** 手本の字幕で、大事な言葉だけ色を変えている時の色と、どんな言葉に使っているか(工程10で言葉を選ぶ)。 */
+    accentWords?: { color: string; when: string };
   };
   /** 強調した字幕の見た目(1つ目がふだん使う物。手本に何種類かあれば役割ごとに)。 */
   emphasisStyles: TemplateEmphasisStyle[];
@@ -242,6 +249,25 @@ const imageOf = (src: string, box: TemplateBox, extra: Partial<ImageOverlay> = {
   ...extra,
 });
 
+/** タイトルの「{1:日本}vs{2:韓国}」の印。番号は、その行の parts の何番目の見た目か(1から)。 */
+const TITLE_MARK = /\{(\d+):([^{}]*)\}/g;
+
+/** 印を外したタイトルの文字。 */
+export const plainTitle = (title: string): string => title.replace(TITLE_MARK, "$2");
+
+/** タイトルの1行を、印のある言葉と無い言葉に分ける(part は parts の番号。0始まり。印が無ければ null)。 */
+export const titleSegments = (line: string): { text: string; part: number | null }[] => {
+  const out: { text: string; part: number | null }[] = [];
+  let at = 0;
+  for (const match of line.matchAll(TITLE_MARK)) {
+    if (match.index! > at) out.push({ text: line.slice(at, match.index), part: null });
+    if (match[2]) out.push({ text: match[2], part: Number(match[1]) - 1 });
+    at = match.index! + match[0].length;
+  }
+  if (at < line.length) out.push({ text: line.slice(at), part: null });
+  return out;
+};
+
 /** 文字の高さ(%)。 */
 export const lineStepPercent = (fontSizePx: number) => ((fontSizePx * LINE_HEIGHT) / VIDEO_HEIGHT) * 100;
 
@@ -304,9 +330,20 @@ export const buildTemplateObjects = (params: {
   const { template } = params;
   const kind = params.kind ?? template.kind;
   const title = template.title;
-  const lines = params.title.split("\n").map((line) => line.trim()).filter(Boolean);
+  const marked = params.title.split("\n").map((line) => line.trim()).filter((line) => plainTitle(line).trim());
   const lookOf = (index: number) => title.lines[Math.min(index, title.lines.length - 1)];
-  const items = lines.map((text, index) => ({ text, look: lookOf(index) }));
+  const items = marked.map((line, index) => ({ text: plainTitle(line), look: lookOf(index) }));
+  // 言葉ごとに色を変える行(手本の行に色を変える言葉があり、AIが印を付けた時だけ)
+  const partsOf = (index: number): TextOverlay["parts"] => {
+    const look = lookOf(index);
+    const segments = titleSegments(marked[index]);
+    if (!look.parts?.length || !segments.some((segment) => segment.part !== null)) return undefined;
+    return segments.map((segment) => {
+      const part = segment.part !== null ? look.parts![Math.min(segment.part, look.parts!.length - 1)] : null;
+      const strokeColor = part ? (part.strokeColor ?? look.strokeColor) : look.strokeColor;
+      return { text: segment.text, color: part ? part.color : look.color, ...(strokeColor ? { strokeColor } : {}) };
+    });
+  };
   const fontSizePx = fitFontSize(items, title.fontSizePx, title.maxWidthPercent);
   const step = lineStepPercent(fontSizePx);
   const shapes: ShapeOverlay[] = [];
@@ -328,7 +365,8 @@ export const buildTemplateObjects = (params: {
     const width = (widthEm(text, look) * fontSizePx * 100) / VIDEO_WIDTH;
     const xPercent = title.align === "center" ? title.xPercent : title.xPercent + width / 2;
     const yPercent = title.yPercent + offset * step;
-    const placed = textOverlay(text, look, { xPercent, yPercent, fontSizePx });
+    const parts = partsOf(index);
+    const placed = { ...textOverlay(text, look, { xPercent, yPercent, fontSizePx }), ...(parts ? { parts } : {}) };
     if (!intro) {
       overlays.push(placed);
       return;
@@ -337,6 +375,7 @@ export const buildTemplateObjects = (params: {
     const introY = intro.yPercent + offset * lineStepPercent(introFont);
     overlays.push({
       ...textOverlay(text, look, { xPercent: intro.xPercent, yPercent: introY, fontSizePx: introFont }),
+      ...(parts ? { parts } : {}),
       durationInSeconds: intro.seconds,
       animation: "pop",
     });
