@@ -71,13 +71,16 @@ export const collectSfxEvents = (state: StepState, template: ReferenceTemplate |
     events.push({ seconds, kind, text, segmentIndex: segmentAt(starts, seconds) });
   };
   // 冒頭: タイトル・枠が出る動画の頭
-  if (state.globalOverlays.length > 0 || state.globalShapes.length > 0) push(0, "冒頭", plainTitle(state.templateTitle ?? ""));
+  // K-13: 冒頭にタイトルを真ん中に大きく出してから上へ動かす型では、動いて収まる時に鳴らす(正解の動画では1.8秒。0秒には鳴らない)
+  if (state.globalOverlays.length > 0 || state.globalShapes.length > 0) push(template?.title?.intro?.seconds ?? 0, "冒頭", plainTitle(state.templateTitle ?? ""));
   // 枠・カード・見出しに項目が入る
   const startOf = fillStartSeconds(state);
   for (const fill of state.frameFills ?? []) {
     const start = startOf(fill);
     if (start === undefined) continue;
     const kind: SfxEventKind = fill.frame === TOPIC_FRAME ? "見出し" : NUMBER_LIKE.test(fill.label.trim()) ? "数字" : "項目";
+    // K-13: 比べるカードの名前は、型どおりカードと一緒に最初から出しておくので、言った時に音は鳴らさない(正解の動画でも鳴っていない)
+    if (template?.kind === "compare" && state.templateKind === "compare" && fill.frame !== TOPIC_FRAME) continue;
     push(start, kind, fill.label);
   }
   // 選ばれた方の丸
@@ -191,17 +194,26 @@ export const placeSfx = (segments: ProjectSegment[], events: SfxEvent[], picks: 
 };
 
 /** AIに、強調の字幕のどれに鳴らすか・どの音にするかを選んでもらう。答えられなければ1つおき。 */
-export const pickEmphasisSfx = async (events: SfxEvent[]): Promise<{ picks: EmphasisPick[]; byAi: boolean }> => {
+export const pickEmphasisSfx = async (
+  events: SfxEvent[],
+  /** K-13: 手本の10秒あたりの効果音の数と、この動画の長さ(秒)。あれば、強調に鳴らす数を「手本と同じ密度の数 − 見出し・印などの音の数」までにする。 */
+  reference?: { perTenSeconds: number; totalSeconds: number }
+): Promise<{ picks: EmphasisPick[]; byAi: boolean }> => {
   const emphasis = events.filter((event) => event.kind === "強調");
   if (emphasis.length === 0) return { picks: [], byAi: false };
   const structure = events.filter((event) => event.kind !== "強調");
+  // 正解の動画は10秒に1.6個、生成は2.9個だった(強調に4割鳴らす決まりのため)。手本の数に合わせる
+  const budget = reference
+    ? Math.max(0, Math.round((reference.perTenSeconds * reference.totalSeconds) / 10) - new Set(structure.map((event) => event.segmentIndex)).size)
+    : undefined;
+  if (budget === 0) return { picks: [], byAi: false };
   const items = emphasis.map((event, index) => ({
     index,
     seconds: event.seconds,
     text: event.text,
     nearStructure: structure.some((other) => Math.abs(other.seconds - event.seconds) < MIN_GAP_SECONDS),
   }));
-  const targetCount = Math.max(1, Math.round(emphasis.length * 0.43));
+  const targetCount = Math.min(budget ?? Infinity, Math.max(1, Math.round(emphasis.length * 0.43)));
   try {
     const { askJson, STEP_MODEL } = await import("./ai");
     const { Type } = await import("@google/genai");
@@ -223,7 +235,7 @@ export const pickEmphasisSfx = async (events: SfxEvent[]): Promise<{ picks: Emph
       parse: z.object({ picks: z.array(z.object({ index: z.number().int(), sound: z.number().int() })) }),
     });
     // AIが多く選びすぎた時は、強い順の先から、強調の数の半分まで(完成動画では4割ほど)
-    const limit = Math.max(1, Math.ceil(emphasis.length * 0.5));
+    const limit = Math.min(budget ?? Infinity, Math.max(1, Math.ceil(emphasis.length * 0.5)));
     const seen = new Set<number>();
     const picks = answer.picks
       .filter((pick) => pick.index >= 0 && pick.index < emphasis.length && pick.sound >= 1 && pick.sound <= EMPHASIS_SFX.length)
@@ -232,6 +244,6 @@ export const pickEmphasisSfx = async (events: SfxEvent[]): Promise<{ picks: Emph
     return { picks, byAi: true };
   } catch (error) {
     console.warn("[sfxPlan] 効果音を鳴らす強調をAIで選べませんでした(1つおきにします)", error);
-    return { picks: fallbackEmphasisPicks(emphasis.length), byAi: false };
+    return { picks: fallbackEmphasisPicks(emphasis.length).slice(0, budget ?? Infinity), byAi: false };
   }
 };

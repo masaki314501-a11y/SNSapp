@@ -26,7 +26,7 @@ import { drawGrid, encodePng } from "@/lib/editSteps/gridImage";
 import { bestLook, MIN_MATCH_SCORE } from "./drawMatch";
 import { toReferenceLayout } from "@/lib/editSteps/logic";
 import { lineStepPercent, type ReferenceTemplate, type TemplateTextLook } from "@/lib/editSteps/template";
-import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenChangeSeries, withReferenceSounds } from "./referenceSounds";
+import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenChangeSeries, soundsPerTenSeconds, withReferenceSounds } from "./referenceSounds";
 
 /**
  * お客様が添付した見た目の手本(動画・スクリーンショット)から、型(template.ts)を自動で読み取る。
@@ -46,7 +46,8 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 38: タイトルの行ごとの字の大きさを測る・下に物がある時は字幕の下の端を固定する
 // 39: ふつうの字幕の横の中心と幅を画面から測る
 // 40: 行ごとに大きさが違うタイトルの縦の位置を、最初と最後の行の位置から出す
-const EXTRACT_VERSION = 40;
+// 41: 手本の10秒あたりの効果音の数を型に入れる
+const EXTRACT_VERSION = 41;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 const FROZEN_DIR = path.join(process.cwd(), "data", "exact-copy-templates");
@@ -2271,7 +2272,9 @@ const addReferenceSounds = async (template: ReferenceTemplate, raw: ExtractedTem
   console.info(
     `[exactCopy] 手本の効果音の結び付け: ${template.emphasisStyles.map((style, i) => `${style.role.slice(0, 12)}→${matched.styles[i] !== null ? `${cut.sounds[matched.styles[i]!].start}秒` : "なし"}`).join(" / ")} / 締め→${matched.closing !== null ? `${cut.sounds[matched.closing].start}秒` : "なし"} / 毎回同じ音→${matched.structure !== null ? `${cut.sounds[matched.structure].start}秒など` : "なし"}`
   );
-  return withReferenceSounds(template, id, cut, matched);
+  const perTen = soundsPerTenSeconds(cut.sounds, screen);
+  if (perTen !== undefined) console.info(`[exactCopy] 手本の効果音: 10秒あたり${perTen}個`);
+  return withReferenceSounds(template, id, cut, matched, perTen);
 };
 
 export const referenceIdOf = (referencePath: string): string => path.basename(referencePath).replace(/\.[^.]+$/, "");

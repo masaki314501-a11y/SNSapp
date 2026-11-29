@@ -677,7 +677,10 @@ export async function POST(request: Request) {
           // 寄りは今まで通り強調の字幕に付け、効果音は編集チームの完成動画のクセどおりに置く(sfxPlan.ts)
           const zoomed = emphasisEffects(segments).segments;
           const events = collectSfxEvents({ ...state, segments: zoomed }, template);
-          const { picks, byAi } = await pickEmphasisSfx(events);
+          const { picks, byAi } = await pickEmphasisSfx(
+            events,
+            template?.sfxPerTenSeconds !== undefined ? { perTenSeconds: template.sfxPerTenSeconds, totalSeconds: totalSeconds(zoomed) } : undefined
+          );
           const placed = placeSfx(zoomed, events, picks);
           // 型に手本の効果音があれば、手本と同じ音にする(手本で鳴っていない強調の種類は鳴らさない・締めと見出しの音も手本の音)
           const sounded = template

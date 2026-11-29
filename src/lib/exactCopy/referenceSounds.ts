@@ -200,7 +200,9 @@ export const withReferenceSounds = (
   template: ReferenceTemplate,
   id: string,
   cut: CutResult,
-  matched: { styles: (number | null)[]; closing: number | null; structure?: number | null }
+  matched: { styles: (number | null)[]; closing: number | null; structure?: number | null },
+  /** 手本の10秒あたりの効果音の数(測れた時だけ)。 */
+  sfxPerTenSeconds?: number
 ): ReferenceTemplate => {
   const idOf = (file: string) => `exact:audio/exact-sfx/${id}/${file}`;
   const sounds: { id: string; label: string }[] = [];
@@ -222,5 +224,14 @@ export const withReferenceSounds = (
     ...(closingSound ? { closingSound } : {}),
     ...(structureSound ? { structureSound } : {}),
     ...(cut.bgm ? { bgm: { src: `audio/exact-sfx/${id}/${cut.bgm}`, volume: 1 } } : {}),
+    ...(sfxPerTenSeconds !== undefined ? { sfxPerTenSeconds } : {}),
   };
+};
+
+/** K-13: 手本の10秒あたりの効果音の数(画面が変わった時に鳴った音だけ数える。画面の変わり方は0.05秒ごと)。 */
+export const soundsPerTenSeconds = (sounds: CutSound[], screen: number[]): number | undefined => {
+  const duration = screen.length / FPS;
+  if (duration < 5) return undefined;
+  const real = sounds.filter((sound) => screenChangedAt(screen, sound.start)).length;
+  return Math.round((real / duration) * 100) / 10;
 };

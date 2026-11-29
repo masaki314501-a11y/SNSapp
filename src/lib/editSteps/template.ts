@@ -175,6 +175,8 @@ export type ReferenceTemplate = {
   closingSound?: string;
   /** 手本で、見出し・次の項目・写真が出るたびに毎回同じに鳴らしていた効果音の id(手本から切り出した物)。 */
   structureSound?: string;
+  /** 手本の、10秒あたりの効果音の数(画面が変わった時に鳴った音だけ)。工程11で、強調に鳴らす音の数をこれに合わせる。 */
+  sfxPerTenSeconds?: number;
   /** 手本から測った時だけ: 手本から測った寄りの倍率(手本では、寄るのは強調の字幕の時だけだった)。 */
   zoomScale?: number;
   /** 手本から測った時だけ: 手本から取り出したBGM(置き場所と、声に対する音量)。 */
