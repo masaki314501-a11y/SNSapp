@@ -869,8 +869,12 @@ export const withContinuedKeys = (segments: ProjectSegment[], keys: Set<string>)
   return result;
 };
 
-/** 字幕を読める長さ(1秒に何文字まで)。チェック項目「テロップの表示時間は適切か」と合わせる。 */
-export const READ_CHARS_PER_SECOND = 8;
+/**
+ * 字幕を読める長さ(1秒に何文字まで)。チェック項目「テロップの表示時間は適切か」と合わせる。
+ * 前は8文字だったが、字幕を話している所にぴったり合わせると、ふつうの話す速さ(1秒に7〜9文字)でも超え、
+ * 半分ほどの字幕が短く言い換えられて、話している言葉と字幕が合わなくなった。そのため10文字にした。
+ */
+export const READ_CHARS_PER_SECOND = 10;
 /** 字幕を出しておく最短の時間(秒)。 */
 export const MIN_CAPTION_SECONDS = 0.6;
 

@@ -332,9 +332,11 @@ describe("カットの切れ目をまたいで続く字幕", () => {
     expect([...withContinuedKeys(segments, new Set(["x"]))].sort()).toEqual(["x", "y"]);
   });
 
-  it("読み切れない字幕(1秒に8文字を超える)を見つけ、読める文字数を出す", () => {
-    const long = tooLongCaptions(segments);
-    expect(long.map((run) => [run.text, run.maxChars])).toEqual([["早急に病院に行った方がいいです", 12]]);
+  it("読み切れない字幕(1秒に10文字を超える)を見つけ、読める文字数を出す", () => {
+    // 15文字を1.5秒は、1秒に10文字なので読める
+    expect(tooLongCaptions(segments)).toEqual([]);
+    const fast = segments.map((segment) => ({ ...segment, durationInSeconds: segment.durationInSeconds * 0.8 }));
+    expect(tooLongCaptions(fast).map((run) => [run.text, run.maxChars])).toEqual([["早急に病院に行った方がいいです", 12]]);
   });
 });
 

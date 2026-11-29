@@ -22,6 +22,8 @@ const MIN_CHUNK_SECONDS = 1.2;
 const MAX_CHUNK_SECONDS = 6;
 /** 字幕は声の少し前に出す(秒)。 */
 const LEAD_SECONDS = 0.05;
+/** 字幕を出しておく最短の時間(秒)。これより短い字幕は隣とまとめる。 */
+const MIN_PHRASE_SECONDS = 0.6;
 /** 次の字幕までの間がこれより短ければ、字幕を出したままにする(秒)。 */
 const HOLD_GAP_SECONDS = 1;
 /** 1回にAIへ聞かせる音の数。 */
@@ -137,6 +139,24 @@ export const phrasesFromChunks = (chunks: SpeechChunk[], textsByChunk: string[][
       phrases.push({ start: Math.max(0, starts[k] - LEAD_SECONDS), end: k + 1 < texts.length ? starts[k + 1] - LEAD_SECONDS : chunk.end, text });
     });
   });
+  // 出ている時間が短すぎる字幕(0.6秒未満)は、同じ声のかたまりの隣の字幕とまとめる(ぱっと消えて読めないので)
+  for (let i = 0; i < phrases.length; i++) {
+    const phrase = phrases[i];
+    if (phrase.end - phrase.start >= MIN_PHRASE_SECONDS) continue;
+    const next = phrases[i + 1];
+    const prev = phrases[i - 1];
+    const joinsNext = next && Math.abs(next.start - phrase.end) < 0.01;
+    const joinsPrev = prev && Math.abs(phrase.start - prev.end) < 0.01;
+    if (joinsNext && (!joinsPrev || next.end - next.start <= prev.end - prev.start)) {
+      next.start = phrase.start;
+      next.text = phrase.text + next.text;
+      phrases.splice(i--, 1);
+    } else if (joinsPrev) {
+      prev.end = phrase.end;
+      prev.text = prev.text + phrase.text;
+      phrases.splice(i--, 1);
+    }
+  }
   // 次の字幕までの短い間は、字幕を出したままにする
   for (let i = 0; i + 1 < phrases.length; i++) {
     if (phrases[i + 1].start - phrases[i].end < HOLD_GAP_SECONDS) phrases[i].end = phrases[i + 1].start;

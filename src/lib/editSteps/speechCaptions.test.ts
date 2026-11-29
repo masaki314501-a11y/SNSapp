@@ -43,4 +43,11 @@ describe("工程9 字幕の秒数を音から測る", () => {
     const chunks = groupSpeechChunks([[1, 2.5]]);
     expect(phrasesFromChunks(chunks, [[]])).toEqual([]);
   });
+
+  it("0.6秒未満の字幕は、同じ声のかたまりの隣の字幕とまとめる", () => {
+    const chunks = groupSpeechChunks([[1, 4]]);
+    const phrases = phrasesFromChunks(chunks, [["あいうえおかきくけこさしすせそたち", "つて"]]);
+    expect(phrases).toHaveLength(1);
+    expect(phrases[0]).toMatchObject({ start: 0.95, end: 4, text: "あいうえおかきくけこさしすせそたちつて" });
+  });
 });
