@@ -28,6 +28,8 @@ export type TemplateTextLook = {
   bandColor?: string;
   /** 文字の周りの光(にじみ)の色。 */
   glowColor?: string;
+  /** 縁の外側のもう1本の線(手本から測った物)。 */
+  outerStroke?: { color: string; widthPx: number };
 };
 
 /** 箱(中心の位置と大きさ。画面に対する%)。 */
@@ -203,6 +205,7 @@ export const textOverlay = (
   ...(look.strokeColor ? { strokeWidthPx: look.strokeWidthPx ?? Math.max(3, Math.round(at.fontSizePx * 0.08)) } : {}),
   ...(look.bandColor ? { backgroundColor: look.bandColor } : {}),
   ...(look.glowColor ? { glowColor: look.glowColor } : {}),
+  ...(look.outerStroke ? { outerStroke: look.outerStroke } : {}),
   ...(look.fontFamily ? { fontFamily: look.fontFamily } : {}),
   rotationDeg: 0,
   animation: "fade",

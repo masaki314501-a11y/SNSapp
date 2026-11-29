@@ -236,6 +236,8 @@ export const textOverlaySchema = z.object({
   textAlign: z.enum(["left", "center"]).optional(),
   /** 見える縁取りの太さ(横1080pxの画面でのpx)。省略時は文字の大きさの約8%。 */
   strokeWidthPx: z.number().min(1).max(40).optional(),
+  /** 縁の外側のもう1本の線(手本のタイトルの「白い字・青い縁・外に細い白の線」等)。 */
+  outerStroke: z.object({ color: zColor(), widthPx: z.number().min(1).max(30) }).optional(),
   /**
    * 文字のスタイル(textStylePresets.tsのid)。指定した時は、色・縁取り・光・帯・書体の代わりにスタイルの見た目で描く。
    */

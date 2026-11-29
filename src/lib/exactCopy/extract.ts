@@ -41,7 +41,8 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 33: 手本から効果音とBGMを自動で切り出して型に入れる
 // 34: 画面が変わらない音を捨て、毎回同じに鳴らす音(見出し・次の項目)も型に入れる
 // 35: タイトルの縦の位置・帯の上下・透け方を画面から測る
-const EXTRACT_VERSION = 35;
+// 36: タイトルの縁の太さと、縁の外側のもう1本の線を画面から測る
+const EXTRACT_VERSION = 36;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 const FROZEN_DIR = path.join(process.cwd(), "data", "exact-copy-templates");
@@ -70,6 +71,10 @@ const lookParse = z.object({
   glowColor: nullableColorParse,
   seconds: positive,
   box: boxParse,
+  /** 画面から測った、見える縁の太さ(横1080pxでのpx)。AIには聞かない。 */
+  strokeWidthPx: z.number().optional(),
+  /** 画面から測った、縁の外側のもう1本の線。AIには聞かない。 */
+  outerStroke: z.object({ color: z.string(), widthPx: z.number() }).optional(),
 });
 type RawLook = z.infer<typeof lookParse>;
 
@@ -704,6 +709,48 @@ export const measureOuterLayer = (
 };
 
 /**
+ * 縁の見える太さ(横1080pxでのpx)。縁の色のかたまりの画素数を、縁が他の色(背景・字の中・外側の線)と接する長さの半分で割る
+ * (縁は字のまわりの輪なので、面積 ≒ 輪の長さ × 太さ。輪には外と内の2つの境目がある)。
+ * タイトルの縁は、決め打ち(字の大きさの8%)だと手本の半分ほどの細さだった。
+ */
+export const measureStrokeWidth = (
+  pixels: Uint8Array,
+  width: number,
+  height: number,
+  box: { xPercent: number; yPercent: number; widthPercent: number; heightPercent: number },
+  fill: string,
+  stroke: string
+): number | null => {
+  const layers = colorLayers(pixels, width, height, box, fill, stroke);
+  if (!layers) return null;
+  const { bw, bh, cls, comp, compSize, level } = layers;
+  let area = 0;
+  let edges = 0;
+  for (let y = 0; y < bh; y++) {
+    for (let x = 0; x < bw; x++) {
+      const k = y * bw + x;
+      if (cls[k] !== 2 || level[comp[k]] < 1 || compSize[comp[k]] < 8) continue;
+      area++;
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        const xx = x + dx;
+        const yy = y + dy;
+        if (xx >= 0 && yy >= 0 && xx < bw && yy < bh && cls[yy * bw + xx] !== 2) edges++;
+      }
+    }
+  }
+  if (area < 100 || edges === 0) return null;
+  // 縁の両側の境目は色がにじんで、どちらの色にも数えられない。その分(画素1つ分)を足す
+  // (4pxで描いた縁を同じやり方で測ると2.5pxと出た)
+  const thickness = (2 * area) / edges + 1;
+  return Math.round(thickness * (1080 / width) * 10) / 10;
+};
+
+/**
  * 箱の各行・各列を、両端から内側へたどり、背景の次に出てくる色の並びで、どちらが縁かを多数決する。
  * ふつうは、背景のすぐ内側が縁の色。ただし、すぐ内側の色が細く、次の色が太く、その先にまた最初の色が出てくるなら、
  * 最初の色は外側の細い縁(文字と同じ色)で、次の色が縁。
@@ -868,6 +915,8 @@ const toLook = (raw: RawLook): TemplateTextLook => ({
   ...(raw.strokeColor ? { strokeColor: raw.strokeColor.toUpperCase() } : {}),
   ...(raw.bandColor ? { bandColor: raw.bandColor.toUpperCase() } : {}),
   ...(raw.glowColor ? { glowColor: raw.glowColor.toUpperCase() } : {}),
+  ...(raw.strokeColor && raw.strokeWidthPx ? { strokeWidthPx: raw.strokeWidthPx } : {}),
+  ...(raw.outerStroke ? { outerStroke: { color: raw.outerStroke.color.toUpperCase(), widthPx: raw.outerStroke.widthPx } } : {}),
 });
 
 /** 読み取った答えを、型の形にする(数字を使える範囲に収める)。 */
@@ -1718,6 +1767,18 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
         outerOf.set(slot.id, outer);
         console.info(`[exactCopy] ${slot.id}: 縁の外側にもう1層(${outer.kind === "line" ? "線" : "光"}・${outer.color}・太さ${outer.widthPx}px)`);
       }
+    }
+    // K-11: タイトルは、縁の見える太さと、縁の外側のもう1本の線を画面から測る(決め打ちの太さでは手本の半分ほどの細さだった。
+    // 「白い字・青い縁・外に細い白の線」の外の線も描く)
+    if (slot.id.startsWith("title") && strokeColor) {
+      const strokeWidthPx = measureStrokeWidth(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, color, strokeColor);
+      const outer = measureOuterLayer(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, color, strokeColor);
+      slot.setLook({
+        ...slot.look,
+        ...(strokeWidthPx !== null && strokeWidthPx >= 1 ? { strokeWidthPx: Math.min(30, strokeWidthPx) } : {}),
+        ...(outer && outer.kind === "line" ? { outerStroke: { color: outer.color, widthPx: Math.max(1, Math.min(30, outer.widthPx)) } } : {}),
+      });
+      console.info(`[exactCopy] ${slot.id}: 縁の太さ${strokeWidthPx ?? "測れない"}px${outer ? `・外側に${outer.kind === "line" ? "線" : "光"}(${outer.color}・${outer.widthPx}px)` : ""}`);
     }
     // EC-9: 強調とふつうの字幕の字の高さを測って、強調の大きさ(倍)を出す
     if (slot.id === "caption" || slot.id.startsWith("emphasis")) {

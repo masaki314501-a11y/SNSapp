@@ -1,6 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Easing, Sequence, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { getCaptionAnimationStyle } from "./captionAnimations";
+import { withOuterStroke } from "./outerStroke";
 import type { TextOverlay } from "./schema";
 import { LINE_STYLE, resolveOverlayLayout } from "./textWrap";
 import { resolveFontFamilyStack } from "./schema";
@@ -73,7 +74,7 @@ const OverlayText: React.FC<{ overlay: TextOverlay; fontFamilyStack: string }> =
         textAlign: overlay.textAlign ?? "center",
       }}
     >
-      <div style={{ transform, opacity, filter }}>
+      <div style={{ transform, opacity, filter: withOuterStroke(filter, overlay.outerStroke) }}>
         {preset ? (
           <span style={{ display: "inline-block", clipPath }}>
             <StyledText

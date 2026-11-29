@@ -109,13 +109,15 @@
     "lines": [
       {
         "fontFamily": "M PLUS Rounded 1c",
-        "color": "#1F589F",
-        "strokeColor": "#F4F6F7"
+        "color": "#F4F6F7",
+        "strokeColor": "#1F589F",
+        "strokeWidthPx": 6.2
       },
       {
         "fontFamily": "M PLUS Rounded 1c",
         "color": "#DFDFDF",
-        "strokeColor": "#1F1F1F"
+        "strokeColor": "#1F1F1F",
+        "strokeWidthPx": 5.4
       }
     ],
     "wording": "1行目にテーマ、2行目に問いかけ",
