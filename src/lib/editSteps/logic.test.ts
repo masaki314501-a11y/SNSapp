@@ -390,3 +390,26 @@ describe("見た目の手本の配置に合わせる", () => {
     expect(filled.globalOverlays.find((overlay) => overlay.text === "DM")?.xPercent).toBe(73);
   });
 });
+
+describe("工程9 字幕の出始めを話し始めに合わせる", () => {
+  it("近くの話し始めに寄せ、前の字幕の終わりも合わせる。話し始めが無い所は静かな所へ", async () => {
+    const { alignPhrasesToSpeech } = await import("./logic");
+    const phrases = [
+      { start: 0, end: 2, text: "a" },
+      { start: 2, end: 4, text: "b" },
+      { start: 4, end: 6, text: "c" },
+    ];
+    // 声は 0.3〜1.9 / 2.7〜6(bの話し始めはAIより0.7秒遅い。cの所は切れ目なく続く)
+    const out = alignPhrasesToSpeech(phrases, [[0.3, 1.9], [2.7, 6]], (s) => (s === 4 ? 4.2 : s));
+    expect(out.map((p) => [p.start, p.end])).toEqual([
+      [0.25, 2.65],
+      [2.65, 4.2],
+      [4.2, 6],
+    ]);
+  });
+  it("寄せると短くなりすぎる時は寄せない", async () => {
+    const { alignPhrasesToSpeech } = await import("./logic");
+    const out = alignPhrasesToSpeech([{ start: 1, end: 1.5, text: "a" }], [[1.4, 2]]);
+    expect(out[0].start).toBe(1);
+  });
+});

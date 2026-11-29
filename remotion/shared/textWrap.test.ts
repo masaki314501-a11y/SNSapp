@@ -31,3 +31,14 @@ describe("breakIntoLines", () => {
     expect(breakIntoLines("即日インプラントって知ってますか", 80, 700)).toEqual(["即日", "インプラントって", "知ってますか"]);
   });
 });
+
+describe("数・分数・単位の途中で改行しない", () => {
+  it("「1/3」「60万円」を分けない", () => {
+    for (const width of [200, 260, 320, 380, 440, 500]) {
+      const lines = breakIntoLines("日本よりも1/3くらい安いのかな", 48, width);
+      expect(lines.some((line) => line.endsWith("1/") || line.endsWith("1") || line.startsWith("/3") || line.startsWith("3く"))).toBe(false);
+      const money = breakIntoLines("高いところだと100万円くらいするけど", 48, width);
+      expect(money.some((line) => line.endsWith("100") || line.startsWith("万円"))).toBe(false);
+    }
+  });
+});

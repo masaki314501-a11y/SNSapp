@@ -104,6 +104,9 @@ const HIRAGANA = /^[ぁ-ゖ]/;
 /** カタカナ(長音・中黒を含む)。語の区切りの仕組みは「インプラント」を「イン/プラント」に分けるので、続くカタカナはつなげる。 */
 const KATAKANA_START = /^[ァ-ヺー・]/;
 const KATAKANA_END = /[ァ-ヺー]$/;
+/** 数・分数の途中、数と単位の間では切らない(「1/3」を「1/」「3」に、「60万円」を「60」「万円」に分けない)。 */
+const NUMBER_END = /[0-9０-９/／.．,，]$/;
+const NUMBER_CONTINUE = /^[0-9０-９/／.．,，%％万千百億兆円歳年月日時分秒倍割個本回人件位点度]/;
 
 const segmenter =
   typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter("ja", { granularity: "word" }) : null;
@@ -137,6 +140,9 @@ const splitIntoPhrases = (text: string, keepTogether: string[]): string[][] => {
         (!HIRAGANA.test(token) || (/^[おご]$/.test(token) && /^[一-龯]/.test(next))) &&
         // カタカナの語の途中(イン/プラント)では切らない
         !(KATAKANA_START.test(token) && KATAKANA_END.test(previous.join(""))) &&
+        // 数・分数・単位の途中では切らない
+        !(NUMBER_CONTINUE.test(token) && NUMBER_END.test(previous.join(""))) &&
+        !/^[/／]/.test(token) &&
         // 前のかたまりが「お」「ご」だけなら、続く漢字はくっつける
         !/^[おご]$/.test(previous.join("")));
     if (startsPhrase) phrases.push([token]);

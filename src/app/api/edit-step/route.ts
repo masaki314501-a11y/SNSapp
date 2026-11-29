@@ -7,6 +7,7 @@ import { VIDEO_PATH_PATTERN, resolveUploadedVideo } from "@/lib/uploadedVideo";
 import { isStyleReferencePath, resolveStyleReference } from "@/lib/styleReference";
 import { analyzeSpeechActivity, snapToQuiet } from "@/lib/audio/speechActivity";
 import { transcribeCaptions } from "@/lib/gemini/transcribeCaptions";
+import { transcribeBySpeech } from "@/lib/editSteps/speechCaptions";
 import { toFriendlyErrorMessage } from "@/lib/friendlyError";
 import type { ProjectSegment } from "@/lib/videoProject";
 import {
@@ -22,6 +23,7 @@ import {
   removeRanges,
   smoothJoins,
   splitByCaptions,
+  alignPhrasesToSpeech,
   captionRuns,
   markContinuedCaptions,
   placeFrameFills,
@@ -412,18 +414,24 @@ export async function POST(request: Request) {
           };
         }
         case 9: {
-          const transcribed = await transcribeCaptions({
-            absoluteVideoPath: video.absolutePath,
-            mimeType: video.mimeType,
-            videoDurationInSeconds: parsed.data.videoDurationInSeconds,
-            minClips: MIN_CLIPS,
-            maxClips: MAX_CLIPS,
+          // 字幕の秒数は音から測る: 声を息継ぎで短いかたまりに分け、かたまりごとの音をAIに書き起こしてもらう
+          // (動画まるごとをAIに渡して秒数も答えてもらうと、後ろへ行くほど字幕が声より遅れた)。うまくいかない時だけ前のやり方
+          const activity = await analyzeSpeechActivity(video.absolutePath);
+          const phrases = await transcribeBySpeech(video.absolutePath, activity).catch(async (error) => {
+            console.warn("[edit-step 9] 声のかたまりごとの書き起こしに失敗したので、動画まるごとで書き起こします", error);
+            const transcribed = await transcribeCaptions({
+              absoluteVideoPath: video.absolutePath,
+              mimeType: video.mimeType,
+              videoDurationInSeconds: parsed.data.videoDurationInSeconds,
+              minClips: MIN_CLIPS,
+              maxClips: MAX_CLIPS,
+            });
+            return alignPhrasesToSpeech(
+              transcribed.map((item) => ({ start: item.startFromSeconds, end: item.startFromSeconds + item.durationInSeconds, text: item.caption })),
+              activity.spans,
+              (seconds) => snapToQuiet(activity, seconds)
+            );
           });
-          const phrases = transcribed.map((item) => ({
-            start: item.startFromSeconds,
-            end: item.startFromSeconds + item.durationInSeconds,
-            text: item.caption,
-          }));
           // カットの切れ目が言葉の途中にあると、同じ字幕が2つのクリップに続くので、2つ目は出し直しの動きをしない
           const split = markContinuedCaptions(splitByCaptions(segments, phrases, newKey));
           // 話すのが速くて読み切れない字幕は、意味を変えずに短くする(チェック項目: テロップの表示時間は適切か)

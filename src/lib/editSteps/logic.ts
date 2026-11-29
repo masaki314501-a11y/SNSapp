@@ -554,6 +554,48 @@ export const buildObjects = (params: {
 /** 書き起こした字幕のかたまり(元の動画の秒数)。 */
 export type CaptionPhrase = { start: number; end: number; text: string };
 
+/** 字幕の切り替わりを、話し始めに寄せる範囲(秒)。書き起こしのAIが答える秒数は、声から0.8秒ほどずれることがあった。 */
+const ALIGN_WINDOW_SECONDS = 0.8;
+/** 字幕は、声が出る少し前に出す(秒)。 */
+const ALIGN_LEAD_SECONDS = 0.05;
+/** 寄せても、1つの字幕はこれより短くしない(秒)。 */
+const ALIGN_MIN_PHRASE_SECONDS = 0.4;
+
+/**
+ * 9. 書き起こした字幕の出始めを、実際に声が出始めた所(間のあとの話し始め)に合わせる。
+ * AIが答える秒数のままだと、字幕が声より遅れたり早すぎたりした(完成の動画で測ると、前後に0.7〜0.8秒ずれる所があった)。
+ * 近くに話し始めが無い所(話が切れ目なく続いている所)は、quiet があれば近くの一番静かな所へ寄せ、無ければそのまま。
+ * 前の字幕とつながっていた時は、前の字幕の終わりも同じだけ動かす。
+ */
+export const alignPhrasesToSpeech = (
+  phrases: CaptionPhrase[],
+  spans: [number, number][],
+  quiet?: (seconds: number) => number
+): CaptionPhrase[] => {
+  const onsets = spans.map(([start]) => start);
+  const out = phrases.map((phrase) => ({ ...phrase }));
+  for (let i = 0; i < out.length; i++) {
+    const phrase = out[i];
+    const prev = out[i - 1];
+    const lowest = (prev ? prev.start + ALIGN_MIN_PHRASE_SECONDS : -Infinity) + ALIGN_LEAD_SECONDS;
+    const highest = phrase.end - ALIGN_MIN_PHRASE_SECONDS + ALIGN_LEAD_SECONDS;
+    const near = onsets.filter((onset) => Math.abs(onset - phrase.start) <= ALIGN_WINDOW_SECONDS && onset >= lowest && onset <= highest);
+    let start = phrase.start;
+    if (near.length > 0) {
+      const onset = near.reduce((best, onset) => (Math.abs(onset - phrase.start) < Math.abs(best - phrase.start) ? onset : best));
+      start = Math.max(0, onset - ALIGN_LEAD_SECONDS);
+    } else if (quiet) {
+      const snapped = quiet(phrase.start);
+      if (snapped >= lowest - ALIGN_LEAD_SECONDS && snapped <= highest - ALIGN_LEAD_SECONDS) start = snapped;
+    }
+    start = Math.round(start * 100) / 100;
+    if (prev && prev.end >= phrase.start - 0.05) prev.end = start;
+    else if (prev && prev.end > start) prev.end = start;
+    phrase.start = start;
+  }
+  return out;
+};
+
 /**
  * 9. テロップを入力する: 書き起こした字幕のかたまりごとにクリップを分け、それぞれに字幕を入れる(位置は工程7で固定)。
  * 短すぎるかたまり(0.3秒未満)は、前のクリップにまとめる。
