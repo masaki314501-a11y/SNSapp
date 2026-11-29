@@ -104,6 +104,8 @@ const HIRAGANA = /^[ぁ-ゖ]/;
 /** カタカナ(長音・中黒を含む)。語の区切りの仕組みは「インプラント」を「イン/プラント」に分けるので、続くカタカナはつなげる。 */
 const KATAKANA_START = /^[ァ-ヺー・]/;
 const KATAKANA_END = /[ァ-ヺー]$/;
+/** 行の頭に来ると読みにくい、短いひらがなの語(助詞など)。 */
+const PARTICLES = new Set(["が", "を", "に", "は", "の", "で", "と", "も", "へ", "や", "か", "ね", "よ", "な", "から", "まで", "より", "って", "けど", "し", "だ", "です", "ます"]);
 /** 数・分数の途中、数と単位の間では切らない(「1/3」を「1/」「3」に、「60万円」を「60」「万円」に分けない)。 */
 const NUMBER_END = /[0-9０-９/／.．,，]$/;
 const NUMBER_CONTINUE = /^[0-9０-９/／.．,，%％万千百億兆円歳年月日時分秒倍割個本回人件位点度]/;
@@ -206,6 +208,58 @@ export const breakIntoLines = (
         best = candidate;
         break;
       }
+    }
+    // 2文字以下だけの行ができる時(「プロフィールに/予約/リンクあるので」)は、同じ行数のままの、ほかの分け方をすべて比べて、
+    // 短すぎる行が無く、行の長さがいちばんそろう物にする。無ければ、前か後ろの行につなげる(幅を1割5分まで超えてよい)
+    const tooShort = (line: string) => [...line].length <= 2;
+    if (best.length > 1 && best.some(tooShort)) {
+      // 分けてよい所: かたまりの切れ目と、少しだけ悪い切れ目(漢字の語とカタカナの語の間・カタカナの語と3文字以上のひらがなの語の間。
+      // 「予約|リンク」「リンク|あるので」。1〜2文字のひらがな(が・を・から等)の前では分けない)
+      const units: { text: string; soft: boolean }[] = [];
+      for (const phrase of splitIntoPhrases(trimmed, scaledWords)) {
+        phrase.forEach((token, index) => {
+          if (index === 0) return units.push({ text: token, soft: false });
+          const before = phrase[index - 1];
+          const soft =
+            (/[一-龯]$/.test(before) && KATAKANA_START.test(token)) ||
+            (KATAKANA_END.test(before) && HIRAGANA.test(token) && !PARTICLES.has(token) && [...phrase.slice(index).join("")].length >= 3 && !NO_LINE_START.test(token));
+          if (soft) units.push({ text: token, soft: true });
+          else units[units.length - 1].text += token;
+        });
+      }
+      let chosen: string[] | null = null;
+      let chosenCost = Infinity;
+      const walk = (from: number, acc: string[], softs: number) => {
+        if (acc.length > best.length || units.length > 30) return;
+        if (from === units.length) {
+          if (acc.length !== best.length || acc.some(tooShort)) return;
+          const widths = acc.map(widthOf);
+          const cost = Math.max(...widths) - Math.min(...widths) + softs * fontSizePx * 2;
+          if (cost < chosenCost) {
+            chosenCost = cost;
+            chosen = [...acc];
+          }
+          return;
+        }
+        let line = "";
+        for (let to = from; to < units.length; to++) {
+          line += units[to].text;
+          if (widthOf(line.trim()) > maxWidthPx) break;
+          walk(to + 1, [...acc, line.trim()], softs + (to + 1 < units.length && units[to + 1].soft ? 1 : 0));
+        }
+      };
+      walk(0, [], 0);
+      if (chosen) best = chosen;
+    }
+    while (best.length > 1 && best.some(tooShort)) {
+      const i = best.findIndex(tooShort);
+      const withPrev = i > 0 ? best[i - 1] + best[i] : null;
+      const withNext = i + 1 < best.length ? best[i] + best[i + 1] : null;
+      const fits = (line: string | null) => line !== null && widthOf(line) <= maxWidthPx * 1.15;
+      const usePrev = fits(withPrev) && (!fits(withNext) || widthOf(withPrev!) <= widthOf(withNext!));
+      if (usePrev) best = [...best.slice(0, i - 1), withPrev!, ...best.slice(i + 1)];
+      else if (fits(withNext)) best = [...best.slice(0, i), withNext!, ...best.slice(i + 2)];
+      else break;
     }
     lines.push(...best);
   }

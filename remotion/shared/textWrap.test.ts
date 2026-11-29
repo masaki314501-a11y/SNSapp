@@ -28,7 +28,8 @@ describe("breakIntoLines", () => {
 
   it("カタカナの語は途中で切らない(イン/プラントにしない)", () => {
     expect(breakIntoLines("5分でできるインプラント", 90, 984)).toEqual(["5分でできる", "インプラント"]);
-    expect(breakIntoLines("即日インプラントって知ってますか", 80, 700)).toEqual(["即日", "インプラントって", "知ってますか"]);
+    // 「即日」だけの行は短すぎるので、次の行につなげる
+    expect(breakIntoLines("即日インプラントって知ってますか", 80, 700)).toEqual(["即日インプラントって", "知ってますか"]);
   });
 });
 
@@ -39,6 +40,15 @@ describe("数・分数・単位の途中で改行しない", () => {
       expect(lines.some((line) => line.endsWith("1/") || line.endsWith("1") || line.startsWith("/3") || line.startsWith("3く"))).toBe(false);
       const money = breakIntoLines("高いところだと100万円くらいするけど", 48, width);
       expect(money.some((line) => line.endsWith("100") || line.startsWith("万円"))).toBe(false);
+    }
+  });
+});
+
+describe("短すぎる行を作らない", () => {
+  it("「予約」だけの行にしない", () => {
+    for (const width of [300, 340, 380, 420, 460]) {
+      const lines = breakIntoLines("プロフィールに予約リンクあるので", 48, width);
+      if (lines.length > 1) expect(lines.some((line) => [...line].length <= 2)).toBe(false);
     }
   });
 });

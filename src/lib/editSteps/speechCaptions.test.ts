@@ -44,10 +44,14 @@ describe("工程9 字幕の秒数を音から測る", () => {
     expect(phrasesFromChunks(chunks, [[]])).toEqual([]);
   });
 
-  it("0.6秒未満の字幕は、同じ声のかたまりの隣の字幕とまとめる", () => {
+  it("0.6秒未満の字幕は、隣との境目をずらして0.6秒にする。ずらせない時だけ空白を入れてまとめる", () => {
     const chunks = groupSpeechChunks([[1, 4]]);
-    const phrases = phrasesFromChunks(chunks, [["あいうえおかきくけこさしすせそたち", "つて"]]);
-    expect(phrases).toHaveLength(1);
-    expect(phrases[0]).toMatchObject({ start: 0.95, end: 4, text: "あいうえおかきくけこさしすせそたちつて" });
+    // 文字数で分けると「八重歯」は短すぎる → 次との境目をずらす
+    const shifted = phrasesFromChunks(chunks, [["八重歯", "八重歯は2位ですねこれは本当に多いです"]]);
+    expect(shifted.map((p) => p.text)).toEqual(["八重歯", "八重歯は2位ですねこれは本当に多いです"]);
+    expect(shifted[0].end - shifted[0].start).toBeGreaterThanOrEqual(0.6 - 1e-9);
+    // かたまりが短く、ずらせない時はまとめる
+    const short = groupSpeechChunks([[1, 2]]);
+    expect(phrasesFromChunks(short, [["八重歯", "2位"]]).map((p) => p.text)).toEqual(["八重歯　2位"]);
   });
 });

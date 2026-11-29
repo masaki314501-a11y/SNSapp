@@ -139,21 +139,29 @@ export const phrasesFromChunks = (chunks: SpeechChunk[], textsByChunk: string[][
       phrases.push({ start: Math.max(0, starts[k] - LEAD_SECONDS), end: k + 1 < texts.length ? starts[k + 1] - LEAD_SECONDS : chunk.end, text });
     });
   });
-  // 出ている時間が短すぎる字幕(0.6秒未満)は、同じ声のかたまりの隣の字幕とまとめる(ぱっと消えて読めないので)
+  // 出ている時間が短すぎる字幕(0.6秒未満)は、隣の字幕との境目を少しずらして0.6秒にする(ぱっと消えて読めないので)。
+  // ずらすと隣が短くなりすぎる時だけ、隣とまとめる(間に空白を入れる。そのままつなぐと「八重歯八重歯は2位です」のように読めなかった)
   for (let i = 0; i < phrases.length; i++) {
     const phrase = phrases[i];
-    if (phrase.end - phrase.start >= MIN_PHRASE_SECONDS) continue;
+    const need = MIN_PHRASE_SECONDS - (phrase.end - phrase.start);
+    if (need <= 0) continue;
     const next = phrases[i + 1];
     const prev = phrases[i - 1];
-    const joinsNext = next && Math.abs(next.start - phrase.end) < 0.01;
-    const joinsPrev = prev && Math.abs(phrase.start - prev.end) < 0.01;
-    if (joinsNext && (!joinsPrev || next.end - next.start <= prev.end - prev.start)) {
+    const joinsNext = next !== undefined && Math.abs(next.start - phrase.end) < 0.01;
+    const joinsPrev = prev !== undefined && Math.abs(phrase.start - prev.end) < 0.01;
+    if (joinsNext && next.end - next.start - need >= MIN_PHRASE_SECONDS) {
+      phrase.end += need;
+      next.start = phrase.end;
+    } else if (joinsPrev && prev.end - prev.start - need >= MIN_PHRASE_SECONDS) {
+      phrase.start -= need;
+      prev.end = phrase.start;
+    } else if (joinsNext && (!joinsPrev || next.end - next.start <= prev.end - prev.start)) {
       next.start = phrase.start;
-      next.text = phrase.text + next.text;
+      next.text = `${phrase.text}　${next.text}`;
       phrases.splice(i--, 1);
     } else if (joinsPrev) {
       prev.end = phrase.end;
-      prev.text = prev.text + phrase.text;
+      prev.text = `${prev.text}　${phrase.text}`;
       phrases.splice(i--, 1);
     }
   }
