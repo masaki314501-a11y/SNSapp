@@ -270,7 +270,7 @@ export const SPEECH_CAPTION_PROMPT = (lengths: number[], maxChars = CLIP_CAPTION
 - 聞こえた言葉をもとにし、内容を足したり変えたりしない。前後の音の言葉を入れない。
 - 音の長さ(秒)を書き添えています。字幕の量は、その長さで話せる量にしてください(日本語はふつう1秒に5〜8文字ほど)。
 - 音の頭が、前の音の言葉の続き(「けど」「て」「かなと」のような語尾だけ)の時は、その語尾は前の音の最後の字幕に付け、この音には書かない。
-- 「えー」「あの」などの言い淀みは外し、読みやすい書き言葉に整える(言い直しは、言い直した後の言葉だけ)。
+- 「えー」「あの」などの言い淀みは外し、読みやすい書き言葉に整える(言い直しは、言い直した後の言葉だけ)。字幕の終わりに「。」は付けない。
 - 1つの字幕は全角${maxChars}文字以内。長い時は、話した順に2つ以上の字幕に分ける(意味の切れ目で。「奥歯で/しか噛んでない」のように、言葉の続きの途中では分けない)。
 - 話していない音・聞き取れない音は、字幕を空の配列にする。
 `.trim();
@@ -336,7 +336,10 @@ export const transcribeBySpeech = async (
     }
     batch.forEach((_, i) => {
       const item = answer.items.find((x) => x.index === i + 1);
-      textsByChunk[from + i] = (item?.captions ?? []).map((text) => [...text].slice(0, CLIP_CAPTION_MAX_CHARS + 6).join(""));
+      // 字幕には「。」を付けない(手本の字幕に句点は無い。文の途中の「。」は空白にする)
+      textsByChunk[from + i] = (item?.captions ?? [])
+        .map((text) => text.replace(/[。．]+$/u, "").replace(/[。．]+/gu, "　").trim())
+        .map((text) => [...text].slice(0, CLIP_CAPTION_MAX_CHARS + 6).join(""));
     });
   }
   onHeard?.(chunks.map((chunk, i) => ({ start: chunk.start, end: chunk.end, heard: textsByChunk[i].join(" / ") })));

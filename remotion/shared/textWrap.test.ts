@@ -43,6 +43,8 @@ describe("数・分数・単位の途中で改行しない", () => {
       expect(lines.some((line) => line.endsWith("1/") || line.endsWith("1") || line.startsWith("/3") || line.startsWith("3く"))).toBe(false);
       const money = breakIntoLines("高いところだと100万円くらいするけど", 48, width);
       expect(money.some((line) => line.endsWith("100") || line.startsWith("万円"))).toBe(false);
+      const man = breakIntoLines("高いところだと40万円ぐらいで", 48, width);
+      expect(man.some((line) => line.endsWith("40万") || line.startsWith("円"))).toBe(false);
     }
   });
 });
