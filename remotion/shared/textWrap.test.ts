@@ -28,8 +28,11 @@ describe("breakIntoLines", () => {
 
   it("カタカナの語は途中で切らない(イン/プラントにしない)", () => {
     expect(breakIntoLines("5分でできるインプラント", 90, 984)).toEqual(["5分でできる", "インプラント"]);
-    // 「即日」だけの行は短すぎるので、次の行につなげる
-    expect(breakIntoLines("即日インプラントって知ってますか", 80, 700)).toEqual(["即日インプラントって", "知ってますか"]);
+    // 幅は超えない。「即日」だけの行になっても、カタカナの語は割らない(字幕では、3行になる時は字を少し小さくして2行にする)
+    const lines = breakIntoLines("即日インプラントって知ってますか", 80, 700);
+    expect(lines).toEqual(["即日", "インプラントって", "知ってますか"]);
+    expect(lines.some((line) => line.endsWith("イン") || line.startsWith("プラント"))).toBe(false);
+    for (const line of lines) expect([...line].length * 80).toBeLessThanOrEqual(700);
   });
 });
 

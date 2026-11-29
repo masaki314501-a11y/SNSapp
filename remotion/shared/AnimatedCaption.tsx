@@ -143,9 +143,15 @@ export const AnimatedCaption: React.FC<Props> = ({
       : { left: CAPTION_SIDE_PADDING, right: CAPTION_SIDE_PADDING };
   const wantedScale = CAPTION_FONT_SIZE_SCALE[fontSize] * (emphasis ? (emphasis.scale ?? EMPHASIZED_CAPTION_SCALE) : 1);
   // 途中で改行できない語(カタカナの語など)が1行に入らない時は、入る大きさまで字を小さくする
-  const usableWidthPx = Math.min(maxWidthPx, 1080 - sidePadding.left - sidePadding.right) - 64;
+  // 1行の幅(帯・板の字幕は、帯の内側の余白の分だけ狭い。下の行分けと同じ幅)
+  const usableWidthPx = Math.min(maxWidthPx, 1080 - sidePadding.left - sidePadding.right) - (emphasis?.band || captionStyle === "pill" ? 64 : 0);
   const longestEm = longestUnbreakableEm(text.replace(/\n/g, ""));
-  const sizeScale = longestEm > 0 ? Math.min(wantedScale, usableWidthPx / (longestEm * 48)) : wantedScale;
+  const fittedScale = longestEm > 0 ? Math.min(wantedScale, usableWidthPx / (longestEm * 48)) : wantedScale;
+  // 2行に入らない時は、字を少し(最大2割)小さくして2行に入れる(「結構/ガミースマイル/の人」のような3行にしない)
+  const sizeScale =
+    [1, 0.93, 0.87, 0.8]
+      .map((ratio) => fittedScale * ratio)
+      .find((scale) => breakIntoLines(text, 48 * scale, usableWidthPx).length <= Math.max(2, text.split("\n").length)) ?? fittedScale;
   // 色を変える語: このクリップで選んだ強調する語と、全体の重大ワード(言葉ごとの色)。
   const wordColors = new Map<string, string>();
   for (const word of emphasisWords ?? []) if (word.trim()) wordColors.set(word.trim(), emphasisColor);

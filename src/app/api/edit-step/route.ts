@@ -426,7 +426,8 @@ export async function POST(request: Request) {
                   8,
                   Math.min(
                     CLIP_CAPTION_MAX_CHARS,
-                    2 * Math.floor(((template.caption.maxWidthPercent / 100) * 1080) / (48 * CAPTION_FONT_SIZE_SCALE[template.caption.fontSize]))
+                    // 2行ぶんから2文字引く(文節の切れ目で分けると、行がぴったり埋まらないため。14文字だと3行になった)
+                    2 * Math.floor(((template.caption.maxWidthPercent / 100) * 1080) / (48 * CAPTION_FONT_SIZE_SCALE[template.caption.fontSize])) - 2
                   )
                 )
               : CLIP_CAPTION_MAX_CHARS;

@@ -195,7 +195,8 @@ const bestBreak = (
       // 1行に入らない語は、1字ずつに分ける(強調する語は分けない。最後の手段)
       const pieces = widthOf(token) > maxWidthPx && !scaledWords.includes(token) ? Array.from(token) : [token];
       pieces.forEach((piece, k) => {
-        const before = tokens[tokens.length - 1] ?? "";
+        // 前の文字の並び全体で見る(語の区切りは「即日」を「即|日」に分けることがあり、前の1語だけでは漢字1字の語か分からない)
+        const before = tokens.join("");
         penalties.push(tokens.length === 0 ? 0 : k > 0 ? 150 : breakPenalty(before, piece, index === 0));
         tokens.push(piece);
       });
@@ -212,14 +213,13 @@ const bestBreak = (
         for (let from = i - 1; from >= 0; from--) {
           const line = tokens.slice(from, i).join("").trim();
           const width = widthOf(line);
-          // 1割5分までは、はみ出してよい(そのかわり点数を悪くする)。「即日/インプラントって」のように短い行を作るよりよい時だけ
-          if (width > maxWidthPx * 1.15) break;
-          const over = width > maxWidthPx ? 70 : 0;
+          // 幅は超えない(字幕を右や左に寄せた型では、超えた分が画面の外に切れた)
+          if (width > maxWidthPx) break;
           const previous = best[j - 1][from].cost;
           if (previous === Infinity) continue;
           const penalty = from === 0 ? 0 : penalties[from] === Infinity ? forbidden : penalties[from];
           const ragged = ((target - width) / fontSizePx) ** 2 * 3;
-          const cost = previous + penalty + ragged + over + ([...line].length <= 2 && lineCount > 1 ? 60 : 0);
+          const cost = previous + penalty + ragged + ([...line].length <= 2 && lineCount > 1 ? 60 : 0);
           if (cost < best[j][i].cost) best[j][i] = { cost, from };
         }
       }
@@ -229,7 +229,7 @@ const bestBreak = (
     for (let j = lineCount, i = n; j > 0; i = best[j][i].from, j--) lines.unshift(tokens.slice(best[j][i].from, i).join("").trim());
     return { cost: best[lineCount][n].cost, lines };
   };
-  const fewest = Math.max(1, Math.ceil(widthOf(text) / (maxWidthPx * 1.15)));
+  const fewest = Math.max(1, Math.ceil(widthOf(text) / maxWidthPx));
   for (const forbidden of [Infinity, 300]) {
     let chosen: { cost: number; lines: string[] } | null = null;
     let first = -1;
