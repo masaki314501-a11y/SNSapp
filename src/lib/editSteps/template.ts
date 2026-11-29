@@ -35,6 +35,8 @@ export type TemplateTextLook = {
    * role はその言葉の役目(「比べる物の1つ目」など)。文言は、工程8のAIが {番号:言葉} の印で決める。
    */
   parts?: { role: string; color: string; strokeColor?: string }[];
+  /** タイトルの行の、1行目に対する字の大きさの倍(手本の「1行目は小さい問いかけ、2〜3行目は大きいテーマ」など)。 */
+  sizeScale?: number;
 };
 
 /** 箱(中心の位置と大きさ。画面に対する%)。 */
@@ -344,8 +346,26 @@ export const buildTemplateObjects = (params: {
       return { text: segment.text, color: part ? part.color : look.color, ...(strokeColor ? { strokeColor } : {}) };
     });
   };
-  const fontSizePx = fitFontSize(items, title.fontSizePx, title.maxWidthPercent);
-  const step = lineStepPercent(fontSizePx);
+  // 行ごとの字の大きさの倍(手本で行ごとに大きさが違う時)。いちばん幅を取る行が、手本の幅に収まる大きさにする
+  const scaleOf = (look: TemplateTextLook) => look.sizeScale ?? 1;
+  const fitWithScale = (base: number, maxWidthPercent: number) => {
+    const maxWidthPx = (maxWidthPercent / 100) * VIDEO_WIDTH;
+    const longest = Math.max(1, ...items.map(({ text, look }) => widthEm(text, look) * scaleOf(look)));
+    return Math.max(20, Math.min(base, Math.floor(maxWidthPx / longest)));
+  };
+  const fontSizePx = items.some(({ look }) => scaleOf(look) !== 1) ? fitWithScale(title.fontSizePx, title.maxWidthPercent) : fitFontSize(items, title.fontSizePx, title.maxWidthPercent);
+  // 行の縦の中心: 行の高さを足していき、全体の真ん中を title.yPercent にする(大きさが同じ行なら、今までと同じ位置)
+  const centersOf = (base: number, centerY: number) => {
+    const heights = items.map(({ look }) => lineStepPercent(base * scaleOf(look)));
+    const total = heights.reduce((sum, h) => sum + h, 0);
+    let top = centerY - total / 2;
+    return heights.map((h) => {
+      const center = top + h / 2;
+      top += h;
+      return center;
+    });
+  };
+  const centers = centersOf(fontSizePx, title.yPercent);
   const shapes: ShapeOverlay[] = [];
   const overlays: TextOverlay[] = [];
   if (title.band) {
@@ -359,22 +379,24 @@ export const buildTemplateObjects = (params: {
     );
   }
   const intro = title.intro;
-  const introFont = intro ? fitFontSize(items, intro.fontSizePx, 92) : 0;
+  const introFont = intro ? (items.some(({ look }) => scaleOf(look) !== 1) ? fitWithScale(intro.fontSizePx, 92) : fitFontSize(items, intro.fontSizePx, 92)) : 0;
+  const introCenters = intro ? centersOf(introFont, intro.yPercent) : [];
   items.forEach(({ text, look }, index) => {
-    const offset = index - (items.length - 1) / 2;
-    const width = (widthEm(text, look) * fontSizePx * 100) / VIDEO_WIDTH;
+    const lineFont = Math.round(fontSizePx * scaleOf(look));
+    const width = (widthEm(text, look) * lineFont * 100) / VIDEO_WIDTH;
     const xPercent = title.align === "center" ? title.xPercent : title.xPercent + width / 2;
-    const yPercent = title.yPercent + offset * step;
+    const yPercent = centers[index];
     const parts = partsOf(index);
-    const placed = { ...textOverlay(text, look, { xPercent, yPercent, fontSizePx }), ...(parts ? { parts } : {}) };
+    const placed = { ...textOverlay(text, look, { xPercent, yPercent, fontSizePx: lineFont }), ...(parts ? { parts } : {}) };
     if (!intro) {
       overlays.push(placed);
       return;
     }
     // 冒頭は真ん中に大きく出し、その後いつもの位置へ縮みながら動く
-    const introY = intro.yPercent + offset * lineStepPercent(introFont);
+    const introY = introCenters[index];
+    const introLineFont = Math.round(introFont * scaleOf(look));
     overlays.push({
-      ...textOverlay(text, look, { xPercent: intro.xPercent, yPercent: introY, fontSizePx: introFont }),
+      ...textOverlay(text, look, { xPercent: intro.xPercent, yPercent: introY, fontSizePx: introLineFont }),
       ...(parts ? { parts } : {}),
       durationInSeconds: intro.seconds,
       animation: "pop",
@@ -382,7 +404,7 @@ export const buildTemplateObjects = (params: {
     overlays.push({
       ...placed,
       startOffsetSeconds: intro.seconds,
-      moveFrom: { xPercent: round2(intro.xPercent), yPercent: round2(introY), fontSizePx: Math.round(introFont) },
+      moveFrom: { xPercent: round2(intro.xPercent), yPercent: round2(introY), fontSizePx: introLineFont },
     });
   });
 

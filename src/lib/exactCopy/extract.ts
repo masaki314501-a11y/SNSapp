@@ -43,7 +43,8 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 35: タイトルの縦の位置・帯の上下・透け方を画面から測る
 // 36: タイトルの縁の太さと、縁の外側のもう1本の線を画面から測る
 // 37: タイトル・字幕の中で、一部の言葉だけ色を変えているのを読み取る
-const EXTRACT_VERSION = 37;
+// 38: タイトルの行ごとの字の大きさを測る・下に物がある時は字幕の下の端を固定する
+const EXTRACT_VERSION = 38;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 const FROZEN_DIR = path.join(process.cwd(), "data", "exact-copy-templates");
@@ -76,6 +77,8 @@ const lookParse = z.object({
   strokeWidthPx: z.number().optional(),
   /** 画面から測った、縁の外側のもう1本の線。AIには聞かない。 */
   outerStroke: z.object({ color: z.string(), widthPx: z.number() }).optional(),
+  /** タイトルの行の、1行目に対する字の大きさの倍(画面から測った物。AIには聞かない)。 */
+  sizeScale: z.number().optional(),
 });
 type RawLook = z.infer<typeof lookParse>;
 
@@ -926,6 +929,7 @@ const toLook = (raw: RawLook): TemplateTextLook => ({
   ...(raw.glowColor ? { glowColor: raw.glowColor.toUpperCase() } : {}),
   ...(raw.strokeColor && raw.strokeWidthPx ? { strokeWidthPx: raw.strokeWidthPx } : {}),
   ...(raw.outerStroke ? { outerStroke: { color: raw.outerStroke.color.toUpperCase(), widthPx: raw.outerStroke.widthPx } } : {}),
+  ...(raw.sizeScale && Math.abs(raw.sizeScale - 1) > 0.1 ? { sizeScale: Math.round(raw.sizeScale * 100) / 100 } : {}),
 });
 
 /** 読み取った答えを、型の形にする(数字を使える範囲に収める)。 */
@@ -957,7 +961,8 @@ export const toReferenceTemplate = (raw: ExtractedTemplate, meta: { name: string
     ...(raw.face && raw.face.heightPercent >= 3 ? { face: raw.face } : {}),
     caption: {
       topPercent: raw.caption.topPercent,
-      ...(objectBelow < 100 && captionBottom <= objectBelow + 2 ? { bottomPercent: Math.round(Math.min(captionBottom, objectBelow - 1) * 10) / 10 } : {}),
+      // K-11: 下に見出し・カードがある時は、いつも下の端を固定する(測った字幕が見出しに近い時に固定せず、2行の字幕が見出しに重なった)
+      ...(objectBelow < 100 ? { bottomPercent: Math.round(Math.min(captionBottom, objectBelow - 1) * 10) / 10 } : {}),
       xPercent: clamp(raw.caption.xPercent, 15, 85),
       maxWidthPercent: clamp(raw.caption.maxWidthPercent, 30, 96),
       fontSize: captionSize,
@@ -1799,7 +1804,7 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       console.info(`[exactCopy] ${slot.id}: 縁の太さ${strokeWidthPx ?? "測れない"}px${outer ? `・外側に${outer.kind === "line" ? "線" : "光"}(${outer.color}・${outer.widthPx}px)` : ""}`);
     }
     // EC-9: 強調とふつうの字幕の字の高さを測って、強調の大きさ(倍)を出す
-    if (slot.id === "caption" || slot.id.startsWith("emphasis")) {
+    if (slot.id === "caption" || slot.id.startsWith("emphasis") || slot.id.startsWith("title")) {
       const inkHeight = measureInkHeight(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, color, strokeColor ?? bandColor);
       if (inkHeight !== null && inkHeight >= 0.8 && inkHeight <= 15) inkOf.set(slot.id, inkHeight);
     }
@@ -1808,6 +1813,14 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       // 文字の大きさ(px)は字の高さより少し大きい。測った値がとんでもない時(背景を数えた等)は、AIの答えのまま
       if (ink !== null && ink >= 0.8 && ink <= 12) slot.setCharHeight(ink / INK_RATIO);
     }
+  }
+  // K-11: タイトルの行ごとの字の大きさ(1行目に対する倍)。手本の「1行目は小さい問いかけ、2〜3行目は大きいテーマ」を、1つの大きさにしていた
+  const firstTitleInk = inkOf.get("title1");
+  if (firstTitleInk) {
+    refined.title.lines.forEach((line, i) => {
+      const ink = inkOf.get(`title${i + 1}`);
+      if (i > 0 && ink) line.sizeScale = Math.min(3, Math.max(0.4, ink / firstTitleInk));
+    });
   }
   const captionInk = inkOf.get("caption");
   if (captionInk) {
