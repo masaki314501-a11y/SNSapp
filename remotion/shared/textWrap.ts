@@ -142,6 +142,8 @@ const splitIntoPhrases = (text: string, keepTogether: string[]): string[][] => {
         (!HIRAGANA.test(token) || (/^[おご]$/.test(token) && /^[一-龯]/.test(next))) &&
         // カタカナの語の途中(イン/プラント)では切らない
         !(KATAKANA_START.test(token) && KATAKANA_END.test(previous.join(""))) &&
+        // 漢字1字の後のカタカナは、1つの語(口/ゴボ → 口ゴボ)
+        !(KATAKANA_START.test(token) && /^[一-龯]$/.test(previous.join(""))) &&
         // 数・分数・単位の途中では切らない
         !(NUMBER_CONTINUE.test(token) && NUMBER_END.test(previous.join(""))) &&
         !/^[/／]/.test(token) &&
@@ -153,7 +155,100 @@ const splitIntoPhrases = (text: string, keepTogether: string[]): string[][] => {
   return phrases;
 };
 
+/** 行の分け目の、読みにくさの点数(大きいほど悪い)。Infinityは、そこでは決して分けない。 */
+const breakPenalty = (before: string, token: string, newPhrase: boolean): number => {
+  if (/^\s/.test(token) || /\s$/.test(before)) return 0;
+  if (
+    NO_LINE_START.test(token) ||
+    /[っッ]$/.test(before) ||
+    /^ん/.test(token) ||
+    (KATAKANA_START.test(token) && KATAKANA_END.test(before)) ||
+    (NUMBER_CONTINUE.test(token) && NUMBER_END.test(before)) ||
+    /^[/／]/.test(token) ||
+    // 漢字1字の後のカタカナ(口/ゴボ)、「お」「ご」の後の漢字(お/悩み)
+    (KATAKANA_START.test(token) && /(^|[^一-龯])[一-龯]$/.test(before)) ||
+    (/^[一-龯]/.test(token) && /(^|[^ぁ-ゖ])[おご]$/.test(before))
+  )
+    return Infinity;
+  if (newPhrase) return 0;
+  // 同じ文節の中: 助詞の前(の/予約)・活用の途中(し/づらい・併発/する)はなるべく分けない。漢字・カタカナの語の間(口/呼吸・予約/リンク)は少し悪いだけ
+  if (PARTICLES.has(token)) return 50;
+  if (HIRAGANA.test(token)) return /[一-龯ァ-ヺー]$/.test(before) ? 45 : 80;
+  return 12;
+};
+
 /**
+ * 1つの段落を、行の数をなるべく少なく、言葉の途中・助詞の前・2文字以下だけの行を避け、行の長さがそろうように分ける。
+ * 分けられる所をすべて比べる(前から詰めるだけだと「いわゆる口/ゴボとかって」「なっ/ちゃう」になった)。
+ */
+const bestBreak = (
+  text: string,
+  fontSizePx: number,
+  maxWidthPx: number,
+  scaledWords: string[],
+  widthOf: (value: string) => number
+): string[] => {
+  const tokens: string[] = [];
+  const penalties: number[] = [];
+  for (const phrase of splitIntoPhrases(text, scaledWords)) {
+    phrase.forEach((token, index) => {
+      // 1行に入らない語は、1字ずつに分ける(強調する語は分けない。最後の手段)
+      const pieces = widthOf(token) > maxWidthPx && !scaledWords.includes(token) ? Array.from(token) : [token];
+      pieces.forEach((piece, k) => {
+        const before = tokens[tokens.length - 1] ?? "";
+        penalties.push(tokens.length === 0 ? 0 : k > 0 ? 150 : breakPenalty(before, piece, index === 0));
+        tokens.push(piece);
+      });
+    });
+  }
+  const n = tokens.length;
+  const solve = (lineCount: number, forbidden: number): { cost: number; lines: string[] } | null => {
+    const target = widthOf(text) / lineCount;
+    // best[j][i]: はじめのi個を、j行に分けた時のいちばん小さい点数
+    const best: { cost: number; from: number }[][] = Array.from({ length: lineCount + 1 }, () => Array.from({ length: n + 1 }, () => ({ cost: Infinity, from: -1 })));
+    best[0][0] = { cost: 0, from: -1 };
+    for (let j = 1; j <= lineCount; j++) {
+      for (let i = 1; i <= n; i++) {
+        for (let from = i - 1; from >= 0; from--) {
+          const line = tokens.slice(from, i).join("").trim();
+          const width = widthOf(line);
+          // 1割5分までは、はみ出してよい(そのかわり点数を悪くする)。「即日/インプラントって」のように短い行を作るよりよい時だけ
+          if (width > maxWidthPx * 1.15) break;
+          const over = width > maxWidthPx ? 70 : 0;
+          const previous = best[j - 1][from].cost;
+          if (previous === Infinity) continue;
+          const penalty = from === 0 ? 0 : penalties[from] === Infinity ? forbidden : penalties[from];
+          const ragged = ((target - width) / fontSizePx) ** 2 * 3;
+          const cost = previous + penalty + ragged + over + ([...line].length <= 2 && lineCount > 1 ? 60 : 0);
+          if (cost < best[j][i].cost) best[j][i] = { cost, from };
+        }
+      }
+    }
+    if (best[lineCount][n].cost === Infinity) return null;
+    const lines: string[] = [];
+    for (let j = lineCount, i = n; j > 0; i = best[j][i].from, j--) lines.unshift(tokens.slice(best[j][i].from, i).join("").trim());
+    return { cost: best[lineCount][n].cost, lines };
+  };
+  const fewest = Math.max(1, Math.ceil(widthOf(text) / (maxWidthPx * 1.15)));
+  for (const forbidden of [Infinity, 300]) {
+    let chosen: { cost: number; lines: string[] } | null = null;
+    let first = -1;
+    for (let count = fewest; count <= n; count++) {
+      const found = solve(count, forbidden);
+      if (!found) continue;
+      if (first < 0) first = count;
+      // 1行増やすのは、増やさないとかなり読みにくい時だけ
+      const cost = found.cost + (count - first) * 30;
+      if (!chosen || cost < chosen.cost) chosen = { cost, lines: found.lines };
+      if (count > first) break;
+    }
+    if (chosen && chosen.cost < Infinity && Number.isFinite(chosen.cost)) return chosen.lines;
+  }
+  return Array.from(text);
+};
+
+/**
+ * 文字を行に分ける。/**
  * 文字を行に分ける。描く側(ブラウザ・書き出し)の自動の折り返しに任せると、ブラウザ内での書き出し
  * (@remotion/web-renderer)で行が重なったり、言葉の途中で折り返されたりしたため、改行位置はここで決めて
  * 1行ずつ描く。明示した改行(\n)は必ず守り、長い行は文節の切れ目で、行の長さがそろうように分ける。
@@ -184,87 +279,18 @@ export const breakIntoLines = (
       lines.push(trimmed);
       continue;
     }
-    // 1つで最大幅を超えるかたまりは語の切れ目で分け、それでも入らない語(強調する語以外)だけ文字単位にする
-    const phrases = splitIntoPhrases(trimmed, scaledWords).flatMap((phrase) =>
-      widthOf(phrase.join("")) <= maxWidthPx
-        ? [phrase.join("")]
-        : phrase.flatMap((word) => (widthOf(word) <= maxWidthPx || scaledWords.includes(word) ? [word] : Array.from(word)))
-    );
-    const pack = (limit: number): string[] => {
-      const packed: string[] = [];
-      for (const phrase of phrases) {
-        const last = packed[packed.length - 1];
-        if (last !== undefined && widthOf(last + phrase) <= limit) packed[packed.length - 1] = last + phrase;
-        else packed.push(phrase);
-      }
-      return packed.map((line) => line.trim());
-    };
-    const greedy = pack(maxWidthPx);
-    // 行の長さをそろえる: 同じ行数に収まる範囲で、一番短い上限を探す(最後の行に少しだけ落ちるのを防ぐ)
-    let best = greedy;
-    for (let limit = total / greedy.length; limit < maxWidthPx; limit += fontSizePx * 0.5) {
-      const candidate = pack(limit);
-      if (candidate.length <= greedy.length) {
-        best = candidate;
-        break;
-      }
-    }
-    // 2文字以下だけの行ができる時(「プロフィールに/予約/リンクあるので」)は、同じ行数のままの、ほかの分け方をすべて比べて、
-    // 短すぎる行が無く、行の長さがいちばんそろう物にする。無ければ、前か後ろの行につなげる(幅を1割5分まで超えてよい)
-    const tooShort = (line: string) => [...line].length <= 2;
-    if (best.length > 1 && best.some(tooShort)) {
-      // 分けてよい所: かたまりの切れ目と、少しだけ悪い切れ目(漢字の語とカタカナの語の間・カタカナの語と3文字以上のひらがなの語の間。
-      // 「予約|リンク」「リンク|あるので」。1〜2文字のひらがな(が・を・から等)の前では分けない)
-      const units: { text: string; soft: boolean }[] = [];
-      for (const phrase of splitIntoPhrases(trimmed, scaledWords)) {
-        phrase.forEach((token, index) => {
-          if (index === 0) return units.push({ text: token, soft: false });
-          const before = phrase[index - 1];
-          const soft =
-            (/[一-龯]$/.test(before) && KATAKANA_START.test(token)) ||
-            (KATAKANA_END.test(before) && HIRAGANA.test(token) && !PARTICLES.has(token) && [...phrase.slice(index).join("")].length >= 3 && !NO_LINE_START.test(token));
-          if (soft) units.push({ text: token, soft: true });
-          else units[units.length - 1].text += token;
-        });
-      }
-      let chosen: string[] | null = null;
-      let chosenCost = Infinity;
-      const walk = (from: number, acc: string[], softs: number) => {
-        if (acc.length > best.length || units.length > 30) return;
-        if (from === units.length) {
-          if (acc.length !== best.length || acc.some(tooShort)) return;
-          const widths = acc.map(widthOf);
-          const cost = Math.max(...widths) - Math.min(...widths) + softs * fontSizePx * 2;
-          if (cost < chosenCost) {
-            chosenCost = cost;
-            chosen = [...acc];
-          }
-          return;
-        }
-        let line = "";
-        for (let to = from; to < units.length; to++) {
-          line += units[to].text;
-          if (widthOf(line.trim()) > maxWidthPx) break;
-          walk(to + 1, [...acc, line.trim()], softs + (to + 1 < units.length && units[to + 1].soft ? 1 : 0));
-        }
-      };
-      walk(0, [], 0);
-      if (chosen) best = chosen;
-    }
-    while (best.length > 1 && best.some(tooShort)) {
-      const i = best.findIndex(tooShort);
-      const withPrev = i > 0 ? best[i - 1] + best[i] : null;
-      const withNext = i + 1 < best.length ? best[i] + best[i + 1] : null;
-      const fits = (line: string | null) => line !== null && widthOf(line) <= maxWidthPx * 1.15;
-      const usePrev = fits(withPrev) && (!fits(withNext) || widthOf(withPrev!) <= widthOf(withNext!));
-      if (usePrev) best = [...best.slice(0, i - 1), withPrev!, ...best.slice(i + 1)];
-      else if (fits(withNext)) best = [...best.slice(0, i), withNext!, ...best.slice(i + 2)];
-      else break;
-    }
-    lines.push(...best);
+    // 入らない時は、分けられる所をすべて比べて、いちばん読みやすい分け方にする
+    lines.push(...bestBreak(trimmed, fontSizePx, maxWidthPx, scaledWords, widthOf));
   }
   return lines;
 };
+
+/**
+ * 途中で改行できない、いちばん長い語の幅(em)。カタカナの語・英数字のつながり(「バニーティース」「GACKT」「1/3」)。
+ * 大きく出す強調でこれが1行に入らない時は、字を小さくして入れる(1字ずつに割ると「バニーテ/ィース」になった)。
+ */
+export const longestUnbreakableEm = (text: string): number =>
+  Math.max(0, ...(text.match(/[ァ-ヺー・]+|[A-Za-z0-9０-９/／.．%％]+/g) ?? []).map(lineWidthEm));
 
 /**
  * 文を、言葉のかたまり(だいたい文節)ごとに区切った時の、各かたまりの終わりの文字位置。

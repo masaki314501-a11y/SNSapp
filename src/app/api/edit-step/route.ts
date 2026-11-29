@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { MAX_CLIPS, MIN_CLIPS } from "@video/templates/standard/schema";
-import type { CaptionFontSize, CaptionStyle } from "@video/shared/schema";
+import { CAPTION_FONT_SIZE_SCALE, type CaptionFontSize, type CaptionStyle } from "@video/shared/schema";
+import { CLIP_CAPTION_MAX_CHARS } from "@/lib/gemini/textUtils";
 import { VIDEO_PATH_PATTERN, resolveUploadedVideo } from "@/lib/uploadedVideo";
 import { isStyleReferencePath, resolveStyleReference } from "@/lib/styleReference";
 import { analyzeSpeechActivity, snapToQuiet } from "@/lib/audio/speechActivity";
@@ -26,6 +27,7 @@ import {
   alignPhrasesToSpeech,
   captionRuns,
   markContinuedCaptions,
+  templateEntrance,
   placeFrameFills,
   replaceCaptions,
   tooLongCaptions,
@@ -417,7 +419,18 @@ export async function POST(request: Request) {
           // 字幕の秒数は音から測る: 声を息継ぎで短いかたまりに分け、かたまりごとの音をAIに書き起こしてもらう
           // (動画まるごとをAIに渡して秒数も答えてもらうと、後ろへ行くほど字幕が声より遅れた)。うまくいかない時だけ前のやり方
           const activity = await analyzeSpeechActivity(video.absolutePath);
-          const phrases = await transcribeBySpeech(video.absolutePath, activity).catch(async (error) => {
+          // 手本の型があれば、1つの字幕は、型の字幕の幅で2行に入る量まで(手本の字幕は2行まで。3行にはみ出していた)
+          const captionMaxChars =
+            template?.caption.maxWidthPercent && template.caption.fontSize
+              ? Math.max(
+                  8,
+                  Math.min(
+                    CLIP_CAPTION_MAX_CHARS,
+                    2 * Math.floor(((template.caption.maxWidthPercent / 100) * 1080) / (48 * CAPTION_FONT_SIZE_SCALE[template.caption.fontSize]))
+                  )
+                )
+              : CLIP_CAPTION_MAX_CHARS;
+          const phrases = await transcribeBySpeech(video.absolutePath, activity, undefined, captionMaxChars).catch(async (error) => {
             console.warn("[edit-step 9] 声のかたまりごとの書き起こしに失敗したので、動画まるごとで書き起こします", error);
             const transcribed = await transcribeCaptions({
               absoluteVideoPath: video.absolutePath,
@@ -433,7 +446,7 @@ export async function POST(request: Request) {
             );
           });
           // カットの切れ目が言葉の途中にあると、同じ字幕が2つのクリップに続くので、2つ目は出し直しの動きをしない
-          const split = markContinuedCaptions(splitByCaptions(segments, phrases, newKey));
+          const split = markContinuedCaptions(splitByCaptions(segments, phrases, newKey), template ? templateEntrance : undefined);
           // 話すのが速くて読み切れない字幕は、意味を変えずに短くする(チェック項目: テロップの表示時間は適切か)
           const tooLong = tooLongCaptions(split);
           const shortened = await shortenCaptions(tooLong.map((run) => ({ text: run.text, maxChars: run.maxChars })));
@@ -597,7 +610,8 @@ export async function POST(request: Request) {
               fillsFor({
                 ...state,
                 ...(regrown ? { globalOverlays: regrown.globalOverlays, globalShapes: regrown.globalShapes } : {}),
-                segments: emphasized,
+                // 手本の型を使う時は、強調した字幕を手本の強調と同じ出方にする
+                segments: template ? markContinuedCaptions(emphasized, templateEntrance) : emphasized,
                 captionLook: { fontFamily: chosen.base.fontFamily, captionStyle: chosen.base.style, primaryColor: chosen.base.accentColor },
                 frameFills,
                 templateMarks,
@@ -676,7 +690,7 @@ export async function POST(request: Request) {
           const kept = segments.filter((segment) => !removeKeys.has(segment.key));
           return {
             // 場面を外すと後ろの時刻がずれるので、枠の項目名・図の部品が出る時刻を合わせ直す
-            state: placeFigure(fillsFor({ ...state, segments: markContinuedCaptions(kept) })),
+            state: placeFigure(fillsFor({ ...state, segments: markContinuedCaptions(kept, template ? templateEntrance : undefined) })),
             note: `${removals.length}個の場面を外し、${fmt(total)}を${fmt(totalSeconds(kept))}にしました${totalSeconds(kept) > target ? `(まだ${target}秒を超えています。「やり直す」を押すか、編集画面で短くしてください)` : ""}`,
             details: removals.map((removal) => `「${captioned[removal.index].caption.replace(/\n/g, "")}」 ${removal.reason}`),
           };

@@ -852,11 +852,24 @@ export const captionRuns = (segments: ProjectSegment[]): { text: string; segment
   return runs;
 };
 
-/** 前のクリップと同じ字幕が続くクリップは、出し直しの動きをしない(「none」)。続きでなくなったクリップは、元の動きに戻す。 */
-export const markContinuedCaptions = (segments: ProjectSegment[]): ProjectSegment[] =>
+/**
+ * 手本の型を使う時の字幕の出方。手本の字幕はふわっと透けて出ずに、普通の字幕は1コマでパッと切り替わり、
+ * 強調は小さい所から0.1秒で跳ねて出る(どちらも最初から濃い字のまま)。
+ */
+export const templateEntrance = (segment: ProjectSegment): CaptionAnimation => (segment.captionEmphasis ? "bounce-in" : "cut");
+
+/**
+ * 前のクリップと同じ字幕が続くクリップは、出し直しの動きをしない(「none」)。続きでなくなったクリップは、元の動きに戻す。
+ * entrance を渡した時(手本の型を使う時)は、続きでないクリップの出方をそれで決める。
+ */
+export const markContinuedCaptions = (
+  segments: ProjectSegment[],
+  entrance?: (segment: ProjectSegment) => CaptionAnimation
+): ProjectSegment[] =>
   segments.map((segment, index) => {
     const continued = index > 0 && segment.caption.trim() !== "" && segment.caption.trim() === segments[index - 1].caption.trim();
     if (continued) return segment.captionAnimation === "none" ? segment : { ...segment, captionAnimation: "none" };
+    if (entrance) return { ...segment, captionAnimation: entrance(segment) };
     return segment.captionAnimation === "none" ? { ...segment, captionAnimation: "pop" } : segment;
   });
 

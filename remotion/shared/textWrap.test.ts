@@ -52,3 +52,13 @@ describe("短すぎる行を作らない", () => {
     }
   });
 });
+
+describe("言葉の途中で改行しない(ランキングの字幕で割れた所)", () => {
+  it("口ゴボ・なっちゃう・カタカナの長い語を割らない", () => {
+    const lines = (text: string) => breakIntoLines(text, 74.4, 540);
+    expect(lines("いわゆる口ゴボとかって").some((line) => line.endsWith("口"))).toBe(false);
+    expect(lines("口呼吸になっちゃうんで").some((line) => line.endsWith("っ"))).toBe(false);
+    expect(lines("口元出ちゃってる出っ歯の方って").some((line) => /^[るっ]/.test(line))).toBe(false);
+    expect(lines("プロフィールの予約リンクあるので").some((line) => line.startsWith("の"))).toBe(false);
+  });
+});

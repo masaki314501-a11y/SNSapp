@@ -12,6 +12,7 @@ import { Type, type Part } from "@google/genai";
 import { z } from "zod";
 import type { SpeechActivity } from "@/lib/audio/speechActivity";
 import { CLIP_CAPTION_MAX_CHARS } from "@/lib/gemini/textUtils";
+import { phraseEnds } from "@video/shared/textWrap";
 import type { CaptionPhrase } from "./logic";
 
 /** これ以上の間で、かたまりを分ける(秒)。 */
@@ -128,17 +129,69 @@ export const splitChunkStarts = (chunk: SpeechChunk, texts: string[], levels?: F
   return starts;
 };
 
+/** 前の字幕の続きの語で始まる字幕(「しか噛んでないんで」「を見て」)。「はい」は前にくっつけない。 */
+const DEPENDENT_START = /^(しか|って|けど|とか|ので|のに|から|まで|より|だけ|ほど|くらい|ぐらい|みたい|が|を|は(?!い)|へ|に)/;
+
+/**
+ * 息継ぎの所で切ると、「奥歯で|しか噛んでないんで」のように、意味の途中で字幕が分かれることがある。
+ * 次の字幕が前の言葉の続きで始まる時は、前の字幕の最後の文節を次の字幕へ移し、境目の秒もその分だけ前にずらす
+ * (移した文節を話している所から、次の字幕を出す)。前の字幕が1文節だけなら、まるごと次の字幕とまとめる。
+ */
+export const reattachDanglingStarts = (phrases: CaptionPhrase[], maxChars: number): CaptionPhrase[] => {
+  const result = phrases.map((phrase) => ({ ...phrase }));
+  for (let i = 1; i < result.length; i++) {
+    const prev = result[i - 1];
+    const cur = result[i];
+    if (!DEPENDENT_START.test(cur.text) || cur.start - prev.end > HOLD_GAP_SECONDS) continue;
+    const ends = phraseEnds(prev.text);
+    const cut = ends.length >= 2 ? ends[ends.length - 2] : 0;
+    const head = prev.text.slice(0, cut).trim();
+    const tail = prev.text.slice(cut).trim();
+    const joined = `${tail}${cur.text}`;
+    if ([...joined].length > maxChars) continue;
+    if (!head) {
+      cur.start = prev.start;
+      cur.text = joined;
+      result.splice(--i, 1);
+      continue;
+    }
+    const boundary = prev.end - (prev.end - prev.start) * ([...tail].length / [...prev.text].length);
+    if (boundary - prev.start < MIN_PHRASE_SECONDS) continue;
+    prev.text = head;
+    prev.end = boundary;
+    cur.start = boundary;
+    cur.text = joined;
+  }
+  return result;
+};
+
+/** 字幕が長すぎる時(型の字幕の幅で2行に入らない時)は、真ん中に近い文節の切れ目で分ける。 */
+export const splitLongCaption = (text: string, maxChars: number): string[] => {
+  const length = [...text].length;
+  if (length <= maxChars) return [text];
+  const ends = phraseEnds(text).slice(0, -1);
+  if (ends.length === 0) return [text];
+  const cut = ends.reduce((best, end) => (Math.abs(end - text.length / 2) < Math.abs(best - text.length / 2) ? end : best));
+  return [...splitLongCaption(text.slice(0, cut).trim(), maxChars), ...splitLongCaption(text.slice(cut).trim(), maxChars)].filter(Boolean);
+};
+
 /** かたまりと、かたまりごとの字幕から、字幕のかたまり(元の動画の秒)を作る。 */
-export const phrasesFromChunks = (chunks: SpeechChunk[], textsByChunk: string[][], levels?: Float32Array): CaptionPhrase[] => {
-  const phrases: CaptionPhrase[] = [];
+export const phrasesFromChunks = (
+  chunks: SpeechChunk[],
+  textsByChunk: string[][],
+  levels?: Float32Array,
+  maxChars = CLIP_CAPTION_MAX_CHARS
+): CaptionPhrase[] => {
+  let phrases: CaptionPhrase[] = [];
   chunks.forEach((chunk, i) => {
-    const texts = (textsByChunk[i] ?? []).map((text) => text.trim()).filter(Boolean);
+    const texts = (textsByChunk[i] ?? []).map((text) => text.trim()).filter(Boolean).flatMap((text) => splitLongCaption(text, maxChars));
     if (texts.length === 0) return;
     const starts = splitChunkStarts(chunk, texts, levels);
     texts.forEach((text, k) => {
       phrases.push({ start: Math.max(0, starts[k] - LEAD_SECONDS), end: k + 1 < texts.length ? starts[k + 1] - LEAD_SECONDS : chunk.end, text });
     });
   });
+  phrases = reattachDanglingStarts(phrases, maxChars);
   // 出ている時間が短すぎる字幕(0.6秒未満)は、隣の字幕との境目を少しずらして0.6秒にする(ぱっと消えて読めないので)。
   // ずらすと隣が短くなりすぎる時だけ、隣とまとめる(間に空白を入れる。そのままつなぐと「八重歯八重歯は2位です」のように読めなかった)
   for (let i = 0; i < phrases.length; i++) {
@@ -211,14 +264,14 @@ const readPcm = async (absoluteVideoPath: string): Promise<Int16Array> => {
  * 1つずつ別に聞かせると、前後の話が分からず、聞き間違い・言っていない文が出た。全部を順に聞かせると正確だった。
  * 順番を取り違えないよう、音ごとに長さ(秒)を書き添える。
  */
-export const SPEECH_CAPTION_PROMPT = (lengths: number[]) => `
+export const SPEECH_CAPTION_PROMPT = (lengths: number[], maxChars = CLIP_CAPTION_MAX_CHARS) => `
 上の【音1】〜【音${lengths.length}】は、1本の動画の話し声を、息継ぎの所で順に短く切った物です(続けて聞くと1つの話になります)。
 音ごとに、その音の中で話している言葉だけを、ショート動画の字幕にしてください。
 - 聞こえた言葉をもとにし、内容を足したり変えたりしない。前後の音の言葉を入れない。
 - 音の長さ(秒)を書き添えています。字幕の量は、その長さで話せる量にしてください(日本語はふつう1秒に5〜8文字ほど)。
 - 音の頭が、前の音の言葉の続き(「けど」「て」「かなと」のような語尾だけ)の時は、その語尾は前の音の最後の字幕に付け、この音には書かない。
 - 「えー」「あの」などの言い淀みは外し、読みやすい書き言葉に整える(言い直しは、言い直した後の言葉だけ)。
-- 1つの字幕は全角${CLIP_CAPTION_MAX_CHARS}文字以内。長い時は、話した順に2つ以上の字幕に分ける(意味の切れ目で)。
+- 1つの字幕は全角${maxChars}文字以内。長い時は、話した順に2つ以上の字幕に分ける(意味の切れ目で。「奥歯で/しか噛んでない」のように、言葉の続きの途中では分けない)。
 - 話していない音・聞き取れない音は、字幕を空の配列にする。
 `.trim();
 
@@ -231,7 +284,9 @@ export const transcribeBySpeech = async (
   absoluteVideoPath: string,
   activity: SpeechActivity,
   /** 字幕にした文(確かめる時用)。 */
-  onHeard?: (heard: { start: number; end: number; heard: string }[]) => void
+  onHeard?: (heard: { start: number; end: number; heard: string }[]) => void,
+  /** 1つの字幕の文字数の上限(手本の型の字幕の幅で2行に入る量)。 */
+  maxChars = CLIP_CAPTION_MAX_CHARS
 ): Promise<CaptionPhrase[]> => {
   const chunks = groupSpeechChunks(activity.spans, activity.levels);
   if (chunks.length === 0) return [];
@@ -251,7 +306,7 @@ export const transcribeBySpeech = async (
       askJson({
         model: STEP_MODEL,
         label: "声のかたまりごとの字幕",
-        parts: [...parts, { text: SPEECH_CAPTION_PROMPT(batch.map((chunk) => Math.round((chunk.end - chunk.start) * 10) / 10)) }],
+        parts: [...parts, { text: SPEECH_CAPTION_PROMPT(batch.map((chunk) => Math.round((chunk.end - chunk.start) * 10) / 10), maxChars) }],
         timeoutMs: 300_000,
         schema: {
           type: Type.OBJECT,
@@ -285,5 +340,5 @@ export const transcribeBySpeech = async (
     });
   }
   onHeard?.(chunks.map((chunk, i) => ({ start: chunk.start, end: chunk.end, heard: textsByChunk[i].join(" / ") })));
-  return phrasesFromChunks(chunks, textsByChunk, activity.levels);
+  return phrasesFromChunks(chunks, textsByChunk, activity.levels, maxChars);
 };
