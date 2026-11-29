@@ -878,11 +878,24 @@ export const READ_CHARS_PER_SECOND = 10;
 /** 字幕を出しておく最短の時間(秒)。 */
 export const MIN_CAPTION_SECONDS = 0.6;
 
-/** 表示時間に対して文字が多すぎる字幕(まとまりごと)と、その時間で読める文字数。 */
+/**
+ * 工程9で、AIに短く言い換えてもらう字幕の速さ(1秒に何文字を超えたら)。
+ * 字幕は話している所にぴったり出すので、文字の速さは話す速さそのもの(1秒に9〜11文字)。
+ * 読める長さ(10文字)を超えた字幕を全部言い換えると、言葉が抜けて話と合わなくなった(「日本よりも3分の1」→「3分の1」)。
+ * そのため、言い換えるのは、とても速い所(14文字を超える)だけにする。
+ */
+export const SHORTEN_CHARS_PER_SECOND = 14;
+/** これより短い字幕(文字数)は言い換えない(言葉が抜けると意味が分からなくなるので)。 */
+const SHORTEN_MIN_CHARS = 9;
+
+/** 表示時間に対して文字が多すぎて、言い換える字幕(まとまりごと)と、言い換えた後の文字数の上限(読める長さ)。 */
 export const tooLongCaptions = (segments: ProjectSegment[]) =>
   captionRuns(segments)
     .map((run) => ({ ...run, maxChars: Math.floor(run.durationInSeconds * READ_CHARS_PER_SECOND) }))
-    .filter((run) => run.durationInSeconds >= MIN_CAPTION_SECONDS && [...run.text.replace(/\s/g, "")].length > run.maxChars && run.maxChars >= 3);
+    .filter((run) => {
+      const chars = [...run.text.replace(/\s/g, "")].length;
+      return run.durationInSeconds >= MIN_CAPTION_SECONDS && chars >= SHORTEN_MIN_CHARS && chars > run.durationInSeconds * SHORTEN_CHARS_PER_SECOND && run.maxChars >= 3;
+    });
 
 /** 字幕の言葉を入れ替える(まとまりの全クリップ)。 */
 export const replaceCaptions = (segments: ProjectSegment[], replacements: Map<string, string>): ProjectSegment[] =>
