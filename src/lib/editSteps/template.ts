@@ -599,19 +599,26 @@ export const placeTemplateFills = (state: StepState, template: ReferenceTemplate
         texts.push(tagged(textOverlay(item.fill.label, topic.look, { xPercent: topic.xPercent, yPercent: topic.yPercent, fontSizePx: size }), item.start, topics[index + 1]?.start));
       });
     }
-    // 選ばれた方の丸: 言い切った字幕を出している間だけ、そのカードの絵(名前の上)に重ねる
+    // 選ばれた方の丸: 言い切った所から、その話題(「価格」など)が終わるまで、そのカードの絵(名前の上)に重ねる。
+    // K-12: 正解の動画を0.5秒ごとに測ると、丸は言い切った所から話題の見出しが変わるまで出ていた(2.5〜22.5秒・34〜36.5秒など)。
+    // 前は言い切った字幕の間だけ(0.7〜1.4秒)で、ほとんど見えなかった
     if (compare.marker) {
       const marker = compare.marker;
+      const markStarts = (state.templateMarks ?? []).map((mark) => startOf(mark)).filter((value): value is number => value !== undefined);
       for (const mark of state.templateMarks ?? []) {
         const card = cards[mark.frame - 1];
         const start = startOf(mark);
         if (!card || start === undefined) continue;
+        const nextTopic = topicStarts.find((value) => value > start + 0.2);
+        const nextMark = markStarts.find((value) => value > start + 0.2);
+        const ends = [nextTopic, nextMark].filter((value): value is number => value !== undefined);
+        const until = ends.length > 0 ? Math.min(...ends) : start + Math.max(2.5, captionSeconds(state, mark.key));
         const inside = cardInside(compare, card, nameSize);
         const diameterPx = Math.min((card.widthPercent / 100) * VIDEO_WIDTH * 0.8, (inside.image.heightPercent / 100) * VIDEO_HEIGHT * 1.15);
         marks.push({
           kind: "circle",
           startOffsetSeconds: round2(start),
-          durationInSeconds: round2(Math.max(0.6, captionSeconds(state, mark.key))),
+          durationInSeconds: round2(Math.max(0.6, until - start)),
           xPercent: round2(inside.image.xPercent),
           yPercent: round2(inside.image.yPercent),
           widthPercent: round2((diameterPx / VIDEO_WIDTH) * 100),

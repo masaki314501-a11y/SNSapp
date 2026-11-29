@@ -226,7 +226,13 @@ export async function POST(request: Request) {
           const face = await detectFace({ absolutePath: video.absolutePath, mimeType: video.mimeType });
           if (!face) return { state: { ...state, framing: null }, note: "顔が見つからなかったため、拡大しませんでした" };
           // 見た目の手本があれば、手本の人物と同じ位置・大きさに映るように寄せる(型があれば、型に測っておいた位置)
-          const target = template ? template.face : (await readReferenceLayout(await resolveReferences()))?.face;
+          // K-12: 型があっても、顔は手本の動画を同じやり方(この工程の顔探し)で測り直してそろえる。型を読む時のAIの見積もりは
+          // 正解の動画で縦35%・高さ20%と出たが、画面では縦24%・高さ14%ほどで、寄りすぎた。同じやり方で測れば、見積もりのくせが打ち消し合う
+          const referenceVideo = template ? (await resolveReferences()).find((file) => file.kind === "video") : undefined;
+          const referenceFace = referenceVideo
+            ? await detectFace({ absolutePath: referenceVideo.absolutePath, mimeType: referenceVideo.mimeType }).catch(() => null)
+            : null;
+          const target = template ? (referenceFace ?? template.face) : (await readReferenceLayout(await resolveReferences()))?.face;
           if (target) {
             const matched = framingToMatch(face, target);
             return {
