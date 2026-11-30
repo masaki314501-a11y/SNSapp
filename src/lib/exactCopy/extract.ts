@@ -50,7 +50,7 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 41: 手本の10秒あたりの効果音の数を型に入れる
 // 42: タイトルの行ごとの縦横の範囲を、画面の字と縁の色の組から測る
 // 43: 字の高さの2割より太いタイトルの縁は使わない
-const EXTRACT_VERSION = 48;
+const EXTRACT_VERSION = 49;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 /** 色を測るための絵の大きさ。 */
@@ -1443,19 +1443,51 @@ export const measureInkHeight = (
   box: RawLook["box"],
   color: string,
   /** 文字のすぐ外側の色(縁取りか帯)。あれば、そのすぐそばにある文字の色の画素だけを数える(後ろの白い物などを文字と数えないように)。 */
-  edgeColor?: string | null
+  edgeColor?: string | null,
+  /** 外側の色が帯(字の後ろの箱)の時。帯の行の中だけで字を数える(帯のすぐ外の黒い服などを字と数えないように) */
+  edgeIsBand = false
 ): number | null => {
   const target = hexToRgb(color);
   const edge = edgeColor ? hexToRgb(edgeColor) : null;
-  const x0 = Math.max(0, Math.floor(((box.xPercent - box.widthPercent / 2) / 100) * width));
-  const x1 = Math.min(width, Math.ceil(((box.xPercent + box.widthPercent / 2) / 100) * width));
+  let x0 = Math.max(0, Math.floor(((box.xPercent - box.widthPercent / 2) / 100) * width));
+  let x1 = Math.min(width, Math.ceil(((box.xPercent + box.widthPercent / 2) / 100) * width));
   const area = widen(box, 0.1);
-  const y0 = Math.max(0, Math.floor(((area.yPercent - area.heightPercent / 2) / 100) * height));
-  const y1 = Math.min(height, Math.ceil(((area.yPercent + area.heightPercent / 2) / 100) * height));
+  let y0 = Math.max(0, Math.floor(((area.yPercent - area.heightPercent / 2) / 100) * height));
+  let y1 = Math.min(height, Math.ceil(((area.yPercent + area.heightPercent / 2) / 100) * height));
   const at = (x: number, y: number): Rgb => {
     const i = (Math.min(height - 1, Math.max(0, y)) * width + Math.min(width - 1, Math.max(0, x))) * 3;
     return [pixels[i], pixels[i + 1], pixels[i + 2]];
   };
+  if (edge && edgeIsBand) {
+    // 帯の色が行の1/4以上ある行が続く所(箱の真ん中を含む)を帯とし、その内側(上下1行ずつ除く)だけを見る
+    const bandRow = (y: number) => {
+      let n = 0;
+      for (let x = x0; x < x1; x++) if (distance(at(x, y), edge) < 60) n++;
+      return n >= (x1 - x0) * 0.25;
+    };
+    const center = Math.round((box.yPercent / 100) * height);
+    if (bandRow(center)) {
+      let top = center;
+      let bottom = center;
+      while (top - 1 >= y0 - 20 && top - 1 >= 0 && bandRow(top - 1)) top--;
+      while (bottom + 1 < Math.min(height, y1 + 20) && bandRow(bottom + 1)) bottom++;
+      y0 = top + 1;
+      y1 = bottom;
+      // 横も帯の中だけにする: 帯の行のうち、帯の色が左右の端にある所までを帯の幅とする
+      let left = x1;
+      let right = x0;
+      for (let y = y0; y < y1; y++)
+        for (let x = x0; x < x1; x++)
+          if (distance(at(x, y), edge) < 60) {
+            left = Math.min(left, x);
+            right = Math.max(right, x);
+          }
+      if (right > left) {
+        x0 = left + 1;
+        x1 = right;
+      }
+    }
+  }
   const REACH = 4;
   const nearEdge = (x: number, y: number) => {
     if (!edge) return true;
@@ -2102,10 +2134,10 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       if (inkHeight !== null && inkHeight >= 0.8 && inkHeight <= 15) inkOf.set(slot.id, inkHeight);
     }
     if (slot.setCharHeight) {
-      const ink = measureInkHeight(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, color, strokeColor ?? bandColor);
+      const ink = measureInkHeight(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, color, strokeColor ?? bandColor, !strokeColor && !!bandColor);
       // 文字の大きさ(px)は字の高さより少し大きい。測った値がとんでもない時(背景を数えた等)は、AIの答えのまま
       if (ink !== null && ink >= 0.8 && ink <= 12) slot.setCharHeight(ink / INK_RATIO);
-      console.info(`[exactCopy] ${slot.id}: 字の高さ${ink === null ? "測れない" : `${ink.toFixed(2)}%`}`);
+      console.info(`[exactCopy] ${slot.id}: 字の高さ${ink === null ? "測れない" : `${ink.toFixed(2)}%`}(${secondsOf(slot.look)}秒・箱${JSON.stringify(slot.look.box)}・字${color}・外${strokeColor ?? bandColor ?? "なし"})`);
     }
   }
   // K-11: タイトルの行ごとの字の大きさ(1行目に対する倍)。手本の「1行目は小さい問いかけ、2〜3行目は大きいテーマ」を、1つの大きさにしていた
