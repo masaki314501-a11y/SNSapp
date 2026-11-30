@@ -788,3 +788,41 @@ export const templateSounds = (
     return { ...segment, emphasisSfxPresetId: style?.sound };
   });
 };
+
+/**
+ * 強調の見た目(字・縁の色と書体)から、上司の完成動画16本でその見た目を何に使っていたかを返す(docs/boss-editing-tendencies.md の3)。
+ * AIが字幕ごとに強調の種類を選ぶ時、型の役目の名前(AIが手本を見て付けた名前)だけでは、文の意味と色が合わなかった
+ * (2026-11-30 内藤さん「文章の意味合いに合わせる選び方ができていない」)。
+ * 白い字に色の縁の時は縁の色、色の字の時は字の色で決める。
+ */
+export const emphasisColorMeaning = (style: Pick<TemplateEmphasisStyle, "fontFamily" | "textColor" | "strokeColor" | "bandColor">): string => {
+  const rgbOf = (value: string) => {
+    const hex = value.replace("#", "");
+    return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+  };
+  const hueOf = (value: string) => {
+    const [r, g, b] = rgbOf(value).map((v) => v / 255);
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const chroma = max - min;
+    if (chroma < 0.18) return { hue: -1, light: (max + min) / 2 };
+    const hue = max === r ? (((g - b) / chroma) % 6) * 60 : max === g ? ((b - r) / chroma + 2) * 60 : ((r - g) / chroma + 4) * 60;
+    return { hue: (hue + 360) % 360, light: (max + min) / 2 };
+  };
+  const fill = hueOf(style.textColor);
+  const edge = style.strokeColor ? hueOf(style.strokeColor) : style.bandColor ? hueOf(style.bandColor) : null;
+  const key = fill.hue < 0 && edge && edge.hue >= 0 ? edge.hue : fill.hue;
+  const mincho = /Serif|Mincho/.test(style.fontFamily);
+  if (key < 0) {
+    if (mincho) return "本音・ツッコミ・注釈・淡々とした悪い事実(白い明朝体)";
+    return fill.light > 0.5 ? "本音・ツッコミ・淡々とした事実・悪い事実(白い字・黒い縁)" : "注釈・補足";
+  }
+  if (key < 20 || key >= 335) return "用語・数字・金額・一番の良い所・問題の要点・強いすすめ(赤。言葉だけ赤にすることも多い)";
+  if (key < 50) return "売り・一番推したい良さ・ほめ(オレンジ・金)";
+  if (key < 70) return "売り・一番推したい良さ・たとえ(黄)";
+  if (key < 160) return "これからの予定・前向きな話(緑)";
+  if (key < 200) return "順位・数字の読み上げ・軽い驚き(水色。ふつうの字幕の色の大きい版)";
+  if (key < 255) return "結論・良い結果・安心できる話(青)";
+  if (key < 300) return "悪い結果・怖い話・がっかり(紫。画面を白黒にすることもある)";
+  return "情・かわいい言葉・願い(ピンク)";
+};

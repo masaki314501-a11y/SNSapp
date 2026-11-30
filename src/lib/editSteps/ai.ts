@@ -852,7 +852,7 @@ export const pickEmphasis = async (input: {
     roles.length >= 2
       ? `\n\n【強調テロップの見た目は、見た目の手本どおり${roles.length}種類あります】選んだ字幕ごとに、どの見た目にするかを styles(picksと同じ順。番号)で答えてください。\n${roles
           .map((role, index) => `${index + 1}: ${role}`)
-          .join("\n")}\n手本でその見た目を使っている役割に合う字幕に使う。迷ったら1。`
+          .join("\n")}\n【色の意味】は、上司の完成動画16本でその色を何に使っていたかです。字幕の文の意味が【色の意味】に合う種類を選んでください(役目の名前と食い違う時は【色の意味】を優先。悪い話に赤・良い結論に紫のような、意味と逆の色は使わない)。迷ったら1。`
       : "";
   const accentNote = input.accentWordsWhen
     ? `\n\n【見た目の手本の字幕は、ふつうの字幕の中で大事な言葉だけ色を変えています(手本で色を変えている言葉: ${input.accentWordsWhen})】

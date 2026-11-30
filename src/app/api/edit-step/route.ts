@@ -37,7 +37,7 @@ import {
   type StepState,
 } from "@/lib/editSteps/logic";
 import { captionBandHeight } from "@/lib/editSteps/logic";
-import { buildTemplateObjects, plainTitle, effectiveKind, placeTemplateFills, templateCaption, templateSounds, TOPIC_FRAME, type ReferenceTemplate } from "@/lib/editSteps/template";
+import { buildTemplateObjects, emphasisColorMeaning, plainTitle, effectiveKind, placeTemplateFills, templateCaption, templateSounds, TOPIC_FRAME, type ReferenceTemplate } from "@/lib/editSteps/template";
 import { findReferenceTemplate } from "@/lib/editSteps/templateStore";
 import { collectSfxEvents, EMPHASIS_SFX, pickEmphasisSfx, placeSfx, TEAM_SFX } from "@/lib/editSteps/sfxPlan";
 import { figureArea, figureImageColors, figureViewBoxHeight, placeFigure, type FigureDraft, type FigureLayer } from "@/lib/editSteps/figure";
@@ -529,7 +529,8 @@ export async function POST(request: Request) {
             objectColors,
             objects,
             references: await resolveReferences(),
-            emphasisRoles: template?.emphasisStyles.map((style) => style.role),
+            // 種類ごとに、手本での役目と、上司の動画でその色を何に使うか(色の意味)を渡す
+            emphasisRoles: template?.emphasisStyles.map((style) => `${style.role}【色の意味: ${emphasisColorMeaning(style)}】`),
             accentWordsWhen: template?.caption.accentWords?.when,
           });
           // 型がある時は、字幕の見た目は型どおり(AIが決めるのは、どの字幕を強調するか・どの種類の見た目にするかと、枠に入れる項目だけ)

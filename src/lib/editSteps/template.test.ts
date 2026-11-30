@@ -429,3 +429,14 @@ describe("タイトルの行の中で、一部の言葉だけ色を変える", (
     expect(titleSegments("印の無い行")).toEqual([{ text: "印の無い行", part: null }]);
   });
 });
+
+describe("emphasisColorMeaning", () => {
+  it("白い字に色の縁は縁の色、色の字は字の色、白い明朝体は本音で読む", async () => {
+    const { emphasisColorMeaning } = await import("./template");
+    expect(emphasisColorMeaning({ fontFamily: "Noto Sans JP", textColor: "#FFFFFF", strokeColor: "#C30A0A", bandColor: null })).toContain("赤");
+    expect(emphasisColorMeaning({ fontFamily: "Noto Sans JP", textColor: "#FFFFFF", strokeColor: "#0F2EE1", bandColor: null })).toContain("結論");
+    expect(emphasisColorMeaning({ fontFamily: "Noto Sans JP", textColor: "#8E3FD0", strokeColor: "#FFFFFF", bandColor: null })).toContain("悪い結果");
+    expect(emphasisColorMeaning({ fontFamily: "Shippori Mincho", textColor: "#FFFFFF", strokeColor: "#000000", bandColor: null })).toContain("明朝");
+    expect(emphasisColorMeaning({ fontFamily: "Noto Sans JP", textColor: "#38B3C3", strokeColor: "#FFFFFF", bandColor: null })).toContain("水色");
+  });
+});
