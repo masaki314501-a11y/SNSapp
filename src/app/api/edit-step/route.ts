@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { measureReferenceZooms } from "@/lib/exactCopy/zoomMeasure";
+import { applyReferenceZooms } from "@/lib/editSteps/referenceZoom";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { MAX_CLIPS, MIN_CLIPS } from "@video/templates/standard/schema";
@@ -689,7 +691,13 @@ export async function POST(request: Request) {
         }
         case 11: {
           // 寄りは今まで通り強調の字幕に付け、効果音は編集チームの完成動画のクセどおりに置く(sfxPlan.ts)
-          const zoomed = emphasisEffects(segments).segments;
+          // 寄りは、手本があれば手本の寄り方に合わせる(上司の感想「寄りがえぐい」11/30。手本はほとんど寄らず、
+          // 締めなどで1〜2回だけ。強調の字幕のたびに寄ると、半分近くの時間が寄っていた)。手本が無ければ今まで通り強調の字幕に付ける
+          const effected = emphasisEffects(segments).segments;
+          const referenceVideo = template ? (await resolveReferences()).find((file) => file.kind === "video") : undefined;
+          const referenceZooms = referenceVideo ? await measureReferenceZooms(referenceVideo.absolutePath) : null;
+          const zoomFit = template ? applyReferenceZooms(effected, referenceZooms) : null;
+          const zoomed = zoomFit ? zoomFit.segments : effected;
           const events = collectSfxEvents({ ...state, segments: zoomed }, template);
           const { picks, byAi } = await pickEmphasisSfx(
             events,
@@ -712,7 +720,7 @@ export async function POST(request: Request) {
           const emphasisTotal = events.filter((event) => event.kind === "強調").length;
           return {
             state: { ...state, segments: sounded },
-            note: `効果音を${total}か所に置きました(強調の字幕${emphasisTotal}個のうち${count("強調")}個${byAi ? "をAIが選び" : "を1つおきに選び"}、見出し・項目・写真・印・締めなど画面の出来事にも鳴らします)。強調の字幕には少し人物の拡大を付けました`,
+            note: `効果音を${total}か所に置きました(強調の字幕${emphasisTotal}個のうち${count("強調")}個${byAi ? "をAIが選び" : "を1つおきに選び"}、見出し・項目・写真・印・締めなど画面の出来事にも鳴らします)。${zoomFit ? (zoomFit.count > 0 ? `人物の寄りは手本に合わせ、手本で寄っていた所(${referenceZooms?.runs.map((run) => `${run.from}〜${run.to}秒 ${run.scale}倍`).join("・")})と同じ所の${zoomFit.count}場面だけ寄せました` : "手本では人物に寄っていないので、寄りは付けませんでした") : "強調の字幕には少し人物の拡大を付けました"}`,
             details: events
               .filter((event, i, all) => sounded[event.segmentIndex]?.emphasisSfxPresetId && all.findIndex((other) => other.segmentIndex === event.segmentIndex) === i)
               .map((event) => `${fmt(event.seconds)} ${event.kind}${event.text ? `「${event.text.slice(0, 20)}」` : ""}`),
@@ -800,6 +808,7 @@ export async function POST(request: Request) {
           }));
           const result = runChecklist({
             state: adjusted,
+            keepAngles: Boolean(template),
             spans,
             look: {
               captionStyle: captionLook.style,

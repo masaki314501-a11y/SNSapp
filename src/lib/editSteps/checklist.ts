@@ -161,13 +161,16 @@ export type ChecklistInput = {
   targetSeconds?: number | null;
   /** 動画全体に出す画像(編集画面で足した物)。 */
   globalImages?: ImageOverlay[];
+  /** 同じ画角が続いても寄りを足さない(見た目の手本がある時。寄りは手本に合わせる)。 */
+  keepAngles?: boolean;
   /** 光の補正をしたか(工程12で明るさを測って整えた)。 */
   lightAdjusted?: { brightness: number; contrast: number; saturation: number } | null;
 };
 
 /** チェックを行う。直せる物(同じ画角が続く所)は直し、直した後の状態で確かめる。 */
 export const runChecklist = (input: ChecklistInput): { state: StepState; items: CheckItem[] } => {
-  const angleFix = breakLongSameAngle(input.state.segments);
+  // 手本がある時は、寄りは手本に合わせてあるので足さない(手本は同じ大きさのまま長く続く)
+  const angleFix = input.keepAngles ? { segments: input.state.segments, fixed: 0 } : breakLongSameAngle(input.state.segments);
   const state: StepState = { ...input.state, segments: angleFix.segments };
   const segments = state.segments;
   const captioned = segments.filter((segment) => segment.caption.trim());
