@@ -348,6 +348,15 @@ const emphasisSfx = (segments: ProjectSegment[]) => {
  * 編集画面(未保存の最新state)と書き出し画面(localStorageから読み込んだVideoProject)の
  * 両方から同じ形で呼べるよう、個別フィールドを受け取る形にしている。
  */
+/** 字幕のある高さ(%)のおよそ(2行ぶん)。字幕の高さを決めていない時は undefined。 */
+const CAPTION_BAND_PERCENT = 9;
+const captionBandOf = (captionYPercent: number | undefined, layout: CaptionLayout | undefined) =>
+  layout?.bottomPercent !== undefined && captionYPercent !== undefined
+    ? { top: layout.bottomPercent - CAPTION_BAND_PERCENT, bottom: layout.bottomPercent }
+    : captionYPercent !== undefined
+      ? { top: captionYPercent, bottom: captionYPercent + CAPTION_BAND_PERCENT }
+      : undefined;
+
 export const buildStandardVideoProps = (params: {
   videoPath: string;
   segments: ProjectSegment[];
@@ -452,5 +461,5 @@ export const buildStandardVideoProps = (params: {
           fadeOutSeconds: params.bgm.fadeOutSeconds,
         }
       : undefined,
-  });
+  }, captionBandOf(params.captionYPercent, params.captionLayout));
 };

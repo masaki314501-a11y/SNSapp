@@ -112,4 +112,15 @@ describe("fitIntoGuide(編集画面のガイドの内側の線に収める)", ()
     expect(inside(estimateOverlayBox(out.globalOverlays![0]))).toBe(true);
     expect(out.globalOverlays![0].fontSizePx).toBe(60);
   });
+
+  it("下のカードが線を越え、上へずらすと字幕にくっつく時は、見出しの位置は動かさず、カードを縮めて収める", () => {
+    const heading = text({ text: "スピード", xPercent: 50, yPercent: 56, fontSizePx: 60, backgroundColor: "#FFFFFF" });
+    const cards = [shape({ xPercent: 30, yPercent: 77, widthPercent: 36, heightPercent: 30 }), shape({ xPercent: 70, yPercent: 77, widthPercent: 36, heightPercent: 30 })];
+    // 字幕は見出しのすぐ上(42〜51%)。全体を上へずらすと、見出しが字幕にくっつく
+    const out = fitIntoGuide({ globalOverlays: [heading], globalShapes: cards, clips: [] }, { top: 42, bottom: 51 });
+    const box = estimateOverlayBox(out.globalOverlays![0]);
+    expect(box.top).toBeCloseTo(estimateOverlayBox(heading).top, 1);
+    const card = out.globalShapes![0];
+    expect(card.yPercent + card.heightPercent / 2).toBeLessThanOrEqual(GUIDE_BOX.bottom);
+  });
 });

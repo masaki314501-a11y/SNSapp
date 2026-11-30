@@ -56,8 +56,18 @@ const boxesOf = ({ texts, shapes, images }: Lists): BoxPercent[] => [
 /** 寄せ方: 中心 (cx, cy) のまわりに s 倍し、(dx, dy) だけずらす。 */
 type Fit = { s: number; cx: number; cy: number; dx: number; dy: number };
 
-/** 全部の範囲が内側の線に入る寄せ方。もう入っていれば null。 */
-export const guideFitFor = (boxes: BoxPercent[]): Fit | null => {
+/** 縦の範囲(%)。字幕のある高さなど、寄せた物が入り込んではいけない所。 */
+export type Band = { top: number; bottom: number };
+
+const overlaps = (a: Band, b: Band) => a.top < b.bottom && b.top < a.bottom;
+
+/**
+ * 全部の範囲が内側の線に入る寄せ方。もう入っていれば null。
+ * ふつうは真ん中を基に(要れば)縮めてから、線の中へずらす(小さなタイトルは下へずらすだけ)。
+ * ただし、ずらすと字幕の高さ(avoid)に入り込む時は、はみ出していない側の端を動かさずに縮める
+ * (下のカードが線を越えた時に全体を上へずらすと、カードの上の見出しが字幕にくっついた)。
+ */
+export const guideFitFor = (boxes: BoxPercent[], avoid?: Band): Fit | null => {
   if (boxes.length === 0) return null;
   const left = Math.min(...boxes.map((box) => box.left));
   const right = Math.max(...boxes.map((box) => box.right));
@@ -65,21 +75,35 @@ export const guideFitFor = (boxes: BoxPercent[]): Fit | null => {
   const bottom = Math.max(...boxes.map((box) => box.bottom));
   const g = GUIDE_BOX;
   if (left >= g.left && right <= g.right && top >= g.top && bottom <= g.bottom) return null;
-  const innerWidth = g.right - g.left - AIM_MARGIN * 2;
-  const innerHeight = g.bottom - g.top - AIM_MARGIN * 2;
-  const s = Math.min(1, innerWidth / Math.max(0.01, right - left), innerHeight / Math.max(0.01, bottom - top));
-  const cx = (left + right) / 2;
-  const cy = (top + bottom) / 2;
-  const shiftInto = (low: number, high: number, min: number, max: number) => {
-    const newLow = (low - (low + high) / 2) * s + (low + high) / 2;
-    const newHigh = (high - (low + high) / 2) * s + (low + high) / 2;
-    if (newLow < min) return min - newLow;
-    if (newHigh > max) return max - newHigh;
-    return 0;
+  const minX = g.left + AIM_MARGIN;
+  const maxX = g.right - AIM_MARGIN;
+  const minY = g.top + AIM_MARGIN;
+  const maxY = g.bottom - AIM_MARGIN;
+  const build = (pivoted: boolean): Fit => {
+    const axis = (low: number, high: number, min: number, max: number) => {
+      const span = Math.max(0.01, high - low);
+      const center = { pivot: (low + high) / 2, need: Math.min(1, (max - min) / span) };
+      if (!pivoted || (low >= min && high <= max)) return center;
+      if (low >= min) return { pivot: low, need: (max - low) / span };
+      if (high <= max) return { pivot: high, need: (high - min) / span };
+      return center;
+    };
+    const x = axis(left, right, minX, maxX);
+    const y = axis(top, bottom, minY, maxY);
+    const s = Math.max(0.3, Math.min(1, x.need, y.need));
+    const shiftInto = (low: number, high: number, pivot: number, min: number, max: number) => {
+      const newLow = pivot + (low - pivot) * s;
+      const newHigh = pivot + (high - pivot) * s;
+      if (newLow < min) return min - newLow;
+      if (newHigh > max) return max - newHigh;
+      return 0;
+    };
+    return { s, cx: x.pivot, cy: y.pivot, dx: shiftInto(left, right, x.pivot, minX, maxX), dy: shiftInto(top, bottom, y.pivot, minY, maxY) };
   };
-  const dx = shiftInto(left, right, g.left + AIM_MARGIN, g.right - AIM_MARGIN);
-  const dy = shiftInto(top, bottom, g.top + AIM_MARGIN, g.bottom - AIM_MARGIN);
-  return { s, cx, cy, dx, dy };
+  const shifted = build(false);
+  if (!avoid || overlaps({ top, bottom }, avoid)) return shifted;
+  const after = { top: shifted.cy + (top - shifted.cy) * shifted.s + shifted.dy, bottom: shifted.cy + (bottom - shifted.cy) * shifted.s + shifted.dy };
+  return overlaps(after, avoid) ? build(true) : shifted;
 };
 
 const mapX = (fit: Fit, x: number) => round2(Math.min(100, Math.max(0, fit.cx + (x - fit.cx) * fit.s + fit.dx)));
@@ -178,8 +202,8 @@ const clustersOf = (entries: Entry[]): Entry[][] => {
 };
 
 /** まとまりごとの寄せ方(id → 寄せ方)。寄せた後にまとまりどうしが縦に重なる時は、全部を1つとして寄せる。 */
-const fitsFor = (entries: Entry[]): Map<string, Fit> | null => {
-  const all = guideFitFor(entries.flatMap((entry) => entry.boxes));
+const fitsFor = (entries: Entry[], avoid?: Band): Map<string, Fit> | null => {
+  const all = guideFitFor(entries.flatMap((entry) => entry.boxes), avoid);
   if (!all) return null;
   const clusters = clustersOf(entries);
   const result = new Map<string, Fit>();
@@ -187,7 +211,7 @@ const fitsFor = (entries: Entry[]): Map<string, Fit> | null => {
   const none: Fit = { s: 1, cx: 50, cy: 50, dx: 0, dy: 0 };
   for (const cluster of clusters) {
     const boxes = cluster.flatMap((entry) => entry.boxes);
-    const fit = guideFitFor(boxes) ?? none;
+    const fit = guideFitFor(boxes, avoid) ?? none;
     const span = spanOf(boxes);
     spans.push({ top: fit.cy + (span.top - fit.cy) * fit.s + fit.dy, bottom: fit.cy + (span.bottom - fit.cy) * fit.s + fit.dy });
     for (const entry of cluster) result.set(entry.id, fit);
@@ -204,12 +228,13 @@ const fitsFor = (entries: Entry[]): Map<string, Fit> | null => {
  * 縦に離れたまとまり(上のタイトルと下のカード等)は別々に寄せる。もう線の中なら何も変えない。
  * 保存する編集の状態は手本どおりのまま残し、描画に渡す直前(buildStandardVideoProps)で毎回かける
  * (状態を書き換えると、後の工程で置き直した写真と、寄せ済みの枠が混ざってずれるため)。
+ * captionBand(字幕のある高さ)を渡すと、寄せた物を字幕の高さへ入り込ませない。
  * 縮めた後は字の折り返しが変わることがあるので、入るまで3回まで繰り返す。
  */
-export const fitIntoGuide = <T extends GuideItems>(items: T): T => {
+export const fitIntoGuide = <T extends GuideItems>(items: T, captionBand?: Band): T => {
   let current = items;
   for (let pass = 0; pass < 3; pass++) {
-    const fits = fitsFor(entriesOf(current));
+    const fits = fitsFor(entriesOf(current), captionBand);
     if (!fits) return current;
     const pick = (id: string) => fits.get(id);
     const text = (id: string, t: TextOverlay) => (pick(id) ? fitText(pick(id)!, t) : t);
