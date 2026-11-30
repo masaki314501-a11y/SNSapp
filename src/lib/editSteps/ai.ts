@@ -763,6 +763,8 @@ export type PlacedObjects =
       cardContent?: "image" | "text" | "none";
       /** 選ばれた方に丸を付ける(型にある時)。 */
       marker?: boolean;
+      /** 画面の上に出しているタイトルの文字(カードの並びをタイトルの順に合わせるため)。 */
+      title?: string;
     }
   | { kind: "figure"; idea: string; viewBoxHeight: number; base: FigureLayer }
   | { kind: "none" };
@@ -777,7 +779,7 @@ const objectsSection = (objects: PlacedObjects): string => {
     const withContents = (objects.cardContent ?? "text") === "text";
     return `
 画面の下には、比べる物を入れるカードが${n}枚、${sides}に並んでいます。比べる物それぞれについて、
-- frame: 入れるカード(1〜${n})。話に出てくる順に1から。
+- frame: 入れるカード(1〜${n})。${objects.title ? `タイトル「${objects.title}」に比べる物の名前が出ている時は、タイトルに出てくる順に1から(タイトルと左右をそろえる)。出ていなければ` : ""}話に出てくる順に1から。
 - index: その物の名前が初めて出てくる字幕の番号(上の一覧の番号)。
 - label: カードに入れる短い言葉。比べる物の名前を、そのまま全角8文字以内で。
 を frameItems で答えてください。${

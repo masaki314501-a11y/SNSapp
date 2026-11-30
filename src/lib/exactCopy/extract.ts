@@ -50,7 +50,7 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 41: 手本の10秒あたりの効果音の数を型に入れる
 // 42: タイトルの行ごとの縦横の範囲を、画面の字と縁の色の組から測る
 // 43: 字の高さの2割より太いタイトルの縁は使わない
-const EXTRACT_VERSION = 54;
+const EXTRACT_VERSION = 55;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 /** 色を測るための絵の大きさ。 */
@@ -1925,7 +1925,11 @@ const surveyCaptions = async (raw: ExtractedTemplate, file: StyleReferenceFile, 
  * K-15: タイトルの行ごと・言葉ごとの字と縁の色と範囲を、間の離れた16枚の場面で変わらない画素から測る(stableTitle.ts)。
  * AIからは、おおよその高さと行の数だけを使う。測れない時(タイトルが途中で変わる等)は null。
  */
-const measureStableTitle = async (refined: ExtractedTemplate, file: StyleReferenceFile, from: number): Promise<TitleLineLayers[] | null> => {
+const measureStableTitle = async (
+  refined: ExtractedTemplate,
+  file: StyleReferenceFile,
+  from: number
+): Promise<(TitleLineLayers[] & { settledAt?: number | null }) | null> => {
   if (file.kind !== "video" || file.youtubeUrl) return null;
   const lines = refined.title.lines;
   if (lines.length === 0) return null;
@@ -1945,7 +1949,39 @@ const measureStableTitle = async (refined: ExtractedTemplate, file: StyleReferen
   const top = Math.max(0, Math.min(...lines.map((line) => line.box.yPercent - line.box.heightPercent)) - 6);
   const bottom = Math.min(50, Math.max(...lines.map((line) => line.box.yPercent + line.box.heightPercent)) + 6);
   const found = findTitleLayers(image, { top, bottom }, lines.length, undefined, lines.map((line) => line.box.yPercent));
-  return found && found.length === lines.length ? found : null;
+  if (!found || found.length !== lines.length) return null;
+  // K-22: 冒頭の大きなタイトルが終わる秒(タイトルがいつもの所に収まる秒)を、0.1秒ごとの場面と変わらない画素の絵を比べて測る。
+  // AIの答えは読むたびに0.5〜1.8秒と変わり、0.5秒の時は1秒の時点でもう消えていた
+  const left = Math.max(0, Math.floor((Math.min(...found.map((line) => line.left)) / 100) * width));
+  const right = Math.min(width, Math.ceil((Math.max(...found.map((line) => line.right)) / 100) * width));
+  const y0 = Math.max(0, Math.floor((found[0].top / 100) * height));
+  const y1 = Math.min(height, Math.ceil((found[found.length - 1].bottom / 100) * height));
+  const sw = 270;
+  const sh = 480;
+  const differenceAt = async (seconds: number) => {
+    const frame = await rgbFrameAt(file, seconds, sw, sh).catch(() => null);
+    if (!frame || frame.length < sw * sh * 3) return null;
+    let sum = 0;
+    let count = 0;
+    for (let y = y0; y < y1; y += 4)
+      for (let x = left; x < right; x += 4) {
+        const p = y * width + x;
+        if (!image.stable[p]) continue;
+        const q = (Math.floor((y * sh) / height) * sw + Math.floor((x * sw) / width)) * 3;
+        sum += Math.abs(frame[q] - image.color[p * 3]) + Math.abs(frame[q + 1] - image.color[p * 3 + 1]) + Math.abs(frame[q + 2] - image.color[p * 3 + 2]);
+        count++;
+      }
+    return count > 0 ? sum / count : null;
+  };
+  let settledAt: number | null = null;
+  for (let t = 0; t <= 6; t = Math.round((t + 0.1) * 10) / 10) {
+    const difference = await differenceAt(t);
+    if (difference !== null && difference < 60) {
+      settledAt = t;
+      break;
+    }
+  }
+  return Object.assign(found, { settledAt });
 };
 
 const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | undefined): Promise<ExtractedTemplate> => {
@@ -2053,6 +2089,17 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
         .forEach((segment, k) => words.push({ line: i + 1, role: roles[k] ?? "強調する言葉", color: segment.fill, strokeColor: segment.stroke }));
     });
     refined.title.wordColors = words;
+    // K-22: 冒頭の大きなタイトルの長さは、タイトルがいつもの所に収まった秒にする
+    const settledAt = stableTitle.settledAt;
+    if (settledAt !== undefined && settledAt !== null) {
+      if (refined.title.intro && settledAt >= 0.3) {
+        console.info(`[exactCopy] 冒頭の大きなタイトル: AIの答え${refined.title.intro.seconds}秒 → 画面から${settledAt}秒(タイトルがいつもの所に収まった秒)`);
+        refined.title.intro.seconds = settledAt;
+      } else if (refined.title.intro && settledAt < 0.3) {
+        console.info(`[exactCopy] 冒頭の大きなタイトル: 画面では最初からいつもの所にあるので出さない(AIの答え${refined.title.intro.seconds}秒)`);
+        refined.title.intro = null;
+      }
+    }
     console.info(
       `[exactCopy] タイトルを変わらない画素から測った: ${stableTitle
         .map(

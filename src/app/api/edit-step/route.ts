@@ -516,6 +516,11 @@ export async function POST(request: Request) {
                 topicHeading: Boolean(template.compare.topic),
                 cardContent: template.compare.content,
                 marker: Boolean(template.compare.marker),
+                // 画面の上にずっと出ている文字(タイトル)
+                title: state.globalOverlays
+                  .filter((overlay) => overlay.yPercent < 30 && !overlay.tag && !overlay.durationInSeconds)
+                  .map((overlay) => overlay.text.replace(/\n/g, ""))
+                  .join(""),
               }
             : template && kind === "ranking"
             ? { kind: "frames", layout: "ranking", frameCount: rects.length }

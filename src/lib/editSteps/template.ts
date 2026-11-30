@@ -359,7 +359,11 @@ export const buildTemplateObjects = (params: {
     const longest = Math.max(1, ...items.map(({ text, look }) => widthEm(text, look) * scaleOf(look)));
     return Math.max(20, Math.min(base, Math.floor(maxWidthPx / longest)));
   };
-  const fontSizePx = items.some(({ look }) => scaleOf(look) !== 1) ? fitWithScale(title.fontSizePx, title.maxWidthPercent) : fitFontSize(items, title.fontSizePx, title.maxWidthPercent);
+  // 幅は、手本の幅(手本の文字の長さで決まった幅)より、画面に収まる所まで(手本の1.35倍まで)広げてよい。
+  // 手本の幅に縮めると、文字が手本より多い時に字が手本の約3/4まで小さくなった(日韓の手本で、手本の字の大きさは同じなのに)
+  const room = title.align === "left" ? 100 - title.xPercent - 3 : 2 * Math.min(title.xPercent, 100 - title.xPercent) - 4;
+  const widthLimit = Math.max(title.maxWidthPercent, Math.min(room, title.maxWidthPercent * 1.35));
+  const fontSizePx = items.some(({ look }) => scaleOf(look) !== 1) ? fitWithScale(title.fontSizePx, widthLimit) : fitFontSize(items, title.fontSizePx, widthLimit);
   // 行の縦の中心: 行の高さを足していき、全体の真ん中を title.yPercent にする(大きさが同じ行なら、今までと同じ位置)
   const centersOf = (base: number, centerY: number) => {
     const heights = items.map(({ look }) => lineStepPercent(base * scaleOf(look)));
