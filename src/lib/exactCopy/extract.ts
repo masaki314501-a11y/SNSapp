@@ -50,7 +50,7 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 41: 手本の10秒あたりの効果音の数を型に入れる
 // 42: タイトルの行ごとの縦横の範囲を、画面の字と縁の色の組から測る
 // 43: 字の高さの2割より太いタイトルの縁は使わない
-const EXTRACT_VERSION = 56;
+const EXTRACT_VERSION = 57;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 /** 色を測るための絵の大きさ。 */
@@ -1914,6 +1914,12 @@ const surveyCaptions = async (raw: ExtractedTemplate, file: StyleReferenceFile, 
           const centers = spans.map((span) => (span.left + span.right) / 2).sort((a, b) => a - b);
           const maxWidthPercent = Math.round(widths[Math.floor(widths.length * 0.1)] * 1.05 * 10) / 10;
           const xPercent = Math.round(centers[Math.floor(centers.length / 2)] * 10) / 10;
+          // 測った幅がとても狭い・中心が大きくずれた時は、ふつうの字幕でない物(色の組の取り違え)を測っているので使わない
+          // (日韓の手本で、読み直すと中心27.3%・幅15.8%になり、字幕が左に寄って細くなった。前の読み取りでは49.8%・75.3%)
+          if (maxWidthPercent < 35 || Math.abs(xPercent - raw.caption.xPercent) > 15) {
+            console.info(`[exactCopy] ふつうの字幕の横: 画面から測った 中心${xPercent}%・幅${maxWidthPercent}% は字幕らしくないので使わない(AIの答え 中心${raw.caption.xPercent}%・幅${raw.caption.maxWidthPercent}%)`);
+            return null;
+          }
           console.info(`[exactCopy] ふつうの字幕の横: AIの答え 中心${raw.caption.xPercent}%・幅${raw.caption.maxWidthPercent}% → 画面から 中心${xPercent}%・幅${maxWidthPercent}%(${spans.length}秒)`);
           return { xPercent, maxWidthPercent };
         })()
