@@ -51,7 +51,7 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 41: 手本の10秒あたりの効果音の数を型に入れる
 // 42: タイトルの行ごとの縦横の範囲を、画面の字と縁の色の組から測る
 // 43: 字の高さの2割より太いタイトルの縁は使わない
-const EXTRACT_VERSION = 62;
+const EXTRACT_VERSION = 63;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 /** 色を測るための絵の大きさ。 */
@@ -2384,7 +2384,26 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       if (inkHeight !== null && inkHeight >= 0.8 && inkHeight <= 15) inkOf.set(slot.id, inkHeight);
     }
     if (slot.setCharHeight) {
-      const ink = measureInkHeight(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, color, strokeColor ?? bandColor, !strokeColor && !!bandColor);
+      let ink = measureInkHeight(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, color, strokeColor ?? bandColor, !strokeColor && !!bandColor);
+      // ふつうの字幕は、場面によって少し大きく出す物がある(ランキングの正解は3.5秒だけ66px・ほかは56〜60px)。
+      // 1つの場面だけで測ると大きすぎたので、動画のあちこち12場面でも測り、真ん中の値にする
+      if (slot.id === "caption" && file.kind === "video") {
+        const duration = await durationOf(file.absolutePath).catch(() => 0);
+        const inks: number[] = ink !== null && ink >= 0.8 && ink <= 12 ? [ink] : [];
+        const tall = { ...slot.look.box, heightPercent: slot.look.box.heightPercent * 1.6 };
+        for (let k = 0; k < 12 && duration > 2; k++) {
+          const shot = await frameOf(Math.round(((duration - 1) * (k + 0.5)) / 12 * 10) / 10);
+          if (!shot || shot.length < SAMPLE_WIDTH * SAMPLE_HEIGHT * 3) continue;
+          const one = measureInkHeight(shot, SAMPLE_WIDTH, SAMPLE_HEIGHT, tall, color, strokeColor ?? bandColor, !strokeColor && !!bandColor);
+          if (one !== null && one >= 0.8 && one <= 12) inks.push(one);
+        }
+        if (inks.length >= 3) {
+          const sorted = [...inks].sort((a, b) => a - b);
+          const middle = sorted[Math.floor(sorted.length / 2)];
+          console.info(`[exactCopy] caption: 字の高さを${inks.length}場面で測った(${sorted.map((v) => v.toFixed(2)).join("・")}%) → 真ん中の${middle.toFixed(2)}%`);
+          ink = middle;
+        }
+      }
       // 文字の大きさ(px)は字の高さより少し大きい。測った値がとんでもない時(背景を数えた等)は、AIの答えのまま
       if (ink !== null && ink >= 0.8 && ink <= 12) slot.setCharHeight(ink / INK_RATIO);
       console.info(`[exactCopy] ${slot.id}: 字の高さ${ink === null ? "測れない" : `${ink.toFixed(2)}%`}(${secondsOf(slot.look)}秒・箱${JSON.stringify(slot.look.box)}・字${color}・外${strokeColor ?? bandColor ?? "なし"})`);
