@@ -2598,7 +2598,18 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
     const ordered = extents.every((extent, i) => extent && (i === 0 || extent.top >= extents[i - 1]!.top - 0.3));
     if (ordered && extents.length > 0) {
       const found = extents as { top: number; bottom: number; left: number; right: number }[];
-      const inks = found.map((extent) => extent.bottom - extent.top);
+      // 測った行の高さには、上下の縁と外側の線が入っている。字の高さは、その分を引いた物にする
+      // (日韓の正解で、縁10px・外の線4pxの分まで字と数え、サブタイトルが手本の約1.6倍の大きさになった)
+      const edgePercent = (i: number) => {
+        const line = lines[i];
+        if (!line.strokeColor) return 0;
+        return (((line.strokeWidthPx ?? 0) + (line.outerStroke?.widthPx ?? 0)) * 2 * 100) / 1920;
+      };
+      const inks = found.map((extent, i) => {
+        const whole = extent.bottom - extent.top;
+        const ink = whole - edgePercent(i);
+        return ink >= whole * 0.4 ? ink : whole;
+      });
       refined.title.charHeightPercent = Math.round((inks[0] / INK_RATIO) * 100) / 100;
       lines.forEach((line, i) => {
         line.sizeScale = i === 0 ? undefined : Math.min(3, Math.max(0.4, inks[i] / inks[0]));
