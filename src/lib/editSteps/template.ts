@@ -144,7 +144,7 @@ export type ReferenceTemplate = {
     /** 項目名の文字(content=text の時と、合う画像が無かった時に使う)。 */
     label: { fontSizePx: number; look: TemplateTextLook };
     /** 項目を言った時に、まずこの所に大きく出してから、縮みながら枠へ入る(無ければ、いきなり枠に出す)。 */
-    popup?: TemplateBox & { seconds: number; name?: { fontSizePx: number; look: TemplateTextLook; yPercent: number } };
+    popup?: TemplateBox & { seconds: number; itemSeconds?: number[]; nameUntilNext?: boolean; name?: { fontSizePx: number; look: TemplateTextLook; yPercent: number } };
   };
   /** 横に並べて比べるカード(kind=compare)。カードの数は話の内容で決め、この範囲に等しい幅で並べる。 */
   compare?: {
@@ -543,7 +543,11 @@ export const placeTemplateFills = (state: StepState, template: ReferenceTemplate
       // 最後の項目は次が無いので、締めの段に入る前(締めが無ければ終わりの1.5秒前)までに枠へ入れる
       // (ランキングの正解を手本にした時、6位の写真が終わりまで大きく出たままで、6位の枠に入らなかった)
       const nextStart = placed[index + 1]?.start ?? lastPopupEnd;
-      const popupSeconds = frames.popup ? Math.max(0.6, Math.min(frames.popup.seconds, nextStart - start)) : 0;
+      // 手本で項目ごとに測った長さがあれば、出た順に同じ番目の長さを使う(手本は項目ごとに1〜18秒と違う)。足りない分は真ん中の値
+      const measured = frames.popup?.itemSeconds?.[index] ?? frames.popup?.seconds ?? 0;
+      const popupSeconds = frames.popup ? Math.max(0.6, Math.min(measured, nextStart - start)) : 0;
+      // 名前は、手本で次の項目まで残していれば次の項目まで(最後は締めの前まで)、そうでなければ写真と一緒に消す
+      const nameEnd = frames.popup?.nameUntilNext ? Math.max(start + popupSeconds, nextStart) : start + popupSeconds;
       if (src) {
         // 枠の線(線だけの図形は画像の上に描かれる)の内側に、枠いっぱいに収める
         const inFrame = imageOf(src, rect, { fit: "cover", cornerRadiusPx: frames.shape.cornerRadiusPx });
@@ -557,7 +561,7 @@ export const placeTemplateFills = (state: StepState, template: ReferenceTemplate
           });
           if (popup.name) {
             const size = fitFontSize([{ text: fill.label, look: popup.name.look }], popup.name.fontSizePx, Math.max(30, popup.widthPercent + 4));
-            texts.push(tagged(textOverlay(fill.label, popup.name.look, { xPercent: popup.xPercent, yPercent: popup.name.yPercent, fontSizePx: size }), start, start + popupSeconds));
+            texts.push(tagged(textOverlay(fill.label, popup.name.look, { xPercent: popup.xPercent, yPercent: popup.name.yPercent, fontSizePx: size }), start, nameEnd));
           }
         } else {
           images.push({ ...inFrame, startOffsetSeconds: round2(start) });

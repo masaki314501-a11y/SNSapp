@@ -50,7 +50,7 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 41: 手本の10秒あたりの効果音の数を型に入れる
 // 42: タイトルの行ごとの縦横の範囲を、画面の字と縁の色の組から測る
 // 43: 字の高さの2割より太いタイトルの縁は使わない
-const EXTRACT_VERSION = 59;
+const EXTRACT_VERSION = 60;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 /** 色を測るための絵の大きさ。 */
@@ -307,6 +307,8 @@ const RESPONSE_PARSE = z.object({
           heightPercent: percent,
           seconds: positive,
           name: textBlockParse.extend({ yPercent: percent }),
+          itemSeconds: z.array(positive).optional(),
+          nameUntilNext: z.boolean().optional(),
         })
         .nullable()
         .default(null),
@@ -1265,6 +1267,8 @@ export const toReferenceTemplate = (raw: ExtractedTemplate, meta: { name: string
                     widthPercent: raw.frames.popup.widthPercent,
                     heightPercent: raw.frames.popup.heightPercent,
                     seconds: clamp(raw.frames.popup.seconds, 0.6, 25),
+                    ...(raw.frames.popup.itemSeconds?.length ? { itemSeconds: raw.frames.popup.itemSeconds.map((v) => clamp(v, 0.5, 40)) } : {}),
+                    ...(raw.frames.popup.nameUntilNext !== undefined ? { nameUntilNext: raw.frames.popup.nameUntilNext } : {}),
                     name: {
                       fontSizePx: fontPx(raw.frames.popup.name.charHeightPercent, 24, 100),
                       look: toLook(raw.frames.popup.name.look),
@@ -2393,6 +2397,15 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       console.info(`[exactCopy] 大きく出した項目の名前が出ている長さ: AIの答え${popupBox.seconds}秒 → 画面から${seconds}秒(真ん中の値)`);
       popupBox.seconds = seconds;
     }
+    // 写真を出す長さは項目ごとに違う(ランキングの正解は1〜18秒)ので、出た順に1つずつ測る。真ん中の値は、項目の数が多い時の残りに使う
+    const items = measurePopupItems(shots, 108, 192, popupBox, popupBox.name.yPercent);
+    if (items) {
+      const sorted = [...items.itemSeconds].sort((a, b) => a - b);
+      console.info(`[exactCopy] 大きく出した写真の長さ(出た順): ${items.itemSeconds.join("・")}秒(始まり${items.startSeconds.join("・")}秒)・名前は${items.nameUntilNext ? "次の項目まで残す" : "写真と一緒に消す"}`);
+      popupBox.itemSeconds = items.itemSeconds;
+      popupBox.nameUntilNext = items.nameUntilNext;
+      popupBox.seconds = sorted[Math.floor(sorted.length / 2)];
+    }
   }
   // 7. (EC-12)ランキングの枠の横の位置と幅を、枠の上の縁の横線から測る
   const rankFrames = refined.frames;
@@ -2709,6 +2722,62 @@ export const measureShownSeconds = (
   if (runs.length === 0) return null;
   runs.sort((a, b) => a - b);
   return Math.round(runs[Math.floor(runs.length / 2)] * 10) / 10;
+};
+
+/**
+ * 大きく出した写真を出している長さを、項目ごとに、出た順に測る(0.5秒ごとの場面)。
+ * 項目の始まり = 名前の所が急に変わり(前の場面との差が40より大きい)、そのあと1秒は落ち着いている場面。
+ * 写真を出している長さ = 始まりから、写真の所が急に変わる(差が40より大きい)場面まで(始まりの1秒後から探す)。
+ * 名前が次の項目まで残るか = 名前の所が次に変わるのが、次の項目の始まりと同じ(0.5秒以内)項目が多いか。
+ * ランキングの正解は、写真を出す長さが項目ごとに約1・18・3.5・6・2・6秒と違い、名前は次の項目まで残っていた。
+ * 項目が2つ未満しか見つからなければ null。
+ */
+export const measurePopupItems = (
+  frames: { seconds: number; pixels: Uint8Array }[],
+  width: number,
+  height: number,
+  popup: { xPercent: number; yPercent: number; widthPercent: number; heightPercent: number },
+  nameYPercent: number
+): { itemSeconds: number[]; startSeconds: number[]; nameUntilNext: boolean } | null => {
+  const region = (x0p: number, x1p: number, y0p: number, y1p: number) => ({
+    x0: Math.max(0, Math.round((x0p / 100) * width)),
+    x1: Math.min(width, Math.round((x1p / 100) * width)),
+    y0: Math.max(0, Math.round((y0p / 100) * height)),
+    y1: Math.min(height, Math.round((y1p / 100) * height)),
+  });
+  const photo = region(popup.xPercent - popup.widthPercent * 0.45, popup.xPercent + popup.widthPercent * 0.45, popup.yPercent - popup.heightPercent * 0.45, popup.yPercent + popup.heightPercent * 0.45);
+  const name = region(popup.xPercent - popup.widthPercent / 4, popup.xPercent + popup.widthPercent / 4, nameYPercent - 1.5, nameYPercent + 1.5);
+  if (photo.x1 <= photo.x0 || photo.y1 <= photo.y0 || name.x1 <= name.x0 || name.y1 <= name.y0) return null;
+  const diff = (a: Uint8Array, b: Uint8Array, r: typeof photo) => {
+    let sum = 0;
+    let n = 0;
+    for (let y = r.y0; y < r.y1; y++)
+      for (let x = r.x0; x < r.x1; x++) {
+        const i = (y * width + x) * 3;
+        sum += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]);
+        n++;
+      }
+    return n ? sum / n : 0;
+  };
+  const count = frames.length;
+  const nameDiff = frames.map((f, k) => (k === 0 ? 0 : diff(f.pixels, frames[k - 1].pixels, name)));
+  const photoDiff = frames.map((f, k) => (k === 0 ? 0 : diff(f.pixels, frames[k - 1].pixels, photo)));
+  const starts: number[] = [];
+  for (let k = 1; k + 2 < count; k++)
+    if (nameDiff[k] > 40 && nameDiff[k + 1] < 15 && nameDiff[k + 2] < 15 && (starts.length === 0 || k - starts[starts.length - 1] >= 2)) starts.push(k);
+  if (starts.length < 2) return null;
+  const itemSeconds: number[] = [];
+  let stays = 0;
+  starts.forEach((k, n) => {
+    const next = starts[n + 1] ?? count;
+    let end = next;
+    for (let j = k + 2; j < next; j++) if (photoDiff[j] > 40) { end = j; break; }
+    itemSeconds.push(Math.round((frames[Math.min(end, count - 1)].seconds - frames[k].seconds + (end >= count ? 0.5 : 0)) * 10) / 10);
+    let nameEnd = next;
+    for (let j = k + 2; j < next; j++) if (nameDiff[j] > 40) { nameEnd = j; break; }
+    if (n + 1 < starts.length && next - nameEnd <= 1) stays++;
+  });
+  return { itemSeconds: itemSeconds.map((s) => Math.max(0.5, s)), startSeconds: starts.map((k) => frames[k].seconds), nameUntilNext: stays * 2 > starts.length - 1 };
 };
 
 /**
