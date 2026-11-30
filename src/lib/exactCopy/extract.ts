@@ -5,6 +5,7 @@
 import { Type, type Part, type Schema } from "@google/genai";
 import { RenderInternals } from "@remotion/renderer";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
@@ -53,6 +54,20 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 43: 字の高さの2割より太いタイトルの縁は使わない
 const EXTRACT_VERSION = 67;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
+
+/**
+ * 色の進め方の段階(内藤さん11/30の順番: ①RGBで測るだけで生成 → だめなら②色彩検定PCCSを足して生成)。
+ * 段階ごとに分けて生成し、見比べるための切り替え。os.tmpdir()/sns-color-stage の中身が「1」の時だけ①(PCCSの置き換えを切る)。
+ * ファイルが無い時は②(今まで通り)。アプリを止めずに切り替えられるよう、型を作るたびに読む。
+ */
+const COLOR_STAGE_FILE = path.join(os.tmpdir(), "sns-color-stage");
+export const colorStage = (): 1 | 2 => {
+  try {
+    return readFileSync(COLOR_STAGE_FILE, "utf8").trim() === "1" ? 1 : 2;
+  } catch {
+    return 2;
+  }
+};
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 /** 色を測るための絵の大きさ。 */
 const SAMPLE_WIDTH = 540;
@@ -2537,7 +2552,8 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
   });
   // 内藤さん11/30①②: 箱の中で測れなかった色(AIの答えのまま)は、手本のほかの所で測った色のうち、PCCSで同じ系統の物に替える
   // (色相の差が2以内。白・灰・黒は同じトーン)。同じ系統が手本のどこにも無ければ、AIの答えのまま
-  const fixColors = resolveUnmeasuredColors(
+  // 色の段階①(RGBで測るだけ)の時は、PCCSでの置き換えをしない(測れなかった色はAIの答えのまま・強調も外さない)
+  const fixColors = colorStage() === 1 ? [] : resolveUnmeasuredColors(
     unmeasuredColors.map(({ slot, field, hex }) => ({ id: slot.id, field, hex })),
     slots.flatMap((slot) =>
       (["color", "strokeColor", "bandColor"] as const)
@@ -3470,7 +3486,7 @@ export const extractReferenceTemplate = (
   const referencePath = referencePaths[0];
   if (!file || !referencePath) return Promise.resolve(null);
   const id = referenceIdOf(referencePath);
-  const key = `v${EXTRACT_VERSION}_${id}`;
+  const key = `v${EXTRACT_VERSION}${colorStage() === 1 ? "_c1" : ""}_${id}`;
   if (options.fresh) memory.delete(key);
   const running = memory.get(key);
   if (running) return running;
