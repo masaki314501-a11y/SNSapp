@@ -123,4 +123,23 @@ describe("fitIntoGuide(編集画面のガイドの内側の線に収める)", ()
     const card = out.globalShapes![0];
     expect(card.yPercent + card.heightPercent / 2).toBeLessThanOrEqual(GUIDE_BOX.bottom);
   });
+
+  it("左の枠が左へ、右の写真と名前が右へ少し出る時は、それぞれずらすだけで縮めない(写真から枠へ動く物も)", () => {
+    const frames = [0, 1, 2, 3, 4, 5].map((i) => shape({ xPercent: 20.5, yPercent: 20 + i * 12, widthPercent: 33, heightPercent: 10 }));
+    const popup = image({ xPercent: 72, yPercent: 66, widthPercent: 40, heightPercent: 13, moveFrom: undefined });
+    const inFrame = image({ xPercent: 20.5, yPercent: 32, widthPercent: 33, heightPercent: 10, moveFrom: { xPercent: 72, yPercent: 66, widthPercent: 40, heightPercent: 13 } });
+    const name = text({ text: "バニーティース", xPercent: 72, yPercent: 75, fontSizePx: 56, backgroundColor: "#FFFFFF" });
+    const title = text({ text: "矯正した方がいい", xPercent: 30, yPercent: 8, fontSizePx: 46, moveFrom: { xPercent: 50, yPercent: 45, fontSizePx: 120 } });
+    const out = fitIntoGuide({ globalShapes: frames, globalImages: [popup, inFrame], globalOverlays: [name, title], clips: [] });
+    expect(out.globalImages![0].widthPercent).toBe(40);
+    expect(out.globalOverlays![0].fontSizePx).toBe(56);
+    expect(out.globalOverlays![1].fontSizePx).toBe(46);
+    expect(out.globalShapes![0].widthPercent).toBe(33);
+    // 動く前の位置(写真の所)は写真と同じだけずれ、置いた位置(枠の所)は枠と同じだけずれる
+    expect(out.globalImages![1].moveFrom!.xPercent).toBeCloseTo(out.globalImages![0].xPercent, 1);
+    expect(out.globalImages![1].xPercent).toBeCloseTo(out.globalShapes![0].xPercent, 1);
+    for (const s of out.globalShapes!) expect(s.xPercent - s.widthPercent / 2).toBeGreaterThanOrEqual(GUIDE_BOX.left);
+    const p = out.globalImages![0];
+    expect(p.xPercent + p.widthPercent / 2).toBeLessThanOrEqual(GUIDE_BOX.right);
+  });
 });

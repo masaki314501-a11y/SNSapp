@@ -67,7 +67,7 @@ const overlaps = (a: Band, b: Band) => a.top < b.bottom && b.top < a.bottom;
  * ただし、ずらすと字幕の高さ(avoid)に入り込む時は、はみ出していない側の端を動かさずに縮める
  * (下のカードが線を越えた時に全体を上へずらすと、カードの上の見出しが字幕にくっついた)。
  */
-export const guideFitFor = (boxes: BoxPercent[], avoid?: Band): Fit | null => {
+export const guideFitFor = (boxes: BoxPercent[], avoid?: Band, pivotedOnly = false): Fit | null => {
   if (boxes.length === 0) return null;
   const left = Math.min(...boxes.map((box) => box.left));
   const right = Math.max(...boxes.map((box) => box.right));
@@ -80,16 +80,18 @@ export const guideFitFor = (boxes: BoxPercent[], avoid?: Band): Fit | null => {
   const minY = g.top + AIM_MARGIN;
   const maxY = g.bottom - AIM_MARGIN;
   const build = (pivoted: boolean): Fit => {
-    const axis = (low: number, high: number, min: number, max: number) => {
+    const axis = (low: number, high: number, min: number, max: number, vertical: boolean) => {
       const span = Math.max(0.01, high - low);
       const center = { pivot: (low + high) / 2, need: Math.min(1, (max - min) / span) };
       if (!pivoted || (low >= min && high <= max)) return center;
+      // 縦だけを、はみ出していない側を基に縮める(横はずらすだけ。ぶつかるのはたいてい上下の物どうし)
+      if (!vertical) return center;
       if (low >= min) return { pivot: low, need: (max - low) / span };
       if (high <= max) return { pivot: high, need: (high - min) / span };
       return center;
     };
-    const x = axis(left, right, minX, maxX);
-    const y = axis(top, bottom, minY, maxY);
+    const x = axis(left, right, minX, maxX, false);
+    const y = axis(top, bottom, minY, maxY, true);
     const s = Math.max(0.3, Math.min(1, x.need, y.need));
     const shiftInto = (low: number, high: number, pivot: number, min: number, max: number) => {
       const newLow = pivot + (low - pivot) * s;
@@ -100,6 +102,7 @@ export const guideFitFor = (boxes: BoxPercent[], avoid?: Band): Fit | null => {
     };
     return { s, cx: x.pivot, cy: y.pivot, dx: shiftInto(left, right, x.pivot, minX, maxX), dy: shiftInto(top, bottom, y.pivot, minY, maxY) };
   };
+  if (pivotedOnly) return build(true);
   const shifted = build(false);
   if (!avoid || overlaps({ top, bottom }, avoid)) return shifted;
   const after = { top: shifted.cy + (top - shifted.cy) * shifted.s + shifted.dy, bottom: shifted.cy + (bottom - shifted.cy) * shifted.s + shifted.dy };
@@ -110,7 +113,7 @@ const mapX = (fit: Fit, x: number) => round2(Math.min(100, Math.max(0, fit.cx + 
 const mapY = (fit: Fit, y: number) => round2(Math.min(100, Math.max(0, fit.cy + (y - fit.cy) * fit.s + fit.dy)));
 const size = (fit: Fit, value: number, min: number) => round2(Math.max(min, value * fit.s));
 
-const fitText = (fit: Fit, text: TextOverlay): TextOverlay => ({
+const fitText = (fit: Fit, text: TextOverlay, from: Fit = fit): TextOverlay => ({
   ...text,
   xPercent: mapX(fit, text.xPercent),
   yPercent: mapY(fit, text.yPercent),
@@ -119,9 +122,9 @@ const fitText = (fit: Fit, text: TextOverlay): TextOverlay => ({
   ...(text.moveFrom
     ? {
         moveFrom: {
-          xPercent: mapX(fit, text.moveFrom.xPercent),
-          yPercent: mapY(fit, text.moveFrom.yPercent),
-          fontSizePx: Math.round(Math.max(20, text.moveFrom.fontSizePx * fit.s)),
+          xPercent: mapX(from, text.moveFrom.xPercent),
+          yPercent: mapY(from, text.moveFrom.yPercent),
+          fontSizePx: Math.round(Math.max(20, text.moveFrom.fontSizePx * from.s)),
         },
       }
     : {}),
@@ -138,7 +141,7 @@ const fitShape = (fit: Fit, shape: ShapeOverlay): ShapeOverlay =>
         heightPercent: size(fit, shape.heightPercent, 1),
       };
 
-const fitImage = (fit: Fit, image: ImageOverlay): ImageOverlay => ({
+const fitImage = (fit: Fit, image: ImageOverlay, from: Fit = fit): ImageOverlay => ({
   ...image,
   xPercent: mapX(fit, image.xPercent),
   yPercent: mapY(fit, image.yPercent),
@@ -148,10 +151,10 @@ const fitImage = (fit: Fit, image: ImageOverlay): ImageOverlay => ({
     ? {
         moveFrom: {
           ...image.moveFrom,
-          xPercent: mapX(fit, image.moveFrom.xPercent),
-          yPercent: mapY(fit, image.moveFrom.yPercent),
-          widthPercent: size(fit, image.moveFrom.widthPercent, 5),
-          ...(image.moveFrom.heightPercent !== undefined ? { heightPercent: size(fit, image.moveFrom.heightPercent, 2) } : {}),
+          xPercent: mapX(from, image.moveFrom.xPercent),
+          yPercent: mapY(from, image.moveFrom.yPercent),
+          widthPercent: size(from, image.moveFrom.widthPercent, 5),
+          ...(image.moveFrom.heightPercent !== undefined ? { heightPercent: size(from, image.moveFrom.heightPercent, 2) } : {}),
         },
       }
     : {}),
@@ -162,27 +165,90 @@ export type GuideItems = {
   globalOverlays?: TextOverlay[];
   globalShapes?: ShapeOverlay[];
   globalImages?: ImageOverlay[];
-  clips: { overlays?: TextOverlay[]; images?: ImageOverlay[] }[];
+  clips: { overlays?: TextOverlay[]; images?: ImageOverlay[]; durationInSeconds?: number }[];
 };
 
-type Entry = { id: string; boxes: BoxPercent[] };
+/** 出ている時刻(動画の頭からの秒)。 */
+type Span = { from: number; to: number };
+type Entry = { id: string; boxes: BoxPercent[]; time: Span };
 
-const entriesOf = (items: GuideItems): Entry[] => {
+const timeOf = (item: { startOffsetSeconds?: number; durationInSeconds?: number }, offset: number, clipEnd: number): Span => {
+  const from = offset + (item.startOffsetSeconds ?? 0);
+  return { from, to: item.durationInSeconds !== undefined ? from + item.durationInSeconds : clipEnd };
+};
+const sameTime = (a: Span, b: Span) => a.from < b.to && b.from < a.to;
+
+/**
+ * 寄せる物を、置いた位置(id)と動き出す前の位置(id + ":from")に分けて並べる。
+ * 動いてくる物(冒頭に真ん中へ大きく出したタイトル、大きく出した写真が枠へ入る等)は、動く前と後で別のまとまりに入れる
+ * (1つにすると、上のタイトルや左の枠が、真ん中や右の物とつながって一緒に縮んだ)。
+ */
+export const entriesOf = (items: GuideItems): Entry[] => {
   const entries: Entry[] = [];
-  const addText = (id: string, text: TextOverlay) => {
-    if (text.text.trim().length > 0) entries.push({ id, boxes: boxesOf({ texts: [text], shapes: [], images: [] }) });
+  const addText = (id: string, text: TextOverlay, time: Span) => {
+    if (text.text.trim().length === 0) return;
+    entries.push({ id, boxes: [estimateOverlayBox(text)], time });
+    if (text.moveFrom) entries.push({ id: `${id}:from`, boxes: [estimateOverlayBox({ ...text, ...text.moveFrom })], time });
   };
-  (items.globalOverlays ?? []).forEach((text, i) => addText(`go${i}`, text));
-  (items.globalShapes ?? []).forEach((shape, i) => entries.push({ id: `gs${i}`, boxes: boxesOf({ texts: [], shapes: [shape], images: [] }) }));
-  (items.globalImages ?? []).forEach((image, i) => entries.push({ id: `gi${i}`, boxes: boxesOf({ texts: [], shapes: [], images: [image] }) }));
+  const addImage = (id: string, image: ImageOverlay, time: Span) => {
+    entries.push({ id, boxes: [imageBox(image)], time });
+    if (image.moveFrom) entries.push({ id: `${id}:from`, boxes: [imageBox({ ...image, ...image.moveFrom })], time });
+  };
+  const forever = Number.POSITIVE_INFINITY;
+  (items.globalOverlays ?? []).forEach((text, i) => addText(`go${i}`, text, timeOf(text, 0, forever)));
+  (items.globalShapes ?? []).forEach((shape, i) =>
+    entries.push({ id: `gs${i}`, boxes: boxesOf({ texts: [], shapes: [shape], images: [] }), time: timeOf(shape, 0, forever) })
+  );
+  (items.globalImages ?? []).forEach((image, i) => addImage(`gi${i}`, image, timeOf(image, 0, forever)));
+  let offset = 0;
   items.clips.forEach((clip, j) => {
-    (clip.overlays ?? []).forEach((text, i) => addText(`c${j}o${i}`, text));
-    (clip.images ?? []).forEach((image, i) => entries.push({ id: `c${j}i${i}`, boxes: boxesOf({ texts: [], shapes: [], images: [image] }) }));
+    const end = clip.durationInSeconds !== undefined ? offset + clip.durationInSeconds : forever;
+    (clip.overlays ?? []).forEach((text, i) => addText(`c${j}o${i}`, text, timeOf(text, offset, end)));
+    (clip.images ?? []).forEach((image, i) => addImage(`c${j}i${i}`, image, timeOf(image, offset, end)));
+    // 長さの分からないクリップの後は、時刻で分けない(全部同じ時に出るものとして扱う)
+    offset = Number.isFinite(end) ? end : 0;
   });
   return entries;
 };
 
 const spanOf = (boxes: BoxPercent[]) => ({ top: Math.min(...boxes.map((b) => b.top)), bottom: Math.max(...boxes.map((b) => b.bottom)) });
+const boundsOf = (boxes: BoxPercent[]): BoxPercent => ({
+  left: Math.min(...boxes.map((b) => b.left)),
+  right: Math.max(...boxes.map((b) => b.right)),
+  ...spanOf(boxes),
+});
+const mapBox = (fit: Fit, box: BoxPercent): BoxPercent => ({
+  left: fit.cx + (box.left - fit.cx) * fit.s + fit.dx,
+  right: fit.cx + (box.right - fit.cx) * fit.s + fit.dx,
+  top: fit.cy + (box.top - fit.cy) * fit.s + fit.dy,
+  bottom: fit.cy + (box.bottom - fit.cy) * fit.s + fit.dy,
+});
+const touches = (a: BoxPercent, b: BoxPercent, margin = 0) =>
+  a.left < b.right + margin && b.left < a.right + margin && a.top < b.bottom + margin && b.top < a.bottom + margin;
+
+/** 近くにある物(縦も横も、間が2.5%より近い)どうしのまとまり。 */
+const GROUP_MARGIN = 2.5;
+export const groupsOf = (entries: Entry[]): Entry[][] => {
+  const parent = entries.map((_, i) => i);
+  const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])));
+  const bounds = entries.map((entry) => boundsOf(entry.boxes));
+  // 動く前の位置(":from")は一瞬しか出ないので、ほかの物とつなげない(冒頭に真ん中へ大きく出すタイトルが、左の枠と
+  // つながって一緒に縮んだ)。ただし、ほかの物とぴったり同じ所(大きく出した写真から枠へ動く写真)は、その物と同じまとまりにする
+  const isFrom = entries.map((entry) => entry.id.endsWith(":from"));
+  const same = (a: BoxPercent, b: BoxPercent) =>
+    Math.abs(a.left - b.left) < 0.5 && Math.abs(a.right - b.right) < 0.5 && Math.abs(a.top - b.top) < 0.5 && Math.abs(a.bottom - b.bottom) < 0.5;
+  for (let i = 0; i < entries.length; i++) {
+    for (let j = i + 1; j < entries.length; j++) {
+      // 同じ時に画面に出ない物はつなげない(締めの文字と、途中の写真の名前など)
+      if (!sameTime(entries[i].time, entries[j].time)) continue;
+      const linked = isFrom[i] || isFrom[j] ? same(bounds[i], bounds[j]) : touches(bounds[i], bounds[j], GROUP_MARGIN);
+      if (linked) parent[root(i)] = root(j);
+    }
+  }
+  const groups = new Map<number, Entry[]>();
+  entries.forEach((entry, i) => groups.set(root(i), [...(groups.get(root(i)) ?? []), entry]));
+  return [...groups.values()];
+};
 
 /**
  * 縦に重なる物どうしをひとまとまりにする(上のタイトルと下のカードのように、縦に離れている物は別のまとまり)。
@@ -201,31 +267,68 @@ const clustersOf = (entries: Entry[]): Entry[][] => {
   return clusters.map((cluster) => cluster.entries);
 };
 
-/** まとまりごとの寄せ方(id → 寄せ方)。寄せた後にまとまりどうしが縦に重なる時は、全部を1つとして寄せる。 */
+const NONE: Fit = { s: 1, cx: 50, cy: 50, dx: 0, dy: 0 };
+
+/**
+ * まとまりごとに寄せる。寄せた後に、同じ時に出る物どうしが、前は離れていたのにぶつかる時は、ぶつかったまとまりを
+ * 「はみ出していない側を動かさずに縮める」寄せ方に変えて試し直す(左の枠を上へずらすと、上のタイトルにぶつかった)。
+ * それでもぶつかるなら null。
+ */
+const fitGroups = (groups: Entry[][], avoid?: Band): Map<string, Fit> | null => {
+  const pivoted = new Set<number>();
+  for (let round = 0; round <= groups.length; round++) {
+    const fits = groups.map((group, g) => guideFitFor(group.flatMap((entry) => entry.boxes), avoid, pivoted.has(g)) ?? NONE);
+    const moved = groups.flatMap((group, g) =>
+      group.map((entry) => {
+        const before = boundsOf(entry.boxes);
+        return { group: g, time: entry.time, before, after: mapBox(fits[g], before) };
+      })
+    );
+    const clash = (() => {
+      for (let i = 0; i < moved.length; i++) {
+        for (let j = i + 1; j < moved.length; j++) {
+          const a = moved[i];
+          const b = moved[j];
+          if (a.group !== b.group && sameTime(a.time, b.time) && !touches(a.before, b.before) && touches(a.after, b.after)) return [a.group, b.group];
+        }
+      }
+      return null;
+    })();
+    if (!clash) {
+      const result = new Map<string, Fit>();
+      groups.forEach((group, g) => group.forEach((entry) => result.set(entry.id, fits[g])));
+      return result;
+    }
+    // ぶつかった2つのうち、大きい方から寄せ方を変える
+    const area = (g: number) => {
+      const b = boundsOf(groups[g].flatMap((entry) => entry.boxes));
+      return (b.right - b.left) * (b.bottom - b.top);
+    };
+    const next = clash.filter((g) => !pivoted.has(g)).sort((a, b) => area(b) - area(a))[0];
+    if (next === undefined) return null;
+    pivoted.add(next);
+  }
+  return null;
+};
+
+/**
+ * 寄せ方(id → 寄せ方)。次の順に試し、まとまりどうしがぶつからない最初の物を使う。
+ * 1. 近くにある物ごとのまとまり(左の枠と右の写真は別々にずらすだけ。縮めない)
+ * 2. 縦に重なる物ごとのまとまり
+ * 3. 全部を1つとして寄せる
+ */
 const fitsFor = (entries: Entry[], avoid?: Band): Map<string, Fit> | null => {
   const all = guideFitFor(entries.flatMap((entry) => entry.boxes), avoid);
   if (!all) return null;
-  const clusters = clustersOf(entries);
-  const result = new Map<string, Fit>();
-  const spans: { top: number; bottom: number }[] = [];
-  const none: Fit = { s: 1, cx: 50, cy: 50, dx: 0, dy: 0 };
-  for (const cluster of clusters) {
-    const boxes = cluster.flatMap((entry) => entry.boxes);
-    const fit = guideFitFor(boxes, avoid) ?? none;
-    const span = spanOf(boxes);
-    spans.push({ top: fit.cy + (span.top - fit.cy) * fit.s + fit.dy, bottom: fit.cy + (span.bottom - fit.cy) * fit.s + fit.dy });
-    for (const entry of cluster) result.set(entry.id, fit);
-  }
-  const overlapped = spans.some((span, i) => i > 0 && span.top < spans[i - 1].bottom);
-  if (overlapped) return new Map(entries.map((entry) => [entry.id, all]));
-  return result;
+  return fitGroups(groupsOf(entries), avoid) ?? fitGroups(clustersOf(entries), avoid) ?? new Map(entries.map((entry) => [entry.id, all]));
 };
 
 /**
  * 字幕以外の画面に置く物(タイトル・項目名・枠・カード・写真・丸・図)を、内側の線の中へ収める。
- * 1つずつ寄せるとランキングの枠と順位の数字・写真の並びがずれるので、縦に重なる物はひとまとまりにし、
+ * 1つずつ寄せるとランキングの枠と順位の数字・写真の並びがずれるので、近くにある物はひとまとまりにし、
  * まとまりの外側の範囲が線に入るよう、同じ倍率で縮めて同じだけずらす(並び方・大きさの比は手本のまま)。
- * 縦に離れたまとまり(上のタイトルと下のカード等)は別々に寄せる。もう線の中なら何も変えない。
+ * 離れたまとまり(上のタイトルと下のカード、左の枠と右の写真等)は別々に寄せ、入る物はずらすだけで縮めない。
+ * ずらしてまとまりどうしがぶつかる時は、縦に重なる物ごと、それでもだめなら全部を1つとして寄せる。もう線の中なら何も変えない。
  * 保存する編集の状態は手本どおりのまま残し、描画に渡す直前(buildStandardVideoProps)で毎回かける
  * (状態を書き換えると、後の工程で置き直した写真と、寄せ済みの枠が混ざってずれるため)。
  * captionBand(字幕のある高さ)を渡すと、寄せた物を字幕の高さへ入り込ませない。
@@ -236,10 +339,10 @@ export const fitIntoGuide = <T extends GuideItems>(items: T, captionBand?: Band)
   for (let pass = 0; pass < 3; pass++) {
     const fits = fitsFor(entriesOf(current), captionBand);
     if (!fits) return current;
-    const pick = (id: string) => fits.get(id);
-    const text = (id: string, t: TextOverlay) => (pick(id) ? fitText(pick(id)!, t) : t);
-    const shape = (id: string, s: ShapeOverlay) => (pick(id) ? fitShape(pick(id)!, s) : s);
-    const image = (id: string, i: ImageOverlay) => (pick(id) ? fitImage(pick(id)!, i) : i);
+    const pick = (id: string) => fits.get(id) ?? NONE;
+    const text = (id: string, t: TextOverlay) => fitText(pick(id), t, fits.get(`${id}:from`) ?? pick(id));
+    const shape = (id: string, s: ShapeOverlay) => fitShape(pick(id), s);
+    const image = (id: string, i: ImageOverlay) => fitImage(pick(id), i, fits.get(`${id}:from`) ?? pick(id));
     current = {
       ...current,
       ...(current.globalOverlays ? { globalOverlays: current.globalOverlays.map((t, i) => text(`go${i}`, t)) } : {}),
