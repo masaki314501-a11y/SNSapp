@@ -50,7 +50,7 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 41: 手本の10秒あたりの効果音の数を型に入れる
 // 42: タイトルの行ごとの縦横の範囲を、画面の字と縁の色の組から測る
 // 43: 字の高さの2割より太いタイトルの縁は使わない
-const EXTRACT_VERSION = 52;
+const EXTRACT_VERSION = 54;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 /** 色を測るための絵の大きさ。 */
@@ -1255,7 +1255,7 @@ export const toReferenceTemplate = (raw: ExtractedTemplate, meta: { name: string
                     yPercent: raw.frames.popup.yPercent,
                     widthPercent: raw.frames.popup.widthPercent,
                     heightPercent: raw.frames.popup.heightPercent,
-                    seconds: clamp(raw.frames.popup.seconds, 0.6, 4),
+                    seconds: clamp(raw.frames.popup.seconds, 0.6, 25),
                     name: {
                       fontSizePx: fontPx(raw.frames.popup.name.charHeightPercent, 24, 100),
                       look: toLook(raw.frames.popup.name.look),
@@ -2254,6 +2254,21 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       }
     }
   }
+  // K-21: 大きく出した項目の名前が出ている長さを、0.5秒ごとの場面で測る
+  const popupBox = refined.frames?.popup;
+  if (popupBox && popupBox.name.look.bandColor && file.kind === "video") {
+    const duration = await durationOf(file.absolutePath).catch(() => 0);
+    const shots: { seconds: number; pixels: Uint8Array }[] = [];
+    for (let t = 0.5; t < duration - 0.5 && shots.length < 300; t += 0.5) {
+      const frame = await rgbFrameAt(file, Math.round(t * 10) / 10, 108, 192).catch(() => null);
+      if (frame && frame.length >= 108 * 192 * 3) shots.push({ seconds: t, pixels: new Uint8Array(frame.buffer, frame.byteOffset, 108 * 192 * 3) });
+    }
+    const seconds = measureShownSeconds(shots, 108, 192, { xPercent: popupBox.xPercent, yPercent: popupBox.name.yPercent, widthPercent: popupBox.widthPercent }, popupBox.name.look.bandColor, popupBox.name.look.color);
+    if (seconds !== null) {
+      console.info(`[exactCopy] 大きく出した項目の名前が出ている長さ: AIの答え${popupBox.seconds}秒 → 画面から${seconds}秒(真ん中の値)`);
+      popupBox.seconds = seconds;
+    }
+  }
   // 7. (EC-12)ランキングの枠の横の位置と幅を、枠の上の縁の横線から測る
   const rankFrames = refined.frames;
   if (rankFrames && rankFrames.borderColor && rankFrames.count >= 2) {
@@ -2519,6 +2534,56 @@ export const measureMarker = (
     diameterRatio: Math.round((diameter / cardWidth) * 100) / 100,
     centerFromTopRatio: Math.round((((best.minY + best.maxY) / 2 - cardTop) / cardHeight) * 100) / 100,
   };
+};
+
+/**
+ * 大きく出した項目の名前(帯)が出ている長さを、0.5秒ごとの場面で測り、続いた長さの真ん中の値(秒)を返す。
+ * 手本ごとに違う(ランキングの正解は次の項目まで5〜20秒残し、こんな歯ランキングは数秒で消える)ので、AIの見積もり(2.5秒)は使わない。
+ */
+export const measureShownSeconds = (
+  frames: { seconds: number; pixels: Uint8Array }[],
+  width: number,
+  height: number,
+  box: { xPercent: number; yPercent: number; widthPercent: number },
+  bandColor: string,
+  textColor: string
+): number | null => {
+  const band = hexToRgb(bandColor);
+  const ink = hexToRgb(textColor);
+  const y0 = Math.max(0, Math.round(((box.yPercent - 1) / 100) * height));
+  const y1 = Math.min(height, Math.round(((box.yPercent + 1) / 100) * height) + 1);
+  // 名前の帯は細いので、真ん中の狭い所(箱の幅の1/10ずつ)だけを見る。帯の色か字の色が大半で、帯の色が少しはある時に「出ている」
+  const x0 = Math.max(0, Math.round(((box.xPercent - box.widthPercent / 10) / 100) * width));
+  const x1 = Math.min(width, Math.round(((box.xPercent + box.widthPercent / 10) / 100) * width) + 1);
+  if (y1 <= y0 || x1 <= x0) return null;
+  const shown = frames.map(({ pixels }) => {
+    let bandCount = 0;
+    let inkCount = 0;
+    for (let y = y0; y < y1; y++)
+      for (let x = x0; x < x1; x++) {
+        const i = (y * width + x) * 3;
+        const rgb: Rgb = [pixels[i], pixels[i + 1], pixels[i + 2]];
+        if (distance(rgb, band) < 60) bandCount++;
+        else if (distance(rgb, ink) < 90) inkCount++;
+      }
+    // 字はにじんで中間の色が多いので、帯の色が1/4以上と、字の色が少しある時に「出ている」
+    const total = (y1 - y0) * (x1 - x0);
+    return bandCount / total > 0.25 && inkCount / total > 0.05;
+  });
+  const runs: number[] = [];
+  let from = -1;
+  shown.forEach((on, k) => {
+    if (on && from < 0) from = k;
+    if ((!on || k === shown.length - 1) && from >= 0) {
+      const last = on ? k : k - 1;
+      const length = frames[last].seconds - frames[from].seconds + 0.5;
+      if (length >= 1) runs.push(length);
+      from = -1;
+    }
+  });
+  if (runs.length === 0) return null;
+  runs.sort((a, b) => a - b);
+  return Math.round(runs[Math.floor(runs.length / 2)] * 10) / 10;
 };
 
 /**

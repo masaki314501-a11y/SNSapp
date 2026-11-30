@@ -615,7 +615,7 @@ ${lines.map((line) => `  ${line.index + 1}行目: ${line.roles.map((role, k) => 
 
 export const TEMPLATE_OBJECTS_NOTE = (template: TemplateObjectsInput) => `
 【見た目の手本から読み取った型があります】書体・色・帯・位置・大きさ・出方は、こちらで手本どおりにします。あなたは中身(文言と数)だけを決めてください。
-- title: 手本と同じ${template.titleLines}行で書く(行の切れ目に改行\\nを入れる。言葉の途中で切らない)。${template.wording ? `言い回しの形も手本に合わせる(手本の形: ${template.wording})。手本の文言・題材は持ち込まず、今回の動画で話している内容で書く。` : ""}${titlePartsNote(template.titleParts)}
+- title: 手本と同じ${template.titleLines}行で書く(行の切れ目に改行\\nを入れる。言葉の途中で切らない)。各行は言葉として完結させ、最後の行も「歯の」のように助詞(の・は・を・に・が・と)で終わらせない(タイトル全体で何の話かが分かる文にする。例「矯正した方がいい\\n歯の症状」)。${template.wording ? `言い回しの形も手本に合わせる(手本の形: ${template.wording})。手本の文言・題材は持ち込まず、今回の動画で話している内容で書く。` : ""}${titlePartsNote(template.titleParts)}
 - layout: 今回の動画の話の内容から選ぶ。手本の出し方は「${{ ranking: "ranking(ランキングの枠)", compare: "compare(比べるカード)", none: "none(枠なし)" }[template.kind]}」。
   話の内容が手本の出し方に合う時はそれを選ぶ。合わない時(手本はランキングなのに、話は2つを比べている等)は、話の内容に合う物を選ぶ(話の内容を優先する)。
 - frameCount: ranking なら挙げる項目の数(順位の数)。compare なら比べている物の数(2〜4。表側と裏側なら2)。

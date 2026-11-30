@@ -524,24 +524,27 @@ export const placeTemplateFills = (state: StepState, template: ReferenceTemplate
 
   if (kind === "ranking" && template.frames) {
     const frames = template.frames;
-    for (const { fill, start } of placed) {
+    for (const [index, { fill, start }] of placed.entries()) {
       const rect = rects[fill.frame - 1];
       if (!rect) continue;
       const src = frames.content === "image" ? imageOfLabel(fill.label) : undefined;
+      // 大きく出す長さは手本から測った秒数。ただし次の項目が出る前に、枠へ入れる(2つ重ならないように)
+      const nextStart = placed[index + 1]?.start;
+      const popupSeconds = frames.popup ? Math.max(0.6, nextStart !== undefined ? Math.min(frames.popup.seconds, nextStart - start) : frames.popup.seconds) : 0;
       if (src) {
         // 枠の線(線だけの図形は画像の上に描かれる)の内側に、枠いっぱいに収める
         const inFrame = imageOf(src, rect, { fit: "cover", cornerRadiusPx: frames.shape.cornerRadiusPx });
         const popup = frames.popup;
         if (popup) {
-          images.push(imageOf(src, popup, { startOffsetSeconds: round2(start), durationInSeconds: popup.seconds, cornerRadiusPx: frames.shape.cornerRadiusPx, fit: "cover" }));
+          images.push(imageOf(src, popup, { startOffsetSeconds: round2(start), durationInSeconds: round2(popupSeconds), cornerRadiusPx: frames.shape.cornerRadiusPx, fit: "cover" }));
           images.push({
             ...inFrame,
-            startOffsetSeconds: round2(start + popup.seconds),
+            startOffsetSeconds: round2(start + popupSeconds),
             moveFrom: { xPercent: popup.xPercent, yPercent: popup.yPercent, widthPercent: popup.widthPercent, heightPercent: popup.heightPercent },
           });
           if (popup.name) {
             const size = fitFontSize([{ text: fill.label, look: popup.name.look }], popup.name.fontSizePx, Math.max(30, popup.widthPercent + 4));
-            texts.push(tagged(textOverlay(fill.label, popup.name.look, { xPercent: popup.xPercent, yPercent: popup.name.yPercent, fontSizePx: size }), start, start + popup.seconds));
+            texts.push(tagged(textOverlay(fill.label, popup.name.look, { xPercent: popup.xPercent, yPercent: popup.name.yPercent, fontSizePx: size }), start, start + popupSeconds));
           }
         } else {
           images.push({ ...inFrame, startOffsetSeconds: round2(start) });
