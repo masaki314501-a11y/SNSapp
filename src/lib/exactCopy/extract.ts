@@ -51,7 +51,7 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 41: 手本の10秒あたりの効果音の数を型に入れる
 // 42: タイトルの行ごとの縦横の範囲を、画面の字と縁の色の組から測る
 // 43: 字の高さの2割より太いタイトルの縁は使わない
-const EXTRACT_VERSION = 60;
+const EXTRACT_VERSION = 61;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 /** 色を測るための絵の大きさ。 */
@@ -2539,6 +2539,30 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       popupBox.seconds = sorted[Math.floor(sorted.length / 2)];
     }
   }
+  // 内藤さん11/30①: 字幕の中で色を変えた言葉の色も、AIの答え(ピンク・真っ赤など毎回違う)でなく、手本の画面で測った色にする。
+  // 測れなければ、手本に無い物として色を変えない(ピンクの言葉が手本に無いのに出ていた)
+  const accentWords = refined.caption.accentWords;
+  if (accentWords && file.kind === "video") {
+    const duration = await durationOf(file.absolutePath).catch(() => 0);
+    const shots: Uint8Array[] = [];
+    for (let k = 0; k < 24 && duration > 2; k++) {
+      const frame = await frameOf(Math.round(((duration - 1) * (k + 0.5)) / 24 * 10) / 10);
+      if (frame && frame.length >= SAMPLE_WIDTH * SAMPLE_HEIGHT * 3) shots.push(new Uint8Array(frame.buffer, frame.byteOffset, SAMPLE_WIDTH * SAMPLE_HEIGHT * 3));
+    }
+    const caption = refined.caption;
+    const lineHeight = caption.charHeightPercent * 1.3;
+    const top = caption.topPercent - lineHeight * 0.3;
+    const bottom = caption.topPercent + lineHeight * Math.max(2, Math.round(caption.lines));
+    const box = { xPercent: caption.xPercent, yPercent: (top + bottom) / 2, widthPercent: caption.maxWidthPercent, heightPercent: bottom - top };
+    const measured = measureAccentWords(shots, SAMPLE_WIDTH, SAMPLE_HEIGHT, box, caption.look.color, caption.look.strokeColor ?? caption.look.bandColor ?? "#FFFFFF");
+    if (measured.color && measured.share >= 0.02) {
+      console.info(`[exactCopy] 字幕で色を変えた言葉の色: AIの答え${accentWords.color} → 画面で測った${measured.color}(字幕の字の${Math.round(measured.share * 100)}%)`);
+      caption.accentWords = { ...accentWords, color: measured.color };
+    } else {
+      console.info(`[exactCopy] 字幕で色を変えた言葉の色: AIの答え${accentWords.color}は画面で測れない(${measured.color ?? "色なし"}・${Math.round(measured.share * 100)}%)ので、言葉の色は変えない`);
+      caption.accentWords = null;
+    }
+  }
   // 7. (EC-12)ランキングの枠の横の位置と幅を、枠の上の縁の横線から測る
   const rankFrames = refined.frames;
   if (rankFrames && rankFrames.borderColor && rankFrames.count >= 2) {
@@ -2865,6 +2889,62 @@ export const measureShownSeconds = (
   if (runs.length === 0) return null;
   runs.sort((a, b) => a - b);
   return Math.round(runs[Math.floor(runs.length / 2)] * 10) / 10;
+};
+
+/**
+ * ふつうの字幕の中で一部の言葉だけ色を変えている時(accentWords)の、その色を手本の画面で測る(内藤さん11/30①)。
+ * 字幕が出ている場面(字幕の字の色の画素が箱の0.5%以上)だけを見て、字幕の縁の色のすぐ内側にある、字幕の字の色でも
+ * 縁の色でもない色みのはっきりした画素を数え、一番多い色を取る(字幕が出ていない場面の強調テロップの赤などは数えない)。
+ * share = その画素 ÷ 字幕の字の色の画素。見つからなければ color は null。
+ * 日韓の正解は「20〜30万円」「保証期間が5年」が赤なのに、AIが #FF6699(ピンク)・#FF0000 と答える度に違い、ピンクの言葉が出ていた。
+ */
+export const measureAccentWords = (
+  shots: Uint8Array[],
+  width: number,
+  height: number,
+  box: { xPercent: number; yPercent: number; widthPercent: number; heightPercent: number },
+  textHex: string,
+  strokeHex: string
+): { share: number; color: string | null } => {
+  const text = hexToRgb(textHex);
+  const stroke = hexToRgb(strokeHex);
+  const x0 = Math.max(3, Math.floor(((box.xPercent - box.widthPercent / 2) / 100) * width));
+  const x1 = Math.min(width - 3, Math.ceil(((box.xPercent + box.widthPercent / 2) / 100) * width));
+  const y0 = Math.max(3, Math.floor(((box.yPercent - box.heightPercent / 2) / 100) * height));
+  const y1 = Math.min(height - 3, Math.ceil(((box.yPercent + box.heightPercent / 2) / 100) * height));
+  const area = Math.max(1, (x1 - x0) * (y1 - y0));
+  let textCount = 0;
+  let accentCount = 0;
+  const buckets = new Map<string, { sum: Rgb; count: number }>();
+  const at = (pixels: Uint8Array, x: number, y: number): Rgb => {
+    const i = (y * width + x) * 3;
+    return [pixels[i], pixels[i + 1], pixels[i + 2]];
+  };
+  for (const pixels of shots) {
+    let frameText = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (distance(at(pixels, x, y), text) < 60) frameText++;
+    if (frameText < area * 0.005) continue;
+    textCount += frameText;
+    for (let y = y0; y < y1; y++)
+      for (let x = x0; x < x1; x++) {
+        const rgb = at(pixels, x, y);
+        if (Math.max(...rgb) - Math.min(...rgb) < 80 || distance(rgb, text) < 120 || distance(rgb, stroke) < 80) continue;
+        let nearStroke = false;
+        for (let dy = -3; dy <= 3 && !nearStroke; dy++) for (let dx = -3; dx <= 3 && !nearStroke; dx++) if (distance(at(pixels, x + dx, y + dy), stroke) < 50) nearStroke = true;
+        if (!nearStroke) continue;
+        accentCount++;
+        const key = rgb.map((v) => Math.round(v / 24)).join(",");
+        const bucket = buckets.get(key) ?? { sum: [0, 0, 0], count: 0 };
+        rgb.forEach((v, k) => (bucket.sum[k] += v));
+        bucket.count++;
+        buckets.set(key, bucket);
+      }
+  }
+  const top = [...buckets.values()].sort((a, b) => b.count - a.count)[0];
+  return {
+    share: Math.round((accentCount / Math.max(1, textCount)) * 1000) / 1000,
+    color: top ? rgbToHex(top.sum.map((v) => v / top.count) as Rgb) : null,
+  };
 };
 
 /**
