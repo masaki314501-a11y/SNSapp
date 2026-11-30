@@ -633,7 +633,28 @@ export async function POST(request: Request) {
             ? [...new Set(frameFills.filter((fill) => kind === "ranking" || fill.frame !== TOPIC_FRAME).filter((fill, _, all) => kind === "ranking" || all.find((other) => other.frame === fill.frame) === fill).map((fill) => fill.label))]
             : [];
           const library = imageLabels.length > 0 ? await loadImageLibrary().catch(() => []) : [];
-          const imagePicks = library.length > 0 ? await pickLibraryImages(imageLabels, library).catch(() => imageLabels.map(() => null)) : [];
+          // 項目名と同じ名前の絵が棚にあれば、AIに聞かずにそれを使う(AIの呼び出しが一時的に失敗すると、全部が文字になっていた)。
+          // 残りだけAIに選ばせ、AIが失敗しても、名前が同じ物は残す
+          const sameName = (label: string) => {
+            const key = label.replace(/\s/g, "");
+            const index = library.findIndex((item) => item.name.replace(/\s/g, "") === key);
+            return index >= 0 ? index : null;
+          };
+          const named = imageLabels.map(sameName);
+          const rest = imageLabels.filter((_, i) => named[i] === null);
+          const restPicks =
+            library.length > 0 && rest.length > 0
+              ? await pickLibraryImages(rest, library)
+                  .catch(() => pickLibraryImages(rest, library))
+                  .catch(() => rest.map(() => null))
+              : [];
+          const takenByName = new Set(named.filter((index): index is number => index !== null));
+          let restIndex = 0;
+          const imagePicks = imageLabels.map((_, i) => {
+            if (named[i] !== null) return named[i];
+            const pick = restPicks[restIndex++] ?? null;
+            return pick !== null && takenByName.has(pick) ? null : pick;
+          });
           const fillImageSrcs = Object.fromEntries(
             imageLabels.flatMap((label, i) => {
               const pick = imagePicks[i];
