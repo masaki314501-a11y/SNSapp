@@ -397,6 +397,73 @@ xPercent/yPercentは顔の中心、widthPercent/heightPercentは顔(髪の生え
 どれも画面の幅・高さに対する割合(0〜100)です。顔が映っていなければfoundをfalseにしてください。
 `.trim();
 
+/**
+ * 6. 目盛り付きの何枚かの場面から、話している人の顔の位置と大きさを絵ごとに答えてもらい、真ん中の値を返す。
+ * 動画をそのまま見せて答えさせると大まかで、手本(顔が大きく映る)とカット動画を「ほぼ同じ」と答えて寄らなかった(2026-11-30)。
+ */
+export const detectFaceOnStills = async (stills: { seconds: number; png: Buffer }[]): Promise<FaceBox | null> => {
+  if (stills.length === 0) return null;
+  const parts = stills.flatMap((still, i) => [
+    { text: `【絵${i + 1}】` },
+    { inlineData: { mimeType: "image/png", data: still.png.toString("base64") } },
+  ]);
+  const result = await askJson({
+    model: FACE_MODEL,
+    label: "顔の位置(目盛り付きの場面)",
+    parts: [
+      ...parts,
+      {
+        text: `上の${stills.length}枚の絵は、同じ動画の別の場面です。赤紫の線と数字は画面の10%ごとの目盛り、薄い線は5%ごとです。
+絵ごとに、話している人の顔(髪の生え際からあごまで・左右の耳の間)の中心 xPercent/yPercent と、幅 widthPercent・高さ heightPercent を、
+目盛りを読んで1%の細かさで答えてください(画面の幅・高さに対する割合)。顔が映っていない絵は found を false にします。faces は絵の順に${stills.length}個。`,
+      },
+    ],
+    schema: {
+      type: Type.OBJECT,
+      properties: {
+        faces: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              found: { type: Type.BOOLEAN },
+              xPercent: { type: Type.NUMBER },
+              yPercent: { type: Type.NUMBER },
+              widthPercent: { type: Type.NUMBER },
+              heightPercent: { type: Type.NUMBER },
+            },
+            required: ["found"],
+          },
+        },
+      },
+      required: ["faces"],
+    },
+    parse: z.object({
+      faces: z.array(
+        z.object({
+          found: z.boolean(),
+          xPercent: z.number().optional(),
+          yPercent: z.number().optional(),
+          widthPercent: z.number().optional(),
+          heightPercent: z.number().optional(),
+        })
+      ),
+    }),
+  }).catch(() => ({ faces: [] as { found: boolean; xPercent?: number; yPercent?: number; widthPercent?: number; heightPercent?: number }[] }));
+  const found = result.faces.filter(
+    (face) => face.found && face.xPercent !== undefined && face.yPercent !== undefined && face.heightPercent !== undefined && face.heightPercent >= 3
+  );
+  if (found.length === 0) return null;
+  const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+  const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+  return {
+    xPercent: clamp(median(found.map((face) => face.xPercent!)), 0, 100),
+    yPercent: clamp(median(found.map((face) => face.yPercent!)), 0, 100),
+    widthPercent: clamp(median(found.map((face) => face.widthPercent ?? face.heightPercent! * 0.75)), 5, 100),
+    heightPercent: clamp(median(found.map((face) => face.heightPercent!)), 5, 100),
+  };
+};
+
 /** 6. 話している人の顔の位置を調べる。 */
 export const detectFace = async (input: { absolutePath: string; mimeType: string }): Promise<FaceBox | null> => {
   const part = await videoPart(client(), input.absolutePath, input.mimeType);

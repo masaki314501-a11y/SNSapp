@@ -39,12 +39,14 @@ import {
 import { captionBandHeight } from "@/lib/editSteps/logic";
 import { buildTemplateObjects, emphasisColorMeaning, plainTitle, effectiveKind, placeTemplateFills, templateCaption, templateSounds, TOPIC_FRAME, type ReferenceTemplate } from "@/lib/editSteps/template";
 import { findReferenceTemplate } from "@/lib/editSteps/templateStore";
+import { gridStillsOf } from "@/lib/exactCopy/extract";
 import { collectSfxEvents, EMPHASIS_SFX, pickEmphasisSfx, placeSfx, TEAM_SFX } from "@/lib/editSteps/sfxPlan";
 import { figureArea, figureImageColors, figureViewBoxHeight, placeFigure, type FigureDraft, type FigureLayer } from "@/lib/editSteps/figure";
 import { faceOnScreen } from "@/lib/editSteps/screenBoxes";
 import {
   decideObjects,
   detectFace,
+  detectFaceOnStills,
   findMistakes,
   pickEmphasis,
   pickLibraryImages,
@@ -224,14 +226,18 @@ export async function POST(request: Request) {
           };
         }
         case 6: {
-          const face = await detectFace({ absolutePath: video.absolutePath, mimeType: video.mimeType });
+          // 顔は、目盛り付きの5枚の場面で測る(動画をそのまま見せるより細かく測れる)。測れなければ今までのやり方
+          const faceOf = async (file: { absolutePath: string; mimeType: string }) =>
+            (await detectFaceOnStills(await gridStillsOf({ ...file, kind: "video" }).catch(() => [])).catch(() => null)) ??
+            (await detectFace(file).catch(() => null));
+          const face = await faceOf({ absolutePath: video.absolutePath, mimeType: video.mimeType });
           if (!face) return { state: { ...state, framing: null }, note: "顔が見つからなかったため、拡大しませんでした" };
           // 見た目の手本があれば、手本の人物と同じ位置・大きさに映るように寄せる(型があれば、型に測っておいた位置)
           // K-12: 型があっても、顔は手本の動画を同じやり方(この工程の顔探し)で測り直してそろえる。型を読む時のAIの見積もりは
           // 正解の動画で縦35%・高さ20%と出たが、画面では縦24%・高さ14%ほどで、寄りすぎた。同じやり方で測れば、見積もりのくせが打ち消し合う
           const referenceVideo = template ? (await resolveReferences()).find((file) => file.kind === "video") : undefined;
           const referenceFace = referenceVideo
-            ? await detectFace({ absolutePath: referenceVideo.absolutePath, mimeType: referenceVideo.mimeType }).catch(() => null)
+            ? await faceOf({ absolutePath: referenceVideo.absolutePath, mimeType: referenceVideo.mimeType })
             : null;
           const target = template ? (referenceFace ?? template.face) : (await readReferenceLayout(await resolveReferences()))?.face;
           if (target) {

@@ -49,9 +49,11 @@ const OverlayText: React.FC<{ overlay: TextOverlay; fontFamilyStack: string }> =
   const preset = findTextStylePreset(overlay.textStyleId);
   // この文字だけ書体を変える時は、その書体も読み込む(テロップの書体はテロップ側で読み込まれる)。
   if (overlay.fontFamily) void ensureCaptionFontLoaded(overlay.fontFamily);
+  // 手本から測った外側の線がある時は、ぼかした影を付けない(外側の線は字を8方向にずらした影で描くので、ぼかした影まで
+  // 外側の線の色で写り、字のまわりが白くかすんだ。手本のサブタイトルにはぼかした影は無い)
   const textShadow = overlay.glowColor
     ? `0 0 ${Math.round(fontSizePx * 0.18)}px ${overlay.glowColor}, 0 0 ${Math.round(fontSizePx * 0.4)}px ${overlay.glowColor}`
-    : overlay.backgroundColor
+    : overlay.backgroundColor || overlay.outerStroke
       ? undefined
       : "0 6px 18px rgba(0,0,0,0.55)";
   // 縁取りも帯も無い明るい文字には黒い縁取りを付ける(明るい画像や白い背景の上でも読めるように)。

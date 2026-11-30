@@ -379,6 +379,24 @@ const stillAt = async (file: StyleReferenceFile, seconds: number): Promise<Buffe
   return encodePng(drawGrid(pixels, STILL_WIDTH, STILL_HEIGHT), STILL_WIDTH, STILL_HEIGHT);
 };
 
+/**
+ * 動画から、間の離れた count 枚の場面を目盛り付きで取り出す(冒頭3秒と最後3秒は避ける)。工程6で、話している人の顔の
+ * 位置と大きさを、手本とカット動画で同じやり方で測るのに使う。
+ */
+export const gridStillsOf = async (file: StyleReferenceFile, count = 5): Promise<{ seconds: number; png: Buffer }[]> => {
+  const duration = await durationOf(file.absolutePath).catch(() => 0);
+  if (duration <= 0) return [];
+  const from = Math.min(3, duration * 0.1);
+  const to = Math.max(from, duration - 3);
+  const stills: { seconds: number; png: Buffer }[] = [];
+  for (let i = 0; i < count; i++) {
+    const seconds = Math.round((from + ((to - from) * (i + 0.5)) / count) * 10) / 10;
+    const png = await stillAt(file, seconds).catch(() => null);
+    if (png) stills.push({ seconds, png });
+  }
+  return stills;
+};
+
 /** AIに見せる場面の秒数(冒頭は細かく、あとは等間隔。最後のTikTokの画面は避ける)。 */
 const stillTimesOf = (duration: number): number[] => {
   if (duration <= 0) return [];
