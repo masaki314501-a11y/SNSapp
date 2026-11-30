@@ -50,7 +50,7 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 41: 手本の10秒あたりの効果音の数を型に入れる
 // 42: タイトルの行ごとの縦横の範囲を、画面の字と縁の色の組から測る
 // 43: 字の高さの2割より太いタイトルの縁は使わない
-const EXTRACT_VERSION = 49;
+const EXTRACT_VERSION = 50;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 /** 色を測るための絵の大きさ。 */
@@ -2022,6 +2022,8 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
         color: main.fill,
         strokeColor: boxed ? null : main.stroke,
         bandColor: boxed ? (main.stroke ?? line.bandColor) : null,
+        // 光(ぼんやりした外側)はAIの答えで、画面から測った字・縁には無い(白い光で字のまわりがかすんだ)
+        glowColor: null,
         box: {
           xPercent: Math.round(((layer.left + layer.right) / 2) * 10) / 10,
           yPercent: Math.round(((layer.top + layer.bottom) / 2) * 10) / 10,
@@ -2083,7 +2085,7 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
     if (layered && !fixed) console.info(`[exactCopy] ${slot.id}: 色の重なりの順番で、字の中は ${color}・縁は ${strokeColor}`);
     if (strokeColor) used.push(hexToRgb(strokeColor));
     const bandColor = fixed ? slot.look.bandColor : slot.look.bandColor ? snapColor(slot.look.bandColor, measured, used) : null;
-    slot.setLook({ ...slot.look, color, strokeColor, bandColor, glowColor: keepGlow(slot.look.glowColor, measured, [color, strokeColor, bandColor]) });
+    slot.setLook({ ...slot.look, color, strokeColor, bandColor, glowColor: fixed ? null : keepGlow(slot.look.glowColor, measured, [color, strokeColor, bandColor]) });
     // 5. (EC-5)15書体で同じ文字を描いて比べ、書体と、字の色・縁の色の組み合わせを決める
     const text = textOf.get(slot.id);
     if (!text) console.info(`[exactCopy] ${slot.id}: 写っている文字が分からないので、描いて比べない`);
@@ -2119,7 +2121,7 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
         if (match.swapped && strokeColor && layered === null) [color, strokeColor] = [strokeColor, color];
         // 書体は、もとの(AIが答えた)書体より、はっきり(0.05より多く)似ている時だけ替える(描いて比べる結果はぶれるため)
         const fontFamily = match.scoreOfCurrent !== undefined && match.score - match.scoreOfCurrent <= 0.05 ? slot.look.fontFamily : match.fontFamily;
-        slot.setLook({ ...slot.look, fontFamily, color, strokeColor, bandColor, glowColor: keepGlow(slot.look.glowColor, measured, [color, strokeColor, bandColor]) });
+        slot.setLook({ ...slot.look, fontFamily, color, strokeColor, bandColor, glowColor: fixed ? null : keepGlow(slot.look.glowColor, measured, [color, strokeColor, bandColor]) });
         console.info(`[exactCopy] ${slot.id}「${text}」: 描いて比べて ${match.fontFamily}${match.swapped ? "・字と縁の色を入れ替え" : ""}(似かた${match.score.toFixed(2)})`);
       }
     }
