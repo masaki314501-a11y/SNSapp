@@ -543,6 +543,7 @@ export async function POST(request: Request) {
             // 種類ごとに、手本での役目と、上司の動画でその色を何に使うか(色の意味)を渡す
             emphasisRoles: template?.emphasisStyles.map((style) => `${style.role}【色の意味: ${emphasisColorMeaning(style)}】`),
             accentWordsWhen: template?.caption.accentWords?.when,
+            emphasisShare: template?.emphasisShare,
           });
           // 型がある時は、字幕の見た目は型どおり(AIが決めるのは、どの字幕を強調するか・どの種類の見た目にするかと、枠に入れる項目だけ)
           const emphasisLookOf = (style: number) => {

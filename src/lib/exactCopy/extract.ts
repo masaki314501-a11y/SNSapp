@@ -8,7 +8,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
-import type { CaptionFontFamily } from "@video/shared/schema";
+import { CAPTION_FONT_SIZE_SCALE, type CaptionFontFamily } from "@video/shared/schema";
 import {
   STEP_MODEL,
   askJson,
@@ -50,7 +50,7 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 41: 手本の10秒あたりの効果音の数を型に入れる
 // 42: タイトルの行ごとの縦横の範囲を、画面の字と縁の色の組から測る
 // 43: 字の高さの2割より太いタイトルの縁は使わない
-const EXTRACT_VERSION = 55;
+const EXTRACT_VERSION = 56;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 /** 色を測るための絵の大きさ。 */
@@ -342,6 +342,8 @@ const RESPONSE_PARSE = z.object({
   note: z.string().default(""),
   /** 締めの段(AIには聞かない。1秒ごとに測った字幕から、ツールが入れる)。 */
   ctaStages: z.array(z.object({ text: z.string(), look: lookParse, yPercent: percent, seconds: positive, charHeightPercent: percent.optional(), start: z.number().optional() })).optional(),
+  /** 締めの段より前の字幕(文言ごとのまとまり)のうち、ふつうの字幕と違う見た目だった割合(AIには聞かない。1秒ごとに測った字幕から、ツールが入れる)。 */
+  emphasisShare: z.number().min(0).max(1).optional(),
 });
 export type ExtractedTemplate = z.infer<typeof RESPONSE_PARSE>;
 
@@ -1172,6 +1174,13 @@ export const toReferenceTemplate = (raw: ExtractedTemplate, meta: { name: string
       xPercent: clamp(raw.caption.xPercent, 15, 85),
       maxWidthPercent: clamp(raw.caption.maxWidthPercent, 30, 96),
       fontSize: captionSize,
+      // 段階(特大など)の大きさと、手本から測った字の高さが1割以上違う時は、その倍率(日韓の手本は字の画素が4.1%で、特大の3.65%より大きかった)。
+      // 測った高さは「字の画素の高さ ÷ INK_RATIO」。描いた字幕では、字の画素の高さが字の大きさの約94%(生成の実測)
+      ...(() => {
+        const wantedPx = ((raw.caption.charHeightPercent * INK_RATIO) / RENDERED_INK_RATIO / 100) * 1920;
+        const ratio = wantedPx / (48 * CAPTION_FONT_SIZE_SCALE[captionSize]);
+        return Math.abs(ratio - 1) >= 0.05 ? { sizeScale: Math.round(clamp(ratio, 0.7, 1.6) * 100) / 100 } : {};
+      })(),
       fontFamily: captionLook.fontFamily ?? "Noto Sans JP",
       style: raw.caption.style,
       textColor: captionLook.color,
@@ -1328,6 +1337,7 @@ export const toReferenceTemplate = (raw: ExtractedTemplate, meta: { name: string
           },
         }
       : {}),
+    ...(raw.emphasisShare !== undefined ? { emphasisShare: raw.emphasisShare } : {}),
     ...(raw.cta && raw.ctaStages && raw.ctaStages.length > 0
       ? {
           ctaStages: raw.ctaStages.map((stage) => ({
@@ -1459,6 +1469,8 @@ ${slots.map((slot) => `- ${slot.id}: ${slot.what}`).join("\n")}
 
 /** ふつうの文字の、字の高さに対する文字の大きさ(漢字は字の大きさの約88%の高さで描かれる)。 */
 const INK_RATIO = 0.88;
+/** 描いた字幕(縁取り文字)で、字の色の画素の高さが字の大きさの何倍になるか(生成した動画で測った値)。 */
+const RENDERED_INK_RATIO = 0.94;
 
 /**
  * 文字の色の画素が縦に続く所の高さ(画面の高さに対する%)を測る。行ごとに、文字の色の画素がある所をつなげ、
@@ -1906,10 +1918,17 @@ const surveyCaptions = async (raw: ExtractedTemplate, file: StyleReferenceFile, 
           return { xPercent, maxWidthPercent };
         })()
       : null;
+  // 強調の割合: 締めの段より前の、文言ごとのまとまりのうち、ふつうの字幕と違う見た目(半分より多い秒がふつうでない)だった数
+  // (日韓の手本は約26個のうち12個が色・書体違いだったのに、工程10が「3割まで」で14%しか強調しなかったため)
+  const bodyRuns = textRuns.filter((items) => items[0].seconds < (ctaStages ? tailStart : Infinity) && items.some((item) => item.text.trim().length > 0));
+  const emphasizedRuns = bodyRuns.filter((items) => items.filter((item) => !looksNormal(item)).length * 2 > items.length).length;
+  const emphasisShare = bodyRuns.length >= 5 ? Math.round((emphasizedRuns / bodyRuns.length) * 100) / 100 : undefined;
+  if (emphasisShare !== undefined) console.info(`[exactCopy] 強調の割合: 字幕${bodyRuns.length}個のうち${emphasizedRuns}個(${Math.round(emphasisShare * 100)}%)`);
   return {
     ...raw,
     cta,
     ...(ctaStages ? { ctaStages } : {}),
+    ...(emphasisShare !== undefined ? { emphasisShare } : {}),
     caption: { ...raw.caption, ...(captionPlace ?? {}), look: lookOf(normal) },
     // 手本の強調は5種類以上あることがある(日韓は白字青縁・明朝白字黒影・明朝青濃淡光・明朝白字青光・黄字黒縁・赤字白縁)
     emphasisStyles: others.slice(0, 10).map((members) => ({ role: roleOf(members), look: lookOf(members), scale: 1, seen: members.map((m) => m.seconds).sort((a, b) => a - b) })),
@@ -1973,14 +1992,21 @@ const measureStableTitle = async (
       }
     return count > 0 ? sum / count : null;
   };
+  // 比べる目安: タイトルが確かに収まっている場面(冒頭の後の3か所)での違いの真ん中の値。絵を縮めると字のふちがにじむので、決まった値では比べない
+  const baselines = (
+    await Promise.all([from, from + 3, Math.max(from, duration / 2)].map((seconds) => differenceAt(Math.round(seconds * 10) / 10)))
+  ).filter((value): value is number => value !== null);
+  const baseline = baselines.length > 0 ? [...baselines].sort((a, b) => a - b)[Math.floor(baselines.length / 2)] : null;
   let settledAt: number | null = null;
-  for (let t = 0; t <= 6; t = Math.round((t + 0.1) * 10) / 10) {
-    const difference = await differenceAt(t);
-    if (difference !== null && difference < 60) {
-      settledAt = t;
-      break;
+  if (baseline !== null)
+    for (let t = 0; t <= 6; t = Math.round((t + 0.1) * 10) / 10) {
+      const difference = await differenceAt(t);
+      if (difference !== null && difference <= baseline * 1.3 + 15) {
+        settledAt = t;
+        break;
+      }
     }
-  }
+  console.info(`[exactCopy] 冒頭の大きなタイトルが終わる秒: ${settledAt ?? "測れない"}(目安の違い${baseline?.toFixed(1) ?? "なし"})`);
   return Object.assign(found, { settledAt });
 };
 

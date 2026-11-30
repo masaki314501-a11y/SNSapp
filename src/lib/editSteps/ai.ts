@@ -846,7 +846,9 @@ export const EMPHASIS_PROMPT = (
   captions: string[],
   objectColorsLine = "",
   objects: PlacedObjects = { kind: "none" },
-  hasReferences = false
+  hasReferences = false,
+  /** 見た目の手本の字幕のうち、強調していた割合(0〜1。手本から測った時だけ)。 */
+  emphasisShare?: number
 ) => `
 次は、ショート動画の字幕を順に並べたものです(番号: 字幕)。
 ${captions.map((caption, index) => `${index + 1}: ${caption.replace(/\n/g, "")}`).join("\n")}
@@ -854,7 +856,11 @@ ${captions.map((caption, index) => `${index + 1}: ${caption.replace(/\n/g, "")}`
 この中から、強調テロップ(基本の字幕とは違う、目立つ見た目の字幕)にしたい字幕を選んでください。
 - ランキングや「〇選」のように項目を順に挙げていく動画では、項目名(順位・用語・商品名など、挙げていく物の名前)の
   字幕を、1つ目から最後まで全部選ぶ。項目の説明・答えの字幕は選ばない。
-- それ以外の動画では、見ている人に一番残したい言葉が入った字幕(答え・数字・結論・本音やオチの一言)を、全体の3割までで選ぶ。
+- それ以外の動画では、見ている人に一番残したい言葉が入った字幕(答え・数字・結論・本音やオチの一言)を、${
+  emphasisShare !== undefined
+    ? `見た目の手本と同じ割合で選ぶ。手本は字幕の${Math.round(emphasisShare * 100)}%を強調していたので、この動画の字幕${captions.length}個なら、およそ${Math.max(1, Math.round(captions.length * emphasisShare))}個を選ぶ(少なすぎも多すぎもしない。話題ごとに偏らせず、どの話題にも同じくらい入れる。比べる物・項目の名前を言った字幕も数に入る)`
+    : "全体の3割までで選ぶ"
+}。
 - 説明・つなぎ・前置き・締めのあいさつの字幕は選ばない。
 - 効果を言い切る言葉(「絶対治る」「痛くない」など)を含む字幕は選ばない。
 
@@ -895,6 +901,8 @@ export const pickEmphasis = async (input: {
   emphasisRoles?: string[];
   /** 見た目の手本の字幕で、大事な言葉だけ色を変えている時の、どんな言葉に使っているか(字幕ごとに色を変える言葉も選んでもらう)。 */
   accentWordsWhen?: string;
+  /** 見た目の手本の字幕のうち、強調していた割合(0〜1。手本から測った時だけ)。 */
+  emphasisShare?: number;
 }): Promise<{
   /** 色だけ変える言葉(index は0始まりの字幕の番号。word は字幕の中にある言葉)。 */
   accents: { index: number; word: string }[];
@@ -936,7 +944,7 @@ export const pickEmphasis = async (input: {
       ...guide,
       ...references,
       { text: "【ここから、今回編集する動画】" },
-      { text: EMPHASIS_PROMPT(captions, colorsLine, input.objects, references.length > 0) + rolesNote + accentNote },
+      { text: EMPHASIS_PROMPT(captions, colorsLine, input.objects, references.length > 0, input.emphasisShare) + rolesNote + accentNote },
     ],
     schema: {
       type: Type.OBJECT,

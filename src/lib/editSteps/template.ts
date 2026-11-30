@@ -97,6 +97,8 @@ export type ReferenceTemplate = {
     /** 手本から測った時だけ: 手本から測った、ふつうの字幕の縁の太さの倍率と影(CSSの text-shadow)。 */
     strokeScale?: number;
     textShadow?: string;
+    /** 手本から測った時だけ: 字幕の大きさの段階(fontSize)に掛ける倍率(手本の字の高さに合わせる)。 */
+    sizeScale?: number;
     /** 手本の字幕で、大事な言葉だけ色を変えている時の色と、どんな言葉に使っているか(工程10で言葉を選ぶ)。 */
     accentWords?: { color: string; when: string };
   };
@@ -181,6 +183,8 @@ export type ReferenceTemplate = {
   structureSound?: string;
   /** 手本の、10秒あたりの効果音の数(画面が変わった時に鳴った音だけ)。工程11で、強調に鳴らす音の数をこれに合わせる。 */
   sfxPerTenSeconds?: number;
+  /** 手本から測った時だけ: 手本の字幕(締めの段より前)のうち、ふつうの字幕と違う見た目にしていた割合(0〜1)。工程10で強調する数をこれに合わせる。 */
+  emphasisShare?: number;
   /** 手本から測った時だけ: 手本から測った寄りの倍率(手本では、寄るのは強調の字幕の時だけだった)。 */
   zoomScale?: number;
   /** 手本から測った時だけ: 手本から取り出したBGM(置き場所と、声に対する音量)。 */
@@ -458,6 +462,7 @@ export const templateCaption = (template: ReferenceTemplate): { yPercent: number
     // 手本から測った縁の太さ・影(測った型にだけある)
     ...(template.caption.strokeScale ? { strokeScale: template.caption.strokeScale } : {}),
     ...(template.caption.textShadow ? { textShadow: template.caption.textShadow } : {}),
+    ...(template.caption.sizeScale ? { sizeScale: template.caption.sizeScale } : {}),
   },
 });
 

@@ -350,6 +350,8 @@ export const captionLayoutSchema = z.object({
   strokeScale: z.number().min(0.2).max(4).optional(),
   /** 完全模倣だけ: ふつうの字幕の影(CSSの text-shadow)。手本から測った時だけ。 */
   textShadow: z.string().max(200).optional(),
+  /** 手本から測った時だけ: 字の大きさ(段階)に掛ける倍率。強調の字幕にも掛ける(強調の大きさは、ふつうの字幕に対する倍で測っているため)。 */
+  sizeScale: z.number().min(0.5).max(2).optional(),
 });
 
 export type CaptionLayout = z.infer<typeof captionLayoutSchema>;

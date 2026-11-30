@@ -145,7 +145,7 @@ export const AnimatedCaption: React.FC<Props> = ({
     layout?.xPercent !== undefined || layout?.maxWidthPercent !== undefined
       ? { left: Math.max(0, centerPx - maxWidthPx / 2), right: Math.max(0, 1080 - centerPx - maxWidthPx / 2) }
       : { left: CAPTION_SIDE_PADDING, right: CAPTION_SIDE_PADDING };
-  const wantedScale = CAPTION_FONT_SIZE_SCALE[fontSize] * (emphasis ? (emphasis.scale ?? EMPHASIZED_CAPTION_SCALE) : 1);
+  const wantedScale = CAPTION_FONT_SIZE_SCALE[fontSize] * (layout?.sizeScale ?? 1) * (emphasis ? (emphasis.scale ?? EMPHASIZED_CAPTION_SCALE) : 1);
   // 途中で改行できない語(カタカナの語など)が1行に入らない時は、入る大きさまで字を小さくする
   // 1行の幅(帯・板の字幕は、帯の内側の余白の分だけ狭い。下の行分けと同じ幅)
   const usableWidthPx = Math.min(maxWidthPx, 1080 - sidePadding.left - sidePadding.right) - (emphasis?.band || captionStyle === "pill" ? 64 : 0);
