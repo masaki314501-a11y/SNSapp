@@ -141,10 +141,67 @@ export type GuideItems = {
   clips: { overlays?: TextOverlay[]; images?: ImageOverlay[] }[];
 };
 
+type Entry = { id: string; boxes: BoxPercent[] };
+
+const entriesOf = (items: GuideItems): Entry[] => {
+  const entries: Entry[] = [];
+  const addText = (id: string, text: TextOverlay) => {
+    if (text.text.trim().length > 0) entries.push({ id, boxes: boxesOf({ texts: [text], shapes: [], images: [] }) });
+  };
+  (items.globalOverlays ?? []).forEach((text, i) => addText(`go${i}`, text));
+  (items.globalShapes ?? []).forEach((shape, i) => entries.push({ id: `gs${i}`, boxes: boxesOf({ texts: [], shapes: [shape], images: [] }) }));
+  (items.globalImages ?? []).forEach((image, i) => entries.push({ id: `gi${i}`, boxes: boxesOf({ texts: [], shapes: [], images: [image] }) }));
+  items.clips.forEach((clip, j) => {
+    (clip.overlays ?? []).forEach((text, i) => addText(`c${j}o${i}`, text));
+    (clip.images ?? []).forEach((image, i) => entries.push({ id: `c${j}i${i}`, boxes: boxesOf({ texts: [], shapes: [], images: [image] }) }));
+  });
+  return entries;
+};
+
+const spanOf = (boxes: BoxPercent[]) => ({ top: Math.min(...boxes.map((b) => b.top)), bottom: Math.max(...boxes.map((b) => b.bottom)) });
+
 /**
- * 字幕以外の画面に置く物(タイトル・項目名・枠・カード・写真・丸・図)を、全部まとめて内側の線の中へ収める。
- * 1つずつ寄せるとランキングの枠と順位の数字・写真の並びがずれるので、全部の外側の範囲が線に入るよう、
- * 同じ倍率で縮めて同じだけずらす(並び方・大きさの比は手本のまま)。もう線の中なら何も変えない。
+ * 縦に重なる物どうしをひとまとまりにする(上のタイトルと下のカードのように、縦に離れている物は別のまとまり)。
+ * まとまりごとに寄せれば、上のタイトルが線より上にあるだけで、下のカードまで縮めなくて済む。
+ */
+const clustersOf = (entries: Entry[]): Entry[][] => {
+  const sorted = entries.map((entry) => ({ entry, ...spanOf(entry.boxes) })).sort((a, b) => a.top - b.top);
+  const clusters: { bottom: number; entries: Entry[] }[] = [];
+  for (const item of sorted) {
+    const last = clusters[clusters.length - 1];
+    if (last && item.top < last.bottom) {
+      last.entries.push(item.entry);
+      last.bottom = Math.max(last.bottom, item.bottom);
+    } else clusters.push({ bottom: item.bottom, entries: [item.entry] });
+  }
+  return clusters.map((cluster) => cluster.entries);
+};
+
+/** まとまりごとの寄せ方(id → 寄せ方)。寄せた後にまとまりどうしが縦に重なる時は、全部を1つとして寄せる。 */
+const fitsFor = (entries: Entry[]): Map<string, Fit> | null => {
+  const all = guideFitFor(entries.flatMap((entry) => entry.boxes));
+  if (!all) return null;
+  const clusters = clustersOf(entries);
+  const result = new Map<string, Fit>();
+  const spans: { top: number; bottom: number }[] = [];
+  const none: Fit = { s: 1, cx: 50, cy: 50, dx: 0, dy: 0 };
+  for (const cluster of clusters) {
+    const boxes = cluster.flatMap((entry) => entry.boxes);
+    const fit = guideFitFor(boxes) ?? none;
+    const span = spanOf(boxes);
+    spans.push({ top: fit.cy + (span.top - fit.cy) * fit.s + fit.dy, bottom: fit.cy + (span.bottom - fit.cy) * fit.s + fit.dy });
+    for (const entry of cluster) result.set(entry.id, fit);
+  }
+  const overlapped = spans.some((span, i) => i > 0 && span.top < spans[i - 1].bottom);
+  if (overlapped) return new Map(entries.map((entry) => [entry.id, all]));
+  return result;
+};
+
+/**
+ * 字幕以外の画面に置く物(タイトル・項目名・枠・カード・写真・丸・図)を、内側の線の中へ収める。
+ * 1つずつ寄せるとランキングの枠と順位の数字・写真の並びがずれるので、縦に重なる物はひとまとまりにし、
+ * まとまりの外側の範囲が線に入るよう、同じ倍率で縮めて同じだけずらす(並び方・大きさの比は手本のまま)。
+ * 縦に離れたまとまり(上のタイトルと下のカード等)は別々に寄せる。もう線の中なら何も変えない。
  * 保存する編集の状態は手本どおりのまま残し、描画に渡す直前(buildStandardVideoProps)で毎回かける
  * (状態を書き換えると、後の工程で置き直した写真と、寄せ済みの枠が混ざってずれるため)。
  * 縮めた後は字の折り返しが変わることがあるので、入るまで3回まで繰り返す。
@@ -152,22 +209,21 @@ export type GuideItems = {
 export const fitIntoGuide = <T extends GuideItems>(items: T): T => {
   let current = items;
   for (let pass = 0; pass < 3; pass++) {
-    const lists: Lists = {
-      texts: [...(current.globalOverlays ?? []), ...current.clips.flatMap((clip) => clip.overlays ?? [])],
-      shapes: current.globalShapes ?? [],
-      images: [...(current.globalImages ?? []), ...current.clips.flatMap((clip) => clip.images ?? [])],
-    };
-    const fit = guideFitFor(boxesOf(lists));
-    if (!fit) return current;
+    const fits = fitsFor(entriesOf(current));
+    if (!fits) return current;
+    const pick = (id: string) => fits.get(id);
+    const text = (id: string, t: TextOverlay) => (pick(id) ? fitText(pick(id)!, t) : t);
+    const shape = (id: string, s: ShapeOverlay) => (pick(id) ? fitShape(pick(id)!, s) : s);
+    const image = (id: string, i: ImageOverlay) => (pick(id) ? fitImage(pick(id)!, i) : i);
     current = {
       ...current,
-      ...(current.globalOverlays ? { globalOverlays: current.globalOverlays.map((text) => fitText(fit, text)) } : {}),
-      ...(current.globalShapes ? { globalShapes: current.globalShapes.map((shape) => fitShape(fit, shape)) } : {}),
-      ...(current.globalImages ? { globalImages: current.globalImages.map((image) => fitImage(fit, image)) } : {}),
-      clips: current.clips.map((clip) => ({
+      ...(current.globalOverlays ? { globalOverlays: current.globalOverlays.map((t, i) => text(`go${i}`, t)) } : {}),
+      ...(current.globalShapes ? { globalShapes: current.globalShapes.map((s, i) => shape(`gs${i}`, s)) } : {}),
+      ...(current.globalImages ? { globalImages: current.globalImages.map((im, i) => image(`gi${i}`, im)) } : {}),
+      clips: current.clips.map((clip, j) => ({
         ...clip,
-        ...(clip.overlays ? { overlays: clip.overlays.map((text) => fitText(fit, text)) } : {}),
-        ...(clip.images ? { images: clip.images.map((image) => fitImage(fit, image)) } : {}),
+        ...(clip.overlays ? { overlays: clip.overlays.map((t, i) => text(`c${j}o${i}`, t)) } : {}),
+        ...(clip.images ? { images: clip.images.map((im, i) => image(`c${j}i${i}`, im)) } : {}),
       })),
     };
   }

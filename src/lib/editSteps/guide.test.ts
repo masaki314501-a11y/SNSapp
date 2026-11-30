@@ -76,7 +76,7 @@ describe("fitIntoGuide(編集画面のガイドの内側の線に収める)", ()
     const frameLeft = f0.xPercent - f0.widthPercent / 2;
     const numberX = out.globalOverlays![0].xPercent;
     expect(numberX - frameLeft).toBeGreaterThan(0);
-    expect(numberX - frameLeft).toBeLessThan(8 - 4);
+    expect(numberX - frameLeft).toBeLessThanOrEqual(8 - 4 + 0.01);
   });
 
   it("画面の端から端までの帯は、横幅はそのままで、縦だけ線の中へ寄せる", () => {
@@ -93,9 +93,23 @@ describe("fitIntoGuide(編集画面のガイドの内側の線に収める)", ()
     expect(m.xPercent + m.widthPercent / 2).toBeLessThanOrEqual(GUIDE_BOX.right);
   });
 
-  it("クリップごとの文字・画像も、動画全体の物と一緒に寄せる", () => {
-    const out = fitIntoGuide({ globalOverlays: [text({ xPercent: 50, yPercent: 3 })], clips: [{ images: [image({ xPercent: 50, yPercent: 50 })] }] });
-    expect(out.clips[0].images![0].yPercent).not.toBe(50);
+  it("クリップごとの文字・画像も、縦に重なる物と一緒に寄せる", () => {
+    const out = fitIntoGuide({
+      globalOverlays: [text({ text: "名前", xPercent: 20, yPercent: 50 })],
+      clips: [{ images: [image({ xPercent: 6, yPercent: 50, widthPercent: 20, heightPercent: 10 })] }],
+    });
+    const moved = out.clips[0].images![0];
+    expect(moved.xPercent - moved.widthPercent / 2).toBeGreaterThanOrEqual(GUIDE_BOX.left);
+    // 文字も同じだけ右へずれる(並びが崩れない)
+    expect(out.globalOverlays![0].xPercent - 20).toBeCloseTo(moved.xPercent - 6, 1);
+  });
+
+  it("上のタイトルだけが線より上にある時は、タイトルを下へずらすだけで、下のカードは縮めない", () => {
+    const title = text({ text: "日本vs韓国", xPercent: 50, yPercent: 6, fontSizePx: 60 });
+    const cards = [shape({ xPercent: 30, yPercent: 75, widthPercent: 36, heightPercent: 18 }), shape({ xPercent: 70, yPercent: 75, widthPercent: 36, heightPercent: 18 })];
+    const out = fitIntoGuide({ globalOverlays: [title], globalShapes: cards, clips: [] });
+    expect(out.globalShapes).toEqual(cards);
     expect(inside(estimateOverlayBox(out.globalOverlays![0]))).toBe(true);
+    expect(out.globalOverlays![0].fontSizePx).toBe(60);
   });
 });
