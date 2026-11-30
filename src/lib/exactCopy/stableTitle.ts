@@ -46,6 +46,8 @@ export type TitleSegment = {
   outer: string | null;
   /** 縁の見える太さ(1080幅のpx) */
   strokeWidthPx: number | null;
+  /** 縁の外側の線の見える太さ(1080幅のpx。外側の線が無ければ null) */
+  outerWidthPx?: number | null;
 };
 
 export type TitleLineLayers = {
@@ -507,6 +509,20 @@ export const findTitleLayers = (
         }
       reaches.sort((a, b) => a - b);
       const reach = reaches.length > 0 ? reaches[reaches.length >> 1] : null;
+      // 外側の線の見える太さ: 列を上から見て、縁の色が始まるまでの深さ(真ん中の値)
+      const outerReaches: number[] = [];
+      if (outer >= 0)
+        for (let x = run.x0; x <= run.x1; x++)
+          for (let y = y0; y < y1; y++) {
+            const i = y * W + x;
+            if (!inTitle(i)) continue;
+            if (cluster[i] === stroke) {
+              outerReaches.push(depth[i]);
+              break;
+            }
+          }
+      outerReaches.sort((a, b) => a - b);
+      const outerReach = outerReaches.length > 0 ? outerReaches[outerReaches.length >> 1] : null;
       const scale = 1080 / W;
       segments.push({
         left: Math.round(((run.x0 / W) * 100) * 10) / 10,
@@ -515,6 +531,7 @@ export const findTitleLayers = (
         stroke: stroke >= 0 ? hex(colorOf(stroke)) : null,
         outer: outer >= 0 ? hex(colorOf(outer)) : null,
         strokeWidthPx: stroke >= 0 && reach !== null ? Math.max(1, Math.round((reach - unit - (outer >= 0 ? unit : 0)) * scale)) : null,
+        outerWidthPx: outer >= 0 && outerReach !== null ? Math.max(1, Math.round((outerReach - unit) * scale)) : null,
       });
     }
     if (debug)
@@ -532,6 +549,7 @@ export const findTitleLayers = (
         segment.stroke = same.stroke;
         segment.strokeWidthPx = same.strokeWidthPx;
         segment.outer = same.outer;
+        segment.outerWidthPx = same.outerWidthPx;
       }
     }
     // 同じ字・縁の色がとなり合ったらつなぐ

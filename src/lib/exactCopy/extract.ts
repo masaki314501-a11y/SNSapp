@@ -711,6 +711,42 @@ export const sameCaption = (a: string, b: string): boolean => {
  * 外側の層が縁より長く背景に接していれば、くっきりした線(line)。短ければ、ぼんやりした光(glow)。
  * 戻り値の太さは、横1080pxの画面でのpx。
  */
+/**
+ * 縁の外側の細い線の見える太さ(1080幅のpx)を、列ごとに上から見て数える。縁の色に当たった所から上へ、外側の色(距離60以内)が
+ * 続く画素の数の真ん中の値。外側の線を「光」と読んだ時(日韓の正解のサブタイトルの白い3pxの線が12pxの光と出た)に使う。
+ */
+export const measureOuterLineWidth = (
+  pixels: Uint8Array,
+  width: number,
+  height: number,
+  box: { xPercent: number; yPercent: number; widthPercent: number; heightPercent: number },
+  outerColor: string,
+  strokeColors: string[]
+): number | null => {
+  const outer = hexToRgb(outerColor);
+  const strokes = strokeColors.map(hexToRgb).filter((rgb) => distance(rgb, outer) > 150);
+  const x0 = Math.max(0, Math.round(((box.xPercent - box.widthPercent / 2) / 100) * width));
+  const x1 = Math.min(width, Math.round(((box.xPercent + box.widthPercent / 2) / 100) * width));
+  const y0 = Math.max(0, Math.round(((box.yPercent - box.heightPercent) / 100) * height));
+  const y1 = Math.min(height, Math.round(((box.yPercent + box.heightPercent) / 100) * height));
+  const at = (x: number, y: number): Rgb => {
+    const i = (y * width + x) * 3;
+    return [pixels[i], pixels[i + 1], pixels[i + 2]];
+  };
+  const runs: number[] = [];
+  for (let x = x0; x < x1; x++)
+    for (let y = y0 + 1; y < y1; y++) {
+      if (strokes.every((stroke) => distance(at(x, y), stroke) >= 60)) continue;
+      let run = 0;
+      while (y - 1 - run >= y0 && distance(at(x, y - 1 - run), outer) < 60) run++;
+      if (run > 0) runs.push(run);
+      break;
+    }
+  if (runs.length < 5) return null;
+  runs.sort((a, b) => a - b);
+  return Math.round(runs[runs.length >> 1] * (1080 / width) * 10) / 10;
+};
+
 export const measureOuterLayer = (
   pixels: Uint8Array,
   width: number,
@@ -2121,6 +2157,7 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       };
       const plain = layer.segments.filter((segment) => chroma(segment.fill) < 40 && chroma(segment.stroke) < 40);
       const main = (plain.length > 0 ? plain : layer.segments).reduce((a, b) => (b.right - b.left > a.right - a.left ? b : a));
+      const outerOfLine = [...layer.segments].filter((segment) => segment.outer && segment.stroke).sort((a, b) => b.right - b.left - (a.right - a.left))[0];
       // AIが「箱(帯)の上の字」と答えた行は、外の色を箱の色にする。それ以外は縁
       const boxed = !!line.bandColor && !line.strokeColor;
       const next = {
@@ -2130,6 +2167,10 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
         bandColor: boxed ? (main.stroke ?? line.bandColor) : null,
         // 光(ぼんやりした外側)はAIの答えで、画面から測った字・縁には無い(白い光で字のまわりがかすんだ)
         glowColor: null,
+        // 縁の外側の細い線(日韓の正解の「白い字・赤い縁・外に白い線」)は、変わらない画素で測った色と太さで描く。
+        // 後で測る外側の層は、この線を「光」と取り違えて描かず、赤い縁が暗い背景に溶けて塊に見えた
+        // 外側の線は行全体を囲むので、行の中で外側の線が取れた言葉(幅の広い順)から取る
+        ...(outerOfLine && !boxed ? { outerStroke: { color: outerOfLine.outer!, widthPx: Math.max(1, Math.min(12, outerOfLine.outerWidthPx ?? Math.round((outerOfLine.strokeWidthPx ?? 6) / 2))) } } : {}),
         box: {
           xPercent: Math.round(((layer.left + layer.right) / 2) * 10) / 10,
           yPercent: Math.round(((layer.top + layer.bottom) / 2) * 10) / 10,
@@ -2165,7 +2206,7 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
         .map(
           (layer, i) =>
             `${i + 1}行目 縦${layer.top}〜${layer.bottom}%・横${layer.left}〜${layer.right}% ` +
-            layer.segments.map((segment) => `[${segment.left}〜${segment.right}% 字${segment.fill}・縁${segment.stroke ?? "なし"}]`).join("")
+            layer.segments.map((segment) => `[${segment.left}〜${segment.right}% 字${segment.fill}・縁${segment.stroke ?? "なし"}${segment.outer ? `・外${segment.outer}(${segment.outerWidthPx ?? "?"}px)` : ""}]`).join("")
         )
         .join(" / ")}`
     );
@@ -2185,6 +2226,7 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       set(look);
     };
   }
+  const fontConfirmed = new Set<string>();
   const unmeasuredColors: { slot: (typeof slots)[number]; field: "color" | "strokeColor" | "bandColor"; hex: string }[] = [];
   for (const slot of slots) {
     const pixels = await frameOf(secondsOf(slot.look));
@@ -2264,6 +2306,7 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       if (!tried) console.info(`[exactCopy] ${slot.id}「${text}」: 字の形を取り出せない(字${color}・縁${strokeColor ?? "なし"}・箱${JSON.stringify(slot.look.box)})`);
       if (tried) console.info(`[exactCopy] ${slot.id}「${text}」: 一番近いのは ${tried.fontFamily}${tried.swapped ? "(字と縁の色を入れ替え)" : ""}・似かた${tried.score.toFixed(2)}`);
       const match = tried && tried.score >= MIN_MATCH_SCORE ? tried : null;
+      if (match) fontConfirmed.add(slot.id);
       if (match) {
         // E44: 重なりの順番で字の中の色が決まっている時は、描いて比べた結果で入れ替えない(太い縁の方が字の形に似て見えるため)
         if (match.swapped && strokeColor && layered === null) [color, strokeColor] = [strokeColor, color];
@@ -2304,8 +2347,26 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
           ? { strokeWidthPx: Math.min(30, strokeWidthPx) }
           : {}),
         ...(outer && outer.kind === "line" ? { outerStroke: { color: outer.color, widthPx: Math.max(1, Math.min(30, outer.widthPx)) } } : {}),
+        // 「光」と読んだ外側の層でも、縁とはっきり違う色(白い線と赤い縁など)なら、縁の外の厚みを数えて細い線として描く
+        ...(outer && outer.kind === "glow" && distance(hexToRgb(outer.color), hexToRgb(strokeColor)) > 150
+          ? (() => {
+              // 言葉ごとに縁の色が違う行(日本=赤・韓国=青)は、その縁の色でも数える
+              const lineNumber = Number(slot.id.slice("title".length));
+              const partStrokes = refined.title.wordColors
+                .filter((word) => Math.round(word.line) === lineNumber)
+                .map((word) => word.strokeColor)
+                .filter((c): c is string => !!c);
+              // 灰色の縁は背景の壁の色と見分けにくいので、色の付いた縁(日本の赤・韓国の青)があればそちらだけで数える
+              const chroma = (hex: string) => Math.max(...hexToRgb(hex)) - Math.min(...hexToRgb(hex));
+              const colored = partStrokes.filter((c) => chroma(c) >= 60);
+              const widthPx = measureOuterLineWidth(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, outer.color, colored.length > 0 ? colored : [strokeColor]);
+              // 手本の外側の線は縁の半分ほど(日韓の正解: 縁6px・外3px)。数えた厚みが縁に近い時は、背景の明るい所も数えている
+              const limit = strokeWidthPx !== null ? Math.max(1, strokeWidthPx * 0.6) : 12;
+              return widthPx !== null && widthPx <= 12 ? { outerStroke: { color: outer.color, widthPx: Math.round(Math.max(1, Math.min(widthPx, limit)) * 10) / 10 } } : {};
+            })()
+          : {}),
       });
-      console.info(`[exactCopy] ${slot.id}: 縁の太さ${strokeWidthPx ?? "測れない"}px${outer ? `・外側に${outer.kind === "line" ? "線" : "光"}(${outer.color}・${outer.widthPx}px)` : ""}`);
+      console.info(`[exactCopy] ${slot.id}: 縁の太さ${strokeWidthPx ?? "測れない"}px${outer ? `・外側に${outer.kind === "line" ? "線" : "光"}(${outer.color}・${outer.widthPx}px)` : ""}・描く外側の線${JSON.stringify(slot.look.outerStroke ?? null)}`);
     }
     // EC-9: 強調とふつうの字幕の字の高さを測って、強調の大きさ(倍)を出す
     if (slot.id === "caption" || slot.id.startsWith("emphasis") || slot.id.startsWith("title")) {
@@ -2319,6 +2380,16 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       console.info(`[exactCopy] ${slot.id}: 字の高さ${ink === null ? "測れない" : `${ink.toFixed(2)}%`}(${secondsOf(slot.look)}秒・箱${JSON.stringify(slot.look.box)}・字${color}・外${strokeColor ?? bandColor ?? "なし"})`);
     }
   }
+  // サブタイトルの2行目から、描いて比べて書体が決まらなかった行は、1行目と同じ書体にする(AIの答えは読むたびに変わり、
+  // 日韓の正解で2行目だけ丸いポップ体(Mochiy Pop One)になり、太い縁と重なって字が塊に見えた。手本は2行とも同じ太いゴシック)
+  const firstTitle = refined.title.lines[0];
+  refined.title.lines.forEach((line, i) => {
+    if (i === 0 || !firstTitle || fontConfirmed.has(`title${i + 1}`) || line.fontFamily === firstTitle.fontFamily) return;
+    console.info(`[exactCopy] title${i + 1}: 書体が描いて比べて決まらないので、AIの答え(${line.fontFamily})でなく1行目と同じ${firstTitle.fontFamily}にする`);
+    const slot = slots.find((item) => item.id === `title${i + 1}`);
+    if (slot) slot.setLook({ ...slot.look, fontFamily: firstTitle.fontFamily });
+    else refined.title.lines[i] = { ...line, fontFamily: firstTitle.fontFamily };
+  });
   // 内藤さん11/30①②: 箱の中で測れなかった色(AIの答えのまま)は、手本のほかの所で測った色のうち、PCCSで同じ系統の物に替える
   // (色相の差が2以内。白・灰・黒は同じトーン)。同じ系統が手本のどこにも無ければ、AIの答えのまま
   const fixColors = resolveUnmeasuredColors(
