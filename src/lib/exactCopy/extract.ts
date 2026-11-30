@@ -50,7 +50,7 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 41: 手本の10秒あたりの効果音の数を型に入れる
 // 42: タイトルの行ごとの縦横の範囲を、画面の字と縁の色の組から測る
 // 43: 字の高さの2割より太いタイトルの縁は使わない
-const EXTRACT_VERSION = 51;
+const EXTRACT_VERSION = 52;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 /** 色を測るための絵の大きさ。 */
@@ -328,7 +328,10 @@ const RESPONSE_PARSE = z.object({
       name: textBlockParse.extend({ fromBottomPercent: percent }),
       contentText: textBlockParse.nullable().default(null),
       topic: z.object({ xPercent: percent, yPercent: percent, charHeightPercent: percent, look: lookParse }).nullable().default(null),
-      marker: z.object({ color: colorParse, strokeWidthPx: positive, when: z.string() }).nullable().default(null),
+      marker: z
+        .object({ color: colorParse, strokeWidthPx: positive, when: z.string(), diameterRatio: z.number().optional(), centerFromTopRatio: z.number().optional() })
+        .nullable()
+        .default(null),
     })
     .nullable()
     .default(null),
@@ -1301,7 +1304,14 @@ export const toReferenceTemplate = (raw: ExtractedTemplate, meta: { name: string
                 }
               : {}),
             ...(raw.compare.marker
-              ? { marker: { color: raw.compare.marker.color.toUpperCase(), strokeWidthPx: clamp(Math.round(raw.compare.marker.strokeWidthPx), 4, 24) } }
+              ? {
+                  marker: {
+                    color: raw.compare.marker.color.toUpperCase(),
+                    strokeWidthPx: clamp(Math.round(raw.compare.marker.strokeWidthPx), 4, 40),
+                    ...(raw.compare.marker.diameterRatio ? { diameterRatio: clamp(raw.compare.marker.diameterRatio, 0.3, 1.2) } : {}),
+                    ...(raw.compare.marker.centerFromTopRatio !== undefined ? { centerFromTopRatio: clamp(raw.compare.marker.centerFromTopRatio, 0.1, 0.9) } : {}),
+                  },
+                }
               : {}),
           },
         }
@@ -2203,6 +2213,47 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       if (center !== null) compare.name.fromBottomPercent = compare.yPercent + compare.heightPercent / 2 - center;
     }
   }
+  // K-20: 比べるカードの左右・上下と、選ばれた方の丸の太さ・大きさ・高さを画面から測る
+  if (compare) {
+    const pixels = await frameOf(secondsOf(compare.name.look));
+    const fillColor = compare.fillColor ?? "#FFFFFF";
+    if (pixels && pixels.length >= SAMPLE_WIDTH * SAMPLE_HEIGHT * 3) {
+      const cards = measureCompareCards(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, { top: compare.yPercent - compare.heightPercent / 2, bottom: compare.yPercent + compare.heightPercent / 2 }, fillColor);
+      if (cards) {
+        console.info(
+          `[exactCopy] 比べるカード: 横${compare.leftPercent}〜${compare.rightPercent}%・すき間${compare.gapPercent}%・縦${compare.yPercent - compare.heightPercent / 2}〜${compare.yPercent + compare.heightPercent / 2}% → 横${cards.left}〜${cards.right}%・すき間${cards.gap}%・縦${cards.top}〜${cards.bottom}%`
+        );
+        const bottomBefore = compare.yPercent + compare.heightPercent / 2;
+        compare.leftPercent = cards.left;
+        compare.rightPercent = cards.right;
+        compare.gapPercent = cards.gap;
+        compare.yPercent = Math.round(((cards.top + cards.bottom) / 2) * 10) / 10;
+        compare.heightPercent = Math.round((cards.bottom - cards.top) * 10) / 10;
+        // 名前の高さ(カードの下端から)は、カードの下端が動いた分だけ直す
+        compare.name.fromBottomPercent = Math.max(0.5, compare.name.fromBottomPercent + (cards.bottom - bottomBefore));
+      }
+    }
+    if (compare.marker && file.kind === "video") {
+      const duration = await durationOf(file.absolutePath).catch(() => 0);
+      const shots: Uint8Array[] = [];
+      for (let k = 0; k < 24 && duration > 2; k++) {
+        const frame = await frameOf(Math.round(((duration - 1) * (k + 0.5)) / 24 * 10) / 10);
+        if (frame && frame.length >= SAMPLE_WIDTH * SAMPLE_HEIGHT * 3) shots.push(new Uint8Array(frame.buffer, frame.byteOffset, SAMPLE_WIDTH * SAMPLE_HEIGHT * 3));
+      }
+      const cardWidth = (compare.rightPercent - compare.leftPercent - compare.gapPercent) / 2;
+      const boxes = [0, 1].map((k) => ({
+        xPercent: compare.leftPercent + cardWidth / 2 + k * (cardWidth + compare.gapPercent),
+        yPercent: compare.yPercent,
+        widthPercent: cardWidth,
+        heightPercent: compare.heightPercent,
+      }));
+      const ring = measureMarker(shots, SAMPLE_WIDTH, SAMPLE_HEIGHT, boxes, compare.marker.color);
+      if (ring) {
+        console.info(`[exactCopy] 選ばれた方の丸: 太さ${compare.marker.strokeWidthPx}px → ${ring.strokeWidthPx}px・直径はカードの幅の${ring.diameterRatio}倍・中心はカードの上から${ring.centerFromTopRatio}`);
+        compare.marker = { ...compare.marker, ...ring };
+      }
+    }
+  }
   // 7. (EC-12)ランキングの枠の横の位置と幅を、枠の上の縁の横線から測る
   const rankFrames = refined.frames;
   if (rankFrames && rankFrames.borderColor && rankFrames.count >= 2) {
@@ -2337,6 +2388,137 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
     }
   }
   return refined;
+};
+
+/**
+ * 比べるカード(白い箱2つ)の左右の端・すき間・上下を、箱の色(白)の画素が多い列と行から測る。
+ * AIの見積もりでは、正解の日韓でカードの左右が4%ずつ狭かった(手本8〜92%に対し12〜88%)。測れなければ null。
+ */
+export const measureCompareCards = (
+  pixels: Uint8Array,
+  width: number,
+  height: number,
+  band: { top: number; bottom: number },
+  fillColor: string
+): { left: number; right: number; gap: number; top: number; bottom: number } | null => {
+  const fill = hexToRgb(fillColor);
+  const near = (x: number, y: number) => {
+    const i = (y * width + x) * 3;
+    return distance([pixels[i], pixels[i + 1], pixels[i + 2]], fill) < 45;
+  };
+  const y0 = Math.max(0, Math.round((band.top / 100) * height));
+  const y1 = Math.min(height, Math.round((band.bottom / 100) * height));
+  if (y1 - y0 < 10) return null;
+  const groups = (flags: boolean[], maxGap: number, offset: number) => {
+    const list: [number, number][] = [];
+    flags.forEach((on, k) => {
+      if (!on) return;
+      const last = list[list.length - 1];
+      if (last && k + offset - last[1] <= maxGap) last[1] = k + offset;
+      else list.push([k + offset, k + offset]);
+    });
+    return list;
+  };
+  const columns = Array.from({ length: width }, (_, x) => {
+    let n = 0;
+    for (let y = y0; y < y1; y++) if (near(x, y)) n++;
+    return n / (y1 - y0) > 0.4;
+  });
+  const cards = groups(columns, Math.round(width * 0.02), 0)
+    .filter(([a, b]) => b - a >= width * 0.15)
+    .sort((a, b) => b[1] - b[0] - (a[1] - a[0]))
+    .slice(0, 2)
+    .sort((a, b) => a[0] - b[0]);
+  if (cards.length < 2) return null;
+  const top0 = Math.max(0, y0 - Math.round(height * 0.08));
+  const bottom0 = Math.min(height, y1 + Math.round(height * 0.08));
+  const rows = Array.from({ length: bottom0 - top0 }, (_, k) => {
+    const y = top0 + k;
+    let n = 0;
+    let total = 0;
+    for (const [a, b] of cards)
+      for (let x = a; x <= b; x++) {
+        total++;
+        if (near(x, y)) n++;
+      }
+    return n / total > 0.4;
+  });
+  const center = Math.round(((band.top + band.bottom) / 200) * height);
+  const span = groups(rows, Math.round(height * 0.015), top0).find(([a, b]) => a <= center && b >= center);
+  if (!span) return null;
+  const toX = (value: number) => Math.round((value / width) * 1000) / 10;
+  const toY = (value: number) => Math.round((value / height) * 1000) / 10;
+  return { left: toX(cards[0][0]), right: toX(cards[1][1] + 1), gap: toX(cards[1][0] - cards[0][1] - 1), top: toY(span[0]), bottom: toY(span[1] + 1) };
+};
+
+/**
+ * 選ばれた方の丸の太さ・大きさ・高さを、丸の色の画素が一番多い場面とカードから測る。太さは横1080pxでのpx。
+ * AIの見積もりの太さ(20px)では、正解の日韓の丸(約1.6倍の太さ)より細かった。測れなければ null。
+ */
+export const measureMarker = (
+  frames: Uint8Array[],
+  width: number,
+  height: number,
+  cards: { xPercent: number; yPercent: number; widthPercent: number; heightPercent: number }[],
+  color: string
+): { strokeWidthPx: number; diameterRatio: number; centerFromTopRatio: number } | null => {
+  const target = hexToRgb(color);
+  let best: { count: number; minX: number; maxX: number; minY: number; maxY: number; card: (typeof cards)[number]; pixels: Uint8Array } | null = null;
+  for (const pixels of frames)
+    for (const card of cards) {
+      const x0 = Math.max(0, Math.round(((card.xPercent - card.widthPercent * 0.6) / 100) * width));
+      const x1 = Math.min(width, Math.round(((card.xPercent + card.widthPercent * 0.6) / 100) * width));
+      const y0 = Math.max(0, Math.round(((card.yPercent - card.heightPercent * 0.6) / 100) * height));
+      const y1 = Math.min(height, Math.round(((card.yPercent + card.heightPercent * 0.6) / 100) * height));
+      let count = 0;
+      let minX = width;
+      let maxX = 0;
+      let minY = height;
+      let maxY = 0;
+      for (let y = y0; y < y1; y++)
+        for (let x = x0; x < x1; x++) {
+          const i = (y * width + x) * 3;
+          if (distance([pixels[i], pixels[i + 1], pixels[i + 2]], target) >= 90) continue;
+          count++;
+          minX = Math.min(minX, x);
+          maxX = Math.max(maxX, x);
+          minY = Math.min(minY, y);
+          maxY = Math.max(maxY, y);
+        }
+      if (count > (best?.count ?? 0)) best = { count, minX, maxX, minY, maxY, card, pixels };
+    }
+  if (!best) return null;
+  const diameter = best.maxX - best.minX + 1;
+  const tall = best.maxY - best.minY + 1;
+  // 丸として形がおかしい(縦横の比が大きく違う・小さすぎる)時は測らない
+  if (diameter < width * 0.08 || Math.abs(tall * (width / height) * (height / width) - diameter) > diameter * 0.35) return null;
+  // 線の太さ: 丸の中心を通る縦と横の線で、上下左右の端から内側へ丸の色が続く長さ(真ん中の値)。
+  // 面積から出すと、カードの絵の赤(日の丸など)まで数えて太くなった
+  const centerX = Math.round((best.minX + best.maxX) / 2);
+  const centerY = Math.round((best.minY + best.maxY) / 2);
+  const isMark = (x: number, y: number) => {
+    const i = (y * width + x) * 3;
+    return distance([best!.pixels[i], best!.pixels[i + 1], best!.pixels[i + 2]], target) < 90;
+  };
+  const runFrom = (x: number, y: number, dx: number, dy: number) => {
+    let n = 0;
+    while (n < diameter / 2 && isMark(x + dx * n, y + dy * n)) n++;
+    return n;
+  };
+  const runs = [runFrom(best.minX, centerY, 1, 0), runFrom(best.maxX, centerY, -1, 0), runFrom(centerX, best.minY, 0, 1), runFrom(centerX, best.maxY, 0, -1)]
+    .filter((n) => n > 0)
+    .sort((a, b) => a - b);
+  if (runs.length < 2) return null;
+  const thickness = (runs[Math.floor((runs.length - 1) / 2)] + runs[Math.ceil((runs.length - 1) / 2)]) / 2;
+  if (thickness < 1 || thickness > diameter * 0.3) return null;
+  const cardTop = ((best.card.yPercent - best.card.heightPercent / 2) / 100) * height;
+  const cardHeight = (best.card.heightPercent / 100) * height;
+  const cardWidth = (best.card.widthPercent / 100) * width;
+  return {
+    strokeWidthPx: Math.round(thickness * (1080 / width) * 10) / 10,
+    diameterRatio: Math.round((diameter / cardWidth) * 100) / 100,
+    centerFromTopRatio: Math.round((((best.minY + best.maxY) / 2 - cardTop) / cardHeight) * 100) / 100,
+  };
 };
 
 /**

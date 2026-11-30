@@ -157,7 +157,11 @@ export type ReferenceTemplate = {
     /** 今の話題の見出し(カードの上。話題ごとに入れ替わる)。 */
     topic?: { xPercent: number; yPercent: number; fontSizePx: number; look: TemplateTextLook };
     /** 選ばれた方のカードの絵に重ねる丸(話題ごとに、どちらが良いか言い切った時だけ、その字幕の間だけ出す)。 */
-    marker?: { color: string; strokeWidthPx: number };
+    /**
+     * 選ばれた方の丸。diameterRatio(丸の直径がカードの幅の何倍か)・centerFromTopRatio(丸の中心がカードの上から高さの何割の所か)は、
+     * 手本の画面から測った時だけ。無ければ、絵の所に収まる大きさ・絵の真ん中。
+     */
+    marker?: { color: string; strokeWidthPx: number; diameterRatio?: number; centerFromTopRatio?: number };
   };
   /** 最後の一言(予約への案内など)。文言は動画ごとにAIが決める。 */
   cta?: { xPercent: number; yPercent: number; fontSizePx: number; look: TemplateTextLook; seconds: number; maxWidthPercent: number };
@@ -616,13 +620,17 @@ export const placeTemplateFills = (state: StepState, template: ReferenceTemplate
         const ends = [nextTopic, nextMark].filter((value): value is number => value !== undefined);
         const until = ends.length > 0 ? Math.min(...ends) : start + Math.max(2.5, captionSeconds(state, mark.key));
         const inside = cardInside(compare, card, nameSize);
-        const diameterPx = Math.min((card.widthPercent / 100) * VIDEO_WIDTH * 0.8, (inside.image.heightPercent / 100) * VIDEO_HEIGHT * 1.15);
+        // 手本から丸の大きさと高さを測った時はそれ(正解の日韓では、丸はカードの幅の約8割で、名前にかかるくらい下にあった)
+        const diameterPx = marker.diameterRatio
+          ? (card.widthPercent / 100) * VIDEO_WIDTH * marker.diameterRatio
+          : Math.min((card.widthPercent / 100) * VIDEO_WIDTH * 0.8, (inside.image.heightPercent / 100) * VIDEO_HEIGHT * 1.15);
+        const circleY = marker.centerFromTopRatio !== undefined ? card.yPercent - card.heightPercent / 2 + card.heightPercent * marker.centerFromTopRatio : inside.image.yPercent;
         marks.push({
           kind: "circle",
           startOffsetSeconds: round2(start),
           durationInSeconds: round2(Math.max(0.6, until - start)),
           xPercent: round2(inside.image.xPercent),
-          yPercent: round2(inside.image.yPercent),
+          yPercent: round2(circleY),
           widthPercent: round2((diameterPx / VIDEO_WIDTH) * 100),
           heightPercent: round2((diameterPx / VIDEO_HEIGHT) * 100),
           borderColor: marker.color,
