@@ -50,7 +50,7 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 41: 手本の10秒あたりの効果音の数を型に入れる
 // 42: タイトルの行ごとの縦横の範囲を、画面の字と縁の色の組から測る
 // 43: 字の高さの2割より太いタイトルの縁は使わない
-const EXTRACT_VERSION = 50;
+const EXTRACT_VERSION = 51;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 /** 色を測るための絵の大きさ。 */
@@ -2357,7 +2357,7 @@ export const measureFrameSpan = (
   const rights: number[] = [];
   for (const topPercent of borderTops) {
     let best: [number, number] = [0, -1];
-    for (let dy = -0.8; dy <= 0.8; dy += 0.1) {
+    for (let dy = -1.5; dy <= 1.5; dy += 0.1) {
       const y = Math.round(((topPercent + dy) / 100) * height);
       if (y < 0 || y >= height) continue;
       let start = -1;
@@ -2377,7 +2377,9 @@ export const measureFrameSpan = (
   }
   if (lefts.length < 2) return null;
   const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
-  const left = (median(lefts) / width) * 100 - cornerRadiusPercent;
+  // 左端が画面の端に着いた線は、縁が画面の端の暗い壁とつながって伸びた物なので、左端には使わない(ランキングの手本で幅が約1.3倍になった)
+  const inner = lefts.filter((value) => value > width * 0.01);
+  const left = (median(inner.length > 0 ? inner : lefts) / width) * 100 - cornerRadiusPercent;
   const right = (median(rights) / width) * 100 + cornerRadiusPercent;
   return { xPercent: Math.round(((left + right) / 2) * 10) / 10, widthPercent: Math.round((right - left) * 10) / 10 };
 };
