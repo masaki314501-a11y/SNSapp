@@ -1,0 +1,126 @@
+{
+  "sounds": [
+    {
+      "file": "cand00.wav",
+      "start": 1.7,
+      "length": 0.5,
+      "db": 11.2,
+      "excess": 7.9,
+      "unique": 0.75,
+      "group": 0
+    },
+    {
+      "file": "cand01.wav",
+      "start": 3.65,
+      "length": 0.5,
+      "db": 12.2,
+      "excess": 7,
+      "unique": 0.86,
+      "group": 0
+    },
+    {
+      "file": "cand02.wav",
+      "start": 4.9,
+      "length": 0.5,
+      "db": 11.2,
+      "excess": 9.6,
+      "unique": 0.42,
+      "group": 0
+    },
+    {
+      "file": "cand03.wav",
+      "start": 8.25,
+      "length": 0.65,
+      "db": 10.1,
+      "excess": 4.4,
+      "unique": 0.71,
+      "group": 1
+    },
+    {
+      "file": "cand04.wav",
+      "start": 10.1,
+      "length": 0.5,
+      "db": 15.1,
+      "excess": 16.3,
+      "unique": 0.87,
+      "group": 1
+    },
+    {
+      "file": "cand05.wav",
+      "start": 12.1,
+      "length": 0.7,
+      "db": 15.8,
+      "excess": 7.2,
+      "unique": 0.65,
+      "group": 2
+    },
+    {
+      "file": "cand06.wav",
+      "start": 14.8,
+      "length": 1,
+      "db": 10.1,
+      "excess": 6.2,
+      "unique": 0.56,
+      "group": 2
+    },
+    {
+      "file": "cand09.wav",
+      "start": 19.05,
+      "length": 0.5,
+      "db": 10.3,
+      "excess": 3.9,
+      "unique": 1.11,
+      "group": 3
+    },
+    {
+      "file": "cand14.wav",
+      "start": 24.5,
+      "length": 0.95,
+      "db": 18.1,
+      "excess": 13.4,
+      "unique": 0.81,
+      "group": 2
+    },
+    {
+      "file": "cand19.wav",
+      "start": 30.95,
+      "length": 0.55,
+      "db": 15.3,
+      "excess": 6.8,
+      "unique": 0.43,
+      "group": 1
+    },
+    {
+      "file": "cand22.wav",
+      "start": 33.5,
+      "length": 0.5,
+      "db": 13.3,
+      "excess": 14.3,
+      "unique": 0.65,
+      "group": 4
+    },
+    {
+      "file": "cand40.wav",
+      "start": 50.65,
+      "length": 0.65,
+      "db": 8.1,
+      "excess": -3.4,
+      "unique": 0.89,
+      "group": 4
+    },
+    {
+      "file": "cand46.wav",
+      "start": 54.7,
+      "length": 1,
+      "db": 28.5,
+      "excess": 23.8,
+      "unique": 1.1,
+      "group": 2
+    }
+  ],
+  "bgm": "bgm.wav",
+  "baseDb": -37.6,
+  "voiceDb": -26,
+  "gainDb": 6,
+  "periodSeconds": 3.95
+}
