@@ -152,10 +152,11 @@ export async function POST(request: Request) {
     ).flatMap((pair) => (pair.file ? [{ referencePath: pair.referencePath, file: pair.file }] : []));
   const resolveReferences = async () => (await resolvePairs()).map((pair) => pair.file);
 
-  // 型は先に作っておく: 工程1の時に読み取りを始めておき(待たない)、型を使う工程(6〜)ではできた型を使う
+  // 型は先に作っておく: 工程1の時に、その手本から測り直し始めておき(待たない)、型を使う工程(6〜)ではその回に測った型を使う
+  // (前の回に測った型・凍結した型は使い回さない。2026-11-30 内藤さん)
   if (step === 1) {
     void resolvePairs()
-      .then((pairs) => findReferenceTemplate(pairs.map((pair) => pair.file), pairs.map((pair) => pair.referencePath)))
+      .then((pairs) => findReferenceTemplate(pairs.map((pair) => pair.file), pairs.map((pair) => pair.referencePath), { fresh: true }))
       .catch(() => null);
   }
   // 見た目の手本の型(手本から自動で読み取った見た目・並べ方・出し方)。あれば工程6〜10は型どおりにし、AIには中身だけを決めてもらう。

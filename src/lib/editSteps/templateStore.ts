@@ -11,12 +11,14 @@ export { referenceIdOf };
  * 以前は手本ごとに人が測って書いた型(data/reference-templates)を使っていたが、それではお客様が添付した
  * 新しい手本に使えないため、自動で読み取る形にした(2026-11)。
  * 2026-11-26: 型は、手本の画面から測る作り方(手本の画面から測る・手本と照らして直して凍結した完成型があればそれ)で先に作り、
- * その型で工程を進める。以前の読み取り方では、ミニタイトルの位置・書体・色、テロップの書体・色、効果音が手本と違っていた。
+ * その型で工程を進める。2026-11-30: 凍結した型・前の回に覚えた型は使わず、工程1のたびに手本から測り直す。
+ * 以前の読み取り方では、ミニタイトルの位置・書体・色、テロップの書体・色、効果音が手本と違っていた。
  */
 export const findReferenceTemplate = async (
   references: StyleReferenceFile[],
-  referencePaths: string[]
+  referencePaths: string[],
+  options: { fresh?: boolean } = {}
 ): Promise<ReferenceTemplate | null> => {
   if (references.length === 0 || referencePaths.length === 0) return null;
-  return extractReferenceTemplate(references, referencePaths);
+  return extractReferenceTemplate(references, referencePaths, options);
 };

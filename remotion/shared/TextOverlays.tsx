@@ -95,7 +95,8 @@ const OverlayText: React.FC<{ overlay: TextOverlay; fontFamilyStack: string }> =
               color: overlay.color,
               backgroundColor: overlay.backgroundColor,
               padding: overlay.backgroundColor ? "0.12em 0.4em" : undefined,
-              borderRadius: overlay.backgroundColor ? "0.2em" : undefined,
+              // 手本の帯(見出し「価格」・名前など)は角が四角(日韓・ランキングとも)。0.2emの丸い角は手本と違って見えた
+              borderRadius: overlay.backgroundColor ? "0.04em" : undefined,
               // 縁取りは文字の内側半分が文字に隠れる(paintOrder: stroke fill)ので、見える太さはこの半分。
               // ショート動画でよく見る「太い縁取り」に合わせ、見える太さが文字の大きさの約8%になるようにする
               // (以前の文字の約3%では細く、完成動画の手本と比べて縁取りがほとんど見えなかった)。
