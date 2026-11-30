@@ -79,7 +79,13 @@ const EMPHASIZED_CAPTION_SCALE = 1.15;
 const DEFAULT_BAND_COLOR = "#FFFFFF";
 const DEFAULT_BAND_TEXT_COLOR = "#111111";
 
-const OFFSET_FROM_EDGE = 160;
+/**
+ * 編集画面のガイドの内側の線(四方から10%)。字幕はこの線の中に収める(上司の編集画面のタイトルセーフ。内藤さん 11/30 の指示)。
+ * 上・下に置く時の余白は、線(192px)より少し内側にする。
+ */
+const GUIDE_SIDE_PX = 1080 * 0.1;
+const GUIDE_EDGE_PX = VIDEO_HEIGHT * 0.1;
+const OFFSET_FROM_EDGE = Math.round(GUIDE_EDGE_PX + 8);
 /** テロップの左右の余白(px)と、1行の最大幅。 */
 // 字幕の幅は画面の74%まで(左右に140pxずつ空ける)。TikTokの右側のボタン(画面の右13%)に字幕がかからないように
 // (以前は左右48pxで、長い字幕が右のボタンの下まで広がっていた)。
@@ -143,7 +149,7 @@ export const AnimatedCaption: React.FC<Props> = ({
   const centerPx = layout?.xPercent !== undefined ? (layout.xPercent / 100) * 1080 : 540;
   const sidePadding =
     layout?.xPercent !== undefined || layout?.maxWidthPercent !== undefined
-      ? { left: Math.max(0, centerPx - maxWidthPx / 2), right: Math.max(0, 1080 - centerPx - maxWidthPx / 2) }
+      ? { left: Math.max(GUIDE_SIDE_PX, centerPx - maxWidthPx / 2), right: Math.max(GUIDE_SIDE_PX, 1080 - centerPx - maxWidthPx / 2) }
       : { left: CAPTION_SIDE_PADDING, right: CAPTION_SIDE_PADDING };
   const wantedScale = CAPTION_FONT_SIZE_SCALE[fontSize] * (layout?.sizeScale ?? 1) * (emphasis ? (emphasis.scale ?? EMPHASIZED_CAPTION_SCALE) : 1);
   // 途中で改行できない語(カタカナの語など)が1行に入らない時は、入る大きさまで字を小さくする
@@ -255,9 +261,9 @@ export const AnimatedCaption: React.FC<Props> = ({
     <AbsoluteFill
       style={{
         ...(layout?.bottomPercent !== undefined && yPercent !== undefined
-          ? { justifyContent: "flex-end", paddingTop: 0, paddingBottom: ((100 - layout.bottomPercent) / 100) * VIDEO_HEIGHT }
+          ? { justifyContent: "flex-end", paddingTop: 0, paddingBottom: Math.max(GUIDE_EDGE_PX, ((100 - layout.bottomPercent) / 100) * VIDEO_HEIGHT) }
           : yPercent !== undefined
-          ? { justifyContent: "flex-start", paddingTop: (yPercent / 100) * VIDEO_HEIGHT, paddingBottom: 0 }
+          ? { justifyContent: "flex-start", paddingTop: Math.max(GUIDE_EDGE_PX, (yPercent / 100) * VIDEO_HEIGHT), paddingBottom: 0 }
           : POSITION_STYLE[position]),
         alignItems: "center",
         paddingLeft: sidePadding.left,

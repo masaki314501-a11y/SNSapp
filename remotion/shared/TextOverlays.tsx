@@ -72,7 +72,7 @@ const OverlayText: React.FC<{ overlay: TextOverlay; fontFamilyStack: string }> =
         // 位置を画面の右寄りにすると、絶対配置の箱の幅が「右端までの残り」に縮められ、収まる長さの文字でも
         // 途中で折り返されていた。文字の長さぶんの幅を取り、画面の9割を超える時だけ折り返す。
         width: "max-content",
-        maxWidth: "90%",
+        maxWidth: "80%",
         textAlign: overlay.textAlign ?? "center",
       }}
     >

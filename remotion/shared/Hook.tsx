@@ -50,8 +50,9 @@ export const Hook: React.FC<Props> = ({ headline, subline, accentColor, captionP
         // ただし字幕が中央にある場合は重なって両方読めなくなるため、タイトルと字幕の間(上寄り)に出す。
         justifyContent: captionPosition === "middle" ? "flex-start" : "center",
         alignItems: "center",
-        padding: 80,
-        paddingTop: captionPosition === "middle" ? 560 : 80,
+        // 編集画面のガイドの内側の線(四方10%。横108px・縦192px)の中に収める
+        padding: "192px 108px",
+        paddingTop: captionPosition === "middle" ? 560 : 192,
       }}
     >
       <AbsoluteFill style={{ backgroundColor: accentColor, opacity: flashOpacity * 0.6 }} />

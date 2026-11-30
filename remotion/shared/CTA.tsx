@@ -25,8 +25,9 @@ export const CTA: React.FC<Props> = ({ text, accentColor }) => {
         justifyContent: "flex-end",
         alignItems: "center",
         paddingBottom: 380,
-        paddingLeft: 60,
-        paddingRight: 60,
+        // 左右は編集画面のガイドの内側の線(画面の10%)の中に収める
+        paddingLeft: 108,
+        paddingRight: 108,
       }}
     >
       <div style={{ opacity, textAlign: "center", transform: `scale(${pulse})` }}>

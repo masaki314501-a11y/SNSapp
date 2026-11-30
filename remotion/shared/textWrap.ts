@@ -41,8 +41,8 @@ export const fitFontSizeToWidth = (
   return Math.max(Math.min(fontSizePx, Math.floor(maxWidthPx / longest)), Math.min(minFontSizePx, fontSizePx));
 };
 
-/** 強調テキストの最大幅(画面の9割)。 */
-const MAX_OVERLAY_WIDTH_PX = VIDEO_WIDTH * 0.9;
+/** 強調テキストの最大幅(画面の8割。編集画面のガイドの内側の線(左右10%)の中に収まる幅)。 */
+const MAX_OVERLAY_WIDTH_PX = VIDEO_WIDTH * 0.8;
 /** 画面の左右の端から最低限あける余白(画面幅に対する%)。 */
 const EDGE_MARGIN_PERCENT = 2;
 

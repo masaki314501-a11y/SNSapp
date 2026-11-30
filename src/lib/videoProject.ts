@@ -20,6 +20,7 @@ import {
 import { MAX_SFX_CLIPS, type StandardVideoProps } from "@video/templates/standard/schema";
 import type { WordSyncMode } from "@video/shared/wordSync";
 import type { EditStepsRecord } from "@/lib/editSteps/logic";
+import { fitIntoGuide } from "@/lib/editSteps/guide";
 import { SFX_PRESETS } from "@/components/editor/audioPresets";
 
 /**
@@ -380,7 +381,8 @@ export const buildStandardVideoProps = (params: {
   const narratedSegmentKeys = params.muteOriginalUnderNarration
     ? new Set(params.sfxClips.flatMap((clip) => (clip.narrationSegmentKey ? [clip.narrationSegmentKey] : [])))
     : new Set<string>();
-  return {
+  // 字幕以外の置く物は、編集画面のガイドの内側の線(四方10%)からはみ出さないよう、まとめて寄せてから描く
+  return fitIntoGuide({
     globalImages: params.globalImages && params.globalImages.length > 0 ? params.globalImages : undefined,
     globalShapes: params.globalShapes && params.globalShapes.length > 0 ? params.globalShapes : undefined,
     framing: params.framing ?? undefined,
@@ -450,5 +452,5 @@ export const buildStandardVideoProps = (params: {
           fadeOutSeconds: params.bgm.fadeOutSeconds,
         }
       : undefined,
-  };
+  });
 };

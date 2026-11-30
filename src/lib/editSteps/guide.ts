@@ -1,0 +1,175 @@
+import { VIDEO_HEIGHT, VIDEO_WIDTH } from "@video/shared/constants";
+import type { ImageOverlay, ShapeOverlay, TextOverlay } from "@video/shared/schema";
+import { estimateOverlayBox, type BoxPercent } from "@video/shared/textWrap";
+
+/**
+ * 編集画面のガイドの「内側の線」(画面に対する%)。上司の編集画面(プレミアのタイトルセーフ)で測ると、四方から10%内側。
+ * テロップ・カード・枠・写真は、この線からはみ出さないように作る(内藤さん 11/30 の指示)。
+ */
+export const GUIDE_BOX = { left: 10, right: 90, top: 10, bottom: 90 } as const;
+
+/** 線にぴったりだと縁取りの見積もり違いで出ることがあるので、少しだけ内側を狙う(%)。 */
+const AIM_MARGIN = 0.5;
+
+const round2 = (value: number) => Math.round(value * 100) / 100;
+
+const shapeBox = (shape: Pick<ShapeOverlay, "kind" | "xPercent" | "yPercent" | "widthPercent" | "heightPercent">): BoxPercent => {
+  const heightPercent = shape.kind === "circle" ? (shape.widthPercent * VIDEO_WIDTH) / VIDEO_HEIGHT : shape.heightPercent;
+  return {
+    left: shape.xPercent - shape.widthPercent / 2,
+    right: shape.xPercent + shape.widthPercent / 2,
+    top: shape.yPercent - heightPercent / 2,
+    bottom: shape.yPercent + heightPercent / 2,
+  };
+};
+
+/** 画像の範囲。高さを決めていない画像は縦横比が分からないので、正方形として見込む。 */
+const imageBox = (image: Pick<ImageOverlay, "xPercent" | "yPercent" | "widthPercent" | "heightPercent">): BoxPercent => {
+  const heightPercent = image.heightPercent ?? (image.widthPercent * VIDEO_WIDTH) / VIDEO_HEIGHT;
+  return {
+    left: image.xPercent - image.widthPercent / 2,
+    right: image.xPercent + image.widthPercent / 2,
+    top: image.yPercent - heightPercent / 2,
+    bottom: image.yPercent + heightPercent / 2,
+  };
+};
+
+type Lists = {
+  texts: TextOverlay[];
+  shapes: ShapeOverlay[];
+  images: ImageOverlay[];
+};
+
+const boxesOf = ({ texts, shapes, images }: Lists): BoxPercent[] => [
+  ...texts.filter((text) => text.text.trim().length > 0).flatMap((text) => [
+    estimateOverlayBox(text),
+    ...(text.moveFrom ? [estimateOverlayBox({ ...text, ...text.moveFrom })] : []),
+  ]),
+  // 画面の端から端までの飾り(タイトルの後ろの帯)は、横は数えない(縦だけ数える)
+  ...shapes.flatMap((shape) => {
+    const box = shapeBox(shape);
+    return shape.decorative ? [{ ...box, left: 50, right: 50 }] : [box];
+  }),
+  ...images.flatMap((image) => [imageBox(image), ...(image.moveFrom ? [imageBox({ ...image, ...image.moveFrom })] : [])]),
+];
+
+/** 寄せ方: 中心 (cx, cy) のまわりに s 倍し、(dx, dy) だけずらす。 */
+type Fit = { s: number; cx: number; cy: number; dx: number; dy: number };
+
+/** 全部の範囲が内側の線に入る寄せ方。もう入っていれば null。 */
+export const guideFitFor = (boxes: BoxPercent[]): Fit | null => {
+  if (boxes.length === 0) return null;
+  const left = Math.min(...boxes.map((box) => box.left));
+  const right = Math.max(...boxes.map((box) => box.right));
+  const top = Math.min(...boxes.map((box) => box.top));
+  const bottom = Math.max(...boxes.map((box) => box.bottom));
+  const g = GUIDE_BOX;
+  if (left >= g.left && right <= g.right && top >= g.top && bottom <= g.bottom) return null;
+  const innerWidth = g.right - g.left - AIM_MARGIN * 2;
+  const innerHeight = g.bottom - g.top - AIM_MARGIN * 2;
+  const s = Math.min(1, innerWidth / Math.max(0.01, right - left), innerHeight / Math.max(0.01, bottom - top));
+  const cx = (left + right) / 2;
+  const cy = (top + bottom) / 2;
+  const shiftInto = (low: number, high: number, min: number, max: number) => {
+    const newLow = (low - (low + high) / 2) * s + (low + high) / 2;
+    const newHigh = (high - (low + high) / 2) * s + (low + high) / 2;
+    if (newLow < min) return min - newLow;
+    if (newHigh > max) return max - newHigh;
+    return 0;
+  };
+  const dx = shiftInto(left, right, g.left + AIM_MARGIN, g.right - AIM_MARGIN);
+  const dy = shiftInto(top, bottom, g.top + AIM_MARGIN, g.bottom - AIM_MARGIN);
+  return { s, cx, cy, dx, dy };
+};
+
+const mapX = (fit: Fit, x: number) => round2(Math.min(100, Math.max(0, fit.cx + (x - fit.cx) * fit.s + fit.dx)));
+const mapY = (fit: Fit, y: number) => round2(Math.min(100, Math.max(0, fit.cy + (y - fit.cy) * fit.s + fit.dy)));
+const size = (fit: Fit, value: number, min: number) => round2(Math.max(min, value * fit.s));
+
+const fitText = (fit: Fit, text: TextOverlay): TextOverlay => ({
+  ...text,
+  xPercent: mapX(fit, text.xPercent),
+  yPercent: mapY(fit, text.yPercent),
+  fontSizePx: Math.round(Math.max(20, text.fontSizePx * fit.s)),
+  ...(text.strokeWidthPx !== undefined ? { strokeWidthPx: Math.max(1, round2(text.strokeWidthPx * fit.s)) } : {}),
+  ...(text.moveFrom
+    ? {
+        moveFrom: {
+          xPercent: mapX(fit, text.moveFrom.xPercent),
+          yPercent: mapY(fit, text.moveFrom.yPercent),
+          fontSizePx: Math.round(Math.max(20, text.moveFrom.fontSizePx * fit.s)),
+        },
+      }
+    : {}),
+});
+
+const fitShape = (fit: Fit, shape: ShapeOverlay): ShapeOverlay =>
+  shape.decorative
+    ? { ...shape, yPercent: mapY(fit, shape.yPercent), heightPercent: size(fit, shape.heightPercent, 1) }
+    : {
+        ...shape,
+        xPercent: mapX(fit, shape.xPercent),
+        yPercent: mapY(fit, shape.yPercent),
+        widthPercent: size(fit, shape.widthPercent, 1),
+        heightPercent: size(fit, shape.heightPercent, 1),
+      };
+
+const fitImage = (fit: Fit, image: ImageOverlay): ImageOverlay => ({
+  ...image,
+  xPercent: mapX(fit, image.xPercent),
+  yPercent: mapY(fit, image.yPercent),
+  widthPercent: size(fit, image.widthPercent, 5),
+  ...(image.heightPercent !== undefined ? { heightPercent: size(fit, image.heightPercent, 2) } : {}),
+  ...(image.moveFrom
+    ? {
+        moveFrom: {
+          ...image.moveFrom,
+          xPercent: mapX(fit, image.moveFrom.xPercent),
+          yPercent: mapY(fit, image.moveFrom.yPercent),
+          widthPercent: size(fit, image.moveFrom.widthPercent, 5),
+          ...(image.moveFrom.heightPercent !== undefined ? { heightPercent: size(fit, image.moveFrom.heightPercent, 2) } : {}),
+        },
+      }
+    : {}),
+});
+
+/** 寄せる物(動画全体の物と、クリップごとの物)。 */
+export type GuideItems = {
+  globalOverlays?: TextOverlay[];
+  globalShapes?: ShapeOverlay[];
+  globalImages?: ImageOverlay[];
+  clips: { overlays?: TextOverlay[]; images?: ImageOverlay[] }[];
+};
+
+/**
+ * 字幕以外の画面に置く物(タイトル・項目名・枠・カード・写真・丸・図)を、全部まとめて内側の線の中へ収める。
+ * 1つずつ寄せるとランキングの枠と順位の数字・写真の並びがずれるので、全部の外側の範囲が線に入るよう、
+ * 同じ倍率で縮めて同じだけずらす(並び方・大きさの比は手本のまま)。もう線の中なら何も変えない。
+ * 保存する編集の状態は手本どおりのまま残し、描画に渡す直前(buildStandardVideoProps)で毎回かける
+ * (状態を書き換えると、後の工程で置き直した写真と、寄せ済みの枠が混ざってずれるため)。
+ * 縮めた後は字の折り返しが変わることがあるので、入るまで3回まで繰り返す。
+ */
+export const fitIntoGuide = <T extends GuideItems>(items: T): T => {
+  let current = items;
+  for (let pass = 0; pass < 3; pass++) {
+    const lists: Lists = {
+      texts: [...(current.globalOverlays ?? []), ...current.clips.flatMap((clip) => clip.overlays ?? [])],
+      shapes: current.globalShapes ?? [],
+      images: [...(current.globalImages ?? []), ...current.clips.flatMap((clip) => clip.images ?? [])],
+    };
+    const fit = guideFitFor(boxesOf(lists));
+    if (!fit) return current;
+    current = {
+      ...current,
+      ...(current.globalOverlays ? { globalOverlays: current.globalOverlays.map((text) => fitText(fit, text)) } : {}),
+      ...(current.globalShapes ? { globalShapes: current.globalShapes.map((shape) => fitShape(fit, shape)) } : {}),
+      ...(current.globalImages ? { globalImages: current.globalImages.map((image) => fitImage(fit, image)) } : {}),
+      clips: current.clips.map((clip) => ({
+        ...clip,
+        ...(clip.overlays ? { overlays: clip.overlays.map((text) => fitText(fit, text)) } : {}),
+        ...(clip.images ? { images: clip.images.map((image) => fitImage(fit, image)) } : {}),
+      })),
+    };
+  }
+  return current;
+};

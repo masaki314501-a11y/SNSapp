@@ -1,0 +1,101 @@
+import { describe, expect, it } from "vitest";
+import type { ImageOverlay, ShapeOverlay, TextOverlay } from "@video/shared/schema";
+import { estimateOverlayBox } from "@video/shared/textWrap";
+import { fitIntoGuide, GUIDE_BOX } from "./guide";
+
+const shape = (over: Partial<ShapeOverlay>): ShapeOverlay => ({
+  kind: "rect",
+  startOffsetSeconds: 0,
+  xPercent: 50,
+  yPercent: 50,
+  widthPercent: 30,
+  heightPercent: 10,
+  borderWidthPx: 8,
+  fillOpacity: 1,
+  cornerRadiusPx: 24,
+  animation: "none",
+  ...over,
+});
+const image = (over: Partial<ImageOverlay>): ImageOverlay => ({
+  src: "a.png",
+  startOffsetSeconds: 0,
+  xPercent: 50,
+  yPercent: 50,
+  widthPercent: 30,
+  rotationDeg: 0,
+  cornerRadiusPx: 0,
+  animation: "none",
+  ...over,
+});
+const text = (over: Partial<TextOverlay>): TextOverlay => ({
+  text: "1位",
+  startOffsetSeconds: 0,
+  xPercent: 50,
+  yPercent: 50,
+  fontSizePx: 40,
+  color: "#FFFFFF",
+  rotationDeg: 0,
+  animation: "none",
+  ...over,
+});
+
+const inside = (box: { left: number; right: number; top: number; bottom: number }) =>
+  box.left >= GUIDE_BOX.left - 0.01 && box.right <= GUIDE_BOX.right + 0.01 && box.top >= GUIDE_BOX.top - 0.01 && box.bottom <= GUIDE_BOX.bottom + 0.01;
+
+describe("fitIntoGuide(編集画面のガイドの内側の線に収める)", () => {
+  it("もう線の中にある物は、何も変えない", () => {
+    const items = { globalShapes: [shape({})], globalOverlays: [text({})], clips: [] };
+    expect(fitIntoGuide(items)).toBe(items);
+  });
+
+  it("ランキングの左の枠(左4%から)と右の大きな写真(右96%まで)を、並びを崩さずに線の中へ入れる", () => {
+    // 手本と同じ並び: 左に縦の枠、枠の左下に順位の数字、枠の中の写真、右に大きく出す写真
+    const frames = [0, 1, 2].map((i) => shape({ xPercent: 20.5, yPercent: 20 + i * 12, widthPercent: 33, heightPercent: 10 }));
+    const numbers = [0, 1, 2].map((i) => text({ text: `${i + 1}位`, xPercent: 8, yPercent: 23 + i * 12 }));
+    const inFrame = image({ xPercent: 20.5, yPercent: 20, widthPercent: 33, heightPercent: 10 });
+    const popup = image({ xPercent: 76, yPercent: 60, widthPercent: 40, heightPercent: 15 });
+    const title = text({ text: "症状ランキング", xPercent: 50, yPercent: 5, fontSizePx: 50 });
+    const out = fitIntoGuide({ globalShapes: frames, globalOverlays: [...numbers, title], globalImages: [inFrame, popup], clips: [] });
+
+    for (const s of out.globalShapes!) {
+      expect(inside({ left: s.xPercent - s.widthPercent / 2, right: s.xPercent + s.widthPercent / 2, top: s.yPercent - s.heightPercent / 2, bottom: s.yPercent + s.heightPercent / 2 })).toBe(true);
+    }
+    for (const t of out.globalOverlays!) expect(inside(estimateOverlayBox(t))).toBe(true);
+    for (const i of out.globalImages!) {
+      expect(inside({ left: i.xPercent - i.widthPercent / 2, right: i.xPercent + i.widthPercent / 2, top: i.yPercent - i.heightPercent! / 2, bottom: i.yPercent + i.heightPercent! / 2 })).toBe(true);
+    }
+    // 枠の中の写真は、枠とぴったり同じ所・大きさのまま
+    const [f0] = out.globalShapes!;
+    const [img0] = out.globalImages!;
+    expect(img0.xPercent).toBeCloseTo(f0.xPercent, 1);
+    expect(img0.widthPercent).toBeCloseTo(f0.widthPercent, 1);
+    // 枠どうしの間は同じ割合で縮み、等間隔のまま
+    const ys = out.globalShapes!.map((s) => s.yPercent);
+    expect(ys[2] - ys[1]).toBeCloseTo(ys[1] - ys[0], 1);
+    // 順位の数字と枠の左端の、横のずれ方が同じ(数字が枠から外れない)
+    const frameLeft = f0.xPercent - f0.widthPercent / 2;
+    const numberX = out.globalOverlays![0].xPercent;
+    expect(numberX - frameLeft).toBeGreaterThan(0);
+    expect(numberX - frameLeft).toBeLessThan(8 - 4);
+  });
+
+  it("画面の端から端までの帯は、横幅はそのままで、縦だけ線の中へ寄せる", () => {
+    const band = shape({ xPercent: 50, yPercent: 5, widthPercent: 100, heightPercent: 6, decorative: true });
+    const out = fitIntoGuide({ globalShapes: [band], clips: [] });
+    expect(out.globalShapes![0].widthPercent).toBe(100);
+    expect(out.globalShapes![0].yPercent - out.globalShapes![0].heightPercent / 2).toBeGreaterThanOrEqual(GUIDE_BOX.top);
+  });
+
+  it("大きな写真が動いてくる元の位置(moveFrom)も、線の中に入れる", () => {
+    const moving = image({ xPercent: 20, yPercent: 30, widthPercent: 30, heightPercent: 10, moveFrom: { xPercent: 80, yPercent: 60, widthPercent: 40, heightPercent: 15 } });
+    const out = fitIntoGuide({ globalImages: [moving], clips: [] });
+    const m = out.globalImages![0].moveFrom!;
+    expect(m.xPercent + m.widthPercent / 2).toBeLessThanOrEqual(GUIDE_BOX.right);
+  });
+
+  it("クリップごとの文字・画像も、動画全体の物と一緒に寄せる", () => {
+    const out = fitIntoGuide({ globalOverlays: [text({ xPercent: 50, yPercent: 3 })], clips: [{ images: [image({ xPercent: 50, yPercent: 50 })] }] });
+    expect(out.clips[0].images![0].yPercent).not.toBe(50);
+    expect(inside(estimateOverlayBox(out.globalOverlays![0]))).toBe(true);
+  });
+});
