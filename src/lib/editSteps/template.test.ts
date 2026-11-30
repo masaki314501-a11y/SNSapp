@@ -165,6 +165,26 @@ describe("見た目の手本の型", () => {
     expect(again.templateImages).toHaveLength(2);
   });
 
+  it("最後の項目も、動画が終わる前(締めの前か、終わりの1.5秒前)に枠へ入る", () => {
+    // 手本で大きく出ている長さが長くても、次の項目が無い最後の項目が終わりまで大きく出たままにならない(6位が枠に入らなかった)
+    const long = { ...ranking, frames: { ...ranking.frames!, popup: { ...ranking.frames!.popup!, seconds: 20 } } };
+    const state = baseState(buildTemplateObjects({ template: long, title: "タイトル", frameCount: 2 }));
+    const filled = placeTemplateFills(
+      {
+        ...state,
+        frameFills: [
+          { frame: 2, key: "a", sourceSeconds: 0, label: "出っ歯" },
+          { frame: 1, key: "c", sourceSeconds: 4, label: "開咬" },
+        ],
+        fillImageSrcs: { 出っ歯: "images/library/x.jpg", 開咬: "images/library/y.jpg" },
+      },
+      long
+    );
+    const lastInFrame = filled.templateImages!.filter((image) => image.moveFrom).at(-1)!;
+    expect(lastInFrame.startOffsetSeconds).toBeGreaterThan(4);
+    expect(lastInFrame.startOffsetSeconds).toBeLessThanOrEqual(8 - 1.5);
+  });
+
   it("比べるカードは、下に名前・上に絵、上に話題の見出し、選ばれた方の絵に丸(言い切った字幕の間だけ)", () => {
     const state = baseState(buildTemplateObjects({ template: compare, title: "タイトル", frameCount: 2 }));
     const filled = placeTemplateFills(

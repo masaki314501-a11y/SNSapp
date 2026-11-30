@@ -533,13 +533,17 @@ export const placeTemplateFills = (state: StepState, template: ReferenceTemplate
 
   if (kind === "ranking" && template.frames) {
     const frames = template.frames;
+    const closingSeconds = template.ctaStages?.length ? template.ctaStages.reduce((sum, stage) => sum + stage.seconds, 0) : template.cta?.seconds ?? 0;
+    const lastPopupEnd = totalSeconds(state) - Math.max(1.5, closingSeconds);
     for (const [index, { fill, start }] of placed.entries()) {
       const rect = rects[fill.frame - 1];
       if (!rect) continue;
       const src = frames.content === "image" ? imageOfLabel(fill.label) : undefined;
       // 大きく出す長さは手本から測った秒数。ただし次の項目が出る前に、枠へ入れる(2つ重ならないように)
-      const nextStart = placed[index + 1]?.start;
-      const popupSeconds = frames.popup ? Math.max(0.6, nextStart !== undefined ? Math.min(frames.popup.seconds, nextStart - start) : frames.popup.seconds) : 0;
+      // 最後の項目は次が無いので、締めの段に入る前(締めが無ければ終わりの1.5秒前)までに枠へ入れる
+      // (ランキングの正解を手本にした時、6位の写真が終わりまで大きく出たままで、6位の枠に入らなかった)
+      const nextStart = placed[index + 1]?.start ?? lastPopupEnd;
+      const popupSeconds = frames.popup ? Math.max(0.6, Math.min(frames.popup.seconds, nextStart - start)) : 0;
       if (src) {
         // 枠の線(線だけの図形は画像の上に描かれる)の内側に、枠いっぱいに収める
         const inFrame = imageOf(src, rect, { fit: "cover", cornerRadiusPx: frames.shape.cornerRadiusPx });
