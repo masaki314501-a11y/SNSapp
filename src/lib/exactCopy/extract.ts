@@ -50,7 +50,7 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 41: 手本の10秒あたりの効果音の数を型に入れる
 // 42: タイトルの行ごとの縦横の範囲を、画面の字と縁の色の組から測る
 // 43: 字の高さの2割より太いタイトルの縁は使わない
-const EXTRACT_VERSION = 57;
+const EXTRACT_VERSION = 59;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 /** 色を測るための絵の大きさ。 */
@@ -2023,6 +2023,12 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
   // (冒頭の大きなタイトルの秒数は読み取るたびにぶれるので、少なくとも5秒より後にする。タイトルは動画のあいだずっと同じ所にある)
   const settled = Math.max(5, refined.title.intro ? refined.title.intro.seconds + 2.5 : 0);
   refined.title.lines = refined.title.lines.map((line) => (line.seconds < settled ? { ...line, seconds: settled } : line));
+  // K-23: ランキングの順位の数字は、枠がまだ空の冒頭(大きなタイトルの直後)で測る。枠に写真が入った後で測ると、
+  // 写真の肌色に色を寄せ(ランキングの正解で「3位」が茶色)、字の高さも写真の中の物を数えて大きくなった(手本の約1.5倍)
+  if (refined.frames && refined.frames.content === "image") {
+    const early = Math.round(((refined.title.intro?.seconds ?? 0) + 1) * 10) / 10;
+    refined.frames.numberLooks = refined.frames.numberLooks.map((look) => ({ ...look, seconds: Math.min(look.seconds, early) }));
+  }
   const slots = lookSlots(refined);
   // EC-5: AIが答えた字の箱を直してから、切り抜き・色を測る
   for (const slot of slots) {
@@ -2271,6 +2277,23 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       if (ink !== null && ink >= 0.8 && ink <= 12) slot.setCharHeight(ink / INK_RATIO);
       console.info(`[exactCopy] ${slot.id}: 字の高さ${ink === null ? "測れない" : `${ink.toFixed(2)}%`}(${secondsOf(slot.look)}秒・箱${JSON.stringify(slot.look.box)}・字${color}・外${strokeColor ?? bandColor ?? "なし"})`);
     }
+  }
+  // K-23: 順位の数字の2番目からは同じ見た目のことが多いので、字と縁の明るさが多数と逆の物は、字と縁の色を入れ替える
+  // (小さい数字は字と縁を取り違えやすく、ランキングの正解で「4位」が黒い字・白い縁になった。正解は白い字・黒い縁)
+  const numberLooks = refined.frames?.numberLooks;
+  if (numberLooks && numberLooks.length >= 3) {
+    const light = (hex: string) => {
+      const [r, g, b] = hexToRgb(hex);
+      return r + g + b > 384;
+    };
+    const rest = numberLooks.slice(1).filter((look) => look.strokeColor);
+    const lightFill = rest.filter((look) => light(look.color)).length;
+    const majority = lightFill * 2 >= rest.length;
+    numberLooks.forEach((look, i) => {
+      if (i === 0 || !look.strokeColor || light(look.color) === majority || light(look.strokeColor) !== majority) return;
+      console.info(`[exactCopy] number${i + 1}: 字${look.color}・縁${look.strokeColor} は、ほかの順位と明るさが逆なので入れ替える`);
+      numberLooks[i] = { ...look, color: look.strokeColor, strokeColor: look.color };
+    });
   }
   // K-11: タイトルの行ごとの字の大きさ(1行目に対する倍)。手本の「1行目は小さい問いかけ、2〜3行目は大きいテーマ」を、1つの大きさにしていた
   const firstTitleInk = inkOf.get("title1");
