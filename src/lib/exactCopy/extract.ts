@@ -2166,6 +2166,18 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       [color, strokeColor] = [strokeColor, color];
     }
     if (layered && !fixed) console.info(`[exactCopy] ${slot.id}: 色の重なりの順番で、字の中は ${color}・縁は ${strokeColor}`);
+    // AIが縁も帯も無いと答えた字幕(締めの段・強調)でも、箱の中の色のうち、字の色を外から囲んでいる色があれば縁にする
+    // (日韓の手本の「ご予約ください!」は水色の字・白い細い縁・外に黄色い光なのに、縁なしと読まれ、黒い縁で描かれた)
+    if (!fixed && !strokeColor && !slot.look.bandColor && (slot.id.startsWith("stage") || slot.id.startsWith("emphasis") || slot.id === "cta")) {
+      const fillRgb = hexToRgb(color);
+      const around = measured
+        .map(rgbToHex)
+        .find((candidate) => distance(hexToRgb(candidate), fillRgb) > 80 && innerColorSays(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, color, candidate) === "as-is");
+      if (around) {
+        strokeColor = around;
+        console.info(`[exactCopy] ${slot.id}: 縁なしと読んだが、字${color}を${around}が外から囲んでいるので縁にする`);
+      }
+    }
     if (strokeColor) used.push(hexToRgb(strokeColor));
     const bandColor = fixed ? slot.look.bandColor : slot.look.bandColor ? snapColor(slot.look.bandColor, measured, used) : null;
     slot.setLook({ ...slot.look, color, strokeColor, bandColor, glowColor: fixed ? null : keepGlow(slot.look.glowColor, measured, [color, strokeColor, bandColor]) });
@@ -2206,6 +2218,17 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
         const fontFamily = match.scoreOfCurrent !== undefined && match.score - match.scoreOfCurrent <= 0.05 ? slot.look.fontFamily : match.fontFamily;
         slot.setLook({ ...slot.look, fontFamily, color, strokeColor, bandColor, glowColor: fixed ? null : keepGlow(slot.look.glowColor, measured, [color, strokeColor, bandColor]) });
         console.info(`[exactCopy] ${slot.id}「${text}」: 描いて比べて ${match.fontFamily}${match.swapped ? "・字と縁の色を入れ替え" : ""}(似かた${match.score.toFixed(2)})`);
+      }
+    }
+    // 締めの段の縁の外側のもう1層(線か光)。光は、字・縁と離れた色の時だけ入れる(手本の「ご予約ください!」の黄色い光)
+    if (slot.id.startsWith("stage") && strokeColor && !fixed) {
+      const outer = measureOuterLayer(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, color, strokeColor);
+      if (outer && [color, strokeColor].every((c) => distance(hexToRgb(c), hexToRgb(outer.color)) > 60)) {
+        slot.setLook({
+          ...slot.look,
+          ...(outer.kind === "line" ? { outerStroke: { color: outer.color, widthPx: Math.max(1, Math.min(30, outer.widthPx)) } } : { glowColor: outer.color }),
+        });
+        console.info(`[exactCopy] ${slot.id}: 縁の外側にもう1層(${outer.kind === "line" ? "線" : "光"}・${outer.color}・太さ${outer.widthPx}px)`);
       }
     }
     // E44: 強調の縁の外側のもう1層(線か光)を測って覚える
