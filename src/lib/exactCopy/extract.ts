@@ -51,7 +51,7 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 41: 手本の10秒あたりの効果音の数を型に入れる
 // 42: タイトルの行ごとの縦横の範囲を、画面の字と縁の色の組から測る
 // 43: 字の高さの2割より太いタイトルの縁は使わない
-const EXTRACT_VERSION = 61;
+const EXTRACT_VERSION = 62;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 /** 色を測るための絵の大きさ。 */
@@ -1202,7 +1202,17 @@ export const toReferenceTemplate = (raw: ExtractedTemplate, meta: { name: string
   const captionLook = toLook(raw.caption.look);
   const lineHeight = raw.caption.charHeightPercent * 1.3;
   // 字幕の下に見出し・カードがある時は、字幕の下の端を固定して、2行になったら上へ伸ばす(下の物に重ならないように)
-  const objectBelow = raw.compare ? Math.min(raw.compare.yPercent - raw.compare.heightPercent / 2, raw.compare.topic ? raw.compare.topic.yPercent - raw.compare.topic.charHeightPercent : 100) : 100;
+  const cardTop = raw.compare ? Math.min(raw.compare.yPercent - raw.compare.heightPercent / 2, raw.compare.topic ? raw.compare.topic.yPercent - raw.compare.topic.charHeightPercent : 100) : 100;
+  // ランキングで大きく出す写真が字幕の下にあり、横の範囲が字幕と重なる時は、写真の上の端も見る
+  // (見ていなかったので、2行の字幕が下へ伸び、2行目が写真の下に隠れた。ランキング正解の30秒「チャーミング…」)
+  const popup = raw.frames?.popup;
+  const popupTop =
+    popup &&
+    popup.yPercent - popup.heightPercent / 2 > raw.caption.topPercent &&
+    Math.abs(popup.xPercent - raw.caption.xPercent) < (popup.widthPercent + raw.caption.maxWidthPercent) / 2
+      ? popup.yPercent - popup.heightPercent / 2
+      : 100;
+  const objectBelow = Math.min(cardTop, popupTop);
   const captionBottom = raw.caption.topPercent + lineHeight * Math.max(1, Math.round(raw.caption.lines));
   const kind = raw.kind === "ranking" && !raw.frames ? "none" : raw.kind === "compare" && !raw.compare ? "none" : raw.kind;
   const titleFont = fontPx(raw.title.charHeightPercent, 28, 120);
