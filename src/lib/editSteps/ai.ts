@@ -625,6 +625,32 @@ ${template.hasCta
   : "- cta: 空の文字で答える。"}
 `.trim();
 
+/** タイトルの文字数の上限(改行と、色を変える言葉の印は数えない)。 */
+const TITLE_MAX_CHARS = 20;
+/** 手本の型がある時は、手本と同じ行数(3行のこともある)で書くので、上限を広げる(ランキングの正解は3行で21文字)。 */
+const TEMPLATE_TITLE_MAX_CHARS = 30;
+
+/**
+ * タイトルを上限の文字数に収める。改行と、色を変える言葉の印({1:日本})は数えない。
+ * 前は改行まで数えて20文字で切っていたため、3行のタイトル「どれを治すべき？\n矯正した方がいい\n歯の症状」が「…歯の」で切れていた。
+ * 上限を超える時は、印を外して文字だけを上限で切る(印ごと切ると印が壊れる)。改行は残す。
+ */
+export const limitTitle = (raw: string, max: number): string => {
+  const title = raw.trim();
+  const visible = title.replace(/\{\d+:([^{}]*)\}/g, "$1");
+  if (visible.replace(/\n/g, "").length <= max) return title;
+  let count = 0;
+  let out = "";
+  for (const ch of visible) {
+    if (ch !== "\n") {
+      if (count >= max) break;
+      count++;
+    }
+    out += ch;
+  }
+  return out.trim();
+};
+
 /** 8. 左上のタイトルと、画面に置く物(ランキングの枠・比べるカード・図)を決める。 */
 export const decideObjects = async (input: {
   absolutePath: string;
@@ -733,8 +759,7 @@ export const decideObjects = async (input: {
   const layout: ObjectLayout =
     result.layout === "figure" ? (figure ? "figure" : "none") : result.layout === "ranking" && result.frameCount < 2 ? "none" : result.layout;
   return {
-    // 色を変える言葉の印({1:日本})は数えずに20文字まで(印ごと切ると、印が壊れる)
-    title: result.title.trim().replace(/\{\d+:[^{}]*\}/g, '').length + [...result.title.trim().matchAll(/\{\d+:([^{}]*)\}/g)].reduce((sum, m) => sum + m[1].length, 0) <= 20 ? result.title.trim() : result.title.trim().replace(/\{\d+:([^{}]*)\}/g, '$1').slice(0, 20),
+    title: limitTitle(result.title, input.template ? TEMPLATE_TITLE_MAX_CHARS : TITLE_MAX_CHARS),
     layout,
     // 比べるカードの数: 型がある時は比べている物の数(2〜4)。型が無い時は今まで通り2枚
     frameCount: layout === "ranking" ? clamp(result.frameCount, 2, 10) : layout === "compare" ? (input.template ? clamp(result.frameCount, 2, 4) : 2) : 0,
