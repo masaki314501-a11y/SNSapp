@@ -1854,3 +1854,12 @@ K-15〜K-19を入れて、4本を作り直し中(11/30 14:40〜)。直す前に�
 | G-3b | AnimatedCaption.tsx | 字幕の余白を、左右108px・上下192px以上に(上に置く時の余白が160pxで線の外だった) |
 | G-3c | textWrap.ts・TextOverlays.tsx | 文字の重ね物の最大幅を、画面の9割から8割へ |
 | G-3d | Hook.tsx・CTA.tsx | 冒頭の見出し・締めの余白を線の中に |
+
+### 11/30 21:10 優先の変更(内藤さん): 仕上げ(顔にかからない等)は後回し。色の2つを先に
+- ①RGBで色を測って合わせる(参考: https://www.peko-step.com/tool/tfcolor.html RGBとカラーコードの変換) … snsapp-a6
+- ②色彩検定のPCCS(色相とトーン)で色を選ぶ(参考: https://irotosai.com/sikisaikentei-3rd-grad-color-pccs/) … 道具はsnsapp-c4(下のC-1)、つなぎはsnsapp-a6
+- ガイド線は続ける
+
+| 番号 | 直した所 | 中身 |
+|---|---|---|
+| C-1 | src/lib/editSteps/pccs.ts | ②の道具。toPccs(色→PCCSの色相1〜24・トーン v b s dp lt sf d dk p ltg g dkg・無彩色 W ltGy mGy dkGy Bk)、fromPccs、suggestColors(基の色, 決まり)、contrastRatio。決まりは色相の差(0同一・1隣接・2〜3類似・4〜7中差・8〜10対照・11〜12補色)と、同一・類似・対照トーン、アクセント。参考の記事には配色の決まりの数字が無かったので、色彩検定3級の一般的な決まりで作った。PCCSの色票の正確なRGBは公開の表が無いため、色相・トーンの位置はHSVでのおよその位置 |
