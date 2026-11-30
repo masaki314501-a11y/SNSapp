@@ -2398,7 +2398,7 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       popupBox.seconds = seconds;
     }
     // 写真を出す長さは項目ごとに違う(ランキングの正解は1〜18秒)ので、出た順に1つずつ測る。真ん中の値は、項目の数が多い時の残りに使う
-    const items = measurePopupItems(shots, 108, 192, popupBox, popupBox.name.yPercent);
+    const items = measurePopupItems(shots, 108, 192, popupBox, popupBox.name.yPercent, popupBox.name.look.bandColor);
     if (items) {
       const sorted = [...items.itemSeconds].sort((a, b) => a - b);
       console.info(`[exactCopy] 大きく出した写真の長さ(出た順): ${items.itemSeconds.join("・")}秒(始まり${items.startSeconds.join("・")}秒)・名前は${items.nameUntilNext ? "次の項目まで残す" : "写真と一緒に消す"}`);
@@ -2726,7 +2726,7 @@ export const measureShownSeconds = (
 
 /**
  * 大きく出した写真を出している長さを、項目ごとに、出た順に測る(0.5秒ごとの場面)。
- * 項目の始まり = 名前の所が急に変わり(前の場面との差が40より大きい)、そのあと1秒は落ち着いている場面。
+ * 項目の始まり = 名前の所が急に変わり(前の場面との差が40より大きい)、そのあと落ち着いている場面。
  * 写真を出している長さ = 始まりから、写真の所が急に変わる(差が40より大きい)場面まで(始まりの1秒後から探す)。
  * 名前が次の項目まで残るか = 名前の所が次に変わるのが、次の項目の始まりと同じ(0.5秒以内)項目が多いか。
  * ランキングの正解は、写真を出す長さが項目ごとに約1・18・3.5・6・2・6秒と違い、名前は次の項目まで残っていた。
@@ -2737,7 +2737,8 @@ export const measurePopupItems = (
   width: number,
   height: number,
   popup: { xPercent: number; yPercent: number; widthPercent: number; heightPercent: number },
-  nameYPercent: number
+  nameYPercent: number,
+  bandColor: string
 ): { itemSeconds: number[]; startSeconds: number[]; nameUntilNext: boolean } | null => {
   const region = (x0p: number, x1p: number, y0p: number, y1p: number) => ({
     x0: Math.max(0, Math.round((x0p / 100) * width)),
@@ -2746,8 +2747,31 @@ export const measurePopupItems = (
     y1: Math.min(height, Math.round((y1p / 100) * height)),
   });
   const photo = region(popup.xPercent - popup.widthPercent * 0.45, popup.xPercent + popup.widthPercent * 0.45, popup.yPercent - popup.heightPercent * 0.45, popup.yPercent + popup.heightPercent * 0.45);
-  const name = region(popup.xPercent - popup.widthPercent / 4, popup.xPercent + popup.widthPercent / 4, nameYPercent - 1.5, nameYPercent + 1.5);
-  if (photo.x1 <= photo.x0 || photo.y1 <= photo.y0 || name.x1 <= name.x0 || name.y1 <= name.y0) return null;
+  // 名前の所は、短い名前(「開咬」の2文字)でも帯の中に収まるよう、真ん中の狭い所(箱の幅の1/10ずつ)だけを見る
+  // (広く見ると、帯の横で動く人を名前の変わり目と取り違えた)
+  // 帯の高さはAIの答え(ずれる)に頼らず、答えの上下4%の中で、帯の色が多くの場面に出ている行から決める
+  const band = hexToRgb(bandColor);
+  const columns = region(popup.xPercent - popup.widthPercent / 10, popup.xPercent + popup.widthPercent / 10, 0, 100);
+  const bandShare = (pixels: Uint8Array, y0: number, y1: number) => {
+    let hit = 0;
+    let n = 0;
+    for (let y = y0; y < y1; y++)
+      for (let x = columns.x0; x < columns.x1; x++) {
+        const i = (y * width + x) * 3;
+        if (distance([pixels[i], pixels[i + 1], pixels[i + 2]], band) < 60) hit++;
+        n++;
+      }
+    return n ? hit / n : 0;
+  };
+  const search = region(0, 100, nameYPercent - 4, nameYPercent + 4);
+  const rowCounts: { y: number; count: number }[] = [];
+  for (let y = search.y0; y < search.y1; y++) rowCounts.push({ y, count: frames.filter((f) => bandShare(f.pixels, y, y + 1) >= 0.2).length });
+  const most = Math.max(0, ...rowCounts.map((row) => row.count));
+  const bandRows = rowCounts.filter((row) => most > 0 && row.count >= most * 0.6).map((row) => row.y);
+  if (bandRows.length === 0) return null;
+  const name = { x0: columns.x0, x1: columns.x1, y0: Math.min(...bandRows), y1: Math.max(...bandRows) + 1 };
+  if (photo.x1 <= photo.x0 || photo.y1 <= photo.y0 || name.x1 <= name.x0) return null;
+  const bandShown = frames.map((f) => bandShare(f.pixels, name.y0, name.y1) >= 0.2);
   const diff = (a: Uint8Array, b: Uint8Array, r: typeof photo) => {
     let sum = 0;
     let n = 0;
@@ -2764,7 +2788,10 @@ export const measurePopupItems = (
   const photoDiff = frames.map((f, k) => (k === 0 ? 0 : diff(f.pixels, frames[k - 1].pixels, photo)));
   const starts: number[] = [];
   for (let k = 1; k + 2 < count; k++)
-    if (nameDiff[k] > 40 && nameDiff[k + 1] < 15 && nameDiff[k + 2] < 15 && (starts.length === 0 || k - starts[starts.length - 1] >= 2)) starts.push(k);
+    // 名前は2段階で出たり、出た直後に少し揺れたりする(ランキングの正解の八重歯は 2秒・2.5秒と2回変わり、3.5秒に少し揺れた)ので、
+    // 直後の場面が落ち着いていて、その後3つの場面の真ん中の値も落ち着いていれば始まりとする
+    if (nameDiff[k] > 40 && bandShown[k + 1] && nameDiff[k + 1] < 15 && [nameDiff[k + 1], nameDiff[k + 2], nameDiff[k + 3] ?? 0].sort((a, b) => a - b)[1] < 15 && (starts.length === 0 || k - starts[starts.length - 1] >= 2))
+      starts.push(k);
   if (starts.length < 2) return null;
   const itemSeconds: number[] = [];
   let stays = 0;
