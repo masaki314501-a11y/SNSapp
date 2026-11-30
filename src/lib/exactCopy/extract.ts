@@ -51,7 +51,7 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 41: 手本の10秒あたりの効果音の数を型に入れる
 // 42: タイトルの行ごとの縦横の範囲を、画面の字と縁の色の組から測る
 // 43: 字の高さの2割より太いタイトルの縁は使わない
-const EXTRACT_VERSION = 65;
+const EXTRACT_VERSION = 67;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 /** 色を測るための絵の大きさ。 */
@@ -1535,6 +1535,38 @@ ${slots.map((slot) => `- ${slot.id}: ${slot.what}`).join("\n")}
 色は #RRGGBB。切り抜きごとに、id を付けて答えてください。
 `.trim();
 
+/** 箱の中で、その色に近い(距離40未満)画素の割合。 */
+export const shareInBox = (pixels: Uint8Array, width: number, height: number, box: { xPercent: number; yPercent: number; widthPercent: number; heightPercent: number }, hex: string): number => {
+  const target = hexToRgb(hex);
+  const x0 = Math.max(0, Math.floor(((box.xPercent - box.widthPercent / 2) / 100) * width));
+  const x1 = Math.min(width, Math.ceil(((box.xPercent + box.widthPercent / 2) / 100) * width));
+  const y0 = Math.max(0, Math.floor(((box.yPercent - box.heightPercent / 2) / 100) * height));
+  const y1 = Math.min(height, Math.ceil(((box.yPercent + box.heightPercent / 2) / 100) * height));
+  let near = 0;
+  for (let y = y0; y < y1; y++)
+    for (let x = x0; x < x1; x++) {
+      const i = (y * width + x) * 3;
+      if (distance([pixels[i], pixels[i + 1], pixels[i + 2]], target) < 40) near++;
+    }
+  return near / Math.max(1, (x1 - x0) * (y1 - y0));
+};
+
+/**
+ * 順位の数字の見た目の組(字と縁)のうち、半分を超える組に出てくる色(縁の色として共通の物)。無ければ null。
+ * ランキングの手本2本とも、縁はどの順位も白で、字が金・銀・銅・黒と変わる。
+ */
+export const commonStrokeOf = (looks: { color: string; strokeColor?: string | null }[]): string | null => {
+  const pairs = looks.filter((look) => look.strokeColor).map((look) => [look.color, look.strokeColor!]);
+  if (pairs.length < 3) return null;
+  const candidates = pairs.flat();
+  let best: { color: string; count: number } | null = null;
+  for (const candidate of candidates) {
+    const count = pairs.filter((pair) => pair.some((c) => distance(hexToRgb(c), hexToRgb(candidate)) < 60)).length;
+    if (!best || count > best.count) best = { color: candidate, count };
+  }
+  return best && best.count * 2 > pairs.length ? best.color : null;
+};
+
 /**
  * 範囲(画面に対する%)の中で、字の色(どれか)に近い画素が3つ以上ある行の、一番上から一番下までの高さ(%)。無ければ null。
  * タイトルの行の範囲には、縁や外側の線が入っている時と入っていない時がある(日韓の正解は入り、ランキングの正解は入らない)ので、
@@ -2351,7 +2383,12 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
     if (!fixed) {
       const seen = new Set(measured.map(rgbToHex));
       const fields: [string, "color" | "strokeColor" | "bandColor", string | null][] = [["字", "color", color], ["縁", "strokeColor", strokeColor], ["帯", "bandColor", bandColor]];
-      const unmeasured = fields.filter((item): item is [string, "color" | "strokeColor" | "bandColor", string] => !!item[2] && !seen.has(item[2].toUpperCase()));
+      // 多い色(3%以上)に入らなくても、箱の中にその色の画素が0.5%以上あれば測れた色とする
+      // (順位の「1位」の金の字は小さく、多い色に入らずに銅に替えられた)
+      const unmeasured = fields.filter(
+        (item): item is [string, "color" | "strokeColor" | "bandColor", string] =>
+          !!item[2] && !seen.has(item[2].toUpperCase()) && shareInBox(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, item[2]) < 0.005
+      );
       for (const [, field, hex] of unmeasured) unmeasuredColors.push({ slot, field, hex });
       if (unmeasured.length)
         console.info(`[exactCopy] ${slot.id}: 箱の中で測れなかった色: ${unmeasured.map(([what, , hex]) => `${what}${hex}`).join("・")}(箱の中の色 ${[...seen].join(" ")})`);
@@ -2521,22 +2558,23 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       console.info(`[exactCopy] ${slot.id}: 測れなかった色${hex}(${toPccs(hex).notation})と同じ系統の色が手本に無い${slot.id.startsWith("emphasis") ? "ので、この強調の種類は入れない" : "(AIの答えのまま)"}`);
     }
   });
-  // K-23: 順位の数字の2番目からは同じ見た目のことが多いので、字と縁の明るさが多数と逆の物は、字と縁の色を入れ替える
-  // (小さい数字は字と縁を取り違えやすく、ランキングの正解で「4位」が黒い字・白い縁になった。正解は白い字・黒い縁)
+  // K-23(12/1 改): 順位の数字は、縁の色がどの順位も同じで、字の色が順位ごとに違う(金・銀・銅・黒など)。
+  // 字と縁の2色の組のうち、半分を超える順位に出てくる色を共通の縁とし、字がその色になっている順位は字と縁を入れ替える。
+  // (前は「2番目からは明るさが多数と同じ」とし、ランキングの手本2本とも、4位以下の黒い字・白い縁を白い字・黒い縁に入れ替えていた。
+  //  1位の金の字・白い縁も、色の重なりの見分けで逆になることがあった)
   const numberLooks = refined.frames?.numberLooks;
   if (numberLooks && numberLooks.length >= 3) {
-    const light = (hex: string) => {
-      const [r, g, b] = hexToRgb(hex);
-      return r + g + b > 384;
-    };
-    const rest = numberLooks.slice(1).filter((look) => look.strokeColor);
-    const lightFill = rest.filter((look) => light(look.color)).length;
-    const majority = lightFill * 2 >= rest.length;
-    numberLooks.forEach((look, i) => {
-      if (i === 0 || !look.strokeColor || light(look.color) === majority || light(look.strokeColor) !== majority) return;
-      console.info(`[exactCopy] number${i + 1}: 字${look.color}・縁${look.strokeColor} は、ほかの順位と明るさが逆なので入れ替える`);
-      numberLooks[i] = { ...look, color: look.strokeColor, strokeColor: look.color };
-    });
+    const commonStroke = commonStrokeOf(numberLooks);
+    if (commonStroke) {
+      numberLooks.forEach((look, i) => {
+        if (!look.strokeColor) return;
+        const fillIsCommon = distance(hexToRgb(look.color), hexToRgb(commonStroke)) < 60;
+        const strokeIsCommon = distance(hexToRgb(look.strokeColor), hexToRgb(commonStroke)) < 60;
+        if (!fillIsCommon || strokeIsCommon) return;
+        console.info(`[exactCopy] number${i + 1}: 字${look.color}・縁${look.strokeColor} は、ほかの順位と共通の縁の色${commonStroke}が字になっているので入れ替える`);
+        numberLooks[i] = { ...look, color: look.strokeColor, strokeColor: look.color };
+      });
+    }
   }
   // K-11: タイトルの行ごとの字の大きさ(1行目に対する倍)。手本の「1行目は小さい問いかけ、2〜3行目は大きいテーマ」を、1つの大きさにしていた
   const firstTitleInk = inkOf.get("title1");
