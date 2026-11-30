@@ -51,7 +51,7 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 41: 手本の10秒あたりの効果音の数を型に入れる
 // 42: タイトルの行ごとの縦横の範囲を、画面の字と縁の色の組から測る
 // 43: 字の高さの2割より太いタイトルの縁は使わない
-const EXTRACT_VERSION = 63;
+const EXTRACT_VERSION = 65;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 /** 色を測るための絵の大きさ。 */
@@ -1535,6 +1535,77 @@ ${slots.map((slot) => `- ${slot.id}: ${slot.what}`).join("\n")}
 色は #RRGGBB。切り抜きごとに、id を付けて答えてください。
 `.trim();
 
+/**
+ * 範囲(画面に対する%)の中で、字の色(どれか)に近い画素が3つ以上ある行の、一番上から一番下までの高さ(%)。無ければ null。
+ * タイトルの行の範囲には、縁や外側の線が入っている時と入っていない時がある(日韓の正解は入り、ランキングの正解は入らない)ので、
+ * 縁の太さを引くのでなく、字の色の画素そのものの高さを数える。
+ */
+export const measureFillHeight = (
+  pixels: Uint8Array,
+  width: number,
+  height: number,
+  extent: { top: number; bottom: number; left: number; right: number },
+  fills: string[]
+): number | null => {
+  const targets = fills.map(hexToRgb);
+  const x0 = Math.max(0, Math.floor((extent.left / 100) * width));
+  const x1 = Math.min(width, Math.ceil((extent.right / 100) * width));
+  const y0 = Math.max(0, Math.floor(((extent.top - 0.5) / 100) * height));
+  const y1 = Math.min(height, Math.ceil(((extent.bottom + 0.5) / 100) * height));
+  let first = -1;
+  let last = -1;
+  for (let y = y0; y < y1; y++) {
+    let count = 0;
+    for (let x = x0; x < x1 && count < 3; x++) {
+      const i = (y * width + x) * 3;
+      const rgb: Rgb = [pixels[i], pixels[i + 1], pixels[i + 2]];
+      if (targets.some((target) => distance(rgb, target) < 55)) count++;
+    }
+    if (count >= 3) {
+      if (first < 0) first = y;
+      last = y;
+    }
+  }
+  return first < 0 ? null : ((last - first + 1) / height) * 100;
+};
+
+/**
+ * 字の後ろの帯の高さ(画面に対する%)。箱の真ん中の行から上下へ、帯の色が行の1/4以上ある行が続く所を数える。無ければ null。
+ * 帯の中の字の高さは、横の線の多い字だと縦に続く画素が短く、小さく測れた(ランキングの正解の名前「八重歯」が48px・手本は67px)ので、
+ * 帯の高さから字の大きさを出すのに使う。
+ */
+export const measureBandHeight = (
+  pixels: Uint8Array,
+  width: number,
+  height: number,
+  box: { xPercent: number; yPercent: number; widthPercent: number; heightPercent: number },
+  bandColor: string
+): number | null => {
+  const band = hexToRgb(bandColor);
+  const x0 = Math.max(0, Math.floor(((box.xPercent - box.widthPercent / 2) / 100) * width));
+  const x1 = Math.min(width, Math.ceil(((box.xPercent + box.widthPercent / 2) / 100) * width));
+  const bandRow = (y: number) => {
+    let n = 0;
+    for (let x = x0; x < x1; x++) {
+      const i = (y * width + x) * 3;
+      if (distance([pixels[i], pixels[i + 1], pixels[i + 2]], band) < 60) n++;
+    }
+    // 字のある行は帯の色が字で隠れるので、箱の幅の8%あれば帯の行とする(1/4にすると、字のある行で帯が途切れた)
+    return n >= Math.max(4, (x1 - x0) * 0.08);
+  };
+  const center = Math.round((box.yPercent / 100) * height);
+  const reach = Math.round((box.heightPercent / 100) * height * 1.5);
+  if (center < 0 || center >= height || !bandRow(center)) return null;
+  let top = center;
+  let bottom = center;
+  while (top - 1 >= Math.max(0, center - reach) && bandRow(top - 1)) top--;
+  while (bottom + 1 < Math.min(height, center + reach) && bandRow(bottom + 1)) bottom++;
+  return ((bottom - top + 1) / height) * 100;
+};
+
+/** 描いた帯の高さは、字の大きさの何倍か(行の高さ1.2 + 上下の余白0.12emずつ。TextOverlays と同じ)。 */
+const BAND_HEIGHT_RATIO = 1.44;
+
 /** ふつうの文字の、字の高さに対する文字の大きさ(漢字は字の大きさの約88%の高さで描かれる)。 */
 const INK_RATIO = 0.88;
 /** 描いた字幕(縁取り文字)で、字の色の画素の高さが字の大きさの何倍になるか(生成した動画で測った値)。 */
@@ -2405,6 +2476,14 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
         }
       }
       // 文字の大きさ(px)は字の高さより少し大きい。測った値がとんでもない時(背景を数えた等)は、AIの答えのまま
+      // 大きく出した写真の名前(帯の中の字)は、帯の高さから字の大きさを出す
+      if (slot.id === "popupName" && bandColor && !strokeColor) {
+        const bandHeight = measureBandHeight(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, bandColor);
+        if (bandHeight !== null && bandHeight >= 2 && bandHeight <= 15) {
+          console.info(`[exactCopy] popupName: 帯の高さ${bandHeight.toFixed(2)}%から、字の大きさ${(bandHeight / BAND_HEIGHT_RATIO).toFixed(2)}%(字の高さで測ると${ink?.toFixed(2) ?? "測れない"}%)`);
+          ink = (bandHeight / BAND_HEIGHT_RATIO) * INK_RATIO;
+        }
+      }
       if (ink !== null && ink >= 0.8 && ink <= 12) slot.setCharHeight(ink / INK_RATIO);
       console.info(`[exactCopy] ${slot.id}: 字の高さ${ink === null ? "測れない" : `${ink.toFixed(2)}%`}(${secondsOf(slot.look)}秒・箱${JSON.stringify(slot.look.box)}・字${color}・外${strokeColor ?? bandColor ?? "なし"})`);
     }
@@ -2660,9 +2739,15 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       };
       const inks = found.map((extent, i) => {
         const whole = extent.bottom - extent.top;
+        // 字の色の画素の高さを数えられれば、それを使う(縁を引くと、縁の入っていない行では小さくなりすぎた。
+        // ランキングの正解の2・3行目が手本の0.85〜0.9倍になった)
+        const fills = [lines[i].color, ...refined.title.wordColors.filter((word) => Math.round(word.line) === i + 1).map((word) => word.color)];
+        const fill = measureFillHeight(titlePixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, extent, fills);
+        if (fill !== null && fill >= whole * 0.4 && fill <= whole + 0.2) return fill;
         const ink = whole - edgePercent(i);
         return ink >= whole * 0.4 ? ink : whole;
       });
+      console.info(`[exactCopy] タイトルの行ごとの字の高さ: ${inks.map((ink, i) => `${i + 1}行目${ink.toFixed(2)}%(行の範囲${(found[i].bottom - found[i].top).toFixed(2)}%)`).join("・")}`);
       refined.title.charHeightPercent = Math.round((inks[0] / INK_RATIO) * 100) / 100;
       lines.forEach((line, i) => {
         line.sizeScale = i === 0 ? undefined : Math.min(3, Math.max(0.4, inks[i] / inks[0]));
