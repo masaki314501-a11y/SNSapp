@@ -1,4 +1,5 @@
 import { GoogleGenAI, Type, type Part, type Schema } from "@google/genai";
+import { RGB_RULE } from "@/lib/exactCopy/palette";
 import { z } from "zod";
 import {
   CAPTION_ANIMATION_OPTIONS,
@@ -678,6 +679,7 @@ export const decideObjects = async (input: {
     model: STEP_MODEL,
     label: "タイトルと枠",
     parts: [
+      { text: RGB_RULE },
       ...examples,
       ...guide,
       ...references,
@@ -967,6 +969,7 @@ export const pickEmphasis = async (input: {
     model: STEP_MODEL,
     label: "強調テロップ",
     parts: [
+      { text: RGB_RULE },
       ...examples,
       ...guide,
       ...references,

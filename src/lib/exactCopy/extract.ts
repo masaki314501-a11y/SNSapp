@@ -25,7 +25,7 @@ import {
 } from "./ai";
 import { drawGrid, encodePng } from "@/lib/editSteps/gridImage";
 import { toPccs } from "@/lib/editSteps/pccs";
-import { colorsNotInPalette, missedLooks, ReferencePalette, snapToReference } from "./palette";
+import { colorsNotInPalette, missedLooks, ReferencePalette, RGB_RULE, snapToReference } from "./palette";
 import { bestLook, MIN_MATCH_SCORE } from "./drawMatch";
 import { findTitleLayers, stableImageOf, type TitleLineLayers } from "./stableTitle";
 import { toReferenceLayout } from "@/lib/editSteps/logic";
@@ -54,7 +54,7 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 42: タイトルの行ごとの縦横の範囲を、画面の字と縁の色の組から測る
 // 43: 字の高さの2割より太いタイトルの縁は使わない
 // 69: 順位の数字の字の色を縁に囲まれた画素から測り、1位の字の高さを向きを決めた後で測り直す。AIの答えに無い順位(4位まで)も測って足す
-const EXTRACT_VERSION = 70;
+const EXTRACT_VERSION = 71;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 
 /**
@@ -1839,7 +1839,7 @@ const checkIntro = async (raw: ExtractedTemplate, file: StyleReferenceFile, dura
     model: STEP_MODEL,
     label: "見た目の手本の冒頭のタイトル",
     timeoutMs: EXTRACT_TIMEOUT_MS,
-    parts: [...parts, { text: INTRO_CHECK_PROMPT(times, raw.title) }],
+    parts: [{ text: RGB_RULE }, ...parts, { text: INTRO_CHECK_PROMPT(times, raw.title) }],
     schema: obj({ found: { type: Type.BOOLEAN }, seconds: num, xPercent: num, yPercent: num, charHeightPercent: num }),
     parse: z.object({ found: z.boolean(), seconds: positive, xPercent: percent, yPercent: percent, charHeightPercent: percent }),
   }).catch(() => null);
@@ -1976,7 +1976,7 @@ const surveyCaptions = async (raw: ExtractedTemplate, file: StyleReferenceFile, 
       model: STEP_MODEL,
       label: "見た目の手本の字幕",
       timeoutMs: EXTRACT_TIMEOUT_MS,
-      parts: [...chunk.flatMap((frame) => frame.parts), { text: CAPTION_SURVEY_PROMPT(chunk.map((frame) => frame.seconds)) }],
+      parts: [{ text: RGB_RULE }, ...chunk.flatMap((frame) => frame.parts), { text: CAPTION_SURVEY_PROMPT(chunk.map((frame) => frame.seconds)) }],
       schema: {
         type: Type.OBJECT,
         properties: { captions: { type: Type.ARRAY, items: obj({ seconds: num, text: str, role: str, look: itemLook, box: boxSchema }) } },
@@ -2293,7 +2293,7 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       model: STEP_MODEL,
       label: "見た目の手本の文字の見た目",
       timeoutMs: EXTRACT_TIMEOUT_MS,
-      parts: [...crops, { text: LOOK_CHECK_PROMPT(shown) }],
+      parts: [{ text: RGB_RULE }, ...crops, { text: LOOK_CHECK_PROMPT(shown) }],
       schema: {
         type: Type.OBJECT,
         properties: {
@@ -3664,7 +3664,7 @@ export const extractReferenceTemplate = (
       model: STEP_MODEL,
       label: "見た目の手本の型",
       timeoutMs: EXTRACT_TIMEOUT_MS,
-      parts: [...media, ...stills, { text: TEMPLATE_EXTRACT_PROMPT(stillTimes) }],
+      parts: [{ text: RGB_RULE }, ...media, ...stills, { text: TEMPLATE_EXTRACT_PROMPT(stillTimes) }],
       schema: RESPONSE_SCHEMA,
       parse: RESPONSE_PARSE,
     });
