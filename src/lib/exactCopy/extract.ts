@@ -61,13 +61,15 @@ const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
  * ファイルが無い時は②(今まで通り)。アプリを止めずに切り替えられるよう、型を作るたびに読む。
  */
 const COLOR_STAGE_FILE = path.join(os.tmpdir(), "sns-color-stage");
-export const colorStage = (): 1 | 2 => {
+const colorStageText = (): string => {
   try {
-    return readFileSync(COLOR_STAGE_FILE, "utf8").trim() === "1" ? 1 : 2;
+    return readFileSync(COLOR_STAGE_FILE, "utf8").trim();
   } catch {
-    return 2;
+    return "";
   }
 };
+/** 中身が「1」で始まる時は①(「1b」のように後ろに字を付けると、①の型を別に作り直せる)。 */
+export const colorStage = (): 1 | 2 => (colorStageText().startsWith("1") ? 1 : 2);
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 /** 色を測るための絵の大きさ。 */
 const SAMPLE_WIDTH = 540;
@@ -3486,7 +3488,7 @@ export const extractReferenceTemplate = (
   const referencePath = referencePaths[0];
   if (!file || !referencePath) return Promise.resolve(null);
   const id = referenceIdOf(referencePath);
-  const key = `v${EXTRACT_VERSION}${colorStage() === 1 ? "_c1" : ""}_${id}`;
+  const key = `v${EXTRACT_VERSION}${colorStage() === 1 ? `_c${colorStageText().replace(/[^0-9a-z]/gi, "")}` : ""}_${id}`;
   if (options.fresh) memory.delete(key);
   const running = memory.get(key);
   if (running) return running;
