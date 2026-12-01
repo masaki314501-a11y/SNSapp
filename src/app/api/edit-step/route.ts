@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { buildColorStandard, checkColorStandard, colorRolesOf } from "@/lib/editSteps/colorStandard";
 import { measureReferenceZooms } from "@/lib/exactCopy/zoomMeasure";
 import { applyReferenceZooms } from "@/lib/editSteps/referenceZoom";
 import { NextResponse } from "next/server";
@@ -847,6 +848,20 @@ export async function POST(request: Request) {
             globalImages: parsed.data.globalImages,
             lightAdjusted: light.adjust,
           });
+          // 色の進め方②(内藤さん12/1): 手本で測った色をPCCSで読んだ「色の選び方の基準」に、生成の色が入っているかを確かめる
+          if (template) {
+            const standard = buildColorStandard(colorRolesOf(template));
+            const problems = checkColorStandard(standard, colorRolesOf(result.state, ["snapshots", "editSteps"]));
+            result.items.push({
+              id: "color-standard",
+              group: "クオリティ",
+              label: "色の選び方が手本の基準(色彩検定PCCS)に合う",
+              status: problems.length === 0 ? "ok" : "review",
+              detail:
+                (problems.length === 0 ? "全部の色が手本の基準に入っています。" : `基準から外れる色が${problems.length}個あります: ${problems.slice(0, 5).map((p) => `${p.hex}(${p.notation})${p.problem}`).join("、")}。`) +
+                ` 基準: ${standard.rules.join(" / ")}`,
+            });
+          }
           const ng = result.items.filter((item) => item.status === "ng").length;
           const review = result.items.filter((item) => item.status === "review").length;
           return {
