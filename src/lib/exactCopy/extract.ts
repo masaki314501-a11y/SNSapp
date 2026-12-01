@@ -68,7 +68,7 @@ const colorStageText = (): string => {
     return "";
   }
 };
-/** 中身が「1」で始まる時は①(「1b」のように後ろに字を付けると、①の型を別に作り直せる)。 */
+/** 中身が「1」で始まる時は①。「1b」「2b」のように書くと、その段階の型を別に作り直せる(中身が無い時・ファイルが無い時は②)。 */
 export const colorStage = (): 1 | 2 => (colorStageText().startsWith("1") ? 1 : 2);
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 /** 色を測るための絵の大きさ。 */
@@ -3504,7 +3504,7 @@ export const extractReferenceTemplate = (
   const referencePath = referencePaths[0];
   if (!file || !referencePath) return Promise.resolve(null);
   const id = referenceIdOf(referencePath);
-  const key = `v${EXTRACT_VERSION}${colorStage() === 1 ? `_c${colorStageText().replace(/[^0-9a-z]/gi, "")}` : ""}_${id}`;
+  const key = `v${EXTRACT_VERSION}${colorStageText() ? `_c${colorStageText().replace(/[^0-9a-z]/gi, "")}` : ""}_${id}`;
   if (options.fresh) memory.delete(key);
   const running = memory.get(key);
   if (running) return running;
