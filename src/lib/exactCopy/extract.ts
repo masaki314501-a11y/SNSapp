@@ -52,7 +52,8 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 41: 手本の10秒あたりの効果音の数を型に入れる
 // 42: タイトルの行ごとの縦横の範囲を、画面の字と縁の色の組から測る
 // 43: 字の高さの2割より太いタイトルの縁は使わない
-const EXTRACT_VERSION = 68;
+// 69: 順位の数字の字の色を縁に囲まれた画素から測り、1位の字の高さを向きを決めた後で測り直す。AIの答えに無い順位(4位まで)も測って足す
+const EXTRACT_VERSION = 69;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 
 /**
@@ -1574,14 +1575,72 @@ export const shareInBox = (pixels: Uint8Array, width: number, height: number, bo
  */
 export const commonStrokeOf = (looks: { color: string; strokeColor?: string | null }[]): string | null => {
   const pairs = looks.filter((look) => look.strokeColor).map((look) => [look.color, look.strokeColor!]);
-  if (pairs.length < 3) return null;
+  if (pairs.length < 2) return null;
   const candidates = pairs.flat();
+  const countOf = (candidate: string) => pairs.filter((pair) => pair.some((c) => distance(hexToRgb(c), hexToRgb(candidate)) < 60)).length;
   let best: { color: string; count: number } | null = null;
   for (const candidate of candidates) {
-    const count = pairs.filter((pair) => pair.some((c) => distance(hexToRgb(c), hexToRgb(candidate)) < 60)).length;
+    const count = countOf(candidate);
     if (!best || count > best.count) best = { color: candidate, count };
   }
-  return best && best.count * 2 > pairs.length ? best.color : null;
+  if (!best || best.count * 2 <= pairs.length) return null;
+  // 同じ数だけ出てくる別の色があれば、どちらが縁か決められない(白い字・黒い縁と黒い字・白い縁の2組など)
+  const tie = candidates.some((c) => distance(hexToRgb(c), hexToRgb(best!.color)) >= 60 && countOf(c) === best!.count);
+  return tie ? null : best.color;
+};
+
+/**
+ * 縁(strokeHex)に上下左右とも囲まれた画素のうち、いちばん多い色(そのまわり距離50以内の平均)を、字の中の色とする。
+ * 囲まれた画素が少ない(10未満)時は null。順位の数字は小さく、銅の字(ランキングの手本の3位)の画素は茶色の近い色に割れて
+ * 多い色(3%以上)に入らず、AIの答えが背景の灰に寄せられていた。縁の内側だけを数えれば、背景は入らない。
+ */
+export const measureEnclosedFill = (
+  pixels: Uint8Array,
+  width: number,
+  height: number,
+  box: { xPercent: number; yPercent: number; widthPercent: number; heightPercent: number },
+  strokeHex: string
+): { color: string; count: number } | null => {
+  const stroke = hexToRgb(strokeHex);
+  const x0 = Math.max(0, Math.floor(((box.xPercent - box.widthPercent / 2) / 100) * width));
+  const x1 = Math.min(width, Math.ceil(((box.xPercent + box.widthPercent / 2) / 100) * width));
+  const y0 = Math.max(0, Math.floor(((box.yPercent - box.heightPercent / 2) / 100) * height));
+  const y1 = Math.min(height, Math.ceil(((box.yPercent + box.heightPercent / 2) / 100) * height));
+  const at = (x: number, y: number): Rgb => {
+    const i = (y * width + x) * 3;
+    return [pixels[i], pixels[i + 1], pixels[i + 2]];
+  };
+  const reach = Math.max(4, Math.round((y1 - y0) * 0.5));
+  const hits = (x: number, y: number, dx: number, dy: number) => {
+    for (let k = 1; k <= reach; k++) {
+      const xx = x + dx * k;
+      const yy = y + dy * k;
+      if (xx < 0 || yy < 0 || xx >= width || yy >= height) return false;
+      if (distance(at(xx, yy), stroke) < 60) return true;
+    }
+    return false;
+  };
+  const inside: Rgb[] = [];
+  for (let y = y0; y < y1; y++)
+    for (let x = x0; x < x1; x++) {
+      const rgb = at(x, y);
+      // 縁と字の境目の混ざった色は数えない
+      if (distance(rgb, stroke) < 120) continue;
+      if (hits(x, y, 1, 0) && hits(x, y, -1, 0) && hits(x, y, 0, 1) && hits(x, y, 0, -1)) inside.push(rgb);
+    }
+  if (inside.length < 10) return null;
+  let center = inside[0];
+  let most = 0;
+  for (let i = 0; i < inside.length; i += 3) {
+    const n = inside.filter((other) => distance(other, inside[i]) < 50).length;
+    if (n > most) {
+      most = n;
+      center = inside[i];
+    }
+  }
+  const near = inside.filter((other) => distance(other, center) < 50);
+  const mean = [0, 1, 2].map((k) => near.reduce((sum, rgb) => sum + rgb[k], 0) / near.length) as Rgb;
+  return { color: rgbToHex(mean), count: near.length };
 };
 
 /**
@@ -2359,27 +2418,31 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
   // 順位の数字が枠の左下にある時は、数字の箱をAIの答えでなく枠の位置から決める
   // (AIの箱が型を作るたびに揺れ、ランキングの正解で枠の外(横25%・縦28/40/52/64%)を測って、数字がとても小さく、3位が灰色になった)
   const rankFrames0 = refined.frames;
-  if (rankFrames0 && rankFrames0.numberPosition === "bottom-left" && rankFrames0.count >= 2) {
+  /** i番目(0から)の枠の左下の、順位の数字の箱。枠の左下に数字が無い型・枠が小さすぎる時は null。 */
+  const rankNumberBox = (i: number): RawLook["box"] | null => {
+    if (!rankFrames0 || rankFrames0.numberPosition !== "bottom-left" || rankFrames0.count < 2) return null;
     const each = (rankFrames0.bottomPercent - rankFrames0.topPercent - rankFrames0.gapPercent * (rankFrames0.count - 1)) / rankFrames0.count;
+    if (each <= 2 || i >= rankFrames0.count) return null;
     const left = rankFrames0.xPercent - rankFrames0.widthPercent / 2;
-    if (each > 2) {
-      for (const slot of slots) {
-        const match = /^number(\d+)$/.exec(slot.id);
-        if (!match) continue;
-        const i = Number(match[1]) - 1;
-        const top = rankFrames0.topPercent + i * (each + rankFrames0.gapPercent);
-        slot.look = { ...slot.look, box: { xPercent: left + rankFrames0.widthPercent * 0.28, yPercent: top + each * 0.75, widthPercent: rankFrames0.widthPercent * 0.5, heightPercent: each * 0.45 } };
-      }
-    }
+    const top = rankFrames0.topPercent + i * (each + rankFrames0.gapPercent);
+    return { xPercent: left + rankFrames0.widthPercent * 0.28, yPercent: top + each * 0.75, widthPercent: rankFrames0.widthPercent * 0.5, heightPercent: each * 0.45 };
+  };
+  for (const slot of slots) {
+    const match = /^number(\d+)$/.exec(slot.id);
+    const box = match ? rankNumberBox(Number(match[1]) - 1) : null;
+    if (box) slot.look = { ...slot.look, box };
   }
   const fontConfirmed = new Set<string>();
   const unmeasuredColors: { slot: (typeof slots)[number]; field: "color" | "strokeColor" | "bandColor"; hex: string }[] = [];
+  // 順位の数字の場面と、枠の位置から決めた箱(あとで字の中の色と字の高さを測り直す)
+  const numberShots = new Map<string, { pixels: Uint8Array; box: RawLook["box"] }>();
   for (const slot of slots) {
     const pixels = await frameOf(secondsOf(slot.look));
     if (!pixels || pixels.length < SAMPLE_WIDTH * SAMPLE_HEIGHT * 3) {
       console.info(`[exactCopy] ${slot.id}: ${secondsOf(slot.look)}秒の場面を取り出せない`);
       continue;
     }
+    if (/^number\d+$/.test(slot.id)) numberShots.set(slot.id, { pixels, box: slot.look.box });
     const fixed = titleFixed.has(slot.id);
     if (!fixed) slot.look = { ...slot.look, box: alignBox(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, slot.look.color, slot.look.strokeColor ?? slot.look.bandColor) };
     const measured = dominantColors(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box);
@@ -2597,7 +2660,7 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
   // (前は「2番目からは明るさが多数と同じ」とし、ランキングの手本2本とも、4位以下の黒い字・白い縁を白い字・黒い縁に入れ替えていた。
   //  1位の金の字・白い縁も、色の重なりの見分けで逆になることがあった)
   const numberLooks = refined.frames?.numberLooks;
-  if (numberLooks && numberLooks.length >= 3) {
+  if (numberLooks && numberLooks.length >= 2) {
     const commonStroke = commonStrokeOf(numberLooks);
     if (commonStroke) {
       numberLooks.forEach((look, i) => {
@@ -2608,6 +2671,38 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
         console.info(`[exactCopy] number${i + 1}: 字${look.color}・縁${look.strokeColor} は、ほかの順位と共通の縁の色${commonStroke}が字になっているので入れ替える`);
         numberLooks[i] = { ...look, color: look.strokeColor, strokeColor: look.color };
       });
+      // 字の中の色を、共通の縁に囲まれた画素から測り直す(ランキングのいつもの手本で、3位の銅が背景の灰になった)
+      numberLooks.forEach((look, i) => {
+        const shot = numberShots.get(`number${i + 1}`);
+        if (!shot || !look.strokeColor || distance(hexToRgb(look.strokeColor), hexToRgb(commonStroke)) >= 60) return;
+        const fill = measureEnclosedFill(shot.pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, shot.box, look.strokeColor);
+        if (!fill || fill.count < 30 || distance(hexToRgb(fill.color), hexToRgb(look.color)) < 30) return;
+        console.info(`[exactCopy] number${i + 1}: 縁に囲まれた画素(${fill.count}個)から、字の色を ${look.color} → ${fill.color}`);
+        numberLooks[i] = { ...look, color: fill.color };
+      });
+      // AIが答えた見た目の数が枠の数(4位まで)より少ない時は、足りない順位も1位と同じ場面で測って足す
+      // (ランキングの正解で、AIが2位までしか答えず、3位から下の見た目が型に無かった)
+      const firstShot = numberShots.get("number1");
+      const wanted = Math.min(4, refined.frames?.count ?? 0);
+      for (let i = numberLooks.length; firstShot && i < wanted; i++) {
+        const box = rankNumberBox(i);
+        const fill = box ? measureEnclosedFill(firstShot.pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, box, commonStroke) : null;
+        if (!box || !fill || fill.count < 30) break;
+        const last = numberLooks[numberLooks.length - 1];
+        console.info(`[exactCopy] number${i + 1}: AIの答えに無いので、縁に囲まれた画素(${fill.count}個)から 字${fill.color}・縁${commonStroke} を足す`);
+        numberLooks.push({ ...last, color: fill.color, strokeColor: commonStroke, box });
+      }
+      // 1位の字の高さは、字と縁の向きが決まった後の字の色で測り直す
+      // (向きが逆のまま白を字として測り、縁まで入った高さになって、数字が手本の約1.1倍になった)
+      const first = numberShots.get("number1");
+      const firstLook = numberLooks[0];
+      if (first && firstLook.strokeColor && refined.frames) {
+        const ink = measureInkHeight(first.pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, first.box, firstLook.color, firstLook.strokeColor);
+        if (ink !== null && ink >= 0.8 && ink <= 12) {
+          console.info(`[exactCopy] number1: 向きを決めた後の字#${firstLook.color.replace("#", "")}で、字の高さ${ink.toFixed(2)}%`);
+          refined.frames.numberCharHeightPercent = ink / INK_RATIO;
+        }
+      }
     }
   }
   // K-11: タイトルの行ごとの字の大きさ(1行目に対する倍)。手本の「1行目は小さい問いかけ、2〜3行目は大きいテーマ」を、1つの大きさにしていた
