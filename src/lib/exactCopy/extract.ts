@@ -2785,9 +2785,16 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
         console.info(`[exactCopy] 選ばれた方の丸: 太さ${compare.marker.strokeWidthPx}px → ${ring.strokeWidthPx}px・直径はカードの幅の${ring.diameterRatio}倍・中心はカードの上から${ring.centerFromTopRatio}`);
         compare.marker = { ...compare.marker, ...ring };
       }
-      // 内藤さん12/1: 丸の色も手本の画素の色にする。カードの中で0.3%以上ある鮮やかな色を、場面ごとに拾う
+      // 内藤さん12/1: 丸の色も手本の画素の色にする。丸は短い間しか出ないので(日韓のいつもの手本は4.5秒あたりだけ)、
+      // 0.5秒ごとの小さな場面で、カードの中で0.3%以上ある鮮やかな色を拾う(24場面だけだと丸の赤を取りこぼした)
       const vivid = (rgb: Rgb) => Math.max(...rgb) > 90 && (Math.max(...rgb) - Math.min(...rgb)) / Math.max(...rgb) > 0.45;
-      const ringColors = shots.flatMap((shot) => boxes.flatMap((box) => dominantColors(shot, SAMPLE_WIDTH, SAMPLE_HEIGHT, box, 0.003))).filter(vivid);
+      const ringColors: Rgb[] = [];
+      for (let t = 0.5; t < duration - 0.3 && t < 180; t += 0.5) {
+        const small = await rgbFrameAt(file, Math.round(t * 10) / 10, 108, 192).catch(() => null);
+        if (!small || small.length < 108 * 192 * 3) continue;
+        const view = new Uint8Array(small.buffer, small.byteOffset, 108 * 192 * 3);
+        for (const box of boxes) ringColors.push(...dominantColors(view, 108, 192, box, 0.003).filter(vivid));
+      }
       palette.add(ringColors, "丸(カードの中)");
       const before = compare.marker.color;
       compare.marker.color = snapToReference(before, ringColors, palette).hex;
