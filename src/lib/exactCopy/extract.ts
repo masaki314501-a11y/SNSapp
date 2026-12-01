@@ -24,7 +24,8 @@ import {
   type StyleReferenceFile,
 } from "./ai";
 import { drawGrid, encodePng } from "@/lib/editSteps/gridImage";
-import { hueDistance, toPccs } from "@/lib/editSteps/pccs";
+import { toPccs } from "@/lib/editSteps/pccs";
+import { colorsNotInPalette, missedLooks, ReferencePalette, snapToReference } from "./palette";
 import { bestLook, MIN_MATCH_SCORE } from "./drawMatch";
 import { findTitleLayers, stableImageOf, type TitleLineLayers } from "./stableTitle";
 import { toReferenceLayout } from "@/lib/editSteps/logic";
@@ -53,7 +54,7 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 42: タイトルの行ごとの縦横の範囲を、画面の字と縁の色の組から測る
 // 43: 字の高さの2割より太いタイトルの縁は使わない
 // 69: 順位の数字の字の色を縁に囲まれた画素から測り、1位の字の高さを向きを決めた後で測り直す。AIの答えに無い順位(4位まで)も測って足す
-const EXTRACT_VERSION = 69;
+const EXTRACT_VERSION = 70;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 
 /**
@@ -439,7 +440,7 @@ const rgbToHex = (rgb: Rgb) => `#${rgb.map((v) => Math.round(v).toString(16).pad
 const distance = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 /** 箱の中で多い色(似た色をまとめて、多い順。全体の3%未満の色は除く)。 */
-export const dominantColors = (pixels: Uint8Array, width: number, height: number, box: { xPercent: number; yPercent: number; widthPercent: number; heightPercent: number }): Rgb[] => {
+export const dominantColors = (pixels: Uint8Array, width: number, height: number, box: { xPercent: number; yPercent: number; widthPercent: number; heightPercent: number }, minShare = 0.03): Rgb[] => {
   const x0 = Math.max(0, Math.floor(((box.xPercent - box.widthPercent / 2) / 100) * width));
   const x1 = Math.min(width, Math.ceil(((box.xPercent + box.widthPercent / 2) / 100) * width));
   const y0 = Math.max(0, Math.floor(((box.yPercent - box.heightPercent / 2) / 100) * height));
@@ -460,7 +461,7 @@ export const dominantColors = (pixels: Uint8Array, width: number, height: number
   }
   if (total === 0) return [];
   return [...buckets.values()]
-    .filter((bucket) => bucket.count / total >= 0.03)
+    .filter((bucket) => bucket.count / total >= minShare)
     .sort((a, b) => b.count - a.count)
     .map((bucket) => bucket.sum.map((v) => v / bucket.count) as Rgb);
 };
@@ -476,22 +477,6 @@ export const snapColor = (guess: string, measured: Rgb[], exclude: Rgb[] = []): 
   return best && best.d <= 110 ? rgbToHex(best.rgb) : guess.toUpperCase();
 };
 
-/**
- * 内藤さん11/30①②: 箱の中で測れなかった色を、手本のほかの所で測った色(palette)のうち、PCCSで同じ系統の一番近い色に替える。
- * 同じ系統 = 有彩色は色相の番号の差が2以内、無彩色(白・灰・黒)は同じトーン。無ければ null(AIの答えのまま)。
- */
-export const resolveUnmeasuredColors = (unmeasured: { hex: string }[], palette: string[]): (string | null)[] =>
-  unmeasured.map(({ hex }) => {
-    const target = toPccs(hex);
-    const candidates = palette
-      .filter((other) => other.toUpperCase() !== hex.toUpperCase())
-      .filter((other) => {
-        const pccs = toPccs(other);
-        return target.isAchromatic ? pccs.isAchromatic && pccs.tone === target.tone : !pccs.isAchromatic && hueDistance(pccs.hue, target.hue) <= 2;
-      })
-      .sort((a, b) => distance(hexToRgb(a), hexToRgb(hex)) - distance(hexToRgb(b), hexToRgb(hex)));
-    return candidates[0]?.toUpperCase() ?? null;
-  });
 
 /**
  * 縁取り文字の「文字の色」と「縁取りの色」が入れ替わっていないかを、画素の並びで確かめる。
@@ -1954,6 +1939,9 @@ const captionBand = (raw: ExtractedTemplate) => {
  * 場面の絵を何枚か見せるだけだと、強調した字幕をふつうの字幕と取り違えることがあったため。
  * E40: AIには1秒ごとの字幕(文字・見た目・箱)だけを答えてもらい、色はその秒の画面で測って、見た目の同じ秒どうしをツールがまとめる。
  */
+/** 手本ごとの、字幕の見た目の調べ(取りこぼしの確かめに使う)。 */
+const surveyLooksByFile = new Map<string, { text: string; fill: string; edge: string | null; count: number }[]>();
+
 const surveyCaptions = async (raw: ExtractedTemplate, file: StyleReferenceFile, duration: number): Promise<ExtractedTemplate> => {
   if (file.kind !== "video" || duration <= 2) return raw;
   const band = captionBand(raw);
@@ -2025,6 +2013,11 @@ const surveyCaptions = async (raw: ExtractedTemplate, file: StyleReferenceFile, 
     seen.push({ seconds: item.seconds, text: item.text, role: item.role, look: item.look, box: item.box, ...(measured.measured ? measured : inBox) });
   }
   const grouped = groupSeenCaptions(seen);
+  // 取りこぼしの確かめに使う(型を仕上げる所で、型に入らなかった見た目を探す)
+  surveyLooksByFile.set(
+    file.absolutePath,
+    grouped.map((members) => ({ text: [...new Set(members.map((m) => m.text))].slice(0, 2).join("・").replace(/\n/g, ""), fill: members[0].fill, edge: members[0].edge ?? null, count: members.length }))
+  );
   if (process.env.EXACT_COPY_DEBUG)
     console.info(`[exactCopy] 1秒ごとの字幕: ${seen.map((m) => `${m.seconds}「${m.text.replace(/\n/g, "")}」${m.look.fontFamily}・字${m.fill}・縁${m.edge}・光${m.look.glowColor}・${m.measured ? "測" : "AI"}${m.oriented ? "向" : ""}`).join(" / ")}`);
   console.info(
@@ -2433,13 +2426,31 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
     if (box) slot.look = { ...slot.look, box };
   }
   const fontConfirmed = new Set<string>();
-  const unmeasuredColors: { slot: (typeof slots)[number]; field: "color" | "strokeColor" | "bandColor"; hex: string }[] = [];
+  // 内藤さん12/1: 手本の画面から測った色の一覧(材料)。字・縁・帯の箱ごとに、1%以上ある色を拾う
+  // (3%以上だけだと、小さい字の色を取りこぼした)。物(枠・カード・丸)の色は、物を測る所で足す
+  const palette = new ReferencePalette();
+  for (const slot of slots) {
+    const pixels = await frameOf(secondsOf(slot.look));
+    if (pixels && pixels.length >= SAMPLE_WIDTH * SAMPLE_HEIGHT * 3) palette.add(dominantColors(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, 0.01), slot.id);
+  }
+  const titleFixedColors = refined.title.lines.flatMap((line) => [line.color, line.strokeColor, line.bandColor].filter((c): c is string => !!c && titleFixed.size > 0));
+  palette.add(titleFixedColors.map(hexToRgb), "タイトル(変わらない画素)");
+  console.info(`[exactCopy] 手本の色の一覧: 字・縁・帯の箱から${palette.size}色`);
+  const replaced: string[] = [];
   // 順位の数字の場面と、枠の位置から決めた箱(あとで字の中の色と字の高さを測り直す)
   const numberShots = new Map<string, { pixels: Uint8Array; box: RawLook["box"] }>();
   for (const slot of slots) {
     const pixels = await frameOf(secondsOf(slot.look));
     if (!pixels || pixels.length < SAMPLE_WIDTH * SAMPLE_HEIGHT * 3) {
       console.info(`[exactCopy] ${slot.id}: ${secondsOf(slot.look)}秒の場面を取り出せない`);
+      // 内藤さん12/1: その所で測れなくても、AIの答えの色は残さず、手本の色の一覧でいちばん近い色にする
+      if (!titleFixed.has(slot.id)) {
+        const color = snapToReference(slot.look.color, [], palette).hex;
+        const strokeColor = slot.look.strokeColor ? snapToReference(slot.look.strokeColor, [], palette, [hexToRgb(color)]).hex : null;
+        const bandColor = slot.look.bandColor ? snapToReference(slot.look.bandColor, [], palette, [hexToRgb(color)]).hex : null;
+        replaced.push(`${slot.id}(その所で測れない) 字${slot.look.color}→${color}${strokeColor ? `・縁${slot.look.strokeColor}→${strokeColor}` : ""}${bandColor ? `・帯${slot.look.bandColor}→${bandColor}` : ""}(一覧)`);
+        slot.setLook({ ...slot.look, color, strokeColor, bandColor });
+      }
       continue;
     }
     if (/^number\d+$/.test(slot.id)) numberShots.set(slot.id, { pixels, box: slot.look.box });
@@ -2448,12 +2459,27 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
     const measured = dominantColors(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box);
     if (measured.length === 0) {
       console.info(`[exactCopy] ${slot.id}: 箱の中の色を測れない`);
+      // 内藤さん12/1: その所で測れなくても、AIの答えの色は残さず、手本の色の一覧でいちばん近い色にする
+      if (!titleFixed.has(slot.id)) {
+        const color = snapToReference(slot.look.color, [], palette).hex;
+        const strokeColor = slot.look.strokeColor ? snapToReference(slot.look.strokeColor, [], palette, [hexToRgb(color)]).hex : null;
+        const bandColor = slot.look.bandColor ? snapToReference(slot.look.bandColor, [], palette, [hexToRgb(color)]).hex : null;
+        replaced.push(`${slot.id}(その所で測れない) 字${slot.look.color}→${color}${strokeColor ? `・縁${slot.look.strokeColor}→${strokeColor}` : ""}${bandColor ? `・帯${slot.look.bandColor}→${bandColor}` : ""}(一覧)`);
+        slot.setLook({ ...slot.look, color, strokeColor, bandColor });
+      }
       continue;
     }
     // K-15: 変わらない画素から測ったタイトルの色は、そのまま使う(寄せたり入れ替えたりしない)
-    let color = fixed ? slot.look.color : snapColor(slot.look.color, measured);
+    // 内藤さん12/1: AIの答えた色は、必ず手本の画素の色に置き換える(その所で1%以上ある色 → 無ければ手本の色の一覧)
+    const local = dominantColors(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, 0.01);
+    const snap = (guess: string, what: string, exclude: Rgb[] = []) => {
+      const result = snapToReference(guess, local, palette, exclude);
+      if (result.hex !== guess.toUpperCase()) replaced.push(`${slot.id}の${what} ${guess.toUpperCase()}→${result.hex}(${result.from})`);
+      return result.hex;
+    };
+    let color = fixed ? slot.look.color : snap(slot.look.color, "字");
     const used = [hexToRgb(color)];
-    let strokeColor = fixed ? slot.look.strokeColor : slot.look.strokeColor ? snapColor(slot.look.strokeColor, measured, used) : null;
+    let strokeColor = fixed ? slot.look.strokeColor : slot.look.strokeColor ? snap(slot.look.strokeColor, "縁", used) : null;
     // 文字の色と縁取りの色が入れ替わっていたら直す。
     // E44: まず色のかたまりの重なりの順番で決め(innerColorSays)、はっきりしない時だけ今までの見分け方を使う
     const layered = fixed ? "keep" : strokeColor ? innerColorSays(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, color, strokeColor) : null;
@@ -2474,21 +2500,7 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       }
     }
     if (strokeColor) used.push(hexToRgb(strokeColor));
-    const bandColor = fixed ? slot.look.bandColor : slot.look.bandColor ? snapColor(slot.look.bandColor, measured, used) : null;
-    // 内藤さん11/30①: 色は手本の画面でRGBを測った値を使う。測った色に近い物が無く、AIの答えのまま残った色は記録に残す
-    if (!fixed) {
-      const seen = new Set(measured.map(rgbToHex));
-      const fields: [string, "color" | "strokeColor" | "bandColor", string | null][] = [["字", "color", color], ["縁", "strokeColor", strokeColor], ["帯", "bandColor", bandColor]];
-      // 多い色(3%以上)に入らなくても、箱の中にその色の画素が0.5%以上あれば測れた色とする
-      // (順位の「1位」の金の字は小さく、多い色に入らずに銅に替えられた)
-      const unmeasured = fields.filter(
-        (item): item is [string, "color" | "strokeColor" | "bandColor", string] =>
-          !!item[2] && !seen.has(item[2].toUpperCase()) && shareInBox(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, item[2]) < 0.005
-      );
-      for (const [, field, hex] of unmeasured) unmeasuredColors.push({ slot, field, hex });
-      if (unmeasured.length)
-        console.info(`[exactCopy] ${slot.id}: 箱の中で測れなかった色: ${unmeasured.map(([what, , hex]) => `${what}${hex}`).join("・")}(箱の中の色 ${[...seen].join(" ")})`);
-    }
+    const bandColor = fixed ? slot.look.bandColor : slot.look.bandColor ? snap(slot.look.bandColor, "帯", used) : null;
     slot.setLook({ ...slot.look, color, strokeColor, bandColor, glowColor: fixed ? null : keepGlow(slot.look.glowColor, measured, [color, strokeColor, bandColor]) });
     // 5. (EC-5)15書体で同じ文字を描いて比べ、書体と、字の色・縁の色の組み合わせを決める
     const text = textOf.get(slot.id);
@@ -2631,30 +2643,8 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
     if (slot) slot.setLook({ ...slot.look, fontFamily: firstTitle.fontFamily });
     else refined.title.lines[i] = { ...line, fontFamily: firstTitle.fontFamily };
   });
-  // 内藤さん11/30①②: 箱の中で測れなかった色(AIの答えのまま)は、手本のほかの所で測った色のうち、PCCSで同じ系統の物に替える
-  // (色相の差が2以内。白・灰・黒は同じトーン)。同じ系統が手本のどこにも無ければ、AIの答えのまま
-  // 色の段階①(RGBで測るだけ)の時は、PCCSでの置き換えをしない(測れなかった色はAIの答えのまま・強調も外さない)
-  const fixColors = colorStage() === 1 ? [] : resolveUnmeasuredColors(
-    unmeasuredColors.map(({ slot, field, hex }) => ({ id: slot.id, field, hex })),
-    slots.flatMap((slot) =>
-      (["color", "strokeColor", "bandColor"] as const)
-        .map((field) => ({ field, hex: slot.look[field] }))
-        .filter((item): item is { field: "color" | "strokeColor" | "bandColor"; hex: string } => !!item.hex && !unmeasuredColors.some((u) => u.slot === slot && u.field === item.field))
-        .map((item) => item.hex)
-    )
-  );
-  const notInReference = new Set<string>();
-  fixColors.forEach((next, index) => {
-    const { slot, field, hex } = unmeasuredColors[index];
-    if (next && slot.look[field] === hex) {
-      slot.setLook({ ...slot.look, [field]: next });
-      console.info(`[exactCopy] ${slot.id}: 測れなかった${field === "color" ? "字" : field === "strokeColor" ? "縁" : "帯"}の色${hex}(${toPccs(hex).notation})を、手本で測った同じ系統の${next}(${toPccs(next).notation})にする`);
-    } else if (!next) {
-      // 手本のどこにも無い色の強調は、手本に無い物なので入れない(内藤さん: 手本に無い物は出さない)。ほかはAIの答えのまま
-      if (slot.id.startsWith("emphasis")) notInReference.add(slot.id);
-      console.info(`[exactCopy] ${slot.id}: 測れなかった色${hex}(${toPccs(hex).notation})と同じ系統の色が手本に無い${slot.id.startsWith("emphasis") ? "ので、この強調の種類は入れない" : "(AIの答えのまま)"}`);
-    }
-  });
+  // 内藤さん12/1: AIの答えた色を手本の画素の色に置き換えた所(PCCSでの置き換え・AIの答えのまま残す決まりはやめた)
+  console.info(`[exactCopy] AIの答えの色を手本の色に置き換えた: ${replaced.length}か所${replaced.length ? `(${replaced.join(" / ")})` : ""}`);
   // K-23(12/1 改): 順位の数字は、縁の色がどの順位も同じで、字の色が順位ごとに違う(金・銀・銅・黒など)。
   // 字と縁の2色の組のうち、半分を超える順位に出てくる色を共通の縁とし、字がその色になっている順位は字と縁を入れ替える。
   // (前は「2番目からは明るさが多数と同じ」とし、ランキングの手本2本とも、4位以下の黒い字・白い縁を白い字・黒い縁に入れ替えていた。
@@ -2730,7 +2720,6 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
   });
   // E44: 測った画面に写っていた文字が、その種類の手本の例と違う時は、別の字幕を測っている(色も別物になる)ので、その種類は入れない
   const kept = refined.emphasisStyles.filter((style, i) => {
-    if (notInReference.has(`emphasis${i + 1}`)) return false;
     const seen = textOf.get(`emphasis${i + 1}`);
     const examples = [...style.role.matchAll(/「([^」]+)」/g)].map((match) => match[1]);
     if (!seen || examples.length === 0 || examples.some((example) => sameCaption(seen, example))) return true;
@@ -2738,6 +2727,14 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
     return false;
   });
   refined.emphasisStyles = kept;
+  // 内藤さん12/1: 取りこぼしの確かめ。手本の字幕の調べで2回以上出た見た目のうち、型の字幕・強調のどれにも入らなかった物
+  // (②の型で、手本にある紫の強調が型から落ちた例があった)
+  const surveyedLooks = file ? surveyLooksByFile.get(file.absolutePath) ?? [] : [];
+  const keptLooks = [refined.caption.look, ...refined.emphasisStyles.map((style) => style.look)].map((look) => ({ color: look.color, edge: look.strokeColor ?? look.bandColor ?? null }));
+  const missed = missedLooks(surveyedLooks, keptLooks);
+  console.info(
+    `[exactCopy] 取りこぼしの確かめ(字幕の見た目): 調べた見た目${surveyedLooks.length}組のうち、2回以上出て型に入らなかった物${missed.length}組${missed.length ? `(${missed.map((look) => `「${look.text}」字${look.fill}・縁${look.edge ?? "なし"}・${look.count}回`).join(" / ")})` : ""}`
+  );
   // 4. カードの中の名前の高さを、画素から測る(AIはカードの下端からの高さを大きめに読み、絵を入れる所が狭くなった)
   const compare = refined.compare;
   if (compare) {
@@ -2788,6 +2785,29 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
         console.info(`[exactCopy] 選ばれた方の丸: 太さ${compare.marker.strokeWidthPx}px → ${ring.strokeWidthPx}px・直径はカードの幅の${ring.diameterRatio}倍・中心はカードの上から${ring.centerFromTopRatio}`);
         compare.marker = { ...compare.marker, ...ring };
       }
+      // 内藤さん12/1: 丸の色も手本の画素の色にする。カードの中で0.3%以上ある鮮やかな色を、場面ごとに拾う
+      const vivid = (rgb: Rgb) => Math.max(...rgb) > 90 && (Math.max(...rgb) - Math.min(...rgb)) / Math.max(...rgb) > 0.45;
+      const ringColors = shots.flatMap((shot) => boxes.flatMap((box) => dominantColors(shot, SAMPLE_WIDTH, SAMPLE_HEIGHT, box, 0.003))).filter(vivid);
+      palette.add(ringColors, "丸(カードの中)");
+      const before = compare.marker.color;
+      compare.marker.color = snapToReference(before, ringColors, palette).hex;
+      console.info(`[exactCopy] 丸の色: AIの答え${before.toUpperCase()} → 手本の画素${compare.marker.color}`);
+    }
+    // 内藤さん12/1: カードの縁と中の色も手本の画素の色にする(カードの所で1%以上ある色)
+    const cardPixels = await frameOf(secondsOf(compare.name.look));
+    if (cardPixels && cardPixels.length >= SAMPLE_WIDTH * SAMPLE_HEIGHT * 3) {
+      const cardWidth = (compare.rightPercent - compare.leftPercent - compare.gapPercent) / 2;
+      const card = { xPercent: compare.leftPercent + cardWidth / 2, yPercent: compare.yPercent, widthPercent: cardWidth, heightPercent: compare.heightPercent };
+      const inCard = dominantColors(cardPixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, card, 0.01);
+      // 縁は、カードの外側の細い帯(左の端)で測る
+      const edgeBox = { xPercent: compare.leftPercent + 0.6, yPercent: compare.yPercent, widthPercent: 1.2, heightPercent: compare.heightPercent * 0.8 };
+      const onEdge = dominantColors(cardPixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, edgeBox, 0.05);
+      palette.add([...inCard, ...onEdge], "カード");
+      const fillBefore = compare.fillColor;
+      if (compare.fillColor) compare.fillColor = snapToReference(compare.fillColor, inCard, palette).hex;
+      const borderBefore = compare.borderColor;
+      if (compare.borderColor) compare.borderColor = snapToReference(compare.borderColor, onEdge, palette, compare.fillColor ? [hexToRgb(compare.fillColor)] : []).hex;
+      console.info(`[exactCopy] カードの色: 中 ${fillBefore ?? "なし"} → ${compare.fillColor ?? "なし"}・縁 ${borderBefore ?? "なし"} → ${compare.borderColor ?? "なし"}`);
     }
   }
   // K-21: 大きく出した項目の名前が出ている長さを、0.5秒ごとの場面で測る
@@ -2851,8 +2871,28 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
         rankFrames.xPercent = span.xPercent;
         rankFrames.widthPercent = span.widthPercent;
       }
+      // 内藤さん12/1: 枠の線と中の色も手本の画素の色にする。線は1つ目の枠の左の端の細い帯、中は枠の内側で測る
+      const left = rankFrames.xPercent - rankFrames.widthPercent / 2;
+      const edgeBox = { xPercent: left + 0.5, yPercent: tops[0] + each / 2, widthPercent: 1, heightPercent: each * 0.6 };
+      const onEdge = dominantColors(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, edgeBox, 0.05);
+      const inside = dominantColors(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, { xPercent: rankFrames.xPercent, yPercent: tops[0] + each / 2, widthPercent: rankFrames.widthPercent * 0.8, heightPercent: each * 0.6 }, 0.01);
+      palette.add([...onEdge, ...inside], "ランキングの枠");
+      const borderBefore = rankFrames.borderColor;
+      rankFrames.borderColor = snapToReference(rankFrames.borderColor, onEdge, palette).hex;
+      const fillBefore = rankFrames.fillColor;
+      if (rankFrames.fillColor) rankFrames.fillColor = snapToReference(rankFrames.fillColor, inside, palette, [hexToRgb(rankFrames.borderColor)]).hex;
+      console.info(`[exactCopy] ランキングの枠の色: 線 ${borderBefore} → ${rankFrames.borderColor}・中 ${fillBefore ?? "なし"} → ${rankFrames.fillColor ?? "なし"}`);
     }
   }
+  // 画面の鮮やかな色のうち、色の一覧のどれとも離れている色(背景の物も入る)
+  const screenColors: Rgb[] = [];
+  for (const frame of frames.values()) {
+    const pixels = await frame;
+    if (pixels && pixels.length >= SAMPLE_WIDTH * SAMPLE_HEIGHT * 3) screenColors.push(...dominantColors(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, { xPercent: 50, yPercent: 50, widthPercent: 100, heightPercent: 100 }, 0.002));
+  }
+  const outside = new ReferencePalette();
+  outside.add(colorsNotInPalette(screenColors, palette), "画面");
+  console.info(`[exactCopy] 取りこぼしの確かめ(色): 色の一覧${palette.size}色。画面の鮮やかな色のうち一覧から離れている色${outside.size}色${outside.size ? `(${outside.colors.map((c) => rgbToHex(c.rgb)).join(" ")})` : ""}`);
   // 6. (EC-6)タイトルの帯の透け方と本当の色を測る
   const band = refined.title.band;
   const titleLook = refined.title.lines[0];
