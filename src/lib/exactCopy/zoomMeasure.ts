@@ -21,7 +21,13 @@ const H = 128;
 const FPS = 2;
 /** これより大きい倍率を「寄っている」とみなす(測りの揺れは1.02ほど)。 */
 const ZOOMED_AT = 1.04;
-const MEASURE_VERSION = 1;
+/**
+ * 基の場面とどう拡大しても重ならない場面(締めの黒い画面・別の場面)は、寄りとして数えない。
+ * 日韓の手本(矯正治療どちらがおすすめ)では、本当の寄り(32.5〜34秒)の重なりの差は15〜22、
+ * お辞儀の後のTikTokの締めの画面(55.5〜58秒)は78前後で、これを1.34倍の寄りと読み違えていた(12/1 内藤さん「お辞儀した際に寄りがひどい」)。
+ */
+const OTHER_SCENE_ERROR = 40;
+const MEASURE_VERSION = 2;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-reference-zooms");
 
 const callFf = (args: string[]) =>
@@ -60,6 +66,11 @@ const fitError = (base: Uint8Array, img: Uint8Array, s: number, fx: number, fy: 
 };
 
 const bestScale = (base: Uint8Array, img: Uint8Array): number => {
+  const { s, e } = bestFit(base, img);
+  return e > OTHER_SCENE_ERROR ? 1 : s;
+};
+
+const bestFit = (base: Uint8Array, img: Uint8Array): { s: number; e: number } => {
   let best = { s: 1, e: Infinity };
   for (let s = 1; s <= 1.5001; s += 0.02) {
     for (let fx = W * 0.2; fx <= W * 0.8; fx += W * 0.1) {
@@ -69,7 +80,7 @@ const bestScale = (base: Uint8Array, img: Uint8Array): number => {
       }
     }
   }
-  return Math.round(best.s * 100) / 100;
+  return { s: Math.round(best.s * 100) / 100, e: best.e };
 };
 
 /** 各場面(1秒に2枚)の倍率から、寄っている所のまとまりを出す。0.5秒の切れ目はつなぐ。 */
