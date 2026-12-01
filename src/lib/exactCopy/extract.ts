@@ -2356,6 +2356,22 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       set(look);
     };
   }
+  // 順位の数字が枠の左下にある時は、数字の箱をAIの答えでなく枠の位置から決める
+  // (AIの箱が型を作るたびに揺れ、ランキングの正解で枠の外(横25%・縦28/40/52/64%)を測って、数字がとても小さく、3位が灰色になった)
+  const rankFrames0 = refined.frames;
+  if (rankFrames0 && rankFrames0.numberPosition === "bottom-left" && rankFrames0.count >= 2) {
+    const each = (rankFrames0.bottomPercent - rankFrames0.topPercent - rankFrames0.gapPercent * (rankFrames0.count - 1)) / rankFrames0.count;
+    const left = rankFrames0.xPercent - rankFrames0.widthPercent / 2;
+    if (each > 2) {
+      for (const slot of slots) {
+        const match = /^number(\d+)$/.exec(slot.id);
+        if (!match) continue;
+        const i = Number(match[1]) - 1;
+        const top = rankFrames0.topPercent + i * (each + rankFrames0.gapPercent);
+        slot.look = { ...slot.look, box: { xPercent: left + rankFrames0.widthPercent * 0.28, yPercent: top + each * 0.75, widthPercent: rankFrames0.widthPercent * 0.5, heightPercent: each * 0.45 } };
+      }
+    }
+  }
   const fontConfirmed = new Set<string>();
   const unmeasuredColors: { slot: (typeof slots)[number]; field: "color" | "strokeColor" | "bandColor"; hex: string }[] = [];
   for (const slot of slots) {
