@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ImageOverlay, ShapeOverlay, TextOverlay } from "@video/shared/schema";
 import { estimateOverlayBox } from "@video/shared/textWrap";
-import { fitIntoGuide, GUIDE_BOX } from "./guide";
+import { fitIntoGuide, GUIDE_BOX, mergeRows } from "./guide";
 
 const shape = (over: Partial<ShapeOverlay>): ShapeOverlay => ({
   kind: "rect",
@@ -142,4 +142,20 @@ describe("fitIntoGuide(編集画面のガイドの内側の線に収める)", ()
     const p = out.globalImages![0];
     expect(p.xPercent + p.widthPercent / 2).toBeLessThanOrEqual(GUIDE_BOX.right);
   });
+  it("縦のまとまりで寄せる時も、同じ大きさで並ぶ枠は1つのまとまりにする(下の3つだけ写真と一緒に縮まない)", () => {
+    const box = (top: number) => ({ left: 2.9, right: 41.7, top, bottom: top + 10.2 });
+    const frame = (i: number) => ({ id: `gs${i}`, boxes: [box(18 + i * 12.75)] });
+    const photo = { id: "gi0", boxes: [{ left: 50, right: 95, top: 60, bottom: 85 }] };
+    const groups = mergeRows([[frame(0)], [frame(1)], [frame(2)], [frame(3), frame(4), frame(5), photo]]);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].map((entry) => entry.id).sort()).toEqual(["gi0", "gs0", "gs1", "gs2", "gs3", "gs4", "gs5"]);
+  });
+
+  it("大きさが違う物や、動く前の位置は、つながない", () => {
+    const a = { id: "a", boxes: [{ left: 10, right: 40, top: 10, bottom: 20 }] };
+    const b = { id: "b", boxes: [{ left: 10, right: 30, top: 30, bottom: 40 }] };
+    const c = { id: "c:from", boxes: [{ left: 10, right: 40, top: 50, bottom: 60 }] };
+    expect(mergeRows([[a], [b], [c]])).toHaveLength(3);
+  });
 });
+

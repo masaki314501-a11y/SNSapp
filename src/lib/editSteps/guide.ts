@@ -264,7 +264,36 @@ const clustersOf = (entries: Entry[]): Entry[][] => {
       last.bottom = Math.max(last.bottom, item.bottom);
     } else clusters.push({ bottom: item.bottom, entries: [item.entry] });
   }
-  return clusters.map((cluster) => cluster.entries);
+  return mergeRows(clusters.map((cluster) => cluster.entries));
+};
+
+/** 同じ大きさで縦か横に並ぶ箱(ランキングの枠の列・比べるカードの行)。 */
+const inRow = (a: BoxPercent, b: BoxPercent) => {
+  const near = (x: number, y: number) => Math.abs(x - y) < 0.5;
+  return (
+    near(a.right - a.left, b.right - b.left) &&
+    near(a.bottom - a.top, b.bottom - b.top) &&
+    ((near(a.left, b.left) && near(a.right, b.right)) || (near(a.top, b.top) && near(a.bottom, b.bottom)))
+  );
+};
+
+/**
+ * 同じ大きさで並ぶ物(箱が1つだけの物)が別々のまとまりに分かれていたら、そのまとまりどうしを1つにする。
+ * (12/1 ランキングいつもの②: 縦に重なる物でまとめると、下の3つの枠だけが右の大きな写真と同じまとまりになり、
+ *  下の3つだけ細くなった)
+ */
+export const mergeRows = <E extends { id: string; boxes: BoxPercent[] }>(groups: E[][]): E[][] => {
+  const parent = groups.map((_, i) => i);
+  const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])));
+  const singles = groups.flatMap((group, g) =>
+    group.filter((entry) => entry.boxes.length === 1 && !entry.id.endsWith(":from")).map((entry) => ({ g, box: entry.boxes[0] }))
+  );
+  for (let i = 0; i < singles.length; i++)
+    for (let j = i + 1; j < singles.length; j++)
+      if (singles[i].g !== singles[j].g && inRow(singles[i].box, singles[j].box)) parent[root(singles[i].g)] = root(singles[j].g);
+  const merged = new Map<number, E[]>();
+  groups.forEach((group, g) => merged.set(root(g), [...(merged.get(root(g)) ?? []), ...group]));
+  return [...merged.values()];
 };
 
 const NONE: Fit = { s: 1, cx: 50, cy: 50, dx: 0, dy: 0 };
