@@ -5,7 +5,8 @@
 import { Type, type Part, type Schema } from "@google/genai";
 import { RenderInternals } from "@remotion/renderer";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
@@ -3628,14 +3629,48 @@ const addReferenceSounds = async (template: ReferenceTemplate, raw: ExtractedTem
   return withReferenceSounds(template, id, cut, matched, perTen);
 };
 
+/**
+ * 手本ファイルの印(中身のハッシュ。YouTubeはURL)。中身が1バイトでも違えば印も変わり、測り直しになる。
+ * 更新時刻は使わない(同じ手本を入れ直すたびに変わり、使い回しが効かなくなるため)。
+ */
+const referenceFingerprint = async (file: StyleReferenceFile): Promise<string> => {
+  const source = file.youtubeUrl ? Buffer.from(file.youtubeUrl) : await readFile(file.absolutePath).catch(() => Buffer.from(`none:${Date.now()}`));
+  return createHash("sha1").update(source).digest("hex").slice(0, 12);
+};
+
+/** 型が使う効果音・BGMのファイル(public/audio/exact-sfx の下)が全部あるか。 */
+export const soundFilesPresent = (template: unknown, root = path.join(process.cwd(), "public")): boolean => {
+  const paths = JSON.stringify(template).match(/audio\/exact-sfx\/[^"]+/g) ?? [];
+  return paths.every((rel) => existsSync(path.join(root, rel)));
+};
+
+/** 保存した型(同じ版・段階・手本)。無い・壊れている・効果音が消えている・REFERENCE_REMEASURE=1 の時は null。 */
+const savedTemplate = async (key: string): Promise<ReferenceTemplate | null> => {
+  if (process.env.REFERENCE_REMEASURE === "1") return null;
+  const text = await readFile(cachePath(key), "utf8").catch(() => null);
+  if (!text) return null;
+  try {
+    const parsed = JSON.parse(text) as ReferenceTemplate & { extractNote?: string };
+    if (!soundFilesPresent(parsed)) {
+      console.info("[exactCopy] 保存した型の効果音ファイルが無いので、手本から測り直します");
+      return null;
+    }
+    delete parsed.extractNote;
+    return parsed;
+  } catch {
+    return null;
+  }
+};
+
 export const referenceIdOf = (referencePath: string): string => path.basename(referencePath).replace(/\.[^.]+$/, "");
 
 /**
  * 見た目の手本(1つ目)から型を読み取る。読み取れなかった時は null(今まで通り、AIが手本を見て決める)。
- * 型は、手本を入れるたびにその手本から測って作る(2026-11-30 内藤さん「前に作った型を使い回さない。保存した型をそのまま使う作りはやめる」)。
- * fresh(工程1の時)は、前の回に測った型を捨てて測り直す。同じ回の後の工程(6〜)は、その回に測った型を使う。
- * 以前は、手で直して凍結した型(data/exact-copy-templates)やディスクに覚えた型を読んでいたが、
- * 日韓の凍結した型を手で書き替えたせいでサブタイトルが手本と逆になったため、読まないようにした。
+ * 2026-12-02 内藤さん(費用を下げるため・品質は下げない): 同じ手本なら、前に自動で測った型を保存から読んで使う。
+ * 保存の名前には、型の版・色の段階・手本ファイルの中身のハッシュを入れる。手本・版・段階のどれかが変われば測り直す。
+ * 手で直した型は読まない(11/30、手で書き替えた凍結の型でサブタイトルが手本と逆になったため。これは今も同じ)。
+ * 型が使う効果音のファイルが消えていた時も測り直す。環境変数 REFERENCE_REMEASURE=1 なら、いつも測り直す。
+ * fresh(工程1の時)は、アプリの中で覚えている物を捨てて、保存(無ければ手本)から読み直す。
  */
 export const extractReferenceTemplate = (
   references: StyleReferenceFile[],
@@ -3646,11 +3681,17 @@ export const extractReferenceTemplate = (
   const referencePath = referencePaths[0];
   if (!file || !referencePath) return Promise.resolve(null);
   const id = referenceIdOf(referencePath);
-  const key = `v${EXTRACT_VERSION}${colorStageText() ? `_c${colorStageText().replace(/[^0-9a-z]/gi, "")}` : ""}_${id}`;
-  if (options.fresh) memory.delete(key);
-  const running = memory.get(key);
+  const baseKey = `v${EXTRACT_VERSION}${colorStageText() ? `_c${colorStageText().replace(/[^0-9a-z]/gi, "")}` : ""}_${id}`;
+  if (options.fresh) memory.delete(baseKey);
+  const running = memory.get(baseKey);
   if (running) return running;
   const task = (async () => {
+    const key = `${baseKey}_${await referenceFingerprint(file)}`;
+    const saved = await savedTemplate(key);
+    if (saved) {
+      console.info(`[exactCopy] 同じ手本の型を保存から読みました(手本を測るAIは使わない): ${cachePath(key)}`);
+      return saved;
+    }
     const duration = file.kind === "video" && !file.youtubeUrl ? await durationOf(file.absolutePath).catch(() => 0) : 0;
     const stillTimes = file.youtubeUrl ? [] : file.kind === "video" ? stillTimesOf(duration) : [];
     const stills: Part[] = [];
@@ -3682,9 +3723,9 @@ export const extractReferenceTemplate = (
   })().catch((error: unknown) => {
     console.warn("[referenceTemplate] 見た目の手本の型を読み取れませんでした", error);
     // 失敗は覚えない(次の工程で読み取り直す)
-    memory.delete(key);
+    memory.delete(baseKey);
     return null;
   });
-  memory.set(key, task);
+  memory.set(baseKey, task);
   return task;
 };

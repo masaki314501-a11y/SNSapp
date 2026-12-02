@@ -158,8 +158,8 @@ export async function POST(request: Request) {
     ).flatMap((pair) => (pair.file ? [{ referencePath: pair.referencePath, file: pair.file }] : []));
   const resolveReferences = async () => (await resolvePairs()).map((pair) => pair.file);
 
-  // 型は先に作っておく: 工程1の時に、その手本から測り直し始めておき(待たない)、型を使う工程(6〜)ではその回に測った型を使う
-  // (前の回に測った型・凍結した型は使い回さない。2026-11-30 内藤さん)
+  // 型は先に作っておく: 工程1の時に読み始めておき(待たない)、型を使う工程(6〜)ではその型を使う。
+  // 同じ手本・同じ型の版なら、前に自動で測った型を保存から読む(2026-12-02 内藤さん。費用を下げるため)。手で直した凍結の型は使わない(2026-11-30)
   if (step === 1) {
     void resolvePairs()
       .then((pairs) => findReferenceTemplate(pairs.map((pair) => pair.file), pairs.map((pair) => pair.referencePath), { fresh: true }))

@@ -1,0 +1,364 @@
+/**
+ * 各ジャンルのカット動画に、同じジャンルの「動画食わせた」(手本)を渡し、「工程ごとに編集する」画面で工程1〜14を順に実行して書き出す。
+ * 確かめ役の判断は待たない(工程8・10・14と書き出し後の様子は review/ に残すだけ)。
+ * 動かす物: localhost:3000 のアプリと、確かめ用のブラウザ(CDP 127.0.0.1:9333)。
+ *
+ * 使い方: [環境変数] npx vite-node --config vitest.config.ts scripts/regenerate-steps.ts -- <素材のフォルダー> <記録の出力先.json>
+ *   GEN_STAGE  … 段階の名前。あれば docs/generation-log.md に1本1行を足す
+ *   EC_TAG     … 出力の名前の後ろに付ける印
+ *   ONLY       … 名前にこの文字を含むジャンルだけ作る
+ *   FROM_STEP / FROM_PROJECT … 費用を下げる作り直し(2026-12-02 内藤さん)。前の回のプロジェクト(書き出しと一緒に保存した .json。
+ *     ジャンル名が入った物)を読み込み、工程 FROM_STEP から作り直す。工程 FROM_STEP より前は、前の回の結果をそのまま使う。
+ *     FROM_STEP=15 は、工程を実行せず(AIを使わず)、前の回のプロジェクトを書き出しだけし直す(描き方だけを直した時)。
+ *     FROM_PROJECT はファイルかフォルダー(フォルダーなら、中からジャンル名を含む .json を選ぶ)。
+ *     どこを直したらどの工程から作り直すかは docs/regenerate-from-step.md の表を見る(直しが効く、いちばん前の工程から始める)。
+ * 途中の工程で失敗した時は、5分おいて、止まった工程から続ける(はじめからは作り直さない)。
+ */
+import { copyFile, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import path from "node:path";
+import sharp from "sharp";
+import { buildStandardVideoProps, type VideoProject } from "@/lib/videoProject";
+
+const args = process.argv.filter((a) => a !== "--");
+const ROOT = args[args.length - 2];
+const LOG = args[args.length - 1];
+const DIR = path.dirname(LOG);
+const REV = path.join(DIR, "review");
+const BASE = "http://localhost:3000";
+const REVIEW_STEPS = [8, 10, 14];
+const MAX_REDO = 2;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const C = "/Users/naito/SNSapp/node_modules/@remotion/compositor-darwin-arm64";
+const fenv = { ...process.env, DYLD_LIBRARY_PATH: C };
+
+const MEDIA = /\.(mp4|mov|png|jpe?g|webp)$/i;
+const listMedia = async (dir: string) =>
+  (await readdir(dir).catch(() => [] as string[])).filter((f) => MEDIA.test(f) && !f.startsWith(".")).sort().map((f) => path.join(dir, f));
+
+// ---- 確かめ用ブラウザ(CDP) ----
+const list = (await (await fetch("http://127.0.0.1:9333/json")).json()) as { type: string; webSocketDebuggerUrl: string }[];
+const ws = new WebSocket(list.find((t) => t.type === "page")!.webSocketDebuggerUrl);
+await new Promise((r) => (ws.onopen = r));
+let id = 0;
+const wait = new Map<number, (d: unknown) => void>();
+ws.onmessage = (m) => {
+  const d = JSON.parse(String(m.data));
+  if (d.method === "Page.javascriptDialogOpening") void send("Page.handleJavaScriptDialog", { accept: true });
+  if (d.id && wait.has(d.id)) { wait.get(d.id)!(d); wait.delete(d.id); }
+};
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const send = (method: string, params: object = {}): Promise<any> =>
+  new Promise((r) => { const i = ++id; wait.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const ev = async (e: string): Promise<any> => (await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true })).result?.result?.value;
+const click = (label: string) =>
+  ev(`(()=>{const b=[...document.querySelectorAll('button,a')].find(b=>b.innerText.includes(${JSON.stringify(label)})&&!b.disabled);if(!b)return 'なし';b.click();return 'ok'})()`);
+/** ボタンの文字がちょうど label の物を押す(「実行」と「工程9からやり直す」等を取り違えないように)。 */
+const clickExact = (label: string) =>
+  ev(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.innerText.trim()===${JSON.stringify(label)}&&!b.disabled);if(!b)return 'なし';b.click();return 'ok'})()`);
+const waitFor = async (cond: string, ms: number) => { const t = Date.now(); while (Date.now() - t < ms) { if (await ev(cond)) return true; await sleep(2000); } return false; };
+const setFiles = async (files: string[]) => {
+  const doc = await send("DOM.getDocument", { depth: -1, pierce: true });
+  const q = await send("DOM.querySelector", { nodeId: doc.result.root.nodeId, selector: "input[type=file]" });
+  await send("DOM.setFileInputFiles", { nodeId: q.result.nodeId, files });
+};
+await send("Page.enable");
+await send("DOM.enable");
+await send("Emulation.setDeviceMetricsOverride", { width: 416, height: 900, deviceScaleFactor: 1, mobile: true });
+const loadProject = async () => JSON.parse(await ev(`localStorage.getItem('sns-app:video-project:v1')`)) as VideoProject;
+
+/** カット動画と手本を入れ、「工程ごとに編集する」の工程1のページまで進める。 */
+const prepare = async (cutVideo: string, references: string[]) => {
+  await send("Page.navigate", { url: `${BASE}/create` }); await sleep(5000);
+  await ev(`localStorage.removeItem('sns-app:video-project:v1')`);
+  await send("Page.reload"); await sleep(5000);
+  await setFiles([cutVideo]);
+  if (!(await waitFor(`[...document.querySelectorAll('button')].some(b=>b.innerText.includes('使う範囲を選ぶへ進む')&&!b.disabled)`, 600000)))
+    throw new Error("動画を読み込めませんでした");
+  await sleep(2000);
+  await click("使う範囲を選ぶへ進む"); await sleep(6000);
+  await click("見た目の手本へ進む"); await sleep(5000);
+  await setFiles(references);
+  await sleep(3000);
+  if (!(await waitFor(`[...document.querySelectorAll('button')].some(b=>b.innerText.includes('自動編集へ進む')&&!b.disabled)`, 900000)))
+    throw new Error("手本を読み込めませんでした");
+  await sleep(3000);
+  await click("自動編集へ進む"); await sleep(5000);
+  const refCount = await ev(`JSON.parse(localStorage.getItem('sns-app:video-project:v1')).styleReferences?.length ?? 0`);
+  if (refCount !== references.length) throw new Error(`手本の数が合いません(入れた${references.length}・入った${refCount})`);
+  await click("工程ごとに編集する");
+  if (!(await waitFor(`location.pathname==='/create/steps/1'`, 60000))) throw new Error(`工程ごとの画面に進めませんでした(${await ev("location.pathname")})`);
+};
+
+/** 工程 step のページで「実行」(結果がある時は「やり直す」)を押し、終わるまで待つ。AIの不調は5分おいて3回まで押し直す。 */
+const runStep = async (step: number) => {
+  for (let attempt = 0; ; attempt++) {
+    if (String(await ev("location.pathname")) !== `/create/steps/${step}`) {
+      await send("Page.navigate", { url: `${BASE}/create/steps/${step}` }); await sleep(5000);
+    }
+    if (!(await waitFor(`[...document.querySelectorAll('button')].some(b=>['実行','やり直す'].includes(b.innerText.trim())&&!b.disabled)`, 60000)))
+      throw new Error(`工程${step}の「実行」が押せません`);
+    const pressed = (await clickExact("実行")) === "ok" || (await clickExact("やり直す")) === "ok";
+    if (!pressed) throw new Error(`工程${step}の「実行」が押せません`);
+    await sleep(3000);
+    const ok = await waitFor(`!document.body.innerText.includes('実行中…')`, 40 * 60 * 1000);
+    await sleep(1500);
+    const error = String(await ev(`document.querySelector('.badge-pill.danger')?.innerText||''`));
+    if (ok && !error) return;
+    const message = error || `工程${step}が40分で終わりませんでした`;
+    const transient = /時間がかかりすぎ|時間切れ|timeout|ECONNRESET|fetch failed|40分で終わりません|混み合|UNAVAILABLE|503|チャージ|残高|quota|RESOURCE_EXHAUSTED/i.test(message);
+    if (!transient || attempt >= 11) throw new Error(`工程${step}で止まりました: ${message}`);
+    console.log(`  工程${step}: ${message.slice(0, 80)} → 5分待って押し直します(${attempt + 1}回目)`);
+    await sleep(5 * 60 * 1000);
+  }
+};
+
+// ---- 確かめ役に見せる物 ----
+const r1 = (n: unknown) => (typeof n === "number" ? Math.round(n * 10) / 10 : n);
+const span = (o: { startOffsetSeconds?: number; durationInSeconds?: number }) =>
+  `${r1(o.startOffsetSeconds ?? 0)}〜${o.durationInSeconds ? r1((o.startOffsetSeconds ?? 0) + o.durationInSeconds) : "最後"}秒`;
+const summarize = async (project: VideoProject, step: number, rid: string) => {
+  const results = project.editSteps?.results ?? {};
+  const out: Record<string, unknown> = {
+    note: results[step]?.note,
+    details: results[step]?.details,
+    長さ: r1(project.segments.reduce((s, x) => s + x.durationInSeconds, 0)),
+  };
+  if (step === 8 || step === 10) {
+    out.文字 = (project.globalOverlays ?? []).map((o) => `「${o.text.replace(/\n/g, "⏎")}」 ${span(o)} 位置(${r1(o.xPercent)},${r1(o.yPercent)}) ${o.fontSizePx}px 文字${o.color ?? ""} 縁${o.strokeColor ?? ""} 背景${o.backgroundColor ?? ""} ${o.fontFamily ?? ""}`);
+    out.図形 = (project.globalShapes ?? []).map((s) => `${s.kind} ${span(s)} 中心(${r1(s.xPercent)},${r1(s.yPercent)}) ${r1(s.widthPercent)}x${r1(s.heightPercent)} 塗り${s.fillColor ?? "なし"}(${s.fillOpacity}) 枠${s.borderColor ?? "なし"}`);
+    const images = project.globalImages ?? [];
+    out.画像 = [] as string[];
+    for (const [i, im] of images.entries()) {
+      let file = "";
+      if (im.src.startsWith("data:image/svg")) {
+        const svg = im.src.includes(";base64,") ? Buffer.from(im.src.split(",")[1], "base64") : Buffer.from(decodeURIComponent(im.src.split(",").slice(1).join(",")));
+        file = path.join(REV, `${rid}_img${i}.png`);
+        await sharp(svg, { density: 96 }).flatten({ background: "#888888" }).resize({ width: 360, fit: "inside" }).png().toFile(file).catch(() => (file = "(描けませんでした)"));
+      }
+      (out.画像 as string[]).push(`${span(im)} 中心(${r1(im.xPercent)},${r1(im.yPercent)}) ${r1(im.widthPercent)}x${r1(im.heightPercent)} ${file || im.src.slice(0, 60)}`);
+    }
+    out.場面の文字 = project.segments.flatMap((seg) => (seg.overlays ?? []).map((o) => `「${o.text.replace(/\n/g, "⏎")}」`)).slice(0, 40);
+  }
+  if (step === 10) out.字幕 = project.segments.map((s) => s.caption).filter(Boolean).slice(0, 60);
+  // 効果音の時刻と音(手本と並べて、合っていない場面を探すため)
+  if (step === 14) out.効果音 = (project.sfx ?? []).map((c) => `${r1(c.startFromSeconds)} ${c.label} ${c.src.split("/").slice(-1)[0]}`);
+  if (step === 14) out.チェック = (results[14]?.checks ?? []).filter((c) => c.status !== "ok").map((c) => `[${c.status}] ${c.label}: ${c.detail}`);
+  return out;
+};
+const finalSheet = async (video: string, rid: string) => {
+  const d = parseFloat(JSON.parse(String(execFileSync(C + "/ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "json", video], { env: fenv }))).format.duration);
+  const times = [0.5, ...Array.from({ length: 11 }, (_, i) => (d * (i + 0.5)) / 11)];
+  const W = 240, comps = [];
+  let H = 0;
+  for (const [i, t] of times.entries()) {
+    const buf = execFileSync(C + "/ffmpeg", ["-v", "error", "-ss", String(t), "-i", video, "-frames:v", "1", "-vf", `scale=${W}:-2`, "-f", "image2pipe", "-vcodec", "png", "-"], { env: fenv, maxBuffer: 1e8 });
+    H = (await sharp(buf).metadata()).height!;
+    comps.push({ input: buf, left: (i % 6) * W, top: Math.floor(i / 6) * H });
+  }
+  const file = path.join(REV, `${rid}_final.png`);
+  await sharp({ create: { width: W * 6, height: H * 2, channels: 3, background: "#000" } }).composite(comps).png().toFile(file);
+  return { file, 時刻: times.map((t) => r1(t)) };
+};
+/** 確かめ役に見せる物を review/ に残す(判断は待たない)。 */
+const askReview = async (video: string, stage: string, rid: string, content: unknown): Promise<{ action: string; step?: number; why?: string }> => {
+  await writeFile(path.join(REV, `${rid}.json`), JSON.stringify({ video, stage, ...(content as object) }, null, 2));
+  return { action: "ok" };
+};
+
+const render = async (project: VideoProject): Promise<string> => {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try { return await renderOnce(project); } catch (error) {
+      lastError = error;
+      console.log(`  書き出しをやり直します(${attempt}回目): ${error instanceof Error ? error.message : error}`);
+    }
+  }
+  throw lastError;
+};
+const renderOnce = async (project: VideoProject): Promise<string> => {
+  const props = buildStandardVideoProps({
+    videoPath: project.videoPath, segments: project.segments, primaryColor: project.primaryColor, captionStyle: project.captionStyle,
+    fontFamily: project.fontFamily, captionPosition: project.captionPosition, fontSize: project.fontSize, fadeInOut: project.fadeInOut,
+    sfxClips: project.sfx, bgm: project.bgm, hook: project.hook, cta: project.cta, globalOverlays: project.globalOverlays,
+    globalImages: project.globalImages, globalShapes: project.globalShapes, framing: project.framing,
+    muteOriginalUnderNarration: project.muteOriginalUnderNarration, captionTextStyleId: project.captionTextStyleId,
+    captionFontPinned: project.captionFontPinned, captionYPercent: project.captionYPercent, captionLayout: project.captionLayout, videoAdjust: project.videoAdjust,
+    keywordHighlights: project.keywordHighlights, speechSpans: project.speechSpans, captionWordSync: project.captionWordSync,
+    captionWordHighlightColor: project.captionWordHighlightColor,
+  });
+  const res = await fetch(`${BASE}/api/render`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ templateId: "standard", props }) });
+  const data = (await res.json()) as { jobId?: string; error?: string; issues?: unknown };
+  if (!res.ok || !data.jobId) throw new Error(`書き出しを始められませんでした: ${data.error} ${JSON.stringify(data.issues ?? "").slice(0, 300)}`);
+  const started = Date.now();
+  while (Date.now() - started < 30 * 60 * 1000) {
+    await sleep(5000);
+    const r = await fetch(`${BASE}/api/render/${data.jobId}`).catch(() => null);
+    if (!r) continue;
+    if (r.status === 404) throw new Error("書き出しの仕事が見つかりません");
+    const job = (await r.json().catch(() => ({}))) as { status?: string; message?: string; error?: string };
+    if (job.status === "done") return path.join(process.cwd(), "public", "renders", `${data.jobId}.mp4`);
+    if (job.status === "error") throw new Error(`書き出しに失敗しました: ${job.error ?? job.message}`);
+  }
+  throw new Error("書き出しが30分で終わりませんでした");
+};
+
+/** 1本を工程ごとに作り、確かめながら書き出す。 */
+/** 前の回のプロジェクトを、確かめ用のブラウザに入れる(工程 from より後ろの結果は、工程を実行した時にアプリが消す)。 */
+const loadSavedProject = async (project: VideoProject, from: number) => {
+  const snapshots = project.editSteps?.snapshots ?? {};
+  for (let step = 1; step < from; step++) if (!snapshots[step]) throw new Error(`前の回のプロジェクトに工程${step}の結果がありません`);
+  for (const file of [project.videoPath, ...(project.styleReferences ?? []).map((reference) => reference.path)])
+    if (file && !(await stat(path.join(process.cwd(), "public", file)).catch(() => null))) throw new Error(`前の回の素材がアプリにありません: ${file}`);
+  await send("Page.navigate", { url: `${BASE}/create` }); await sleep(5000);
+  await ev(`localStorage.setItem('sns-app:video-project:v1', ${JSON.stringify(JSON.stringify(project))})`);
+  await send("Page.navigate", { url: `${BASE}/create/steps/${Math.min(from, 14)}` }); await sleep(5000);
+};
+
+/** 工程で止まった時の印(どの工程で止まったか)。 */
+class StepFailure extends Error {
+  constructor(readonly step: number, message: string) { super(message); }
+}
+
+type Start = { kind: "fresh" } | { kind: "saved"; project: VideoProject; step: number } | { kind: "resume"; step: number };
+
+const makeOne = async (name: string, cut: string, references: string[], output: string, start: Start) => {
+  const history: { stage: string; action: string; step?: number; why?: string }[] = [];
+  const redoCount: Record<number, number> = {};
+  if (start.kind === "fresh") await prepare(cut, references);
+  if (start.kind === "saved") await loadSavedProject(start.project, start.step);
+  let step = start.kind === "fresh" ? 1 : start.step;
+  let reviewNo = 0;
+  for (;;) {
+    while (step <= 14) {
+      try { await runStep(step); } catch (error) { throw new StepFailure(step, error instanceof Error ? error.message : String(error)); }
+      if (REVIEW_STEPS.includes(step)) {
+        const rid = `${name}_${++reviewNo}_工程${step}`;
+        const decision = await askReview(name, `工程${step}`, rid, await summarize(await loadProject(), step, rid));
+        history.push({ stage: `工程${step}`, ...decision });
+        if (decision.action === "redo" && decision.step && decision.step <= step && (redoCount[decision.step] ?? 0) < MAX_REDO) {
+          redoCount[decision.step] = (redoCount[decision.step] ?? 0) + 1;
+          console.log(`  工程${step}を見て、工程${decision.step}からやり直します: ${decision.why ?? ""}`);
+          step = decision.step;
+          continue;
+        }
+      }
+      step++;
+    }
+    const project = await loadProject();
+    const rendered = await render(project);
+    const rid = `${name}_${++reviewNo}_書き出し`;
+    const decision = await askReview(name, "書き出し後", rid, { ...(await finalSheet(rendered, rid)), 動画: rendered });
+    history.push({ stage: "書き出し後", ...decision });
+    if (decision.action === "redo" && decision.step && (redoCount[decision.step] ?? 0) < MAX_REDO) {
+      redoCount[decision.step] = (redoCount[decision.step] ?? 0) + 1;
+      console.log(`  書き出しを見て、工程${decision.step}からやり直します: ${decision.why ?? ""}`);
+      step = decision.step;
+      continue;
+    }
+    await copyFile(rendered, output);
+    await writeFile(path.join(DIR, path.basename(output).replace(/\.mp4$/, ".json")), JSON.stringify(project, null, 1));
+    return { project, history };
+  }
+};
+
+type LogEntry = { genre: string; pattern: string; status: "ok" | "skip" | "error"; seconds?: number; output?: string; error?: string };
+const log: LogEntry[] = [];
+const save = () => writeFile(LOG, JSON.stringify(log, null, 2));
+await mkdir(REV, { recursive: true });
+
+
+/** 生成の記録(docs/generation-log.md)に1行足す。GEN_STAGE(段階の名前)がある時だけ。 */
+const GEN_LOG = "/Users/naito/SNSapp/docs/generation-log.md";
+const genLog = async (genre: string, label: string, started: Date, result: string, seconds: number | null) => {
+  const stage = process.env.GEN_STAGE;
+  if (!stage) return;
+  const src = await readFile("/Users/naito/SNSapp/src/lib/exactCopy/extract.ts", "utf8");
+  const version = src.match(/EXTRACT_VERSION = (\d+)/)?.[1] ?? "?";
+  const os = await import("node:os");
+  const cs = (await readFile(path.join(os.tmpdir(), "sns-color-stage"), "utf8").catch(() => "")).trim();
+  const ver = cs ? `${version}_c${cs}` : version;
+  const ref = label.includes("正解") ? "正解" : "いつもの";
+  const text = await readFile(GEN_LOG, "utf8");
+  const same = text.split("\n").filter((l) => { const c = l.split("|").map((x) => x.trim()); return c[2] === genre && c[3] === ref && c[4] === stage; }).length;
+  const kind = same === 0 ? "新規" : `作り直し${same}回目`;
+  const p2 = (n: number) => String(n).padStart(2, "0");
+  const at = `${started.getFullYear()}-${p2(started.getMonth() + 1)}-${p2(started.getDate())} ${p2(started.getHours())}:${p2(started.getMinutes())}`;
+  await writeFile(GEN_LOG, text.replace(/\n*$/, "\n") + `| ${at} | ${genre} | ${ref} | ${stage} | ${ver} | ${kind} | ${result} | ${seconds ?? "-"} |\n`);
+};
+/** 工程 FROM_STEP から作り直す時の、前の回のプロジェクト。 */
+const FROM_STEP = Number(process.env.FROM_STEP ?? 1);
+if (!Number.isInteger(FROM_STEP) || FROM_STEP < 1 || FROM_STEP > 15) throw new Error("FROM_STEP は1〜15の数にしてください(15は、AIを使わず書き出しだけやり直す)");
+if (FROM_STEP > 1 && !process.env.FROM_PROJECT) throw new Error("FROM_STEP を使う時は、FROM_PROJECT に前の回のプロジェクト(.json)を書いてください");
+const savedProjectFor = async (genre: string): Promise<VideoProject | null> => {
+  const from = process.env.FROM_PROJECT!;
+  const info = await stat(from).catch(() => null);
+  if (!info) return null;
+  const files = info.isDirectory()
+    ? (await readdir(from)).filter((f) => f.endsWith(".json") && f.normalize("NFC").startsWith(genre.normalize("NFC"))).map((f) => path.join(from, f))
+    : [from];
+  if (files.length !== 1) {
+    if (files.length > 1) console.log(`[${genre}] FROM_PROJECT の中に、このジャンルのプロジェクトが${files.length}つあります。ファイルを1つ指定してください`);
+    return null;
+  }
+  const project = JSON.parse(await readFile(files[0], "utf8")) as VideoProject;
+  console.log(`[${genre}] 前の回のプロジェクト: ${files[0]}`);
+  return project;
+};
+
+const genres = (await readdir(ROOT, { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name).filter((n) => !process.env.ONLY || n.normalize("NFC").includes(process.env.ONLY.normalize("NFC"))).sort();
+const finished = (dir: string) => listMedia(path.join(ROOT, dir, "動画食わせた")).then((l) => l.filter((f) => /\.(mp4|mov)$/i.test(f))[0]);
+for (const genre of genres) {
+  const dir = path.join(ROOT, genre);
+  const cut = (await listMedia(path.join(dir, "カット動画")))[0];
+  if (!cut) { console.log(`[${genre}] カット動画がありません`); continue; }
+  if (!(await finished(genre))) { console.log(`[${genre}] 動画食わせたが無いのでとばします`); continue; }
+  for (const other of [genre]) {
+    const ref = await finished(other);
+    if (!ref) continue;
+    const label = `手本＝${path.basename(ref).replace(/\.[^.]+$/, "")}`;
+    const name = `${genre}_${label}`;
+    const output = path.join(dir, "生成動画", `${name}_工程順${process.env.EC_TAG ?? ""}.mp4`);
+    if (await stat(output).catch(() => null)) { log.push({ genre, pattern: label, status: "skip", output }); await save(); continue; }
+    let start: Start = { kind: "fresh" };
+    if (FROM_STEP > 1) {
+      const saved = await savedProjectFor(genre);
+      if (!saved) { console.log(`[${genre}] FROM_PROJECT に、このジャンルの前の回のプロジェクトがありません`); continue; }
+      start = { kind: "saved", project: saved, step: FROM_STEP };
+    }
+    for (let tries = 0; ; tries++) {
+      const t0 = Date.now();
+      const from = start.kind === "fresh" ? 1 : start.step;
+      console.log(`[${new Date().toLocaleTimeString("ja-JP")}] ${genre} ${label} 開始(工程${from}から)`);
+      const fromText = from > 14 ? "書き出しだけ・" : from > 1 ? `工程${from}から・` : "";
+      try {
+        const { project, history } = await makeOne(name, cut, [ref], output, start);
+        const seconds = Math.round((Date.now() - t0) / 1000);
+        const checks = (project.editSteps?.results[14]?.checks ?? []).filter((c) => c.status !== "ok").map((c) => ({ label: c.label, status: c.status, detail: c.detail }));
+        log.push({ genre, pattern: label, status: "ok", seconds, output });
+        await writeFile(path.join(DIR, `rec1122_${name}.json`), JSON.stringify({ genre, pattern: label, seconds, output, history, checks }, null, 2));
+        console.log(`  → できました(${seconds}秒) ${output}`);
+        await genLog(genre, label, new Date(t0), from > 1 ? `できた(${fromText.replace(/・$/, "")}作り直し)` : "できた", seconds);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.log(`  → 失敗: ${message}`);
+        await genLog(genre, label, new Date(t0), `失敗(${fromText}${message.slice(0, 40)})`, null);
+        if (tries < 2) {
+          if (error instanceof StepFailure) {
+            console.log(`  5分待って、止まった工程${error.step}から続けます(前の工程の結果はそのまま使う)`);
+            start = { kind: "resume", step: error.step };
+          } else console.log("  5分待って、この動画をはじめから作り直します");
+          await sleep(5 * 60 * 1000);
+          continue;
+        }
+        log.push({ genre, pattern: label, status: "error", seconds: Math.round((Date.now() - t0) / 1000), error: message });
+      }
+      await save();
+      break;
+    }
+  }
+}
+console.log("全部終わりました");
+ws.close();
+process.exit(0);
