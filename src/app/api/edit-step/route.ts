@@ -562,6 +562,10 @@ export async function POST(request: Request) {
                   textColor: chosenStyle.textColor,
                   bandColor: chosenStyle.bandColor,
                   ...(chosenStyle.strokeColor ? { strokeColor: chosenStyle.strokeColor } : {}),
+                  // 2026-12-02 鈴木さんの②: 強調は型の見た目をそのまま使う(縁の外の線も型から。縁の色をツールが新しく作らない)。
+                  // 大きさ(scale)は、型の測りが不安定なので今回は使わず、今まで通り決まった倍率(日韓の赤い強調が、測れずに下限の0.8倍になった)
+                  ...(chosenStyle.outerStroke ? { outerStroke: chosenStyle.outerStroke } : {}),
+                  fromTemplate: true,
                 }
               : aiLook.emphasis;
           };

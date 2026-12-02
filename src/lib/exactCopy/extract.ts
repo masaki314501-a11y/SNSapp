@@ -29,6 +29,7 @@ import { toPccs } from "@/lib/editSteps/pccs";
 import { colorsNotInPalette, missedLooks, ReferencePalette, RGB_RULE, snapToReference } from "./palette";
 import { bestLook, MIN_MATCH_SCORE } from "./drawMatch";
 import { findTitleLayers, stableImageOf, type TitleLineLayers } from "./stableTitle";
+import { commonTelop, isTelopLook, measureTelopAt, measureTelopBothSizes } from "./telopPixels";
 import { toReferenceLayout } from "@/lib/editSteps/logic";
 import { lineStepPercent, type ReferenceTemplate, type TemplateTextLook } from "@/lib/editSteps/template";
 import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenChangeSeries, soundsPerTenSeconds, withReferenceSounds } from "./referenceSounds";
@@ -55,7 +56,7 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 42: タイトルの行ごとの縦横の範囲を、画面の字と縁の色の組から測る
 // 43: 字の高さの2割より太いタイトルの縁は使わない
 // 69: 順位の数字の字の色を縁に囲まれた画素から測り、1位の字の高さを向きを決めた後で測り直す。AIの答えに無い順位(4位まで)も測って足す
-const EXTRACT_VERSION = 71;
+const EXTRACT_VERSION = 83;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 
 /**
@@ -1220,7 +1221,7 @@ export const toReferenceTemplate = (raw: ExtractedTemplate, meta: { name: string
   const captionBottom = raw.caption.topPercent + lineHeight * Math.max(1, Math.round(raw.caption.lines));
   const kind = raw.kind === "ranking" && !raw.frames ? "none" : raw.kind === "compare" && !raw.compare ? "none" : raw.kind;
   const titleFont = fontPx(raw.title.charHeightPercent, 28, 120);
-  const emphasisStyles = raw.emphasisStyles.map((style) => ({
+  const measuredEmphasis = raw.emphasisStyles.map((style) => ({
     role: style.role.trim() || "話の要点",
     fontFamily: style.look.fontFamily as CaptionFontFamily,
     textColor: style.look.color.toUpperCase(),
@@ -1232,6 +1233,26 @@ export const toReferenceTemplate = (raw: ExtractedTemplate, meta: { name: string
     // E44: 縁の外側のもう1本の線
     ...(style.outerStroke ? { outerStroke: style.outerStroke } : {}),
   }));
+  // 2026-12-02 鈴木さんの②: 強調は手本から読み込んだ見た目だけを使う。同じ見た目をまとめ、ふつうの字幕と同じ見た目は外し、役目(ジャンル)ごとに並べる
+  const organized = organizeEmphasisStyles(measuredEmphasis, {
+    textColor: captionLook.color,
+    edgeColor: raw.caption.style === "pill" ? captionLook.bandColor ?? null : captionLook.strokeColor ?? null,
+  });
+  // 手本に強調が1つも無い時は、決まった色(以前は黄色い字・黒い縁)にせず、手本のタイトルの1行目の見た目(画素から測った物)を使う。
+  // タイトルも無ければ、ふつうの字幕の見た目のまま(手本に無い見た目を作らない)
+  const titleLook = raw.title.lines[0] ? toLook(raw.title.lines[0]) : null;
+  const emphasisStyles: ReferenceTemplate["emphasisStyles"] =
+    organized.length > 0
+      ? organized
+      : [
+          {
+            role: titleLook ? "【その他】話の要点(手本に強調が無いので、手本のタイトルの見た目)" : "【その他】話の要点(手本に強調が無いので、ふつうの字幕の見た目)",
+            fontFamily: (titleLook?.fontFamily ?? captionLook.fontFamily ?? "Noto Sans JP") as CaptionFontFamily,
+            textColor: titleLook?.color ?? captionLook.color,
+            bandColor: titleLook ? titleLook.bandColor ?? null : raw.caption.style === "pill" ? captionLook.bandColor ?? null : null,
+            ...((titleLook ? titleLook.strokeColor : captionLook.strokeColor) ? { strokeColor: (titleLook ? titleLook.strokeColor : captionLook.strokeColor)! } : {}),
+          },
+        ];
   return {
     name: meta.name,
     referenceIds: meta.referenceIds,
@@ -1255,15 +1276,10 @@ export const toReferenceTemplate = (raw: ExtractedTemplate, meta: { name: string
       style: raw.caption.style,
       textColor: captionLook.color,
       accentColor: raw.caption.style === "pill" ? captionLook.bandColor ?? "#000000" : captionLook.strokeColor ?? "#000000",
-      // K-11: 字幕の中で大事な言葉だけ色を変える(字幕と同じ色なら使わない)
-      ...(raw.caption.accentWords && raw.caption.accentWords.color.toUpperCase() !== captionLook.color
-        ? { accentWords: { color: raw.caption.accentWords.color.toUpperCase(), when: raw.caption.accentWords.when.trim() } }
-        : {}),
+      // 2026-12-02 鈴木さんの②: ふつうの字幕は字と縁(帯)の2色だけにする。字幕の中で大事な言葉だけ色を変える(K-11 の accentWords)は型に入れない
+      // (手本で色を変えた言葉は、強調の見た目として数える)
     },
-    emphasisStyles:
-      emphasisStyles.length > 0
-        ? emphasisStyles
-        : [{ role: "話の要点", fontFamily: captionLook.fontFamily ?? "Noto Sans JP", textColor: "#FFE14D", bandColor: null, strokeColor: "#000000" }],
+    emphasisStyles,
     title: {
       align: raw.title.align,
       xPercent: raw.title.xPercent,
@@ -1799,6 +1815,75 @@ export const measureInkHeight = (
   return (median / height) * 100;
 };
 
+/**
+ * テロップのジャンル(役目)。字幕の調べでAIが字幕ごとに1つ選ぶ(2026-12-02 鈴木さん「ジャンルごとに分けたい」)。
+ * 強調の見た目は、このジャンルを先頭に付けた役目で型に入り、工程10でAIが字幕ごとにどの見た目を使うかを選ぶ時に見る。
+ */
+export const TELOP_GENRES = [
+  "ふつうの字幕",
+  "人物名・固有名詞",
+  "項目の名前",
+  "数字・金額・期間",
+  "強み・おすすめ",
+  "問いかけ・疑問",
+  "否定・注意",
+  "驚き・感情",
+  "結論・決め台詞",
+  "呼びかけ・案内",
+  "その他",
+] as const;
+
+const SERIF = new Set<string>(["Noto Serif JP", "Shippori Mincho"]);
+const hexDistance = (a: string, b: string) => {
+  const x = hexToRgb(a);
+  const y = hexToRgb(b);
+  return Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]);
+};
+const nearHex = (a: string | null | undefined, b: string | null | undefined, limit = 60) => (!a || !b ? !a && !b : hexDistance(a, b) <= limit);
+
+/** 役目の文から、先頭のジャンルを取り出す(一覧に無ければ「その他」)。 */
+export const genreOf = (role: string): string => {
+  const head = role.replace(/^【([^】]+)】/, "$1");
+  return TELOP_GENRES.find((genre) => head.startsWith(genre)) ?? "その他";
+};
+
+/**
+ * 型の強調の見た目を整理する(鈴木さんの②)。
+ * - 字・縁(帯)の色が近く(差60以内)、明朝かどうか・光の有無が同じ物は1つにまとめる(役目は「・」でつなぐ)
+ * - ふつうの字幕と同じ字・縁の物は、強調ではないので外す
+ * - 役目の先頭に【ジャンル】を付け、ジャンルの一覧の順に並べる(1つ目はふだん使う物なので、一番多く出た物を先頭のまま残す)
+ */
+export const organizeEmphasisStyles = <T extends { role: string; fontFamily: string; textColor: string; bandColor: string | null; strokeColor?: string; glowColor?: string }>(
+  styles: T[],
+  caption: { textColor: string; edgeColor: string | null }
+): T[] => {
+  const merged: T[] = [];
+  for (const style of styles) {
+    const edge = style.bandColor ?? style.strokeColor ?? null;
+    if (nearHex(style.textColor, caption.textColor) && nearHex(edge, caption.edgeColor)) continue;
+    // ふつうの字幕を字と縁の逆向きに測っただけの物も外す(ランキングの手本で、水色の字・白い縁を、白い字・水色の縁と測った)
+    if (caption.edgeColor && nearHex(style.textColor, caption.edgeColor) && nearHex(edge, caption.textColor)) continue;
+    const same = merged.find(
+      (other) =>
+        SERIF.has(other.fontFamily) === SERIF.has(style.fontFamily) &&
+        !!other.glowColor === !!style.glowColor &&
+        !!other.bandColor === !!style.bandColor &&
+        nearHex(other.textColor, style.textColor) &&
+        nearHex(other.bandColor ?? other.strokeColor ?? null, edge)
+    );
+    if (same) {
+      const genres = [...new Set([genreOf(same.role), genreOf(style.role)].filter((genre) => genre !== "ふつうの字幕"))];
+      if (genres.length > 1 && !same.role.includes(genreOf(style.role))) same.role = `${same.role}・${style.role.replace(/^【[^】]+】/, "")}`;
+      continue;
+    }
+    merged.push({ ...style });
+  }
+  const labeled = merged.map((style) => (style.role.startsWith("【") ? style : { ...style, role: `【${genreOf(style.role)}】${style.role}` }));
+  const [first, ...rest] = labeled;
+  const order = (style: T) => TELOP_GENRES.indexOf(genreOf(style.role) as (typeof TELOP_GENRES)[number]);
+  return first ? [first, ...rest.sort((a, b) => order(a) - order(b))] : [];
+};
+
 /** 字幕の数え方の指示文。 */
 export const CAPTION_SURVEY_PROMPT = (times: number[]) => `
 上は、見た目の手本の動画から、字幕が出る所を1秒ごとに切り抜いた絵です(【秒数】の次の絵。${times.length}枚)。
@@ -1806,7 +1891,7 @@ export const CAPTION_SURVEY_PROMPT = (times: number[]) => `
 - 字幕が写っていない絵、TikTokのロゴ・投稿者名だけの絵は答えに入れない。タイトル・枠の中の文字・見出しの帯も字幕ではない(話した言葉の字幕だけ)。
 - 1枚の絵に見た目の違う字幕が2つあれば、文字の大きい方を1つだけ答える。
 - text は、2行の字幕なら2行とも、改行(\n)でつないで全部書く(1行目だけにしない)。
-- 絵ごとに: seconds(その絵の秒数)、text(写っている文字のまま)、role(どんな言葉か。例「ふつうに話している言葉」「項目の名前」「数字・金額」「問いかけ・否定」「強み・おすすめ」「呼びかけ」)、
+- 絵ごとに: seconds(その絵の秒数)、text(写っている文字のまま)、role(どんな言葉か。次のジャンルから1つだけ、そのまま書く: ${TELOP_GENRES.map((genre) => `「${genre}」`).join("")})、
   look(fontFamily・color・strokeColor・bandColor・glowColor)、box(その絵の中での字幕の箱。絵の幅・高さに対する%)。
 - color は字の線の内側(真ん中)の色、strokeColor はその外側を囲む縁の色(取り違えない)。縁が二重なら、内側の縁を strokeColor、外側を glowColor。
   字のまわりにぼんやり広がる光・影があれば、その色を glowColor(無ければ null)。字の色が濃淡(グラデーション)なら、一番多い色を color。
@@ -1942,6 +2027,8 @@ const captionBand = (raw: ExtractedTemplate) => {
  */
 /** 手本ごとの、字幕の見た目の調べ(取りこぼしの確かめに使う)。 */
 const surveyLooksByFile = new Map<string, { text: string; fill: string; edge: string | null; count: number }[]>();
+/** 手本ごとの、ふつうの字幕が出ていた秒(字幕の色を画素から直接測る時に使う)。 */
+const normalCaptionSecondsByFile = new Map<string, number[]>();
 
 const surveyCaptions = async (raw: ExtractedTemplate, file: StyleReferenceFile, duration: number): Promise<ExtractedTemplate> => {
   if (file.kind !== "video" || duration <= 2) return raw;
@@ -2056,7 +2143,9 @@ const surveyCaptions = async (raw: ExtractedTemplate, file: StyleReferenceFile, 
   };
   const roleOf = (members: SeenCaption[]) => {
     const texts = [...new Set(members.map((m) => m.text).filter((t) => t.trim().length > 0))];
-    const role = mostCommon(members.map((m) => m.role)) || "強調した言葉";
+    // ジャンルは、まとめた秒のうち「ふつうの字幕」以外で一番多い物(強調の見た目なのに、ふつうの字幕と答えた秒があるため)
+    const genres = members.map((m) => genreOf(m.role)).filter((genre) => genre !== "ふつうの字幕");
+    const role = genres.length > 0 ? mostCommon(genres) : "その他";
     return `${role}${texts.length > 0 ? `(手本では「${texts.slice(0, 2).join("」「")}」のような言葉)` : ""}`;
   };
   const [normal, ...rest] = grouped;
@@ -2103,6 +2192,15 @@ const surveyCaptions = async (raw: ExtractedTemplate, file: StyleReferenceFile, 
     runs.unshift({ members, items });
   }
   const tailStart = runs[0]?.items[0].seconds ?? Infinity;
+  // ふつうの字幕を画素から直接測る秒。締めの段の秒は入れない(日韓の手本で、締めの「ご予約ください」(水色の字・黄色い光)を
+  // ふつうの字幕として測った)。締めが無い時も、終わりの6秒は入れない
+  normalCaptionSecondsByFile.set(
+    file.absolutePath,
+    normal
+      .map((m) => m.seconds)
+      .filter((seconds) => seconds < Math.min(tailStart, duration - 6))
+      .sort((a, b) => a - b)
+  );
   // 締めの段の字と縁の向きを、元の大きさの画面で、色の重なりの順番から決め直す(小さな切り抜きでは決まらないことがある)
   // 締めの段の見た目は、段の中で測れた秒の色を近い色どうしでまとめた、いちばん多い色の組(ふつうの字幕と同じ色の組は、ほかがある限り使わない)。
   // 測る秒と箱は、その組の秒の物にする(このあと refineLooks で、強調と同じ仕組みで測り直す)
@@ -2187,6 +2285,167 @@ const surveyCaptions = async (raw: ExtractedTemplate, file: StyleReferenceFile, 
  * 1. 文字ごとに拡大した切り抜きをAIに見せ、色・縁取り・書体を答え直してもらう(小さい場面の絵より、取り違えが少ない)。
  * 2. 色は、その所で実際に多い色に合わせる。3. 文字の大きさは、文字の色の画素の高さから測る(AIは大きめに読むことが多かった)。
  */
+/** テロップの画素を直接測った結果(手本ごと。樹形図・報告に使う)。 */
+export const telopMeasureByFile = new Map<string, { id: string; what: string; before: string; after: string | null; seconds: string }[]>();
+
+/**
+ * 字幕・強調・締めのテロップの色を、テロップの画素そのものから測り直す(telopPixels.ts)。
+ * 測る秒: 強調は、その見た目が出ていた秒(最大6つ)。ふつうの字幕は、ふつうの字幕が出ていた秒(最大6つ)。締めは、その段の秒。
+ * 字と縁(帯)の両方を、半分以上の秒で同じ組に測れた時だけ、その色にして fixed に入れる(後で寄せたり入れ替えたりしない)。
+ */
+const measureTelopsDirect = async (refined: ExtractedTemplate, slots: LookSlot[], file: StyleReferenceFile, fixed: Set<string>) => {
+  if (file.kind !== "video") return;
+  const width = 1080;
+  const height = 1920;
+  const spread = (list: number[], count = 6) =>
+    list.length <= count ? list : Array.from({ length: count }, (_, i) => list[Math.round((i * (list.length - 1)) / (count - 1))]);
+  const report: { id: string; what: string; before: string; after: string | null; seconds: string }[] = [];
+  let captionMeasured: { fill: string; edge: string } | null = null;
+  const otherLooks = slots
+    .filter((slot) => !(slot.id === "caption" || /^emphasis\d+$/.test(slot.id) || /^stage\d+$/.test(slot.id) || slot.id === "cta"))
+    .map((slot) => ({ fill: slot.look.color, edge: slot.look.bandColor ?? slot.look.strokeColor ?? null }))
+    .filter((look) => look.edge);
+  const hexNear = (a: string | null, b: string | null) => !!a && !!b && distance(hexToRgb(a), hexToRgb(b)) <= 60;
+  for (const slot of slots) {
+    const emphasis = /^emphasis(\d+)$/.exec(slot.id);
+    const isTelop = slot.id === "caption" || emphasis || /^stage\d+$/.test(slot.id) || slot.id === "cta";
+    if (!isTelop) continue;
+    // 強調・締めは、AIの答えた秒と、その前後0.5秒も測る(AIの答えた秒がずれて、ふつうの字幕を測ることがあった。ランキングの「恐らく矯正とセラミック」)
+    const around = (list: number[]) => [...new Set(list.flatMap((t) => [t - 0.5, t, t + 0.5]).map((t) => Math.round(t * 10) / 10))].filter((t) => t > 0.2).sort((a, b) => a - b);
+    const times =
+      slot.id === "caption"
+        ? spread(normalCaptionSecondsByFile.get(file.absolutePath) ?? [slot.look.seconds], 10)
+        : emphasis
+          ? around(spread(refined.emphasisStyles[Number(emphasis[1]) - 1]?.seen ?? [slot.look.seconds]))
+          : around([slot.look.seconds]);
+    const results = [];
+    for (const seconds of times) {
+      const frames: Uint8Array[] = [];
+      for (const t of [seconds - 0.12, seconds, seconds + 0.12]) {
+        const frame = await rgbFrameAt(file, Math.max(0, t), width, height).catch(() => null);
+        if (frame && frame.length >= width * height * 3) frames.push(new Uint8Array(frame.buffer, frame.byteOffset, width * height * 3));
+      }
+      const measured = frames.length === 3 ? measureTelopBothSizes(frames, width, height, slot.look.box) : null;
+      // テロップらしくない色(茶色・灰色)の組は、顔・髪・服を拾った秒なので数えない
+      results.push(measured && isTelopLook(measured) ? measured : null);
+    }
+    // 強調・締めでは、ふつうの字幕と同じ組が測れた秒は数えない(その秒はふつうの字幕が出ていた)
+    const captionLook = captionMeasured;
+    // 手本のほかの物(見出し・カードの名前・枠の項目名・タイトル)と同じ向き・同じ色の組が測れた秒も数えない
+    // (日韓の手本で、字幕のすぐ下の見出し「治療までのスピード」(白い帯に黒い字)を拾い、白い字・黒い縁の強調が黒い字・白い縁になった)
+    const sameAs = (result: { fill: string; edge: string | null }, look: { fill: string; edge: string | null }) => hexNear(result.fill, look.fill) && hexNear(result.edge, look.edge);
+    const counted =
+      slot.id === "caption"
+        ? results
+        : results.filter((result) => !result || !((captionLook && sameAs(result, captionLook)) || otherLooks.some((look) => sameAs(result, look))));
+    const best = commonTelop(counted);
+    // ふつうの字幕は、測れた秒の半分より多くで同じ組で、しかも3秒以上の時に採る(測った秒の数で割ると、測れない秒が多い手本で採れず、
+    // ランキングの手本で、強調を測る時にふつうの字幕の秒を除けなくなった)
+    const captionOk = (b: typeof best) => !!b?.edge && b.count * 2 > b.total && b.count >= 3;
+    if (slot.id === "caption" && best?.edge && captionOk(best)) captionMeasured = { fill: best.fill, edge: best.edge };
+    const band = Boolean(slot.look.bandColor);
+    const before = `字${slot.look.color}・${band ? "帯" : "縁"}${(band ? slot.look.bandColor : slot.look.strokeColor) ?? "なし"}`;
+    // ふつうの字幕は、測った秒の半分より多くで同じ組の時だけ(半分ちょうどは、別の見た目が混ざっている)
+    const usable = best && best.edge && (slot.id === "caption" ? captionOk(best) : best.count * 2 >= best.total);
+    report.push({
+      id: slot.id,
+      what: slot.what,
+      before,
+      after: usable ? `字${best.fill}・${band ? "帯" : "縁"}${best.edge}` : null,
+      seconds: `${best ? `${best.count}/${best.total}秒で同じ組(測った${times.length}秒)` : `0/${times.length}秒`}${best && !best.edge ? "(縁を分けられない)" : ""}`,
+    });
+    if (!usable) continue;
+    // slot.look も書き換える(setLook は型の側だけを書き換えるので、後の処理が読む slot.look が古い色のままになり、AIの答えの色が型に戻っていた)
+    slot.look = { ...slot.look, color: best.fill, strokeColor: band ? null : best.edge, bandColor: band ? best.edge : null };
+    slot.setLook(slot.look);
+    fixed.add(slot.id);
+  }
+  // AIの字幕の調べは、読むたびに答えが変わり、見た目を取りこぼすことがある(ランキングの手本の赤い字・白い縁「恐らく矯正とセラミック」)。
+  // そこで、ふつうの字幕の箱を0.5秒ごとに画素だけで見回り、鮮やかな色の字か縁で、型のどの見た目とも違う物が1秒以上続いていれば、強調の見た目に足す
+  const captionSlot = slots.find((slot) => slot.id === "caption");
+  if (captionSlot && captionMeasured) {
+    const found = await patrolTelops(file, captionSlot.look.box, [
+      captionMeasured,
+      ...refined.emphasisStyles.map((style) => ({ fill: style.look.color, edge: style.look.strokeColor ?? style.look.bandColor ?? null })),
+    ]);
+    for (const look of found) {
+      refined.emphasisStyles.push({
+        role: `その他(手本の${look.seconds.slice(0, 3).join("・")}秒などに出ていた見た目。AIの字幕の調べに出ず、画素の見回りで見つけた)`,
+        look: { ...captionSlot.look, color: look.fill, strokeColor: look.edge, bandColor: null, glowColor: null, seconds: Number(look.seconds[0]) },
+        scale: 1,
+        seen: look.seconds.map(Number),
+      });
+      report.push({ id: `emphasis${refined.emphasisStyles.length}`, what: "画素の見回りで見つけた見た目", before: "(AIの調べに無し)", after: `字${look.fill}・縁${look.edge}`, seconds: `${look.seconds.length}秒` });
+    }
+  }
+  telopMeasureByFile.set(file.absolutePath, report);
+  console.info(
+    `[exactCopy] テロップの色を画素から直接測った: ${report
+      .map((r) => `${r.id}(${r.what.slice(0, 20)}) ${r.before} → ${r.after ?? "測れない(今までの測り方のまま)"}・${r.seconds}`)
+      .join(" / ")}`
+  );
+};
+
+/**
+ * ふつうの字幕の箱を0.5秒ごとに(画面の幅540で)画素だけで測り、鮮やかな色(字か縁のどちらか)の組で、known のどれとも違う物のうち、
+ * 続けて2回(1秒)以上出た物を返す(手本の白い字・赤い縁「持ってきてほしい」は約1.2秒しか出ない)。茶色・暗い色・白黒だけの組は、服や背景を拾うことがあるので数えない。
+ */
+export const patrolTelops = async (
+  file: StyleReferenceFile,
+  box: RawLook["box"],
+  known: { fill: string; edge: string | null }[]
+): Promise<{ fill: string; edge: string; seconds: string[] }[]> => {
+  if (file.kind !== "video") return [];
+  const duration = await durationOf(file.absolutePath).catch(() => 0);
+  const vivid = (hex: string) => {
+    const [r, g, b] = hexToRgb(hex);
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    // テロップらしい色(telopPixels.ts の isTelopColor)と同じ35%にそろえる(50%だと、手本のピンクの字 #ED8EEC(40%)を拾えなかった)
+    return max >= 150 && (max - min) / max >= 0.35;
+  };
+  const near = (a: string | null, b: string | null) => !!a && !!b && distance(hexToRgb(a), hexToRgb(b)) <= 60;
+  // 字と縁の向きは区別する(赤い字・白い縁と、白い字・赤い縁は別の見た目)。型の見た目に縁が無い時は、字の色だけで比べる
+  const isKnown = (fill: string, edge: string) => known.some((k) => near(k.fill, fill) && (!k.edge || near(k.edge, edge)));
+  const width = SAMPLE_WIDTH;
+  const height = SAMPLE_HEIGHT;
+  const hits: { t: number; fill: string; edge: string }[] = [];
+  for (let t = 0.5; t < duration - 0.3; t += 0.5) {
+    const frames: Uint8Array[] = [];
+    for (const at of [t - 0.12, t, t + 0.12]) {
+      const frame = await rgbFrameAt(file, Math.max(0, at), width, height).catch(() => null);
+      if (frame && frame.length >= width * height * 3) frames.push(new Uint8Array(frame.buffer, frame.byteOffset, width * height * 3));
+    }
+    if (frames.length < 3) continue;
+    const look = measureTelopAt(frames, width, height, box);
+    if (!look?.edge || !isTelopLook(look) || !(vivid(look.fill) || vivid(look.edge)) || isKnown(look.fill, look.edge)) continue;
+    // 字か縁が、ふつうの字幕の字の色に近い物(差80以内)は、ふつうの字幕の一部(一部の言葉だけ色を変えた所など)なので足さない
+    // (ランキングの手本の「矯正だけで治療できます」の赤い「治療」を、赤い字・水色の縁として拾った)
+    const captionFill = known[0]?.fill;
+    if (captionFill && [look.fill, look.edge].some((c) => distance(hexToRgb(c), hexToRgb(captionFill)) <= 80)) continue;
+    hits.push({ t: Math.round(t * 10) / 10, fill: look.fill, edge: look.edge });
+  }
+  const groups: { fill: string; edge: string; times: number[] }[] = [];
+  for (const hit of hits) {
+    const group = groups.find((g) => near(g.fill, hit.fill) && near(g.edge, hit.edge));
+    if (group) group.times.push(hit.t);
+    else groups.push({ fill: hit.fill, edge: hit.edge, times: [hit.t] });
+  }
+  // 続けて2回(0.5秒おき)以上出た組だけ
+  const longestRun = (times: number[]) => {
+    let best = 1;
+    let run = 1;
+    for (let i = 1; i < times.length; i++) {
+      run = times[i] - times[i - 1] <= 0.51 ? run + 1 : 1;
+      best = Math.max(best, run);
+    }
+    return best;
+  };
+  const found = groups.filter((g) => longestRun(g.times) >= 2).map((g) => ({ fill: g.fill, edge: g.edge, seconds: g.times.map((t) => t.toFixed(1)) }));
+  console.info(`[exactCopy] テロップの画素の見回り: ${Math.round(duration / 0.5)}回見て、型に無い鮮やかな見た目 ${found.map((f) => `字${f.fill}・縁${f.edge}(${f.seconds.slice(0, 4).join("・")}秒…${f.seconds.length}回)`).join(" / ") || "なし"}`);
+  return found;
+};
+
 /**
  * K-15: タイトルの行ごと・言葉ごとの字と縁の色と範囲を、間の離れた16枚の場面で変わらない画素から測る(stableTitle.ts)。
  * AIからは、おおよその高さと行の数だけを使う。測れない時(タイトルが途中で変わる等)は null。
@@ -2394,6 +2653,10 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
         .join(" / ")}`
     );
   } else console.info("[exactCopy] タイトルを変わらない画素から測れなかった(AIの答えた色から測る)");
+  // 2026-12-02 鈴木さんの②・内藤さんの見立て: 字幕・強調・締めのテロップの字と縁(帯)の色は、テロップの画素そのものから測る
+  // (telopPixels.ts。AIの答えた色を箱の中の近い色に寄せるのをやめる)。字と縁の両方を測れた物だけ、その色に決めて、後で寄せたり入れ替えたりしない
+  const directFixed = new Set<string>();
+  await measureTelopsDirect(refined, slots, file, directFixed);
   // 2・3. その所の実際の色に合わせ、字の高さを測る
   const frames = new Map<number, Promise<Buffer | null>>();
   const frameOf = (seconds: number) => {
@@ -2445,7 +2708,7 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
     if (!pixels || pixels.length < SAMPLE_WIDTH * SAMPLE_HEIGHT * 3) {
       console.info(`[exactCopy] ${slot.id}: ${secondsOf(slot.look)}秒の場面を取り出せない`);
       // 内藤さん12/1: その所で測れなくても、AIの答えの色は残さず、手本の色の一覧でいちばん近い色にする
-      if (!titleFixed.has(slot.id)) {
+      if (!titleFixed.has(slot.id) && !directFixed.has(slot.id)) {
         const color = snapToReference(slot.look.color, [], palette).hex;
         const strokeColor = slot.look.strokeColor ? snapToReference(slot.look.strokeColor, [], palette, [hexToRgb(color)]).hex : null;
         const bandColor = slot.look.bandColor ? snapToReference(slot.look.bandColor, [], palette, [hexToRgb(color)]).hex : null;
@@ -2455,13 +2718,16 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       continue;
     }
     if (/^number\d+$/.test(slot.id)) numberShots.set(slot.id, { pixels, box: slot.look.box });
-    const fixed = titleFixed.has(slot.id);
-    if (!fixed) slot.look = { ...slot.look, box: alignBox(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, slot.look.color, slot.look.strokeColor ?? slot.look.bandColor) };
+    // 色を寄せない・入れ替えないのは、タイトル(変わらない画素)とテロップ(画素から直接)の両方。
+    // 箱の合わせ直しと光は、タイトルだけ外す(テロップは今までどおり箱を合わせ、縁の外の光も測る。外すと強調の大きさを測れず、赤い強調の黄色い光が落ちた)
+    const fixed = titleFixed.has(slot.id) || directFixed.has(slot.id);
+    const titleOnly = titleFixed.has(slot.id);
+    if (!titleOnly) slot.look = { ...slot.look, box: alignBox(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, slot.look.color, slot.look.strokeColor ?? slot.look.bandColor) };
     const measured = dominantColors(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box);
     if (measured.length === 0) {
       console.info(`[exactCopy] ${slot.id}: 箱の中の色を測れない`);
       // 内藤さん12/1: その所で測れなくても、AIの答えの色は残さず、手本の色の一覧でいちばん近い色にする
-      if (!titleFixed.has(slot.id)) {
+      if (!titleFixed.has(slot.id) && !directFixed.has(slot.id)) {
         const color = snapToReference(slot.look.color, [], palette).hex;
         const strokeColor = slot.look.strokeColor ? snapToReference(slot.look.strokeColor, [], palette, [hexToRgb(color)]).hex : null;
         const bandColor = slot.look.bandColor ? snapToReference(slot.look.bandColor, [], palette, [hexToRgb(color)]).hex : null;
@@ -2502,7 +2768,7 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
     }
     if (strokeColor) used.push(hexToRgb(strokeColor));
     const bandColor = fixed ? slot.look.bandColor : slot.look.bandColor ? snap(slot.look.bandColor, "帯", used) : null;
-    slot.setLook({ ...slot.look, color, strokeColor, bandColor, glowColor: fixed ? null : keepGlow(slot.look.glowColor, measured, [color, strokeColor, bandColor]) });
+    slot.setLook({ ...slot.look, color, strokeColor, bandColor, glowColor: titleOnly ? null : keepGlow(slot.look.glowColor, measured, [color, strokeColor, bandColor]) });
     // 5. (EC-5)15書体で同じ文字を描いて比べ、書体と、字の色・縁の色の組み合わせを決める
     const text = textOf.get(slot.id);
     if (!text) console.info(`[exactCopy] ${slot.id}: 写っている文字が分からないので、描いて比べない`);
@@ -2539,12 +2805,12 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
         if (match.swapped && strokeColor && layered === null) [color, strokeColor] = [strokeColor, color];
         // 書体は、もとの(AIが答えた)書体より、はっきり(0.05より多く)似ている時だけ替える(描いて比べる結果はぶれるため)
         const fontFamily = match.scoreOfCurrent !== undefined && match.score - match.scoreOfCurrent <= 0.05 ? slot.look.fontFamily : match.fontFamily;
-        slot.setLook({ ...slot.look, fontFamily, color, strokeColor, bandColor, glowColor: fixed ? null : keepGlow(slot.look.glowColor, measured, [color, strokeColor, bandColor]) });
+        slot.setLook({ ...slot.look, fontFamily, color, strokeColor, bandColor, glowColor: titleOnly ? null : keepGlow(slot.look.glowColor, measured, [color, strokeColor, bandColor]) });
         console.info(`[exactCopy] ${slot.id}「${text}」: 描いて比べて ${match.fontFamily}${match.swapped ? "・字と縁の色を入れ替え" : ""}(似かた${match.score.toFixed(2)})`);
       }
     }
     // 締めの段の縁の外側のもう1層(線か光)。光は、字・縁と離れた色の時だけ入れる(手本の「ご予約ください!」の黄色い光)
-    if (slot.id.startsWith("stage") && strokeColor && !fixed) {
+    if (slot.id.startsWith("stage") && strokeColor && !titleOnly) {
       const outer = measureOuterLayer(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, color, strokeColor);
       if (outer && [color, strokeColor].every((c) => distance(hexToRgb(c), hexToRgb(outer.color)) > 60)) {
         slot.setLook({

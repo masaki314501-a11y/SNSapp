@@ -682,13 +682,22 @@ export const emphasisStrokeColor = (textColor: string, baseStrokeColor: string):
 export const applyEmphasis = (
   segments: ProjectSegment[],
   keys: Set<string>,
-  look?: { fontFamily?: CaptionFontFamily; textColor: string; bandColor: string | null; strokeColor?: string },
+  look?: {
+    fontFamily?: CaptionFontFamily;
+    textColor: string;
+    bandColor: string | null;
+    strokeColor?: string;
+    scale?: number;
+    outerStroke?: { color: string; widthPx: number };
+    /** 手本の型から写した見た目(縁の色をツールが新しく作らない。2026-12-02 鈴木さんの②)。 */
+    fromTemplate?: boolean;
+  },
   /** 基本の字幕の見た目(縁取り文字の時、強調字幕の縁取りが読める色かを確かめるため)。 */
   baseLook?: { style: "outline" | "pill"; accentColor: string }
 ): ProjectSegment[] => {
   const strokeColor =
     look?.strokeColor ??
-    (look && look.bandColor === null && baseLook?.style === "outline" ? emphasisStrokeColor(look.textColor, baseLook.accentColor) : undefined);
+    (look && !look.fromTemplate && look.bandColor === null && baseLook?.style === "outline" ? emphasisStrokeColor(look.textColor, baseLook.accentColor) : undefined);
   const emphasis: CaptionEmphasis = look
     ? {
         band: look.bandColor !== null,
@@ -696,6 +705,8 @@ export const applyEmphasis = (
         textColor: look.textColor,
         fontFamily: look.fontFamily,
         ...(strokeColor ? { strokeColor } : {}),
+        ...(look.scale ? { scale: look.scale } : {}),
+        ...(look.outerStroke ? { outerStroke: look.outerStroke } : {}),
       }
     : { ...STEP_EMPHASIS };
   return segments.map((segment) =>
