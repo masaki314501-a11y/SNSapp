@@ -108,7 +108,7 @@ export const collectSfxEvents = (state: StepState, template: ReferenceTemplate |
 /** AIに見せる、強調の字幕のどれに鳴らすかを決める指示文(docs/se-usage-analysis.md の指示文から、強調の分だけ)。 */
 export const EMPHASIS_SFX_PROMPT = (items: { index: number; seconds: number; text: string; nearStructure: boolean }[], targetCount: number) => `
 次は、ショート動画の強調した字幕の一覧です。この編集チームの完成動画18本の決まりに合わせて、効果音を鳴らす字幕を選び、音を決めてください。
-- 強調の字幕は全部には鳴らさない。4割ほど(今回は${targetCount}個前後)を選ぶ。驚き・否定・称賛・ツッコミ・結論・数字の言い切りなど、感情や意味の強い言葉を優先する。
+- 強調の字幕は全部には鳴らさない。今回は${targetCount}個前後を選ぶ。驚き・否定・称賛・ツッコミ・結論・数字の言い切りなど、感情や意味の強い言葉を優先する。
 - 「近くで別の音が鳴る」と書いた字幕は、見出し・項目・印の音と重なるので、なるべく選ばない。
 - 音は、次から言葉の感じに合う物を選ぶ。毎回同じにせず、いろいろな音を使い分ける(同じ音が3回以上続かないように)。
 ${EMPHASIS_SFX.map((sound, i) => `  ${i + 1}. ${sound.label}`).join("\n")}
@@ -213,7 +213,9 @@ export const pickEmphasisSfx = async (
     text: event.text,
     nearStructure: structure.some((other) => Math.abs(other.seconds - event.seconds) < MIN_GAP_SECONDS),
   }));
-  const targetCount = Math.min(budget ?? Infinity, Math.max(1, Math.round(emphasis.length * 0.43)));
+  // 手本がある時は、手本の密度の数(budget)まで選ぶ(2026-12-03 鈴木さん「SEが進歩していない」。4割の決まりが先に効き、
+  // 日韓の生成が10秒あたり1.7個で、手本の2.3個より少なかった)。手本が無い時は、完成動画18本の4割
+  const targetCount = budget !== undefined ? Math.min(budget, emphasis.length) : Math.max(1, Math.round(emphasis.length * 0.43));
   try {
     const { askJson, STEP_MODEL } = await import("./ai");
     const { Type } = await import("@google/genai");
@@ -235,7 +237,7 @@ export const pickEmphasisSfx = async (
       parse: z.object({ picks: z.array(z.object({ index: z.number().int(), sound: z.number().int() })) }),
     });
     // AIが多く選びすぎた時は、強い順の先から、強調の数の半分まで(完成動画では4割ほど)
-    const limit = Math.min(budget ?? Infinity, Math.max(1, Math.ceil(emphasis.length * 0.5)));
+    const limit = budget !== undefined ? targetCount : Math.max(1, Math.ceil(emphasis.length * 0.5));
     const seen = new Set<number>();
     const picks = answer.picks
       .filter((pick) => pick.index >= 0 && pick.index < emphasis.length && pick.sound >= 1 && pick.sound <= EMPHASIS_SFX.length)

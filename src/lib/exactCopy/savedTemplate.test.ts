@@ -19,3 +19,20 @@ describe("保存した型の効果音の確かめ", () => {
     expect(soundFilesPresent({ caption: { color: "#FFFFFF" } }, root)).toBe(true);
   });
 });
+
+describe("タイトルの行の字の数(1字あたりの幅で行ごとの大きさを決める)", () => {
+  it("全角は1字、半角は0.5字、空白は数えない", async () => {
+    const { visualCharCount } = await import("./extract");
+    expect(visualCharCount("どちらがおすすめ？")).toBe(9);
+    expect(visualCharCount("矯正治療")).toBe(4);
+    expect(visualCharCount("TOP 3")).toBe(2);
+  });
+});
+
+describe("タイトルの行の字の重なり", () => {
+  it("2行分をまとめて読んだ行は、ほかの行と重なる", async () => {
+    const { sharesRun } = await import("./extract");
+    expect(sharesRun("原先生のカウンセリングでこんな歯になりたい」芸能人ランキン", "「こんな歯になりたい」芸能人ランキング", 4)).toBe(true);
+    expect(sharesRun("矯正治療", "どちらがおすすめ？", 4)).toBe(false);
+  });
+});

@@ -77,8 +77,18 @@ describe("手本の効果音の見分け方", () => {
     expect(matched.structure).toBe(0);
   });
 
-  it("3回未満なら、毎回同じに鳴らす音は無し", () => {
-    const matched = matchReferenceSounds({ sounds: [{ start: 2, group: 0 }, { start: 9, group: 0 }], captionChanges: [], styleSeen: [], stageStarts: [] });
+  it("2回未満なら、毎回同じに鳴らす音は無し", () => {
+    const matched = matchReferenceSounds({ sounds: [{ start: 2, group: 0 }, { start: 9, group: 1 }], captionChanges: [], styleSeen: [], stageStarts: [] });
     expect(matched.structure).toBeNull();
+  });
+
+  it("2回ずつで同じ数なら、早く鳴った方を毎回同じに鳴らす音にする(日韓の手本の見出し 1.7秒・4.9秒)", () => {
+    const matched = matchReferenceSounds({
+      sounds: [{ start: 1.7, group: 0 }, { start: 4.9, group: 0 }, { start: 14.8, group: 2 }, { start: 54.7, group: 2 }],
+      captionChanges: [],
+      styleSeen: [],
+      stageStarts: [],
+    });
+    expect(matched.structure).toBe(0);
   });
 });

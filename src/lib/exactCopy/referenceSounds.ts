@@ -185,13 +185,14 @@ export const matchReferenceSounds = (input: {
     if (style >= 0) used.add(index);
     if (style >= 0 && styles[style] === null) styles[style] = index;
   });
-  // 毎回同じに鳴らす音: 強調・締めに結び付かず、画面の出来事と一緒に3回以上鳴った、同じまとまりの音(いちばん多い物)
+  // 毎回同じに鳴らす音: 強調・締めに結び付かず、画面の出来事と一緒に2回以上鳴った、同じまとまりの音(いちばん多い物。同じ数なら早く鳴った物)
+  // (2026-12-03 3回以上にしていた時、日韓の手本の見出しの音(1.7秒・4.9秒)が型に入らず、見出しで手本に無い音が鳴った)
   const counts = new Map<number, number[]>();
   input.sounds.forEach((sound, index) => {
     if (sound.group === undefined || used.has(index) || !usable(index)) return;
     counts.set(sound.group, [...(counts.get(sound.group) ?? []), index]);
   });
-  const best = [...counts.values()].filter((members) => members.length >= 3).sort((a, b) => b.length - a.length)[0];
+  const best = [...counts.values()].filter((members) => members.length >= 2).sort((a, b) => b.length - a.length || input.sounds[a[0]].start - input.sounds[b[0]].start)[0];
   return { styles, closing, structure: best ? best[0] : null };
 };
 

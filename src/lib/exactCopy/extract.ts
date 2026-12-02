@@ -56,7 +56,7 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 42: タイトルの行ごとの縦横の範囲を、画面の字と縁の色の組から測る
 // 43: 字の高さの2割より太いタイトルの縁は使わない
 // 69: 順位の数字の字の色を縁に囲まれた画素から測り、1位の字の高さを向きを決めた後で測り直す。AIの答えに無い順位(4位まで)も測って足す
-const EXTRACT_VERSION = 83;
+const EXTRACT_VERSION = 84;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 
 /**
@@ -3230,8 +3230,24 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       });
       console.info(`[exactCopy] タイトルの行ごとの字の高さ: ${inks.map((ink, i) => `${i + 1}行目${ink.toFixed(2)}%(行の範囲${(found[i].bottom - found[i].top).toFixed(2)}%)`).join("・")}`);
       refined.title.charHeightPercent = Math.round((inks[0] / INK_RATIO) * 100) / 100;
+      // 行ごとの大きさの比は、行の幅÷字の数(1字あたりの幅)で決める。字の高さは、縁が下の黒い髪とつながると長く測れた
+      // (2026-12-03 鈴木さん「サブタイトルがデカすぎ」。日韓の正解の2行目が、字の高さでは1行目の1.53倍、1字あたりの幅では0.9倍で、
+      // 生成の2行目が手本の約1.4倍になった)。行の字がわからない行があれば、これまでどおり字の高さで決める
+      const perChar = found.map((extent, i) => {
+        const text = textOf.get(`title${i + 1}`);
+        const count = text ? visualCharCount(text) : 0;
+        return count >= 2 ? (extent.right - extent.left) / count : null;
+      });
+      // AIが2行分をまとめて1行と読んだ時(ランキングの正解で、1行目を「原先生の…芸能人ランキン」と読んだ)は、字の数が合わないので使わない
+      const texts = found.map((_, i) => textOf.get(`title${i + 1}`) ?? "");
+      const overlapping = texts.some((a, i) => texts.some((b, j) => i !== j && sharesRun(a, b, 4)));
+      const byWidth = !overlapping && perChar.every((width) => width !== null && width > 0);
+      if (overlapping) console.info(`[exactCopy] タイトルの行の字が重なっている(${texts.map((text) => `「${text}」`).join("・")})ので、行ごとの大きさは字の高さで決める`);
+      if (byWidth && found.length >= 2)
+        console.info(`[exactCopy] タイトルの行ごとの1字あたりの幅: ${perChar.map((width, i) => `${i + 1}行目${width!.toFixed(2)}%`).join("・")}(字の高さの比 ${inks.map((ink) => (ink / inks[0]).toFixed(2)).join("・")} → 幅の比 ${perChar.map((width) => (width! / perChar[0]!).toFixed(2)).join("・")} を使う)`);
       lines.forEach((line, i) => {
-        line.sizeScale = i === 0 ? undefined : Math.min(3, Math.max(0.4, inks[i] / inks[0]));
+        const ratio = byWidth ? perChar[i]! / perChar[0]! : inks[i] / inks[0];
+        line.sizeScale = i === 0 ? undefined : Math.min(3, Math.max(0.4, ratio));
       });
       refined.title.yPercent = Math.round(((found[0].top + found[found.length - 1].bottom) / 2) * 10) / 10;
       const lefts = found.map((extent) => extent.left);
@@ -3872,19 +3888,35 @@ const cachePath = (key: string) => path.join(CACHE_DIR, `${key.replace(/[^0-9a-z
  * 強調の見た目の並びは、型の強調の見た目と同じ順(toReferenceTemplate は1つずつ写す)。
  */
 const addReferenceSounds = async (template: ReferenceTemplate, raw: ExtractedTemplate, file: StyleReferenceFile, id: string): Promise<ReferenceTemplate> => {
-  if (file.kind !== "video" || file.youtubeUrl || raw.emphasisStyles.length !== template.emphasisStyles.length) return template;
+  if (file.kind !== "video" || file.youtubeUrl) return template;
   const cut = await cutReferenceSounds(file.absolutePath, id);
   if (!cut) return template;
   const top = Math.max(0, raw.caption.topPercent - 6);
   const changes = await captionChangeTimes(file.absolutePath, top, raw.caption.topPercent + 16);
   const screen = await screenChangeSeries(file.absolutePath);
-  const matched = matchReferenceSounds({
+  const matchedRaw = matchReferenceSounds({
     sounds: cut.sounds,
     captionChanges: changes,
     styleSeen: raw.emphasisStyles.map((style) => style.seen ?? []),
     stageStarts: (raw.ctaStages ?? []).flatMap((stage) => (stage.start !== undefined ? [stage.start] : [])),
     screen,
   });
+  // 型の強調は、同じ見た目をまとめている(organizeEmphasisStyles)ので、AIが読んだ強調と数が合わない。
+  // 型の強調ごとに、同じ見た目(字と縁の色が近い)の読んだ強調のうち、音が結び付いた最初の物の音を使う
+  // (2026-12-03 数が合わない時に手本の音を全部入れずにいて、ランキングの型に手本の効果音・BGMが入らなかった)
+  const matched = {
+    ...matchedRaw,
+    styles: template.emphasisStyles.map((style) => {
+      const edge = style.bandColor ?? style.strokeColor ?? null;
+      const k = raw.emphasisStyles.findIndex(
+        (rawStyle, i) =>
+          matchedRaw.styles[i] !== null &&
+          nearHex(rawStyle.look.color, style.textColor) &&
+          nearHex(rawStyle.look.bandColor ?? rawStyle.look.strokeColor ?? null, edge)
+      );
+      return k >= 0 ? matchedRaw.styles[k] : null;
+    }),
+  };
   if (process.env.EXACT_COPY_DEBUG)
     console.info(`[exactCopy] 字幕が変わった秒: ${changes.join(" ")} / 強調を読んだ秒: ${raw.emphasisStyles.map((style) => (style.seen ?? []).join(",")).join(" | ")} / 締めの段の始め: ${(raw.ctaStages ?? []).map((stage) => stage.start).join(" ")}`);
   console.info(
@@ -3994,4 +4026,16 @@ export const extractReferenceTemplate = (
   });
   memory.set(baseKey, task);
   return task;
+};
+
+/** 字の数(横の幅の目安)。全角は1字、半角(英数字・半角カナ)は0.5字、空白は数えない。 */
+export const visualCharCount = (text: string): number =>
+  [...text.replace(/\s/g, "")].reduce((sum, char) => sum + (/[ -~｡-ﾟ]/.test(char) ? 0.5 : 1), 0);
+
+/** 2つの文が、続いた length 字以上の同じ並びを持つか(空白は除く)。 */
+export const sharesRun = (a: string, b: string, length: number): boolean => {
+  const x = a.replace(/\s/g, "");
+  const y = b.replace(/\s/g, "");
+  for (let i = 0; i + length <= x.length; i++) if (y.includes(x.slice(i, i + length))) return true;
+  return false;
 };
