@@ -307,8 +307,20 @@ export const toReferenceLayout = (raw: {
 /** 顔の位置を手本に合わせるための拡大の上限(倍)。 */
 const MAX_POSITION_SCALE = 1.5;
 
-export const framingToMatch = (face: FaceBox, target: { xPercent: number; yPercent: number; heightPercent: number }): VideoFraming | null => {
+export const framingToMatch = (
+  face: FaceBox,
+  target: { xPercent: number; yPercent: number; heightPercent: number },
+  options: { sizeFirst?: boolean } = {}
+): VideoFraming | null => {
   let scale = Math.min(2, Math.max(1, target.heightPercent / Math.max(1, face.heightPercent)));
+  if (options.sizeFirst) {
+    // 型があって手本に合わせる時(12/2 内藤さん「動画全体の拡大も手本に合わせる」): 拡大は顔の大きさの比だけで決める。
+    // 位置のために拡大を足すと、ランキングで人を右へ動かすために1.5倍になり、手本より顔が大きく映っていた。位置はこの倍率で届く所まで動かす
+    if (scale < 1.03 && Math.abs(face.xPercent - target.xPercent) <= 4 && Math.abs(face.yPercent - target.yPercent) <= 4) return null;
+    if (scale < 1.01) return null;
+    const reachFocus = (position: number, goal: number) => Math.min(100, Math.max(0, (scale * position - goal) / (scale - 1)));
+    return { scale: round2(scale), focusXPercent: round2(reachFocus(face.xPercent, target.xPercent)), focusYPercent: round2(reachFocus(face.yPercent, target.yPercent)) };
+  }
   const moveX = Math.abs(face.xPercent - target.xPercent);
   const moveY = Math.abs(face.yPercent - target.yPercent);
   if (scale < 1.05 && moveX <= 4 && moveY <= 4) return null;

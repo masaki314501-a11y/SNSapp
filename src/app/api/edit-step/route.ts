@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { buildColorStandard, checkColorStandard, colorRolesOf } from "@/lib/editSteps/colorStandard";
 import { measureReferenceZooms } from "@/lib/exactCopy/zoomMeasure";
+import { stableFace } from "@/lib/editSteps/stableFace";
 import { applyReferenceZooms } from "@/lib/editSteps/referenceZoom";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -230,9 +231,12 @@ export async function POST(request: Request) {
         }
         case 6: {
           // 顔は、目盛り付きの5枚の場面で測る(動画をそのまま見せるより細かく測れる)。測れなければ今までのやり方
-          const faceOf = async (file: { absolutePath: string; mimeType: string }) =>
+          const faceOnce = async (file: { absolutePath: string; mimeType: string }) =>
             (await detectFaceOnStills(await gridStillsOf({ ...file, kind: "video" }).catch(() => [])).catch(() => null)) ??
             (await detectFace(file).catch(() => null));
+          // 12/2: AIの顔の見積もりは1回ごとに揺れ、同じカット動画・同じ手本でも拡大が1.15〜1.57倍に分かれた。
+          // 3回測った真ん中の値を動画ごとに保存し、次からも同じ値を使う
+          const faceOf = (file: { absolutePath: string; mimeType: string }) => stableFace(file, faceOnce);
           const face = await faceOf({ absolutePath: video.absolutePath, mimeType: video.mimeType });
           if (!face) return { state: { ...state, framing: null }, note: "顔が見つからなかったため、拡大しませんでした" };
           // 見た目の手本があれば、手本の人物と同じ位置・大きさに映るように寄せる(型があれば、型に測っておいた位置)
@@ -244,7 +248,7 @@ export async function POST(request: Request) {
             : null;
           const target = template ? (referenceFace ?? template.face) : (await readReferenceLayout(await resolveReferences()))?.face;
           if (target) {
-            const matched = framingToMatch(face, target);
+            const matched = framingToMatch(face, target, { sizeFirst: Boolean(template) });
             return {
               state: { ...state, framing: matched, segments: segments.map((segment) => ({ ...segment, faceBox: face })) },
               note: matched

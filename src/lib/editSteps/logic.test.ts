@@ -355,6 +355,15 @@ describe("見た目の手本の配置に合わせる", () => {
     expect(framingToMatch(face, { xPercent: 51, yPercent: 48, heightPercent: 10 })).toBeNull();
   });
 
+  it("6. 型がある時は、拡大を顔の大きさの比だけで決め、位置はその倍率で届く所まで動かす", () => {
+    // ランキング: カット動画の顔は真ん中・高さ15%、手本は右寄り(70%)・高さ19%
+    const framing = framingToMatch({ xPercent: 48, yPercent: 33, widthPercent: 20, heightPercent: 15 }, { xPercent: 70, yPercent: 34, heightPercent: 19 }, { sizeFirst: true })!;
+    expect(framing.scale).toBe(1.27);
+    expect(framing.focusXPercent).toBe(0);
+    // 大きさも位置もほぼ同じなら寄せない
+    expect(framingToMatch({ xPercent: 50, yPercent: 30, widthPercent: 20, heightPercent: 15 }, { xPercent: 52, yPercent: 31, heightPercent: 15.2 }, { sizeFirst: true })).toBeNull();
+  });
+
   it("手本の字幕の文字の高さを、一番近い大きさの段階にする", () => {
     const layout = toReferenceLayout({
       face: null,
