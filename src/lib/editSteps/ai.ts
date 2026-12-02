@@ -1,3 +1,4 @@
+import "@/lib/gemini/usageLog";
 import { GoogleGenAI, Type, type Part, type Schema } from "@google/genai";
 import { RGB_RULE } from "@/lib/exactCopy/palette";
 import { z } from "zod";

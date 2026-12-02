@@ -1,3 +1,4 @@
+import "@/lib/gemini/usageLog";
 import { GoogleGenAI, type Part } from "@google/genai";
 import {
   CAPTION_ANIMATION_OPTIONS,

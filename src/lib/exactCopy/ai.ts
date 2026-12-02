@@ -1,3 +1,4 @@
+import "@/lib/gemini/usageLog";
 /**
  * 手本の型作りで使う、AIへの頼み方。今までの作り方(src/lib/editSteps/ai.ts、1123の時の物)の写しから始め、
  * 型作りの直しはこちらだけに入れる。何をどう直したかは docs/change-tree.md に残す。

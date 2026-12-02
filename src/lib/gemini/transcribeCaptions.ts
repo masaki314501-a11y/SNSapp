@@ -1,3 +1,4 @@
+import "@/lib/gemini/usageLog";
 import { GoogleGenAI, Type } from "@google/genai";
 import { z } from "zod";
 import { CLIP_CAPTION_MAX_CHARS, truncateNaturally } from "./textUtils";

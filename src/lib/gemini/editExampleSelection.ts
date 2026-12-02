@@ -1,3 +1,4 @@
+import "@/lib/gemini/usageLog";
 import { GoogleGenAI, PartMediaResolutionLevel, Type, type Part } from "@google/genai";
 import { z } from "zod";
 import { runWithGeminiRateLimit } from "./rateLimiter";
