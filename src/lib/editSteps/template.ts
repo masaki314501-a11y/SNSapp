@@ -792,7 +792,7 @@ const clearUnderCta = (state: StepState, template: ReferenceTemplate): StepState
 
 /**
  * 型に手本から切り出した効果音がある時(手本を測って作った型)、効果音を手本どおりにする(工程11。sfxPlan.ts で置いた後)。
- * - 強調の字幕の音(isEmphasisSound の音)は、その見た目の種類で手本が鳴らしていた音にする。手本で鳴っていなかった種類は鳴らさない
+ * - 強調の字幕の音(isEmphasisSound の音)は、その見た目の種類で手本が鳴らしていた音にする。結び付いていない種類は、手本の強調で鳴っていた音にする
  * - 見出し・次の項目の音は、手本で毎回同じに鳴らしていた音(structureSound)があればそれにする
  * - 締めの音は、手本の締めの音があればそれにする
  * 手本の音が型に無い時は、そのまま(編集チームの効果音)。
@@ -805,6 +805,7 @@ export const templateSounds = (
   const segments = state.segments;
   const hasStyleSounds = template.emphasisStyles.some((style) => style.sound);
   if (!hasStyleSounds && !template.closingSound && !template.structureSound) return segments;
+  const fallbackSound = template.emphasisStyles.find((style) => style.sound)?.sound;
   return segments.map((segment) => {
     const id = segment.emphasisSfxPresetId;
     if (!id) return segment;
@@ -813,7 +814,10 @@ export const templateSounds = (
     if (!hasStyleSounds || !sounds.isEmphasisSound(id)) return segment;
     const color = segment.captionEmphasis?.textColor?.toUpperCase();
     const style = template.emphasisStyles.find((candidate) => candidate.textColor.toUpperCase() === color);
-    return { ...segment, emphasisSfxPresetId: style?.sound };
+    // 手本の音が結び付かなかった見た目は、手本の強調で鳴っていた音(型の強調の音のうち最初の物)を鳴らす
+    // (2026-12-03 鈴木さん「SEが進歩していない」。結び付かない見た目を黙らせていて、日韓の生成が10秒あたり1.3個と、手本の2.3個より少なかった。
+    // 結び付きは1秒ごとに読んだ字幕で決めていて、手本で鳴っていた強調でも結び付かないことが多い)
+    return { ...segment, emphasisSfxPresetId: style?.sound ?? fallbackSound };
   });
 };
 
