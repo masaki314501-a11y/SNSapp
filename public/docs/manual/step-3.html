@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>工程3 言い間違いや、言葉に詰まった所を切る</title><style>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>工程3 左上のタイトルと、ランキングの枠を作る</title><style>
 :root { --bg:#F6F7F5; --surface:#fff; --fg:#1D2321; --muted:#5C6662; --line:#DCE1DE; --accent:#0F6B5C; --soft:#E3F1ED; --warm:#FFF6E5; --warm-line:#F0D9A8; }
 @media (prefers-color-scheme: dark) { :root { --bg:#141917; --surface:#1C2220; --fg:#E6ECE9; --muted:#A2ADA8; --line:#2F3835; --accent:#6CC9B5; --soft:#1E3A33; --warm:#2E2717; --warm-line:#5A4A26; color-scheme:dark; } }
 * { box-sizing:border-box; }
@@ -33,13 +33,16 @@ th { background:var(--soft); font-size:14px; white-space:nowrap; } tr:last-child
 .pager a { display:inline-block; padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:var(--surface); text-decoration:none; font-weight:700; }
 </style></head>
 <body><div class="wrap"><nav class="top"><a href="/">← アプリへ戻る</a><a href="/docs/manual/index.html">マニュアルのトップ</a><a href="/docs/manual/trouble.html">困ったとき</a><a href="/docs/manual/glossary.html">用語集</a></nav>
-<div class="dots"><a href="/docs/manual/steps.html">一覧</a><a href="/docs/manual/step-1.html">1</a><a href="/docs/manual/step-2.html">2</a><span>3</span><a href="/docs/manual/step-4.html">4</a><a href="/docs/manual/step-5.html">5</a><a href="/docs/manual/step-6.html">6</a><a href="/docs/manual/step-7.html">7</a><a href="/docs/manual/step-8.html">8</a><a href="/docs/manual/step-9.html">9</a><a href="/docs/manual/step-10.html">10</a><a href="/docs/manual/step-11.html">11</a><a href="/docs/manual/step-12.html">12</a><a href="/docs/manual/step-13.html">13</a><a href="/docs/manual/step-14.html">14</a></div><h1>工程3 言い間違いや、言葉に詰まった所を切る</h1>
+<div class="dots"><a href="/docs/manual/steps.html">一覧</a><a href="/docs/manual/step-1.html">1</a><a href="/docs/manual/step-2.html">2</a><span>3</span><a href="/docs/manual/step-4.html">4</a><a href="/docs/manual/step-5.html">5</a><a href="/docs/manual/step-6.html">6</a><a href="/docs/manual/step-7.html">7</a><a href="/docs/manual/step-8.html">8</a><a href="/docs/manual/step-9.html">9</a><a href="/docs/manual/step-10.html">10</a></div><h1>工程3 左上のタイトルと、ランキングの枠を作る</h1>
 <p><strong>やること:</strong> このページの <strong>「実行」</strong> を押して、上の動画と結果を見ます。良ければ <strong>「次の工程へ」</strong> を押します。</p>
 <p><strong>AIを使います</strong>(料金と数十秒の待ち時間がかかります)</p>
 <p><strong>何が起きるか</strong></p>
-<p>AIが、言い直す前の言葉や「えーと」「あのー」を見つけて切ります。切った所と理由が一覧で出ます。</p>
+<p>AIが、左上のタイトルの言葉と、動画の型に合わせて画面に置く物を決めます。ランキングや「〇選」の動画なら左に枠を縦に並べ、2つを比べる動画なら画面の下にカードを2枚並べます。割合・採点・手順などの動画では、話の中身に合った図(円グラフ・採点表・流れの図など)の土台を、AIが自由に描きます。枠や図が無くても伝わる動画には、何も置きません。タイトルと枠の見た目(書体・色・縁取り・形・出方)も、AIが手本に合わせて決めます。位置と大きさは、人と字幕に重ならないよう自動で計算します(見た目の手本を選んでいる時は、タイトルと枠を手本と同じ位置・大きさにします)(図は、空いた所の中にAIが描きます)。この時点の枠・カードは空で、図は中身の入っていない土台だけです(図の土台は、完成した動画では工程6で足す最初の部品と一緒に出ます)。項目名は、字幕ができた後の工程6で、言った順に入れていきます。</p>
+<p>AIに見せる手本は、この編集チームの過去の完成動画と、そこから工程ごとの編集のクセをまとめた「クセ帳」です。ステップ3で見た目の手本を選んでいれば、見た目は手本と同じにし、タイトルの言葉と項目だけ、話している内容に合わせます。</p>
+<p>手本から「型」を読み取れた時(工程2)は、タイトルの帯・色・書体・位置・大きさ・出方(冒頭に真ん中へ大きく出してから上へ動く等)と、枠やカードの形・並べ方・番号の色(1位は金など)を、型どおりにします。手本のタイトルが「日本(赤)vs韓国(青)」のように行の中で一部の言葉だけ色を変えている時は、AIが同じ役目の言葉を選び、その言葉だけ手本と同じ色にします。タイトルの縁の太さも手本の画面から測ります。AIが決めるのは、タイトルの言葉(手本と同じ行数・言い回しの形で)と、ランキングの順位の数・比べる物の数(カードの枚数)と、最後の一言の言葉だけです。話の内容が手本の出し方と違う時(手本はランキングなのに、話は2つを比べている等)は、話の内容を優先して、話に合う枠やカードを置きます。型どおりを優先するので、工程10で「セーフティゾーン」や「色」が要修正と出ることがあります。</p>
+<p>ただし、画面に置く文字・枠・カード・写真は、編集画面のガイドの「内側の線」(画面の上下左右から1割内側)からはみ出さないように描きます。手本の枠や写真が線の外まであっても、全部を同じ割合で少し縮めて内側へ寄せるので、並び方は手本のままです。字幕も、この線の中に収めます。</p>
 <p><strong>見る所</strong></p>
-<p>切った所の一覧を見て、必要な言葉まで切られていないか。</p>
+<p>タイトルの言葉が動画の中身に合っているか。動画の型に合った物が置かれているか(ランキングなら枠の数が項目の数と合っているか、比べる動画なら下にカードが2枚あるか、図なら話の中身に合った図か)。タイトルと枠の色・書体が手本に近いか。</p>
 <p><strong>うまくいかない時</strong></p>
-<p>必要な言葉が切られた時は「やり直す」を押します。何度やっても同じ時は、編集画面(ステップ5)の「カット」で戻します。</p><div class="pager"><a href="/docs/manual/step-2.html">← 工程2</a><a href="/docs/manual/step-4.html">工程4 →</a></div>
+<p>タイトルの言葉や見た目、図の文字は、編集画面(ステップ5)の「演出」→「動画全体」で直せます。図の絵は、同じ所で画像として消したり動かしたりできます。見た目が手本とずれる時は「やり直す」を押すか、ステップ3で見た目の手本を選んでからやり直します。</p><div class="pager"><a href="/docs/manual/step-2.html">← 工程2</a><a href="/docs/manual/step-4.html">工程4 →</a></div>
 </div></body></html>

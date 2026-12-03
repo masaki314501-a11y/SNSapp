@@ -6,8 +6,9 @@ const check = (id: string, status: CheckItem["status"]): CheckItem => ({ id, gro
 
 describe("自動で流した時に、やり直す工程", () => {
   it("要修正の項目のうち、やり直すと直る見込みがある一番前の工程を選ぶ", () => {
-    expect(stepToRetry([check("sfx", "ng"), check("colors", "ng"), check("sync", "ok")])).toBe(8);
-    expect(stepToRetry([check("typo", "ng")])).toBe(9);
+    // 2026-12-04 の組み替えの後: 色はタイトル・枠の工程3、誤字は字幕の工程5
+    expect(stepToRetry([check("sfx", "ng"), check("colors", "ng"), check("sync", "ok")])).toBe(3);
+    expect(stepToRetry([check("typo", "ng")])).toBe(5);
   });
 
   it("やり直しても同じ項目(決まった計算の物)や、目で確かめる項目だけならやり直さない", () => {

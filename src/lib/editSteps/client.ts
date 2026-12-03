@@ -5,10 +5,10 @@
 import type { VideoProject } from "@/lib/videoProject";
 import type { CheckItem } from "./checklist";
 import type { EditStepsRecord, StepState } from "./logic";
-import { EDIT_STEPS } from "./steps";
+import { EDIT_STEPS, stepOfKind } from "./steps";
 
 /** チェック項目を確かめる工程。 */
-export const CHECK_STEP = 14;
+export const CHECK_STEP = stepOfKind(14);
 
 export const EMPTY_STATE: StepState = { segments: [], framing: null, captionYPercent: null, globalShapes: [], globalOverlays: [] };
 
@@ -104,14 +104,14 @@ export const runEditStep = async (project: VideoProject, step: number, signal?: 
  * 決まった計算で決まる項目(冒頭5秒のカット数など)は、やり直しても同じなので入れない。
  */
 export const RETRY_STEP_BY_CHECK: Record<string, number> = {
-  sync: 9,
-  "caption-time": 9,
-  typo: 9,
-  colors: 8,
-  fonts: 8,
-  "safe-zone": 8,
-  sfx: 10,
-  length: 12,
+  sync: stepOfKind(9),
+  "caption-time": stepOfKind(9),
+  typo: stepOfKind(9),
+  colors: stepOfKind(8),
+  fonts: stepOfKind(8),
+  "safe-zone": stepOfKind(8),
+  sfx: stepOfKind(10),
+  length: stepOfKind(12),
 };
 
 /** 自動で流した時に、チェック項目を満たすまでやり直す回数の上限。 */

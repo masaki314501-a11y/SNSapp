@@ -1,5 +1,5 @@
 /**
- * 各ジャンルのカット動画に、同じジャンルの「動画食わせた」(手本)を渡し、「工程ごとに編集する」画面で工程1〜14を順に実行して書き出す。
+ * 各ジャンルのカット動画に、同じジャンルの「動画食わせた」(手本)を渡し、「工程ごとに編集する」画面で工程を1から順に実行して書き出す(2026-12-04 から工程は10個)。
  * 確かめ役の判断は待たない(工程8・10・14と書き出し後の様子は review/ に残すだけ)。
  * 動かす物: localhost:3000 のアプリと、確かめ用のブラウザ(CDP 127.0.0.1:9333)。
  *
@@ -9,7 +9,7 @@
  *   ONLY       … 名前にこの文字を含むジャンルだけ作る
  *   FROM_STEP / FROM_PROJECT … 費用を下げる作り直し(2026-12-02 内藤さん)。前の回のプロジェクト(書き出しと一緒に保存した .json。
  *     ジャンル名が入った物)を読み込み、工程 FROM_STEP から作り直す。工程 FROM_STEP より前は、前の回の結果をそのまま使う。
- *     FROM_STEP=15 は、工程を実行せず(AIを使わず)、前の回のプロジェクトを書き出しだけし直す(描き方だけを直した時)。
+ *     FROM_STEP=(工程の数+1。今は11) は、工程を実行せず(AIを使わず)、前の回のプロジェクトを書き出しだけし直す(描き方だけを直した時)。
  *     FROM_PROJECT はファイルかフォルダー(フォルダーなら、中からジャンル名を含む .json を選ぶ)。
  *     どこを直したらどの工程から作り直すかは docs/regenerate-from-step.md の表を見る(直しが効く、いちばん前の工程から始める)。
  * 途中の工程で失敗した時は、5分おいて、止まった工程から続ける(はじめからは作り直さない)。
@@ -19,6 +19,7 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import sharp from "sharp";
 import { buildStandardVideoProps, type VideoProject } from "@/lib/videoProject";
+import { EDIT_STEPS, stepOfKind } from "@/lib/editSteps/steps";
 
 const args = process.argv.filter((a) => a !== "--");
 const ROOT = args[args.length - 2];
@@ -26,7 +27,8 @@ const LOG = args[args.length - 1];
 const DIR = path.dirname(LOG);
 const REV = path.join(DIR, "review");
 const BASE = "http://localhost:3000";
-const REVIEW_STEPS = [8, 10, 14];
+const LAST = EDIT_STEPS.length;
+const REVIEW_STEPS = [stepOfKind(8), stepOfKind(10), stepOfKind(14)];
 const MAX_REDO = 2;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const C = "/Users/naito/SNSapp/node_modules/@remotion/compositor-darwin-arm64";
@@ -125,7 +127,7 @@ const summarize = async (project: VideoProject, step: number, rid: string) => {
     details: results[step]?.details,
     長さ: r1(project.segments.reduce((s, x) => s + x.durationInSeconds, 0)),
   };
-  if (step === 8 || step === 10) {
+  if (step === stepOfKind(8) || step === stepOfKind(10)) {
     out.文字 = (project.globalOverlays ?? []).map((o) => `「${o.text.replace(/\n/g, "⏎")}」 ${span(o)} 位置(${r1(o.xPercent)},${r1(o.yPercent)}) ${o.fontSizePx}px 文字${o.color ?? ""} 縁${o.strokeColor ?? ""} 背景${o.backgroundColor ?? ""} ${o.fontFamily ?? ""}`);
     out.図形 = (project.globalShapes ?? []).map((s) => `${s.kind} ${span(s)} 中心(${r1(s.xPercent)},${r1(s.yPercent)}) ${r1(s.widthPercent)}x${r1(s.heightPercent)} 塗り${s.fillColor ?? "なし"}(${s.fillOpacity}) 枠${s.borderColor ?? "なし"}`);
     const images = project.globalImages ?? [];
@@ -141,10 +143,10 @@ const summarize = async (project: VideoProject, step: number, rid: string) => {
     }
     out.場面の文字 = project.segments.flatMap((seg) => (seg.overlays ?? []).map((o) => `「${o.text.replace(/\n/g, "⏎")}」`)).slice(0, 40);
   }
-  if (step === 10) out.字幕 = project.segments.map((s) => s.caption).filter(Boolean).slice(0, 60);
+  if (step === stepOfKind(10)) out.字幕 = project.segments.map((s) => s.caption).filter(Boolean).slice(0, 60);
   // 効果音の時刻と音(手本と並べて、合っていない場面を探すため)
-  if (step === 14) out.効果音 = (project.sfx ?? []).map((c) => `${r1(c.startFromSeconds)} ${c.label} ${c.src.split("/").slice(-1)[0]}`);
-  if (step === 14) out.チェック = (results[14]?.checks ?? []).filter((c) => c.status !== "ok").map((c) => `[${c.status}] ${c.label}: ${c.detail}`);
+  if (step === LAST) out.効果音 = (project.sfx ?? []).map((c) => `${r1(c.startFromSeconds)} ${c.label} ${c.src.split("/").slice(-1)[0]}`);
+  if (step === LAST) out.チェック = (results[LAST]?.checks ?? []).filter((c) => c.status !== "ok").map((c) => `[${c.status}] ${c.label}: ${c.detail}`);
   return out;
 };
 const finalSheet = async (video: string, rid: string) => {
@@ -213,7 +215,7 @@ const loadSavedProject = async (project: VideoProject, from: number) => {
     if (file && !(await stat(path.join(process.cwd(), "public", file)).catch(() => null))) throw new Error(`前の回の素材がアプリにありません: ${file}`);
   await send("Page.navigate", { url: `${BASE}/create` }); await sleep(5000);
   await ev(`localStorage.setItem('sns-app:video-project:v1', ${JSON.stringify(JSON.stringify(project))})`);
-  await send("Page.navigate", { url: `${BASE}/create/steps/${Math.min(from, 14)}` }); await sleep(5000);
+  await send("Page.navigate", { url: `${BASE}/create/steps/${Math.min(from, LAST)}` }); await sleep(5000);
 };
 
 /** 工程で止まった時の印(どの工程で止まったか)。 */
@@ -231,7 +233,7 @@ const makeOne = async (name: string, cut: string, references: string[], output: 
   let step = start.kind === "fresh" ? 1 : start.step;
   let reviewNo = 0;
   for (;;) {
-    while (step <= 14) {
+    while (step <= LAST) {
       try { await runStep(step); } catch (error) { throw new StepFailure(step, error instanceof Error ? error.message : String(error)); }
       if (REVIEW_STEPS.includes(step)) {
         const rid = `${name}_${++reviewNo}_工程${step}`;
@@ -289,7 +291,7 @@ const genLog = async (genre: string, label: string, started: Date, result: strin
 };
 /** 工程 FROM_STEP から作り直す時の、前の回のプロジェクト。 */
 const FROM_STEP = Number(process.env.FROM_STEP ?? 1);
-if (!Number.isInteger(FROM_STEP) || FROM_STEP < 1 || FROM_STEP > 15) throw new Error("FROM_STEP は1〜15の数にしてください(15は、AIを使わず書き出しだけやり直す)");
+if (!Number.isInteger(FROM_STEP) || FROM_STEP < 1 || FROM_STEP > LAST + 1) throw new Error(`FROM_STEP は1〜${LAST + 1}の数にしてください(${LAST + 1}は、AIを使わず書き出しだけやり直す)`);
 if (FROM_STEP > 1 && !process.env.FROM_PROJECT) throw new Error("FROM_STEP を使う時は、FROM_PROJECT に前の回のプロジェクト(.json)を書いてください");
 const savedProjectFor = async (genre: string): Promise<VideoProject | null> => {
   const from = process.env.FROM_PROJECT!;
@@ -331,11 +333,11 @@ for (const genre of genres) {
       const t0 = Date.now();
       const from = start.kind === "fresh" ? 1 : start.step;
       console.log(`[${new Date().toLocaleTimeString("ja-JP")}] ${genre} ${label} 開始(工程${from}から)`);
-      const fromText = from > 14 ? "書き出しだけ・" : from > 1 ? `工程${from}から・` : "";
+      const fromText = from > LAST ? "書き出しだけ・" : from > 1 ? `工程${from}から・` : "";
       try {
         const { project, history } = await makeOne(name, cut, [ref], output, start);
         const seconds = Math.round((Date.now() - t0) / 1000);
-        const checks = (project.editSteps?.results[14]?.checks ?? []).filter((c) => c.status !== "ok").map((c) => ({ label: c.label, status: c.status, detail: c.detail }));
+        const checks = (project.editSteps?.results[LAST]?.checks ?? []).filter((c) => c.status !== "ok").map((c) => ({ label: c.label, status: c.status, detail: c.detail }));
         log.push({ genre, pattern: label, status: "ok", seconds, output });
         await writeFile(path.join(DIR, `rec1122_${name}.json`), JSON.stringify({ genre, pattern: label, seconds, output, history, checks }, null, 2));
         console.log(`  → できました(${seconds}秒) ${output}`);

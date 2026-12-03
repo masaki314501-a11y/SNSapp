@@ -41,7 +41,7 @@ import {
   type StepState,
 } from "@/lib/editSteps/logic";
 import { captionBandHeight } from "@/lib/editSteps/logic";
-import { buildTemplateObjects, emphasisColorMeaning, plainTitle, effectiveKind, placeTemplateFills, templateCaption, templateSounds, TOPIC_FRAME, type ReferenceTemplate } from "@/lib/editSteps/template";
+import { buildTemplateObjects, plainTitle, effectiveKind, placeTemplateFills, templateCaption, templateSounds, TOPIC_FRAME, type ReferenceTemplate } from "@/lib/editSteps/template";
 import { findReferenceTemplate } from "@/lib/editSteps/templateStore";
 import { gridStillsOf } from "@/lib/exactCopy/extract";
 import { collectSfxEvents, EMPHASIS_SFX, pickEmphasisSfx, placeSfx, TEAM_SFX } from "@/lib/editSteps/sfxPlan";
@@ -64,14 +64,14 @@ import { measureLightAdjust } from "@/lib/audio/videoLight";
 import { libraryImageSrc, loadImageLibrary } from "@/lib/imageLibrary";
 import { isSmallTypoFix, isWhiteOrBlack, runChecklist, type CheckItem } from "@/lib/editSteps/checklist";
 import { CAPTION_FONT_FAMILY_OPTIONS, type CaptionFontFamily } from "@video/shared/schema";
-import { usesTemplateEmphasisOnly } from "@/lib/exactCopy/suzukiPattern";
+import { EDIT_STEPS, kindOfStep, stepOfKind } from "@/lib/editSteps/steps";
 
 export const runtime = "nodejs";
 // AIに頼む工程は、動画のアップロードと答えを待つので数十秒かかる
 export const maxDuration = 300;
 
 const requestSchema = z.object({
-  step: z.number().int().min(1).max(14),
+  step: z.number().int().min(1).max(EDIT_STEPS.length),
   videoPath: z.string().regex(VIDEO_PATH_PATTERN),
   videoDurationInSeconds: z.number().positive(),
   keepRanges: z.array(z.object({ startFromSeconds: z.number(), durationInSeconds: z.number() })),
@@ -140,6 +140,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "リクエスト内容が不正です", issues: parsed.error.issues }, { status: 400 });
   }
   const { step, videoPath, keepRanges, look } = parsed.data;
+  // 処理は元の番号(kind)で分ける(2026-12-04 工程の組み替え。steps.ts の EDIT_STEPS)
+  const kind = kindOfStep(step);
   const video = await resolveUploadedVideo(videoPath);
   if (!video) return NextResponse.json({ error: "動画が見つかりません。最初の画面から動画を選び直してください" }, { status: 404 });
 
@@ -169,7 +171,7 @@ export async function POST(request: Request) {
   // 見た目の手本の型(手本から自動で読み取った見た目・並べ方・出し方)。あれば工程6〜10は型どおりにし、AIには中身だけを決めてもらう。
   // 読み取りには時間がかかるので、型を使う工程(6〜14)の時だけ読む(同じ手本なら2回目からは覚えた物)
   const template: ReferenceTemplate | null =
-    step >= 6
+    kind >= 6
       ? await resolvePairs().then((pairs) =>
           findReferenceTemplate(
             pairs.map((pair) => pair.file),
@@ -187,7 +189,7 @@ export async function POST(request: Request) {
 
   try {
     const run = async (): Promise<{ state: StepState; note: string; details?: string[]; checks?: CheckItem[] }> => {
-      switch (step) {
+      switch (kind) {
         case 1: {
           const placed = placeMainFootage(keepRanges, newKey);
           return {
@@ -310,9 +312,12 @@ export async function POST(request: Request) {
           };
         }
         case 8: {
-          const captionTopPercent = state.captionYPercent ?? BOTTOM_CAPTION_TOP_PERCENT;
-          const captionBottomPercent =
-            state.captionYPercent !== null ? state.captionYPercent + captionBandHeight(captionLook.style, captionLook.fontSize) : undefined;
+          // 2026-12-04: 字幕の位置の工程(kind 7)はこの後に回したので、まだ決まっていない時は、型の字幕の位置(工程4で置く所)を先に使う
+          const plannedCaption = template && state.captionYPercent === null ? templateCaption(template) : null;
+          const plannedY = state.captionYPercent ?? plannedCaption?.yPercent ?? null;
+          const plannedSize = plannedCaption?.fontSize ?? captionLook.fontSize;
+          const captionTopPercent = plannedY ?? BOTTOM_CAPTION_TOP_PERCENT;
+          const captionBottomPercent = plannedY !== null ? plannedY + captionBandHeight(captionLook.style, plannedSize) : undefined;
           // AIが図を描く場所(人と字幕に重ならない、空いた所)。置ける所が無ければ、図は選ばせない
           const face = segments.find((segment) => segment.faceBox)?.faceBox;
           const area = figureArea({
@@ -491,9 +496,17 @@ export async function POST(request: Request) {
             hidden++;
             return { ...segment, caption: "" };
           });
+          // 2026-12-04: ふつうの字幕の見た目(色・書体・縁・大きさ)は、この工程で手本の型どおりにする(前は強調の工程で決めていた)
+          const baseLook = template
+            ? {
+                captionLook: { fontFamily: template.caption.fontFamily, captionStyle: template.caption.style, primaryColor: template.caption.accentColor },
+                captionFontSize: templateCaption(template).fontSize,
+                captionLayout: templateCaption(template).layout,
+              }
+            : {};
           return {
-            state: { ...state, segments: captioned },
-            note: `字幕を${captioned.filter((segment) => segment.caption.trim()).length}個入れました(位置は工程7で固定)${replacements.size > 0 ? `。話すのが速い所の${replacements.size}個は、読める長さに短くしました` : ""}${hidden > 0 ? `。冒頭の${introSeconds}秒は、見た目の手本の型どおりタイトルだけを大きく出すので、その間の字幕${hidden}個は出しません` : ""}`,
+            state: { ...state, ...baseLook, segments: captioned },
+            note: `字幕を${captioned.filter((segment) => segment.caption.trim()).length}個入れました(位置は工程${stepOfKind(7)}で固定${template ? "。見た目は手本の型どおり" : ""})${replacements.size > 0 ? `。話すのが速い所の${replacements.size}個は、読める長さに短くしました` : ""}${hidden > 0 ? `。冒頭の${introSeconds}秒は、見た目の手本の型どおりタイトルだけを大きく出すので、その間の字幕${hidden}個は出しません` : ""}`,
             details: [...replacements].map(([before, after]) => `「${before.replace(/\n/g, "")}」→「${after.replace(/\n/g, "")}」`),
           };
         }
@@ -541,84 +554,34 @@ export async function POST(request: Request) {
                   frameCount: rects.length,
                 }
               : { kind: "none" };
-          const { picks, accents, look: aiLook, lookReason: aiLookReason, frameItems, figureItems, marks } = await pickEmphasis({
+          const { picks, look: aiLook, lookReason: aiLookReason, frameItems, figureItems, marks } = await pickEmphasis({
             absolutePath: video.absolutePath,
             mimeType: video.mimeType,
             captions: withCaption.map((segment) => segment.caption),
             objectColors,
             objects,
-            references: await resolveReferences(),
-            // 種類ごとに、手本での役目と、上司の動画でその色を何に使うか(色の意味)を渡す
-            emphasisRoles: template?.emphasisStyles.map((style) => `${style.role}【色の意味: ${emphasisColorMeaning(style)}】`),
-            accentWordsWhen: template?.caption.accentWords?.when,
-            // 内藤さん12/1: 強調の数は手本の割合に合わせない(数は中身で決まる)。手本がある時は「中身で選ぶ」と頼む
-            emphasisShare: template ? null : undefined,
+            // 2026-12-04 MASAKIさんとの打ち合わせ: 強調の工程では手本を見せない・参考にしない。強調する言葉と見た目は、
+            // ツールの書体・色の中からAIが文言に合う物を選ぶ(手本の型の強調の見た目・役目・色替えの言葉は渡さない)
+            references: [],
+            emphasisShare: null,
           });
-          // 型がある時は、字幕の見た目は型どおり(AIが決めるのは、どの字幕を強調するか・どの種類の見た目にするかと、枠に入れる項目だけ)
-          const emphasisLookOf = (style: number) => {
-            const chosenStyle = template?.emphasisStyles[style] ?? template?.emphasisStyles[0];
-            return chosenStyle
-              ? {
-                  fontFamily: chosenStyle.fontFamily,
-                  textColor: chosenStyle.textColor,
-                  bandColor: chosenStyle.bandColor,
-                  ...(chosenStyle.strokeColor ? { strokeColor: chosenStyle.strokeColor } : {}),
-                  // 2026-12-02 鈴木さんの②: 強調は型の見た目をそのまま使う(縁の外の線も型から。縁の色をツールが新しく作らない)。
-                  // 大きさ(scale)は、型の測りが不安定なので今回は使わず、今まで通り決まった倍率(日韓の赤い強調が、測れずに下限の0.8倍になった)
-                  // 2026-12-03: パターン①だけの版では、②の決め(型の見た目をそのまま・縁を作らない)は入れず、12/2 までどおり
-                  ...(usesTemplateEmphasisOnly() && chosenStyle.outerStroke ? { outerStroke: chosenStyle.outerStroke } : {}),
-                  ...(usesTemplateEmphasisOnly() ? { fromTemplate: true } : {}),
-                }
-              : aiLook.emphasis;
-          };
+          // ふつうの字幕の見た目は字幕の工程(kind 9)で決めた物のまま。強調の見た目はAIが選んだ物
           const chosen = template
             ? {
                 base: { fontFamily: template.caption.fontFamily, style: template.caption.style, accentColor: template.caption.accentColor },
-                emphasis: emphasisLookOf(0),
+                emphasis: aiLook.emphasis,
               }
             : aiLook;
-          const lookReason = template ? `字幕の見た目は、見た目の手本から読み取った型どおりにしました` : aiLookReason;
+          const lookReason = template ? `ふつうの字幕は手本の型どおり、強調の見た目はAIがツールの書体・色から選びました: ${aiLookReason}` : aiLookReason;
           // 同じ字幕が続くクリップ(カットの切れ目の後)も、そろえて強調する。見た目の種類ごとに付ける
           const keys = withContinuedKeys(segments, new Set(picks.map((pick) => withCaption[pick.index].key)));
           // やり直した時に、前に色を変えた言葉が残らないよう外してから決める
-          let emphasized = applyEmphasis(
+          const emphasized = applyEmphasis(
             segments.map(({ captionWordColors: _previous, ...segment }) => segment),
             keys,
             chosen.emphasis,
             chosen.base
           );
-          if (template && template.emphasisStyles.length >= 2) {
-            for (let style = 0; style < template.emphasisStyles.length; style++) {
-              const styleKeys = withContinuedKeys(
-                segments,
-                new Set(picks.filter((pick) => pick.style === style).map((pick) => withCaption[pick.index].key))
-              );
-              if (styleKeys.size === 0) continue;
-              const styled = applyEmphasis(segments, styleKeys, emphasisLookOf(style), chosen.base);
-              const glow = template.emphasisStyles[style].glowColor;
-              emphasized = emphasized.map((segment, i) =>
-                styleKeys.has(segment.key)
-                  ? { ...segment, captionEmphasis: styled[i].captionEmphasis, ...(glow ? { captionGlowColor: glow } : {}) }
-                  : segment
-              );
-            }
-          } else if (template?.emphasisStyles[0]?.glowColor) {
-            const glow = template.emphasisStyles[0].glowColor;
-            emphasized = emphasized.map((segment) => (keys.has(segment.key) ? { ...segment, captionGlowColor: glow } : segment));
-          }
-          // K-11: 手本の字幕で大事な言葉だけ色を変えている時は、選んだ言葉だけ手本の色にする(同じ字幕が続くクリップもそろえる)
-          const accentColor = template?.caption.accentWords?.color;
-          if (accentColor && accents.length > 0) {
-            const wordOf = new Map(accents.map((accent) => [withCaption[accent.index].key, accent.word]));
-            const accentKeys = withContinuedKeys(segments, new Set(wordOf.keys()));
-            let lastWord = "";
-            emphasized = emphasized.map((segment) => {
-              if (!accentKeys.has(segment.key) || segment.captionEmphasis) return segment;
-              const word = wordOf.get(segment.key) ?? (segment.caption.includes(lastWord) ? lastWord : "");
-              if (wordOf.has(segment.key)) lastWord = word;
-              return word ? { ...segment, captionWordColors: [{ word, color: accentColor }] } : segment;
-            });
-          }
           // ランキング・「〇選」の枠に、項目名を入れる(言い始めた時から最後まで出す)
           const frameFills: FrameFill[] = frameItems.map((item) => ({
             frame: item.frame,
@@ -693,7 +656,7 @@ export async function POST(request: Request) {
                 ...state,
                 ...(regrown ? { globalOverlays: regrown.globalOverlays, globalShapes: regrown.globalShapes } : {}),
                 // 手本の型を使う時は、強調した字幕を手本の強調と同じ出方にする
-                segments: template ? markContinuedCaptions(emphasized, templateEntrance) : emphasized,
+                segments: emphasized,
                 captionLook: { fontFamily: chosen.base.fontFamily, captionStyle: chosen.base.style, primaryColor: chosen.base.accentColor },
                 frameFills,
                 templateMarks,

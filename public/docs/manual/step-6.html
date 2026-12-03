@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>工程6 映像を拡大して、人の位置を整える</title><style>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>工程6 大事な言葉を、目立つ字幕に変える</title><style>
 :root { --bg:#F6F7F5; --surface:#fff; --fg:#1D2321; --muted:#5C6662; --line:#DCE1DE; --accent:#0F6B5C; --soft:#E3F1ED; --warm:#FFF6E5; --warm-line:#F0D9A8; }
 @media (prefers-color-scheme: dark) { :root { --bg:#141917; --surface:#1C2220; --fg:#E6ECE9; --muted:#A2ADA8; --line:#2F3835; --accent:#6CC9B5; --soft:#1E3A33; --warm:#2E2717; --warm-line:#5A4A26; color-scheme:dark; } }
 * { box-sizing:border-box; }
@@ -33,13 +33,16 @@ th { background:var(--soft); font-size:14px; white-space:nowrap; } tr:last-child
 .pager a { display:inline-block; padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:var(--surface); text-decoration:none; font-weight:700; }
 </style></head>
 <body><div class="wrap"><nav class="top"><a href="/">← アプリへ戻る</a><a href="/docs/manual/index.html">マニュアルのトップ</a><a href="/docs/manual/trouble.html">困ったとき</a><a href="/docs/manual/glossary.html">用語集</a></nav>
-<div class="dots"><a href="/docs/manual/steps.html">一覧</a><a href="/docs/manual/step-1.html">1</a><a href="/docs/manual/step-2.html">2</a><a href="/docs/manual/step-3.html">3</a><a href="/docs/manual/step-4.html">4</a><a href="/docs/manual/step-5.html">5</a><span>6</span><a href="/docs/manual/step-7.html">7</a><a href="/docs/manual/step-8.html">8</a><a href="/docs/manual/step-9.html">9</a><a href="/docs/manual/step-10.html">10</a><a href="/docs/manual/step-11.html">11</a><a href="/docs/manual/step-12.html">12</a><a href="/docs/manual/step-13.html">13</a><a href="/docs/manual/step-14.html">14</a></div><h1>工程6 映像を拡大して、人の位置を整える</h1>
+<div class="dots"><a href="/docs/manual/steps.html">一覧</a><a href="/docs/manual/step-1.html">1</a><a href="/docs/manual/step-2.html">2</a><a href="/docs/manual/step-3.html">3</a><a href="/docs/manual/step-4.html">4</a><a href="/docs/manual/step-5.html">5</a><span>6</span><a href="/docs/manual/step-7.html">7</a><a href="/docs/manual/step-8.html">8</a><a href="/docs/manual/step-9.html">9</a><a href="/docs/manual/step-10.html">10</a></div><h1>工程6 大事な言葉を、目立つ字幕に変える</h1>
 <p><strong>やること:</strong> このページの <strong>「実行」</strong> を押して、上の動画と結果を見ます。良ければ <strong>「次の工程へ」</strong> を押します。</p>
 <p><strong>AIを使います</strong>(料金と数十秒の待ち時間がかかります)</p>
 <p><strong>何が起きるか</strong></p>
-<p>AIが顔の位置を調べ、顔が画面の中央より少し上に来るよう拡大します。顔がもう十分高い時は拡大しません。</p>
-<p>ステップ3で見た目の手本を選んでいる時は、手本の人物と同じ位置・同じ大きさに映るように拡大します(手本より大きく映っている時は、位置だけ合わせます)。</p>
-<p>見た目の手本を選んでいる時は、この工程で初めに、AIが手本の動画から「型」(人物・字幕・タイトル・枠やカード・見出し・丸・最後の一言の見た目と、並べ方・出し方)を自動で読み取ります(手本1本につき1回、数分かかります。同じ手本なら2回目からはすぐ終わります)。型を読み取れた時は、型の人物の位置・大きさに合わせます(人を右寄りに映す型なら、右へ寄るよう拡大します。位置を合わせるための拡大は1.5倍までです)。</p>
+<p>AIが強調したい言葉を選び、強調した字幕にします。選んだ理由も出ます。</p>
+<p>ランキングや「〇選」の枠がある動画では、項目名を枠に入れていきます。比べるカードがある動画では、比べる2つの名前をカードに入れます。話が進んで費用・期間などを比べる時は、名前の下の行に、その話題での中身(「約100万円」など)を入れ、話題が変わるたびに入れ替えます。図がある動画では、話に合わせて図に部品(グラフの1切れ・点数・〇印など)を足していきます。どれも、その話をした時から最後まで出したままにします(何を入れたかも結果に出ます)。ただし図では、採点表の点数のように同じ場所に次の文字が出る時は、前の文字をそこで消して入れ替えます。図の土台は、最初の部品と一緒に出ます。</p>
+<p>強調した字幕の見た目(書体・色・縁取りか帯か)は、AIがツールの書体と色の中から、言葉に合う物を選びます。この工程では、見た目の手本は見せず、参考にもしません(2026年12月4日から)。ふつうの字幕の見た目は、工程5で決めた物のままです。強調した字幕は、ふつうの字幕と見て違いが分かる色にします。</p>
+<p>手本から「型」を読み取れた時(工程2)も、強調する字幕と見た目は手本に合わせません。型を使うのは、枠・カードに入れる中身の出し方です。枠やカードの中が絵の手本では、項目に合う絵を画像の棚から選んで入れます(合う絵が無い項目は文字にします)。ランキングでは、手本と同じく、項目を言った時にまず大きく絵と名前を出し、少し後に枠へ動かして入れます。比べるカードでは、手本と同じく、カードが出た時から名前をカードの下に、その上に比べる物の絵を入れておき、カードの上には「今の話題」(「費用」など)の見出しを出します。選ばれた方に丸を付ける手本では、話題ごとに「こちらが良い」と言い切った所で、そのカードの絵に丸を出します(手本と同じく、言い切った所から、その話題の見出しが次へ変わるまで)。最後の一言がある手本では、動画の終わりに出します。手本の終わりに見た目の違う締めの字幕が何段か続く時(問いかけ → 無料の案内 → 予約の案内など)は、同じ順番・長さ・見た目で出し、最後の段をこの動画の最後の一言にします。締めが出ている間は、手本と同じく、ふつうの字幕・話題の見出し・丸は出しません。ランキングで、話した項目が工程3で並べた枠より少ない時は、項目の数に合わせて枠を並べ直します。</p>
 <p><strong>見る所</strong></p>
-<p>顔が画面の少し上(見た目の手本があれば、手本と同じ所)にあり、頭が切れていないか。</p><div class="pager"><a href="/docs/manual/step-5.html">← 工程5</a><a href="/docs/manual/step-7.html">工程7 →</a></div>
+<p>強調された言葉が、見る人に一番残したい言葉になっているか。枠・カード・図に入った中身と順番が、話している内容と合っているか(図の数字が、話した数字と合っているか)。強調した字幕の色・書体が、言葉に合っているか。</p>
+<p><strong>うまくいかない時</strong></p>
+<p>強調する字幕は、編集画面(ステップ5)で場面を選び、「字幕・音声」→「この場面の字幕の強調」で選び直せます。</p><div class="pager"><a href="/docs/manual/step-5.html">← 工程5</a><a href="/docs/manual/step-7.html">工程7 →</a></div>
 </div></body></html>

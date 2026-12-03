@@ -22,7 +22,7 @@ import type { AdRiskFinding } from "@/lib/editSteps/checklist";
 import { toFriendlyErrorMessage } from "@/lib/friendlyError";
 import { ChevronRightIcon } from "@/components/icons";
 import { uploadAudioFile } from "@/components/editor/uploadAudioFile";
-import { EDIT_STEPS } from "@/lib/editSteps/steps";
+import { EDIT_STEPS, stepOfKind } from "@/lib/editSteps/steps";
 import { useWakeLock } from "../useWakeLock";
 
 /** 広告で使えないことがある言葉を、その場で言い換える欄。 */
@@ -310,7 +310,7 @@ export const StepsScreen: React.FC<{ step?: number }> = ({ step: pageStep }) => 
           </div>
         </div>
 
-        {step === 12 ? (
+        {step === stepOfKind(12) ? (
           <label className="editor-field">
             <span>長さの上限(秒)。短くしたい時だけ入れます。空なら動画の長さのまま</span>
             <input
@@ -324,7 +324,7 @@ export const StepsScreen: React.FC<{ step?: number }> = ({ step: pageStep }) => 
             />
           </label>
         ) : null}
-        {step === 13 ? (
+        {step === stepOfKind(13) ? (
           <label className="flex flex-wrap items-center gap-2 text-sm">
             <span>曲:</span>
             <span className="font-semibold">{project.stepBgmChoice?.label ?? "選んでいません"}</span>
