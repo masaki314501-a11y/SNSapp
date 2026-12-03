@@ -34,6 +34,66 @@ export const EMPHASIS_SFX: { id: string; label: string }[] = [
   { id: team("em-long-chime.wav"), label: "長めに伸びる澄んだ音(感心・まとめ)" },
 ];
 
+/**
+ * 2026-12-04 内藤さんからもらった効果音50個(public/audio/naito-sfx。名前は元のファイル名)。
+ * 強調の音の候補に足す(手本から切り出した音・編集チームの音に加えて選べる)。選ばれた時は、手本の音に置き換えない。
+ */
+export const NAITO_SFX: { id: string; label: string }[] = [
+  { id: "exact:audio/naito-sfx/n01.mp3", label: "きらきら輝く1" },
+  { id: "exact:audio/naito-sfx/n02.mp3", label: "きらきら輝く2" },
+  { id: "exact:audio/naito-sfx/n03.mp3", label: "きらきら輝く3" },
+  { id: "exact:audio/naito-sfx/n04.mp3", label: "きらーん" },
+  { id: "exact:audio/naito-sfx/n05.mp3", label: "ぷにん" },
+  { id: "exact:audio/naito-sfx/n06.mp3", label: "ぷよっ" },
+  { id: "exact:audio/naito-sfx/n07.mp3", label: "ぷよん" },
+  { id: "exact:audio/naito-sfx/n08.mp3", label: "カーソル移動1" },
+  { id: "exact:audio/naito-sfx/n09.mp3", label: "キラッ1" },
+  { id: "exact:audio/naito-sfx/n10.mp3", label: "キラッ2" },
+  { id: "exact:audio/naito-sfx/n11.mp3", label: "クイズ不正解1" },
+  { id: "exact:audio/naito-sfx/n12.mp3", label: "クイズ出題1" },
+  { id: "exact:audio/naito-sfx/n13.mp3", label: "クイズ正解1" },
+  { id: "exact:audio/naito-sfx/n14.mp3", label: "クイズ正解2" },
+  { id: "exact:audio/naito-sfx/n15.mp3", label: "クイズ正解3" },
+  { id: "exact:audio/naito-sfx/n16.mp3", label: "ニュッ1" },
+  { id: "exact:audio/naito-sfx/n17.mp3", label: "ニュッ2" },
+  { id: "exact:audio/naito-sfx/n18.mp3", label: "ニュッ3" },
+  { id: "exact:audio/naito-sfx/n19.mp3", label: "パッ" },
+  { id: "exact:audio/naito-sfx/n20.mp3", label: "パパッ" },
+  { id: "exact:audio/naito-sfx/n21.mp3", label: "ビシッとツッコミ2" },
+  { id: "exact:audio/naito-sfx/n22.mp3", label: "ビシッとツッコミ3" },
+  { id: "exact:audio/naito-sfx/n23.mp3", label: "ピアノの単音" },
+  { id: "exact:audio/naito-sfx/n24.mp3", label: "ポカンとげんこつ" },
+  { id: "exact:audio/naito-sfx/n25.mp3", label: "不安（ピアノ演奏）" },
+  { id: "exact:audio/naito-sfx/n26.mp3", label: "和太鼓でカカッ" },
+  { id: "exact:audio/naito-sfx/n27.mp3", label: "和太鼓でドドン" },
+  { id: "exact:audio/naito-sfx/n28.mp3", label: "和太鼓でドン" },
+  { id: "exact:audio/naito-sfx/n29.mp3", label: "大勢で拍手" },
+  { id: "exact:audio/naito-sfx/n30.mp3", label: "小パンチ" },
+  { id: "exact:audio/naito-sfx/n31.mp3", label: "小鼓（こつづみ）" },
+  { id: "exact:audio/naito-sfx/n32.mp3", label: "打撃6" },
+  { id: "exact:audio/naito-sfx/n33.mp3", label: "拍子木1" },
+  { id: "exact:audio/naito-sfx/n34.mp3", label: "拍子木2" },
+  { id: "exact:audio/naito-sfx/n35.mp3", label: "決定、ボタン押下17" },
+  { id: "exact:audio/naito-sfx/n36.mp3", label: "決定、ボタン押下28" },
+  { id: "exact:audio/naito-sfx/n37.mp3", label: "決定、ボタン押下3" },
+  { id: "exact:audio/naito-sfx/n38.mp3", label: "決定、ボタン押下33" },
+  { id: "exact:audio/naito-sfx/n39.mp3", label: "決定、ボタン押下41" },
+  { id: "exact:audio/naito-sfx/n40.mp3", label: "決定ボタンを押す1" },
+  { id: "exact:audio/naito-sfx/n41.mp3", label: "決定ボタンを押す13" },
+  { id: "exact:audio/naito-sfx/n42.mp3", label: "決定ボタンを押す26" },
+  { id: "exact:audio/naito-sfx/n43.mp3", label: "決定ボタンを押す4" },
+  { id: "exact:audio/naito-sfx/n44.mp3", label: "決定ボタンを押す5" },
+  { id: "exact:audio/naito-sfx/n45.mp3", label: "鈴が鳴る" },
+  { id: "exact:audio/naito-sfx/n46.mp3", label: "鈴を鳴らす" },
+  { id: "exact:audio/naito-sfx/n47.mp3", label: "間抜け1" },
+  { id: "exact:audio/naito-sfx/n48.mp3", label: "間抜け3" },
+  { id: "exact:audio/naito-sfx/n49.mp3", label: "間抜け4" },
+  { id: "exact:audio/naito-sfx/n50.mp3", label: "間抜け5" },
+];
+
+/** 強調の音としてAIに見せる候補(編集チームの音＋内藤さんの音)。 */
+export const EMPHASIS_SFX_CHOICES = [...EMPHASIS_SFX, ...NAITO_SFX];
+
 export type SfxEventKind = "締め" | "印" | "数字" | "見出し" | "項目" | "写真" | "冒頭" | "強調";
 export type SfxEvent = { seconds: number; kind: SfxEventKind; text: string; segmentIndex: number };
 
@@ -111,10 +171,10 @@ export const EMPHASIS_SFX_PROMPT = (items: { index: number; seconds: number; tex
 - 強調の字幕は全部には鳴らさない。今回は${targetCount}個前後を選ぶ。驚き・否定・称賛・ツッコミ・結論・数字の言い切りなど、感情や意味の強い言葉を優先する。
 - 「近くで別の音が鳴る」と書いた字幕は、見出し・項目・印の音と重なるので、なるべく選ばない。
 - 音は、次から言葉の感じに合う物を選ぶ。毎回同じにせず、いろいろな音を使い分ける(同じ音が3回以上続かないように)。
-${EMPHASIS_SFX.map((sound, i) => `  ${i + 1}. ${sound.label}`).join("\n")}
+${EMPHASIS_SFX_CHOICES.map((sound, i) => `  ${i + 1}. ${sound.label}`).join("\n")}
 字幕:
 ${items.map((item) => `[${item.index}] ${item.seconds.toFixed(1)}秒「${item.text}」${item.nearStructure ? "(近くで別の音が鳴る)" : ""}`).join("\n")}
-選んだ字幕ごとに、index(字幕の番号)と sound(音の番号 1〜${EMPHASIS_SFX.length})を、言葉の強い順に並べて答えてください。${targetCount}個より多く選ばないでください。
+選んだ字幕ごとに、index(字幕の番号)と sound(音の番号 1〜${EMPHASIS_SFX_CHOICES.length})を、言葉の強い順に並べて答えてください。${targetCount}個より多く選ばないでください。
 `.trim();
 
 export type EmphasisPick = { index: number; sound: number };
@@ -135,7 +195,7 @@ export const placeSfx = (segments: ProjectSegment[], events: SfxEvent[], picks: 
   const chosenEmphasis = new Map<number, string>();
   for (const pick of picks) {
     const event = emphasisEvents[pick.index];
-    const sound = EMPHASIS_SFX[pick.sound - 1];
+    const sound = EMPHASIS_SFX_CHOICES[pick.sound - 1];
     if (event && sound) chosenEmphasis.set(event.segmentIndex, sound.id);
   }
   const soundOf = (event: SfxEvent): string | undefined => {
@@ -240,7 +300,7 @@ export const pickEmphasisSfx = async (
     const limit = budget !== undefined ? targetCount : Math.max(1, Math.ceil(emphasis.length * 0.5));
     const seen = new Set<number>();
     const picks = answer.picks
-      .filter((pick) => pick.index >= 0 && pick.index < emphasis.length && pick.sound >= 1 && pick.sound <= EMPHASIS_SFX.length)
+      .filter((pick) => pick.index >= 0 && pick.index < emphasis.length && pick.sound >= 1 && pick.sound <= EMPHASIS_SFX_CHOICES.length)
       .filter((pick) => !seen.has(pick.index) && seen.add(pick.index))
       .slice(0, limit);
     return { picks, byAi: true };
