@@ -328,6 +328,8 @@ export async function POST(request: Request) {
           const references = await resolveReferences();
           const referenceLayout = template ? null : await readReferenceLayout(references);
           const objects = await decideObjects({
+            // 2026-12-04: 完成動画とクセ帳は、型が無い時だけ付ける(型がある時は手本からの情報だけで決める)
+            withExamples: !template,
             absolutePath: video.absolutePath,
             mimeType: video.mimeType,
             references,
@@ -564,6 +566,8 @@ export async function POST(request: Request) {
             // ツールの書体・色の中からAIが文言に合う物を選ぶ(手本の型の強調の見た目・役目・色替えの言葉は渡さない)
             references: [],
             emphasisShare: null,
+            // 2026-12-04: 完成動画とクセ帳は、型が無い時だけ付ける
+            withExamples: !template,
           });
           // ふつうの字幕の見た目は字幕の工程(kind 9)で決めた物のまま。強調の見た目はAIが選んだ物
           const chosen = template

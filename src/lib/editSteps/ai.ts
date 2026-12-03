@@ -662,6 +662,8 @@ export const decideObjects = async (input: {
   figureViewBoxHeight: number | null;
   /** 見た目の手本の型がある時: タイトルの行数・言い回しの形と、手本の出し方(見た目と置き方は型どおりにするので、AIには文言と数だけを考えてもらう)。 */
   template?: TemplateObjectsInput;
+  /** 完成動画とクセ帳を付けるか(2026-12-04: 型が無い時だけ付ける。型がある時は手本からの情報だけで決める)。省くと付ける。 */
+  withExamples?: boolean;
 }): Promise<{
   title: string;
   layout: ObjectLayout;
@@ -673,8 +675,8 @@ export const decideObjects = async (input: {
   reason: string;
 }> => {
   const part = await videoPart(client(), input.absolutePath, input.mimeType);
-  const examples = await exampleParts(input.absolutePath, input.mimeType);
-  const guide = await stepGuidePart();
+  const examples = input.withExamples === false ? [] : await exampleParts(input.absolutePath, input.mimeType);
+  const guide = input.withExamples === false ? [] : await stepGuidePart();
   const references = await referenceParts(input.references);
   const result = await askJson({
     model: STEP_MODEL,
@@ -933,6 +935,8 @@ export const pickEmphasis = async (input: {
   accentWordsWhen?: string;
   /** 見た目の手本の字幕のうち、強調していた割合(0〜1。手本から測った時だけ)。 */
   emphasisShare?: number | null;
+  /** 完成動画とクセ帳を付けるか(2026-12-04: 型が無い時だけ付ける)。省くと付ける。 */
+  withExamples?: boolean;
 }): Promise<{
   /** 色だけ変える言葉(index は0始まりの字幕の番号。word は字幕の中にある言葉)。 */
   accents: { index: number; word: string }[];
@@ -948,8 +952,8 @@ export const pickEmphasis = async (input: {
   marks: { frame: number; index: number }[];
 }> => {
   const { captions } = input;
-  const examples = await exampleParts(input.absolutePath, input.mimeType);
-  const guide = await stepGuidePart();
+  const examples = input.withExamples === false ? [] : await exampleParts(input.absolutePath, input.mimeType);
+  const guide = input.withExamples === false ? [] : await stepGuidePart();
   const references = await referenceParts(input.references);
   const colorsLine = input.objectColors?.length && references.length === 0
     ? `- タイトル・枠・図ですでに白・黒のほかに ${input.objectColors.join("・")} を使っているので、字幕(と図に足す部品)もこの色(か白・黒)から選ぶと3色以内に収まる。`
