@@ -64,6 +64,7 @@ import { measureLightAdjust } from "@/lib/audio/videoLight";
 import { libraryImageSrc, loadImageLibrary } from "@/lib/imageLibrary";
 import { isSmallTypoFix, isWhiteOrBlack, runChecklist, type CheckItem } from "@/lib/editSteps/checklist";
 import { CAPTION_FONT_FAMILY_OPTIONS, type CaptionFontFamily } from "@video/shared/schema";
+import { usesTemplateEmphasisOnly } from "@/lib/exactCopy/suzukiPattern";
 
 export const runtime = "nodejs";
 // AIに頼む工程は、動画のアップロードと答えを待つので数十秒かかる
@@ -564,8 +565,9 @@ export async function POST(request: Request) {
                   ...(chosenStyle.strokeColor ? { strokeColor: chosenStyle.strokeColor } : {}),
                   // 2026-12-02 鈴木さんの②: 強調は型の見た目をそのまま使う(縁の外の線も型から。縁の色をツールが新しく作らない)。
                   // 大きさ(scale)は、型の測りが不安定なので今回は使わず、今まで通り決まった倍率(日韓の赤い強調が、測れずに下限の0.8倍になった)
-                  ...(chosenStyle.outerStroke ? { outerStroke: chosenStyle.outerStroke } : {}),
-                  fromTemplate: true,
+                  // 2026-12-03: パターン①だけの版では、②の決め(型の見た目をそのまま・縁を作らない)は入れず、12/2 までどおり
+                  ...(usesTemplateEmphasisOnly() && chosenStyle.outerStroke ? { outerStroke: chosenStyle.outerStroke } : {}),
+                  ...(usesTemplateEmphasisOnly() ? { fromTemplate: true } : {}),
                 }
               : aiLook.emphasis;
           };

@@ -32,6 +32,7 @@ import { findTitleLayers, stableImageOf, type TitleLineLayers } from "./stableTi
 import { commonTelop, isTelopLook, measureTelopAt, measureTelopBothSizes } from "./telopPixels";
 import { toReferenceLayout } from "@/lib/editSteps/logic";
 import { lineStepPercent, type ReferenceTemplate, type TemplateTextLook } from "@/lib/editSteps/template";
+import { patternKeySuffix, usesDirectColors, usesTemplateEmphasisOnly } from "./suzukiPattern";
 import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenChangeSeries, soundsPerTenSeconds, withReferenceSounds } from "./referenceSounds";
 
 /**
@@ -1234,7 +1235,9 @@ export const toReferenceTemplate = (raw: ExtractedTemplate, meta: { name: string
     ...(style.outerStroke ? { outerStroke: style.outerStroke } : {}),
   }));
   // 2026-12-02 鈴木さんの②: 強調は手本から読み込んだ見た目だけを使う。同じ見た目をまとめ、ふつうの字幕と同じ見た目は外し、役目(ジャンル)ごとに並べる
-  const organized = organizeEmphasisStyles(measuredEmphasis, {
+  // 2026-12-03: パターン①だけの版では、②の決め(まとめ・ジャンル分け・黄色に逃げない・字幕2色)は入れず、12/2 までの型のまま
+  const onlyTemplateLooks = usesTemplateEmphasisOnly();
+  const organized = !onlyTemplateLooks ? measuredEmphasis : organizeEmphasisStyles(measuredEmphasis, {
     textColor: captionLook.color,
     edgeColor: raw.caption.style === "pill" ? captionLook.bandColor ?? null : captionLook.strokeColor ?? null,
   });
@@ -1244,7 +1247,9 @@ export const toReferenceTemplate = (raw: ExtractedTemplate, meta: { name: string
   const emphasisStyles: ReferenceTemplate["emphasisStyles"] =
     organized.length > 0
       ? organized
-      : [
+      : !onlyTemplateLooks
+        ? [{ role: "話の要点", fontFamily: captionLook.fontFamily ?? "Noto Sans JP", textColor: "#FFE14D", bandColor: null, strokeColor: "#000000" }]
+        : [
           {
             role: titleLook ? "【その他】話の要点(手本に強調が無いので、手本のタイトルの見た目)" : "【その他】話の要点(手本に強調が無いので、ふつうの字幕の見た目)",
             fontFamily: (titleLook?.fontFamily ?? captionLook.fontFamily ?? "Noto Sans JP") as CaptionFontFamily,
@@ -1277,7 +1282,10 @@ export const toReferenceTemplate = (raw: ExtractedTemplate, meta: { name: string
       textColor: captionLook.color,
       accentColor: raw.caption.style === "pill" ? captionLook.bandColor ?? "#000000" : captionLook.strokeColor ?? "#000000",
       // 2026-12-02 鈴木さんの②: ふつうの字幕は字と縁(帯)の2色だけにする。字幕の中で大事な言葉だけ色を変える(K-11 の accentWords)は型に入れない
-      // (手本で色を変えた言葉は、強調の見た目として数える)
+      // (手本で色を変えた言葉は、強調の見た目として数える)。パターン①だけの版では、12/2 までどおり入れる
+      ...(!onlyTemplateLooks && raw.caption.accentWords && raw.caption.accentWords.color.toUpperCase() !== captionLook.color
+        ? { accentWords: { color: raw.caption.accentWords.color.toUpperCase(), when: raw.caption.accentWords.when.trim() } }
+        : {}),
     },
     emphasisStyles,
     title: {
@@ -2656,7 +2664,9 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
   // 2026-12-02 鈴木さんの②・内藤さんの見立て: 字幕・強調・締めのテロップの字と縁(帯)の色は、テロップの画素そのものから測る
   // (telopPixels.ts。AIの答えた色を箱の中の近い色に寄せるのをやめる)。字と縁の両方を測れた物だけ、その色に決めて、後で寄せたり入れ替えたりしない
   const directFixed = new Set<string>();
-  await measureTelopsDirect(refined, slots, file, directFixed);
+  // 2026-12-03: パターン②だけの版では、①の決め(画素から直接測る・見回り)は入れない
+  if (usesDirectColors()) await measureTelopsDirect(refined, slots, file, directFixed);
+  else console.info("[exactCopy] 鈴木さんのパターン②だけの版: テロップの色を画素から直接測らない(今までの測り方)");
   // 2・3. その所の実際の色に合わせ、字の高さを測る
   const frames = new Map<number, Promise<Buffer | null>>();
   const frameOf = (seconds: number) => {
@@ -3979,7 +3989,7 @@ export const extractReferenceTemplate = (
   const referencePath = referencePaths[0];
   if (!file || !referencePath) return Promise.resolve(null);
   const id = referenceIdOf(referencePath);
-  const baseKey = `v${EXTRACT_VERSION}${colorStageText() ? `_c${colorStageText().replace(/[^0-9a-z]/gi, "")}` : ""}_${id}`;
+  const baseKey = `v${EXTRACT_VERSION}${colorStageText() ? `_c${colorStageText().replace(/[^0-9a-z]/gi, "")}` : ""}${patternKeySuffix()}_${id}`;
   if (options.fresh) memory.delete(baseKey);
   const running = memory.get(baseKey);
   if (running) return running;
