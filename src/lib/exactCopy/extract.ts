@@ -33,6 +33,7 @@ import { commonTelop, isTelopLook, measureTelopAt, measureTelopBothSizes } from 
 import { toReferenceLayout } from "@/lib/editSteps/logic";
 import { lineStepPercent, type ReferenceTemplate, type TemplateTextLook } from "@/lib/editSteps/template";
 import { patternKeySuffix, usesDirectColors, usesTemplateEmphasisOnly } from "./suzukiPattern";
+import { applyPromptVariant, promptKeySuffix, withoutStills } from "./experimentSwitch";
 import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenChangeSeries, soundsPerTenSeconds, withReferenceSounds } from "./referenceSounds";
 
 /**
@@ -3989,7 +3990,7 @@ export const extractReferenceTemplate = (
   const referencePath = referencePaths[0];
   if (!file || !referencePath) return Promise.resolve(null);
   const id = referenceIdOf(referencePath);
-  const baseKey = `v${EXTRACT_VERSION}${colorStageText() ? `_c${colorStageText().replace(/[^0-9a-z]/gi, "")}` : ""}${patternKeySuffix()}_${id}`;
+  const baseKey = `v${EXTRACT_VERSION}${colorStageText() ? `_c${colorStageText().replace(/[^0-9a-z]/gi, "")}` : ""}${patternKeySuffix()}${promptKeySuffix()}_${id}`;
   if (options.fresh) memory.delete(baseKey);
   const running = memory.get(baseKey);
   if (running) return running;
@@ -4001,7 +4002,8 @@ export const extractReferenceTemplate = (
       return saved;
     }
     const duration = file.kind === "video" && !file.youtubeUrl ? await durationOf(file.absolutePath).catch(() => 0) : 0;
-    const stillTimes = file.youtubeUrl ? [] : file.kind === "video" ? stillTimesOf(duration) : [];
+    // 2026-12-04 実験: ①を外す時は、場面の絵を渡さない(experimentSwitch.ts)
+    const stillTimes = file.youtubeUrl || withoutStills() ? [] : file.kind === "video" ? stillTimesOf(duration) : [];
     const stills: Part[] = [];
     for (const seconds of stillTimes) {
       const png = await stillAt(file, seconds).catch(() => null);
@@ -4013,7 +4015,7 @@ export const extractReferenceTemplate = (
       model: STEP_MODEL,
       label: "見た目の手本の型",
       timeoutMs: EXTRACT_TIMEOUT_MS,
-      parts: [{ text: RGB_RULE }, ...media, ...stills, { text: TEMPLATE_EXTRACT_PROMPT(stillTimes) }],
+      parts: [{ text: RGB_RULE }, ...media, ...stills, { text: applyPromptVariant(TEMPLATE_EXTRACT_PROMPT(stillTimes)) }],
       schema: RESPONSE_SCHEMA,
       parse: RESPONSE_PARSE,
     });

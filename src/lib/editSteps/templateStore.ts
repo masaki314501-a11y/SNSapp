@@ -2,6 +2,7 @@ import type { StyleReferenceFile } from "./ai";
 import type { ReferenceTemplate } from "./template";
 import { extractReferenceTemplate } from "@/lib/exactCopy/extract";
 import { referenceIdOf } from "./templateExtract";
+import { noTemplate } from "@/lib/exactCopy/experimentSwitch";
 
 export { referenceIdOf };
 
@@ -20,5 +21,7 @@ export const findReferenceTemplate = async (
   options: { fresh?: boolean } = {}
 ): Promise<ReferenceTemplate | null> => {
   if (references.length === 0 || referencePaths.length === 0) return null;
+  // 2026-12-04 実験「型を作らないver」: 印があれば型を使わない(今まで通りAIが手本を見て決める)
+  if (noTemplate()) return null;
   return extractReferenceTemplate(references, referencePaths, options);
 };
