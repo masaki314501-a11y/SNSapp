@@ -937,6 +937,8 @@ export const pickEmphasis = async (input: {
   emphasisShare?: number | null;
   /** 完成動画とクセ帳を付けるか(2026-12-04: 型が無い時だけ付ける)。省くと付ける。 */
   withExamples?: boolean;
+  /** 強調の見た目を選ぶ、ツールの文字スタイルの一覧(2026-12-04。あれば emphasisRoles の代わりに、この中から番号で選ばせる)。 */
+  textStyles?: { id: string; label: string }[];
 }): Promise<{
   /** 色だけ変える言葉(index は0始まりの字幕の番号。word は字幕の中にある言葉)。 */
   accents: { index: number; word: string }[];
@@ -958,9 +960,13 @@ export const pickEmphasis = async (input: {
   const colorsLine = input.objectColors?.length && references.length === 0
     ? `- タイトル・枠・図ですでに白・黒のほかに ${input.objectColors.join("・")} を使っているので、字幕(と図に足す部品)もこの色(か白・黒)から選ぶと3色以内に収まる。`
     : "";
-  const roles = input.emphasisRoles ?? [];
-  const rolesNote =
-    roles.length >= 2
+  const textStyles = input.textStyles ?? [];
+  const roles = textStyles.length > 0 ? textStyles.map((style) => style.label) : (input.emphasisRoles ?? []);
+  const rolesNote = textStyles.length > 0
+    ? `\n\n【強調テロップの見た目は、ツールの文字スタイル${textStyles.length}個から選びます】選んだ字幕ごとに、字幕の文言・意味に合う文字スタイルを styles(picksと同じ順。番号)で答えてください(色の意味が文の意味と逆にならない物。良い話・結論・驚き・注意などで使い分ける)。baseLook・emphasisLook は今までどおり答えてください(強調の見た目には、選んだ文字スタイルを使います)。\n${textStyles
+        .map((style, index) => `${index + 1}: ${style.label}`)
+        .join("\n")}`
+    : roles.length >= 2
       ? `\n\n【強調テロップの見た目は、見た目の手本どおり${roles.length}種類あります】選んだ字幕ごとに、どの見た目にするかを styles(picksと同じ順。番号)で答えてください。\n${roles
           .map((role, index) => `${index + 1}: ${role}`)
           .join("\n")}\n【色の意味】は、上司の完成動画16本でその色を何に使っていたかです。字幕の文の意味が【色の意味】に合う種類を選んでください(役目の名前と食い違う時は【色の意味】を優先。悪い話に赤・良い結論に紫のような、意味と逆の色は使わない)。迷ったら1。`

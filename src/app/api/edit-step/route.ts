@@ -65,6 +65,7 @@ import { libraryImageSrc, loadImageLibrary } from "@/lib/imageLibrary";
 import { isSmallTypoFix, isWhiteOrBlack, runChecklist, type CheckItem } from "@/lib/editSteps/checklist";
 import { CAPTION_FONT_FAMILY_OPTIONS, type CaptionFontFamily } from "@video/shared/schema";
 import { EDIT_STEPS, kindOfStep, stepOfKind } from "@/lib/editSteps/steps";
+import { TEXT_STYLE_CHOICES } from "@/lib/editSteps/textStyleCatalog";
 
 export const runtime = "nodejs";
 // AIに頼む工程は、動画のアップロードと答えを待つので数十秒かかる
@@ -568,6 +569,8 @@ export async function POST(request: Request) {
             emphasisShare: null,
             // 2026-12-04: 完成動画とクセ帳は、型が無い時だけ付ける
             withExamples: !template,
+            // 2026-12-04 MASAKIさん: 強調の見た目は、ツールの文字スタイル170個(TEXT_STYLE_PRESETS)から文言・意味に合う物を選ぶ(型があっても同じ)
+            textStyles: TEXT_STYLE_CHOICES,
           });
           // ふつうの字幕の見た目は字幕の工程(kind 9)で決めた物のまま。強調の見た目はAIが選んだ物
           const chosen = template
@@ -580,12 +583,25 @@ export async function POST(request: Request) {
           // 同じ字幕が続くクリップ(カットの切れ目の後)も、そろえて強調する。見た目の種類ごとに付ける
           const keys = withContinuedKeys(segments, new Set(picks.map((pick) => withCaption[pick.index].key)));
           // やり直した時に、前に色を変えた言葉が残らないよう外してから決める
-          const emphasized = applyEmphasis(
+          const plainEmphasized = applyEmphasis(
             segments.map(({ captionWordColors: _previous, ...segment }) => segment),
             keys,
             chosen.emphasis,
             chosen.base
           );
+          // 選んだ文字スタイルの id で描く(同じ字幕が続くクリップもそろえる。帯にすると文字スタイルが使われないので、帯は外す)
+          const styleOfKey = new Map<string, string>();
+          for (const pick of picks) {
+            const styleId = TEXT_STYLE_CHOICES[pick.style]?.id;
+            if (!styleId) continue;
+            for (const key of withContinuedKeys(segments, new Set([withCaption[pick.index].key]))) styleOfKey.set(key, styleId);
+          }
+          const emphasized = plainEmphasized.map((segment) => {
+            const textStyleId = styleOfKey.get(segment.key);
+            return textStyleId && segment.captionEmphasis
+              ? { ...segment, captionEmphasis: { ...segment.captionEmphasis, band: false, bandColor: undefined, textStyleId } }
+              : segment;
+          });
           // ランキング・「〇選」の枠に、項目名を入れる(言い始めた時から最後まで出す)
           const frameFills: FrameFill[] = frameItems.map((item) => ({
             frame: item.frame,
@@ -683,7 +699,7 @@ export async function POST(request: Request) {
                 ? [`選ばれた方の丸: ${templateMarks.map((mark) => `カード${mark.frame}(「${segments.find((segment) => segment.key === mark.key)?.caption.replace(/\n/g, "") ?? ""}」の間)`).join("・")}`]
                 : []),
               `ふつうの字幕の見た目: 書体「${fontLabel(chosen.base.fontFamily)}」・${chosen.base.style === "outline" ? "縁取り" : "帯"}${chosen.base.accentColor}`,
-              `強調した字幕の見た目: 書体「${fontLabel(chosen.emphasis.fontFamily)}」・文字${chosen.emphasis.textColor}・帯${chosen.emphasis.bandColor ?? "なし"}`,
+              `強調した字幕の文字スタイル: ${[...new Set(styleOfKey.values())].join("・") || "なし"}`,
               lookReason,
               ...picks.map((pick) => `「${withCaption[pick.index].caption.replace(/\n/g, "")}」 ${pick.reason}`),
             ],
