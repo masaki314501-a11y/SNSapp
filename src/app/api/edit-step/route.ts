@@ -67,6 +67,7 @@ import { CAPTION_FONT_FAMILY_OPTIONS, type CaptionFontFamily } from "@video/shar
 import { EDIT_STEPS, kindOfStep, stepOfKind } from "@/lib/editSteps/steps";
 import { TEXT_STYLE_CHOICES } from "@/lib/editSteps/textStyleCatalog";
 import { measureCaptionColorsOf } from "@/lib/exactCopy/extract";
+import { usesCaptionRgb, usesFullTextStyle } from "@/lib/exactCopy/experimentSwitch";
 
 /** 2026-12-04 鈴木さんの予備の案: ふつうの字幕を白い縁＋この5色だけにする(水色・赤・緑・ピンク・オレンジ)。 */
 const FALLBACK_CAPTION_COLORS = ["#33B3C7", "#FF4B4B", "#2E9443", "#D65C91", "#E78A20"] as const;
@@ -507,7 +508,8 @@ export async function POST(request: Request) {
           // 2026-12-04: ふつうの字幕の見た目(色・書体・縁・大きさ)は、この工程で手本の型どおりにする(前は強調の工程で決めていた)
           // 2026-12-04 鈴木さんの変更点1: 型が無い時も、手本の字幕の所の画素から字と縁の色を測り、RGBで指定する(AIに色を決めさせない)。
           // 測れない時は、鈴木さんの予備の案(白い縁＋決めた5色。水色 #33B3C7 を使う)
-          const measuredColors = template ? null : await (async () => {
+          const captionRgb = usesCaptionRgb();
+          const measuredColors = template || !captionRgb ? null : await (async () => {
             const referenceVideo = (await resolveReferences()).find((file) => file.kind === "video");
             const layoutCaption = referenceVideo ? (await readReferenceLayout(await resolveReferences()))?.caption : null;
             // 大きさの段階から、字の高さ(画面の高さに対する%)の目安にする
@@ -516,7 +518,7 @@ export async function POST(request: Request) {
               ? measureCaptionColorsOf(referenceVideo, { topPercent: layoutCaption.topPercent, charHeightPercent }).catch(() => null)
               : null;
           })();
-          const hasReference = !template && (await resolveReferences()).length > 0;
+          const hasReference = captionRgb && !template && (await resolveReferences()).length > 0;
           const baseLook = template
             ? {
                 captionLook: { fontFamily: template.caption.fontFamily, captionStyle: template.caption.style, primaryColor: template.caption.accentColor },
@@ -604,7 +606,7 @@ export async function POST(request: Request) {
                 base: { fontFamily: template.caption.fontFamily, style: template.caption.style, accentColor: template.caption.accentColor },
                 emphasis: aiLook.emphasis,
               }
-            : state.captionLook
+            : usesCaptionRgb() && state.captionLook
               ? { base: { fontFamily: state.captionLook.fontFamily, style: state.captionLook.captionStyle, accentColor: state.captionLook.primaryColor }, emphasis: aiLook.emphasis }
               : aiLook;
           const lookReason = template ? `ふつうの字幕は手本の型どおり、強調の見た目はAIがツールの書体・色から選びました: ${aiLookReason}` : aiLookReason;
@@ -624,12 +626,15 @@ export async function POST(request: Request) {
             if (!styleId) continue;
             for (const key of withContinuedKeys(segments, new Set([withCaption[pick.index].key]))) styleOfKey.set(key, styleId);
           }
+          const fullTextStyle = usesFullTextStyle();
           const emphasized = plainEmphasized.map((segment) => {
             const textStyleId = styleOfKey.get(segment.key);
-            return textStyleId && segment.captionEmphasis
-              ? // 2026-12-04 鈴木さんの変更点2: 選んだ文字スタイルをそのまま全部反映する(書体・色・縁・光を上から足さない)
-                { ...segment, captionEmphasis: { band: false, textStyleId }, captionGlowColor: undefined }
-              : segment;
+            if (!textStyleId || !segment.captionEmphasis) return segment;
+            // 2026-12-04 鈴木さんの変更点2: 選んだ文字スタイルをそのまま全部反映する(書体・色・縁・光を上から足さない)。
+            // 月曜送信用のパターンA(変更点1だけ)では、3回目の姿(AIの答えた書体・色に文字スタイルの id を足す)
+            return fullTextStyle
+              ? { ...segment, captionEmphasis: { band: false, textStyleId }, captionGlowColor: undefined }
+              : { ...segment, captionEmphasis: { ...segment.captionEmphasis, band: false, bandColor: undefined, textStyleId } };
           });
           // ランキング・「〇選」の枠に、項目名を入れる(言い始めた時から最後まで出す)
           const frameFills: FrameFill[] = frameItems.map((item) => ({

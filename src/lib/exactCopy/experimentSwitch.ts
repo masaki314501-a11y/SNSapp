@@ -45,3 +45,14 @@ export const applyPromptVariant = (prompt: string, variant: TemplatePromptVarian
       .replace("(場面の絵を全部見比べて決める)", "");
   return text;
 };
+
+/**
+ * 2026-12-04 月曜送信用の切り替え(印 sns-1204-pattern・環境変数 CHANGE_PATTERN)。A=変更点1だけ(ふつうの字幕の色を手本からRGBで指定)・
+ * B=変更点2だけ(強調は文字スタイルをそのまま全部反映)・C または無し=両方。
+ */
+export const changePattern = (): "A" | "B" | "C" => {
+  const value = read("sns-1204-pattern", "CHANGE_PATTERN").toUpperCase();
+  return value === "A" || value === "B" ? value : "C";
+};
+export const usesCaptionRgb = () => changePattern() !== "B";
+export const usesFullTextStyle = () => changePattern() !== "A";

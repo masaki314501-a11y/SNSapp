@@ -4065,22 +4065,25 @@ export const measureCaptionColorsOf = async (
   const duration = await durationOf(file.absolutePath).catch(() => 0);
   if (duration < 3) return null;
   const heightPercent = Math.max(4, caption.charHeightPercent * 2.8);
-  // 手本の並びの字幕の高さはAIの見積もりで少しずれるので、箱を上下にずらして(0・+3・-2・+6%)、最初に測れた所を使う
-  for (const offset of [0, 3, -2, 6]) {
+  // 手本の並びの字幕の高さはAIの見積もりで少しずれるので、箱を上下にずらして測る(-8〜+9%)。字幕は1〜2秒で替わり、見出しは長く同じなので、
+  // 測れた箱のうち、1.2秒後の画面との違いが一番大きい箱を字幕の所とする(2026-12-04 日韓の手本で、字幕の下の見出し(白い帯・黒い字)を測った)
+  let best: { fill: string; edge: string; count: number; total: number; change: number } | null = null;
+  for (const offset of [0, 3, -2, 6, -4, 9, -6, -8]) {
     const found = await measureCaptionBox(file, duration, { xPercent: 50, yPercent: caption.topPercent + offset + heightPercent / 2, widthPercent: 86, heightPercent });
-    if (found) return found;
+    if (found && (!best || found.change > best.change)) best = found;
   }
-  return null;
+  return best ? { fill: best.fill, edge: best.edge, count: best.count, total: best.total } : null;
 };
 
 const measureCaptionBox = async (
   file: StyleReferenceFile,
   duration: number,
   box: { xPercent: number; yPercent: number; widthPercent: number; heightPercent: number }
-): Promise<{ fill: string; edge: string; count: number; total: number } | null> => {
+): Promise<{ fill: string; edge: string; count: number; total: number; change: number } | null> => {
   const width = 1080;
   const height = 1920;
   const results = [];
+  let change = 0;
   for (let i = 0; i < 10; i++) {
     const seconds = duration * (0.15 + (0.7 * i) / 9);
     const frames: Uint8Array[] = [];
@@ -4090,8 +4093,27 @@ const measureCaptionBox = async (
     }
     const measured = frames.length === 3 ? measureTelopBothSizes(frames, width, height, box) : null;
     results.push(measured && measured.edge && isTelopLook(measured) ? measured : null);
+    const later = await rgbFrameAt(file, seconds + 1.2, width, height).catch(() => null);
+    if (frames.length === 3 && later && later.length >= width * height * 3) change += boxDifference(frames[1], new Uint8Array(later.buffer, later.byteOffset, width * height * 3), width, height, box);
   }
   const common = commonTelop(results);
   if (!common || !common.edge || common.count * 2 <= common.total || common.count < 3) return null;
-  return { fill: common.fill.toUpperCase(), edge: common.edge.toUpperCase(), count: common.count, total: common.total };
+  return { fill: common.fill.toUpperCase(), edge: common.edge.toUpperCase(), count: common.count, total: common.total, change };
+};
+
+/** 2枚の画面の、箱の中の明るさの違いの平均(0〜255)。 */
+const boxDifference = (a: Uint8Array, b: Uint8Array, width: number, height: number, box: { xPercent: number; yPercent: number; widthPercent: number; heightPercent: number }): number => {
+  const x0 = Math.max(0, Math.floor(((box.xPercent - box.widthPercent / 2) / 100) * width));
+  const x1 = Math.min(width, Math.ceil(((box.xPercent + box.widthPercent / 2) / 100) * width));
+  const y0 = Math.max(0, Math.floor(((box.yPercent - box.heightPercent / 2) / 100) * height));
+  const y1 = Math.min(height, Math.ceil(((box.yPercent + box.heightPercent / 2) / 100) * height));
+  let sum = 0;
+  let n = 0;
+  for (let y = y0; y < y1; y += 2)
+    for (let x = x0; x < x1; x += 2) {
+      const i = (y * width + x) * 3;
+      sum += Math.abs(a[i] + a[i + 1] + a[i + 2] - b[i] - b[i + 1] - b[i + 2]) / 3;
+      n++;
+    }
+  return n > 0 ? sum / n : 0;
 };

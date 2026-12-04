@@ -26,3 +26,18 @@ describe("型の本体を読み取る指示文の実験(2026-12-04)", () => {
     expect(promptKeySuffix("both")).toBe("_tpboth");
   });
 });
+
+describe("月曜送信用の切り替え(2026-12-04)", () => {
+  it("A=変更点1だけ・B=変更点2だけ・C=両方", async () => {
+    const { usesCaptionRgb, usesFullTextStyle } = await import("./experimentSwitch");
+    const run = (value: string) => {
+      process.env.CHANGE_PATTERN = value;
+      const result = [usesCaptionRgb(), usesFullTextStyle()];
+      delete process.env.CHANGE_PATTERN;
+      return result;
+    };
+    expect(run("A")).toEqual([true, false]);
+    expect(run("B")).toEqual([false, true]);
+    expect(run("C")).toEqual([true, true]);
+  });
+});
