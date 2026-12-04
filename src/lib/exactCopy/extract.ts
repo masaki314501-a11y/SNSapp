@@ -4051,3 +4051,47 @@ export const sharesRun = (a: string, b: string, length: number): boolean => {
   for (let i = 0; i + length <= x.length; i++) if (y.includes(x.slice(i, i + length))) return true;
   return false;
 };
+
+/**
+ * 2026-12-04 鈴木さんの変更点1: 型が無い時も、ふつうの字幕の字と縁の色を、手本の字幕の所の画素から測ってRGBで返す(AIに色を聞かない)。
+ * 字幕の1行目の上端(topPercent)と字の高さ(charHeightPercent)は、手本の並び(readReferenceLayout)から。動画の15〜85%の10か所を、
+ * 前後0.12秒の3枚ずつで測り、一番多い字と縁の組(縁が測れた物だけ・測れた秒の過半数かつ3秒以上)。測れなければ null。
+ */
+export const measureCaptionColorsOf = async (
+  file: StyleReferenceFile,
+  caption: { topPercent: number; charHeightPercent: number }
+): Promise<{ fill: string; edge: string; count: number; total: number } | null> => {
+  if (file.kind !== "video" || file.youtubeUrl) return null;
+  const duration = await durationOf(file.absolutePath).catch(() => 0);
+  if (duration < 3) return null;
+  const heightPercent = Math.max(4, caption.charHeightPercent * 2.8);
+  // 手本の並びの字幕の高さはAIの見積もりで少しずれるので、箱を上下にずらして(0・+3・-2・+6%)、最初に測れた所を使う
+  for (const offset of [0, 3, -2, 6]) {
+    const found = await measureCaptionBox(file, duration, { xPercent: 50, yPercent: caption.topPercent + offset + heightPercent / 2, widthPercent: 86, heightPercent });
+    if (found) return found;
+  }
+  return null;
+};
+
+const measureCaptionBox = async (
+  file: StyleReferenceFile,
+  duration: number,
+  box: { xPercent: number; yPercent: number; widthPercent: number; heightPercent: number }
+): Promise<{ fill: string; edge: string; count: number; total: number } | null> => {
+  const width = 1080;
+  const height = 1920;
+  const results = [];
+  for (let i = 0; i < 10; i++) {
+    const seconds = duration * (0.15 + (0.7 * i) / 9);
+    const frames: Uint8Array[] = [];
+    for (const t of [seconds - 0.12, seconds, seconds + 0.12]) {
+      const frame = await rgbFrameAt(file, Math.max(0, t), width, height).catch(() => null);
+      if (frame && frame.length >= width * height * 3) frames.push(new Uint8Array(frame.buffer, frame.byteOffset, width * height * 3));
+    }
+    const measured = frames.length === 3 ? measureTelopBothSizes(frames, width, height, box) : null;
+    results.push(measured && measured.edge && isTelopLook(measured) ? measured : null);
+  }
+  const common = commonTelop(results);
+  if (!common || !common.edge || common.count * 2 <= common.total || common.count < 3) return null;
+  return { fill: common.fill.toUpperCase(), edge: common.edge.toUpperCase(), count: common.count, total: common.total };
+};

@@ -66,6 +66,11 @@ import { isSmallTypoFix, isWhiteOrBlack, runChecklist, type CheckItem } from "@/
 import { CAPTION_FONT_FAMILY_OPTIONS, type CaptionFontFamily } from "@video/shared/schema";
 import { EDIT_STEPS, kindOfStep, stepOfKind } from "@/lib/editSteps/steps";
 import { TEXT_STYLE_CHOICES } from "@/lib/editSteps/textStyleCatalog";
+import { measureCaptionColorsOf } from "@/lib/exactCopy/extract";
+
+/** 2026-12-04 鈴木さんの予備の案: ふつうの字幕を白い縁＋この5色だけにする(水色・赤・緑・ピンク・オレンジ)。 */
+const FALLBACK_CAPTION_COLORS = ["#33B3C7", "#FF4B4B", "#2E9443", "#D65C91", "#E78A20"] as const;
+const FALLBACK_CAPTION_EDGE = "#FFFFFF";
 
 export const runtime = "nodejs";
 // AIに頼む工程は、動画のアップロードと答えを待つので数十秒かかる
@@ -500,16 +505,37 @@ export async function POST(request: Request) {
             return { ...segment, caption: "" };
           });
           // 2026-12-04: ふつうの字幕の見た目(色・書体・縁・大きさ)は、この工程で手本の型どおりにする(前は強調の工程で決めていた)
+          // 2026-12-04 鈴木さんの変更点1: 型が無い時も、手本の字幕の所の画素から字と縁の色を測り、RGBで指定する(AIに色を決めさせない)。
+          // 測れない時は、鈴木さんの予備の案(白い縁＋決めた5色。水色 #33B3C7 を使う)
+          const measuredColors = template ? null : await (async () => {
+            const referenceVideo = (await resolveReferences()).find((file) => file.kind === "video");
+            const layoutCaption = referenceVideo ? (await readReferenceLayout(await resolveReferences()))?.caption : null;
+            // 大きさの段階から、字の高さ(画面の高さに対する%)の目安にする
+            const charHeightPercent = layoutCaption ? { small: 2.2, medium: 2.6, large: 3.0, xlarge: 3.4 }[layoutCaption.fontSize] : 0;
+            return referenceVideo && layoutCaption
+              ? measureCaptionColorsOf(referenceVideo, { topPercent: layoutCaption.topPercent, charHeightPercent }).catch(() => null)
+              : null;
+          })();
+          const hasReference = !template && (await resolveReferences()).length > 0;
           const baseLook = template
             ? {
                 captionLook: { fontFamily: template.caption.fontFamily, captionStyle: template.caption.style, primaryColor: template.caption.accentColor },
                 captionFontSize: templateCaption(template).fontSize,
                 captionLayout: templateCaption(template).layout,
               }
-            : {};
+            : hasReference
+              ? {
+                  captionLook: {
+                    fontFamily: state.captionLook?.fontFamily ?? ("Noto Sans JP" as const),
+                    captionStyle: "outline" as const,
+                    primaryColor: measuredColors?.edge ?? FALLBACK_CAPTION_EDGE,
+                  },
+                  captionLayout: { ...(state.captionLayout ?? {}), textColor: measuredColors?.fill ?? FALLBACK_CAPTION_COLORS[0] },
+                }
+              : {};
           return {
             state: { ...state, ...baseLook, segments: captioned },
-            note: `字幕を${captioned.filter((segment) => segment.caption.trim()).length}個入れました(位置は工程${stepOfKind(7)}で固定${template ? "。見た目は手本の型どおり" : ""})${replacements.size > 0 ? `。話すのが速い所の${replacements.size}個は、読める長さに短くしました` : ""}${hidden > 0 ? `。冒頭の${introSeconds}秒は、見た目の手本の型どおりタイトルだけを大きく出すので、その間の字幕${hidden}個は出しません` : ""}`,
+            note: `字幕を${captioned.filter((segment) => segment.caption.trim()).length}個入れました(位置は工程${stepOfKind(7)}で固定${template ? "。見た目は手本の型どおり" : hasReference ? (measuredColors ? `。色は手本の画素から 字${measuredColors.fill}・縁${measuredColors.edge}(${measuredColors.count}/${measuredColors.total}か所)` : `。手本から色を測れなかったので、白い縁と${FALLBACK_CAPTION_COLORS[0]}`) : ""})${replacements.size > 0 ? `。話すのが速い所の${replacements.size}個は、読める長さに短くしました` : ""}${hidden > 0 ? `。冒頭の${introSeconds}秒は、見た目の手本の型どおりタイトルだけを大きく出すので、その間の字幕${hidden}個は出しません` : ""}`,
             details: [...replacements].map(([before, after]) => `「${before.replace(/\n/g, "")}」→「${after.replace(/\n/g, "")}」`),
           };
         }
@@ -578,7 +604,9 @@ export async function POST(request: Request) {
                 base: { fontFamily: template.caption.fontFamily, style: template.caption.style, accentColor: template.caption.accentColor },
                 emphasis: aiLook.emphasis,
               }
-            : aiLook;
+            : state.captionLook
+              ? { base: { fontFamily: state.captionLook.fontFamily, style: state.captionLook.captionStyle, accentColor: state.captionLook.primaryColor }, emphasis: aiLook.emphasis }
+              : aiLook;
           const lookReason = template ? `ふつうの字幕は手本の型どおり、強調の見た目はAIがツールの書体・色から選びました: ${aiLookReason}` : aiLookReason;
           // 同じ字幕が続くクリップ(カットの切れ目の後)も、そろえて強調する。見た目の種類ごとに付ける
           const keys = withContinuedKeys(segments, new Set(picks.map((pick) => withCaption[pick.index].key)));
@@ -599,7 +627,8 @@ export async function POST(request: Request) {
           const emphasized = plainEmphasized.map((segment) => {
             const textStyleId = styleOfKey.get(segment.key);
             return textStyleId && segment.captionEmphasis
-              ? { ...segment, captionEmphasis: { ...segment.captionEmphasis, band: false, bandColor: undefined, textStyleId } }
+              ? // 2026-12-04 鈴木さんの変更点2: 選んだ文字スタイルをそのまま全部反映する(書体・色・縁・光を上から足さない)
+                { ...segment, captionEmphasis: { band: false, textStyleId }, captionGlowColor: undefined }
               : segment;
           });
           // ランキング・「〇選」の枠に、項目名を入れる(言い始めた時から最後まで出す)
