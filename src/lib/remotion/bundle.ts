@@ -34,7 +34,13 @@ const exists = (filePath: string): Promise<boolean> =>
  */
 let serveUrlPromise: Promise<string> | null = null;
 
-export const getServeUrl = (): Promise<string> => {
+export const getServeUrl = async (): Promise<string> => {
+  // 作った束ねが一時ファイルの場所にあり、Macの片付けで消えることがある(2026-12-07 書き出しが「index.html does not exist」で止まった)。
+  // 消えていたら作り直す
+  if (serveUrlPromise) {
+    const cached = await serveUrlPromise.catch(() => null);
+    if (cached && !cached.startsWith("http") && !(await exists(path.join(cached, "index.html")))) serveUrlPromise = null;
+  }
   if (!serveUrlPromise) {
     serveUrlPromise = (async () => {
       // 開発中はテンプレートの変更がすぐ反映されるよう、残っていても組み立て済みバンドルは使わない。
