@@ -73,6 +73,15 @@ import { usesCaptionRgb, usesFullTextStyle } from "@/lib/exactCopy/experimentSwi
 const FALLBACK_CAPTION_COLORS = ["#33B3C7", "#FF4B4B", "#2E9443", "#D65C91", "#E78A20"] as const;
 const FALLBACK_CAPTION_EDGE = "#FFFFFF";
 
+/** 5色のうち、色の近さ(RGBの差の合計)が一番近い色。 */
+const nearestCaptionColor = (hex: string): string => {
+  const rgb = (value: string) => [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16));
+  const target = rgb(hex.toUpperCase());
+  return [...FALLBACK_CAPTION_COLORS].sort(
+    (a, b) => rgb(a).reduce((sum, v, i) => sum + Math.abs(v - target[i]), 0) - rgb(b).reduce((sum, v, i) => sum + Math.abs(v - target[i]), 0)
+  )[0];
+};
+
 export const runtime = "nodejs";
 // AIに頼む工程は、動画のアップロードと答えを待つので数十秒かかる
 export const maxDuration = 300;
@@ -519,25 +528,28 @@ export async function POST(request: Request) {
               : null;
           })();
           const hasReference = captionRgb && !template && (await resolveReferences()).length > 0;
+          // 2026-12-07 鈴木さん: RGBで測った色では変わらなかったので、ふつうの字幕は白い縁＋決めた5色だけにする。
+          // 5色のうち、手本の字幕の色(型の色。型が無ければ画素で測った色)に一番近い色を使う
+          const paletteFill = nearestCaptionColor(template?.caption.textColor ?? measuredColors?.fill ?? FALLBACK_CAPTION_COLORS[0]);
           const baseLook = template
             ? {
-                captionLook: { fontFamily: template.caption.fontFamily, captionStyle: template.caption.style, primaryColor: template.caption.accentColor },
+                captionLook: { fontFamily: template.caption.fontFamily, captionStyle: "outline" as const, primaryColor: FALLBACK_CAPTION_EDGE },
                 captionFontSize: templateCaption(template).fontSize,
-                captionLayout: templateCaption(template).layout,
+                captionLayout: { ...templateCaption(template).layout, textColor: paletteFill },
               }
             : hasReference
               ? {
                   captionLook: {
                     fontFamily: state.captionLook?.fontFamily ?? ("Noto Sans JP" as const),
                     captionStyle: "outline" as const,
-                    primaryColor: measuredColors?.edge ?? FALLBACK_CAPTION_EDGE,
+                    primaryColor: FALLBACK_CAPTION_EDGE,
                   },
-                  captionLayout: { ...(state.captionLayout ?? {}), textColor: measuredColors?.fill ?? FALLBACK_CAPTION_COLORS[0] },
+                  captionLayout: { ...(state.captionLayout ?? {}), textColor: paletteFill },
                 }
               : {};
           return {
             state: { ...state, ...baseLook, segments: captioned },
-            note: `字幕を${captioned.filter((segment) => segment.caption.trim()).length}個入れました(位置は工程${stepOfKind(7)}で固定${template ? "。見た目は手本の型どおり" : hasReference ? (measuredColors ? `。色は手本の画素から 字${measuredColors.fill}・縁${measuredColors.edge}(${measuredColors.count}/${measuredColors.total}か所)` : `。手本から色を測れなかったので、白い縁と${FALLBACK_CAPTION_COLORS[0]}`) : ""})${replacements.size > 0 ? `。話すのが速い所の${replacements.size}個は、読める長さに短くしました` : ""}${hidden > 0 ? `。冒頭の${introSeconds}秒は、見た目の手本の型どおりタイトルだけを大きく出すので、その間の字幕${hidden}個は出しません` : ""}`,
+            note: `字幕を${captioned.filter((segment) => segment.caption.trim()).length}個入れました(位置は工程${stepOfKind(7)}で固定${template || hasReference ? `。色は白い縁と決めた5色から ${paletteFill}(手本の字幕の色 ${template?.caption.textColor ?? measuredColors?.fill ?? "測れず"} に一番近い色)` : ""})${replacements.size > 0 ? `。話すのが速い所の${replacements.size}個は、読める長さに短くしました` : ""}${hidden > 0 ? `。冒頭の${introSeconds}秒は、見た目の手本の型どおりタイトルだけを大きく出すので、その間の字幕${hidden}個は出しません` : ""}`,
             details: [...replacements].map(([before, after]) => `「${before.replace(/\n/g, "")}」→「${after.replace(/\n/g, "")}」`),
           };
         }
@@ -585,7 +597,7 @@ export async function POST(request: Request) {
                   frameCount: rects.length,
                 }
               : { kind: "none" };
-          const { picks, look: aiLook, lookReason: aiLookReason, frameItems, figureItems, marks } = await pickEmphasis({
+          const { picks: allPicks, look: aiLook, lookReason: aiLookReason, frameItems, figureItems, marks } = await pickEmphasis({
             absolutePath: video.absolutePath,
             mimeType: video.mimeType,
             captions: withCaption.map((segment) => segment.caption),
@@ -600,10 +612,16 @@ export async function POST(request: Request) {
             // 2026-12-04 MASAKIさん: 強調の見た目は、ツールの文字スタイル170個(TEXT_STYLE_PRESETS)から文言・意味に合う物を選ぶ(型があっても同じ)
             textStyles: TEXT_STYLE_CHOICES,
           });
+          // 2026-12-07 鈴木さん「いらないやつは消す方向で」: 強調を付ける所を絞る。枠・カード・印に入る字幕(項目の名前・比べる物)は残し、
+          // それ以外は字幕の1割まで(2個以上)。AIが挙げた順に残す
+          const structural = new Set([...frameItems.map((item) => item.index), ...marks.map((mark) => mark.index)]);
+          const otherLimit = Math.max(2, Math.round(withCaption.length * 0.1));
+          let others = 0;
+          const picks = allPicks.filter((pick) => structural.has(pick.index) || others++ < otherLimit);
           // ふつうの字幕の見た目は字幕の工程(kind 9)で決めた物のまま。強調の見た目はAIが選んだ物
           const chosen = template
             ? {
-                base: { fontFamily: template.caption.fontFamily, style: template.caption.style, accentColor: template.caption.accentColor },
+                base: { fontFamily: template.caption.fontFamily, style: "outline" as const, accentColor: FALLBACK_CAPTION_EDGE },
                 emphasis: aiLook.emphasis,
               }
             : usesCaptionRgb() && state.captionLook
@@ -718,7 +736,7 @@ export async function POST(request: Request) {
                 figure,
               })
             ),
-            note: `${regrown ? `話していた項目が${usedFrames}個だったので、ランキングの枠を${usedFrames}個に並べ直しました。` : ""}${picks.length}個の字幕を強調しました${frameFills.length > 0 ? `。枠${new Set(frameFills.map((fill) => fill.frame)).size}個に項目名を入れました${frameFills.length > new Set(frameFills.map((fill) => fill.frame)).size ? `(話題ごとの中身も入れて、合わせて${frameFills.length}回)` : ""}` : ""}${figure && figure.parts.length > 0 ? `。図に、話に合わせて${figure.parts.length}個の部品を足しました` : ""}`,
+            note: `${regrown ? `話していた項目が${usedFrames}個だったので、ランキングの枠を${usedFrames}個に並べ直しました。` : ""}${picks.length}個の字幕を強調しました${allPicks.length > picks.length ? `(AIが選んだ${allPicks.length}個のうち、枠・カードに入る字幕のほかは字幕の1割の${otherLimit}個まで)` : ""}${frameFills.length > 0 ? `。枠${new Set(frameFills.map((fill) => fill.frame)).size}個に項目名を入れました${frameFills.length > new Set(frameFills.map((fill) => fill.frame)).size ? `(話題ごとの中身も入れて、合わせて${frameFills.length}回)` : ""}` : ""}${figure && figure.parts.length > 0 ? `。図に、話に合わせて${figure.parts.length}個の部品を足しました` : ""}`,
             details: [
               ...(figure && figure.parts.length > 0
                 ? [`図に足した部品: ${figure.parts.map((part) => `「${part.label}」`).join("・")}`]
