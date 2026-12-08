@@ -6,7 +6,7 @@ import type { TextOverlay } from "./schema";
 import { LINE_STYLE, resolveOverlayLayout } from "./textWrap";
 import { resolveFontFamilyStack } from "./schema";
 import { ensureCaptionFontLoaded } from "./font";
-import { StyledText } from "./StyledText";
+import { StyledText, roundStrokeShadow } from "./StyledText";
 import { findTextStylePreset } from "./textStylePresets";
 
 /** 明るい色か(白・黄色など)。縁取りも帯も無い明るい文字は、明るい背景や画像の上で読めなくなる。 */
@@ -60,6 +60,50 @@ const OverlayText: React.FC<{ overlay: TextOverlay; fontFamilyStack: string }> =
   const strokeColor =
     overlay.strokeColor ?? (!overlay.backgroundColor && isLightColor(overlay.color) ? "#000000" : undefined);
 
+  // 縁のある文字(帯が無く、光らせない物)は、通常テロップと同じく層に分けて描く(2026-12-09 MASAKIさん)。
+  // 下から「影 → 外側の線 → 縁(角が丸い) → 塗り」。1つの字に -webkit-text-stroke と text-shadow を付けると、
+  // 塗りの影が縁の上に描かれ、縁の角も尖っていた。
+  const edgeWidthPx = overlay.strokeWidthPx !== undefined ? overlay.strokeWidthPx : Math.max(3, Math.round(fontSizePx * 0.16)) / 2;
+  const layered = !preset && strokeColor && !overlay.backgroundColor && !overlay.glowColor;
+  const baseText: React.CSSProperties = {
+    color: overlay.color,
+    fontFamily: overlay.fontFamily ? resolveFontFamilyStack(overlay.fontFamily) : fontFamilyStack,
+    fontStyle: overlay.italic ? "italic" : undefined,
+    fontSize: fontSizePx,
+    fontWeight: 900,
+    lineHeight: 1.2,
+  };
+  // edge: 縁の層(字の色は縁の色)。outer: 外側の線の層。どちらでもなければ塗りの層
+  const renderLines = (layer: "fill" | "edge" | "outer") =>
+    lines.map((line, index) => (
+      <span key={index} style={LINE_STYLE}>
+        {overlay.parts && overlay.parts.length > 0
+          ? partsOfLine(overlay.parts, lines, index).map((part, i) => (
+              <span
+                key={i}
+                style={
+                  layer === "fill"
+                    ? { color: part.color }
+                    : layer === "edge" && part.strokeColor
+                      ? { color: part.strokeColor, textShadow: roundStrokeShadow(part.strokeColor, edgeWidthPx) }
+                      : undefined
+                }
+              >
+                {part.text}
+              </span>
+            ))
+          : line}
+      </span>
+    ));
+  const layerStyle = (color: string, widthPx: number, shadow?: string): React.CSSProperties => ({
+    ...baseText,
+    position: "absolute",
+    inset: 0,
+    color,
+    textShadow: roundStrokeShadow(color, widthPx),
+    filter: shadow ? `drop-shadow(${shadow})` : undefined,
+  });
+
   return (
     <div
       style={{
@@ -76,8 +120,21 @@ const OverlayText: React.FC<{ overlay: TextOverlay; fontFamilyStack: string }> =
         textAlign: overlay.textAlign ?? "center",
       }}
     >
-      <div style={{ transform, opacity, filter: withOuterStroke(filter, overlay.outerStroke) }}>
-        {preset ? (
+      <div style={{ transform, opacity, filter: layered ? filter : withOuterStroke(filter, overlay.outerStroke) }}>
+        {layered ? (
+          <span lang="ja" style={{ position: "relative", display: "inline-block", clipPath }}>
+            {overlay.outerStroke ? (
+              // 外側の線も角を丸くする(以前は8方向にずらした影で、八角形の輪だった)。外側の線がある時は影を付けない(今までと同じ)
+              <span aria-hidden style={layerStyle(overlay.outerStroke.color, edgeWidthPx + overlay.outerStroke.widthPx)}>
+                {renderLines("outer")}
+              </span>
+            ) : null}
+            <span aria-hidden style={layerStyle(strokeColor, edgeWidthPx, textShadow)}>
+              {renderLines("edge")}
+            </span>
+            <span style={{ ...baseText, position: "relative", display: "block" }}>{renderLines("fill")}</span>
+          </span>
+        ) : preset ? (
           <span style={{ display: "inline-block", clipPath }}>
             <StyledText
               preset={preset}
