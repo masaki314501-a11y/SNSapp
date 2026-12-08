@@ -58,7 +58,7 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 42: タイトルの行ごとの縦横の範囲を、画面の字と縁の色の組から測る
 // 43: 字の高さの2割より太いタイトルの縁は使わない
 // 69: 順位の数字の字の色を縁に囲まれた画素から測り、1位の字の高さを向きを決めた後で測り直す。AIの答えに無い順位(4位まで)も測って足す
-const EXTRACT_VERSION = 84;
+const EXTRACT_VERSION = 85;
 const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
 
 /**
@@ -290,6 +290,8 @@ const RESPONSE_PARSE = z.object({
         outerStroke: z.object({ color: z.string(), widthPx: z.number() }).optional(),
         /** その見た目の字幕を読んだ秒(1秒ごと。手本の効果音を結び付けるのに使う)。 */
         seen: z.array(z.number()).optional(),
+        /** 2026-12-08 MASAKIさん: 手本では、話した言葉をそのまま出すふつうの字幕(通常テロップの2つ目の見た目)。強調ではない。 */
+        normal: z.boolean().optional(),
       })
     )
     .default([]),
@@ -1223,7 +1225,16 @@ export const toReferenceTemplate = (raw: ExtractedTemplate, meta: { name: string
   const captionBottom = raw.caption.topPercent + lineHeight * Math.max(1, Math.round(raw.caption.lines));
   const kind = raw.kind === "ranking" && !raw.frames ? "none" : raw.kind === "compare" && !raw.compare ? "none" : raw.kind;
   const titleFont = fontPx(raw.title.charHeightPercent, 28, 120);
-  const measuredEmphasis = raw.emphasisStyles.map((style) => ({
+  // 2026-12-08 MASAKIさん: 通常テロップの2つ目の見た目(normal の印)は、強調に入れず、字幕の見た目の1つとして分けて記録する
+  const normalVariants = raw.emphasisStyles
+    .filter((style) => style.normal)
+    .map((style) => ({
+      textColor: style.look.color.toUpperCase(),
+      edgeColor: (style.look.strokeColor ?? style.look.bandColor)?.toUpperCase() ?? null,
+      fontFamily: style.look.fontFamily as CaptionFontFamily,
+      examples: [...style.role.matchAll(/「([^」]+)」/g)].map((match) => match[1].replace(/\n/g, "")).slice(0, 3),
+    }));
+  const measuredEmphasis = raw.emphasisStyles.filter((style) => !style.normal).map((style) => ({
     role: style.role.trim() || "話の要点",
     fontFamily: style.look.fontFamily as CaptionFontFamily,
     textColor: style.look.color.toUpperCase(),
@@ -1282,9 +1293,9 @@ export const toReferenceTemplate = (raw: ExtractedTemplate, meta: { name: string
       style: raw.caption.style,
       textColor: captionLook.color,
       accentColor: raw.caption.style === "pill" ? captionLook.bandColor ?? "#000000" : captionLook.strokeColor ?? "#000000",
-      // 2026-12-02 鈴木さんの②: ふつうの字幕は字と縁(帯)の2色だけにする。字幕の中で大事な言葉だけ色を変える(K-11 の accentWords)は型に入れない
-      // (手本で色を変えた言葉は、強調の見た目として数える)。パターン①だけの版では、12/2 までどおり入れる
-      ...(!onlyTemplateLooks && raw.caption.accentWords && raw.caption.accentWords.color.toUpperCase() !== captionLook.color
+      ...(normalVariants.length > 0 ? { variants: normalVariants } : {}),
+      // 2026-12-08 MASAKIさん: 大事な言葉や数字だけ色を変える所も、通常テロップの見た目として記録する(色は使う時に決めた5色へ寄せる)
+      ...(raw.caption.accentWords && raw.caption.accentWords.color.toUpperCase() !== captionLook.color
         ? { accentWords: { color: raw.caption.accentWords.color.toUpperCase(), when: raw.caption.accentWords.when.trim() } }
         : {}),
     },
@@ -1904,6 +1915,8 @@ export const CAPTION_SURVEY_PROMPT = (times: number[]) => `
   look(fontFamily・color・strokeColor・bandColor・glowColor)、box(その絵の中での字幕の箱。絵の幅・高さに対する%)。
 - color は字の線の内側(真ん中)の色、strokeColor はその外側を囲む縁の色(取り違えない)。縁が二重なら、内側の縁を strokeColor、外側を glowColor。
   字のまわりにぼんやり広がる光・影があれば、その色を glowColor(無ければ null)。字の色が濃淡(グラデーション)なら、一番多い色を color。
+- role の「ふつうの字幕」は、話した言葉をそのまま流している字幕(色・縁が場面によって違っても、目立たせるためではなく、文字の大きさがいつもの字幕と同じ物)。
+  いつもの字幕より大きい・目立つ色や光で、言葉を目立たせている物は、ほかのジャンル(強調)にする。
 - 書体は次から一番近い物: ${FONT_HINTS}
   飾りや崩しの無い、ふつうの太いゴシックは Noto Sans JP。明朝体は縦の線が太く横の線が細く、線の終わりに三角の飾りがある。丸ゴシックは線の端が丸い。
 `.trim();
@@ -2285,7 +2298,15 @@ const surveyCaptions = async (raw: ExtractedTemplate, file: StyleReferenceFile, 
     ...(emphasisShare !== undefined ? { emphasisShare } : {}),
     caption: { ...raw.caption, ...(captionPlace ?? {}), look: lookOf(normal) },
     // 手本の強調は5種類以上あることがある(日韓は白字青縁・明朝白字黒影・明朝青濃淡光・明朝白字青光・黄字黒縁・赤字白縁)
-    emphasisStyles: others.slice(0, 10).map((members) => ({ role: roleOf(members), look: lookOf(members), scale: 1, seen: members.map((m) => m.seconds).sort((a, b) => a - b) })),
+    // 2026-12-08 MASAKIさん「通常テロップと強調テロップをちゃんと見分けて、分けて記録」: 1秒ごとの答えの半分以上が「ふつうの字幕」だった組は、
+    // 見た目が違っても通常テロップ(2つ目の見た目)として印を付ける(ランキングの手本の白い字・黒い縁など)
+    emphasisStyles: others.slice(0, 10).map((members) => ({
+      role: roleOf(members),
+      look: lookOf(members),
+      scale: 1,
+      seen: members.map((m) => m.seconds).sort((a, b) => a - b),
+      ...(members.filter((m) => genreOf(m.role) === "ふつうの字幕").length * 2 >= members.length ? { normal: true } : {}),
+    })),
   };
 };
 

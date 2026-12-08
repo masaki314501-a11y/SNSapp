@@ -71,6 +71,7 @@ export const ClipSequence: React.FC<Props> = ({
   captionAccentColor,
   captionFontFamily,
   captionGlowColor,
+  captionTextColor,
   zoom,
   overlays,
   images,
@@ -118,7 +119,7 @@ export const ClipSequence: React.FC<Props> = ({
         position={clipCaptionPosition ?? captionPosition}
         // このクリップだけ位置を変えた時は、その位置(上・中央・下)を使う
         yPercent={clipCaptionPosition ? undefined : captionYPercent}
-        layout={captionLayout}
+        layout={captionTextColor ? { ...captionLayout, textColor: captionTextColor } : captionLayout}
         fontSize={clipFontSize ?? fontSize}
         emphasisWords={emphasisWords}
         emphasisColor={emphasisColor}

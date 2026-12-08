@@ -843,7 +843,7 @@ figureItems は空の配列で答えてください。`;
   if (objects.kind === "frames") {
     return `
 画面の左には、項目を順に埋めていく枠が${objects.frameCount}個、上から1〜${objects.frameCount}の番号付きで並んでいます。挙げていく項目ごとに、
-- frame: 入れる枠の番号(1〜${objects.frameCount})。ランキングを下の順位から発表する時は、順位と同じ番号の枠に入れる(5位なら5)。それ以外は挙げた順に1から。
+- frame: 入れる枠の番号(1〜${objects.frameCount})。話の中でその項目の順位を言っている時(「〇〇は2位です」「5位にしますか」「圧倒的1位」など。項目を挙げた後で言う時も)は、発表した順ではなく、その順位と同じ番号の枠に入れる(2位なら2)。順位は、項目の話の締めに言うことも多いので、その項目名が出てから次の項目名が出るまでの間に言った順位を、その項目の順位にする(1つの字幕に「3位 バニーティース」のように前の項目の順位と次の項目名が並ぶ時、その「3位」は前の項目の順位)。順位を言っていない時だけ、挙げた順に1から。
 - index: その項目を言い始める字幕の番号(上の一覧の番号)。項目名が出てくる字幕。
 - label: 枠に入れる短い言葉。項目名を、そのまま全角8文字以内で(説明や答えは入れない)。
 を frameItems で答えてください。項目が枠より少なければ、ある分だけ答える。figureItems は空の配列で答えてください。`;
@@ -963,7 +963,7 @@ export const pickEmphasis = async (input: {
   const textStyles = input.textStyles ?? [];
   const roles = textStyles.length > 0 ? textStyles.map((style) => style.label) : (input.emphasisRoles ?? []);
   const rolesNote = textStyles.length > 0
-    ? `\n\n【強調テロップの見た目は、ツールの文字スタイル${textStyles.length}個から選びます】選んだ字幕ごとに、字幕の文言・意味に合う文字スタイルを styles(picksと同じ順。番号)で答えてください(色の意味が文の意味と逆にならない物。良い話・結論・驚き・注意などで使い分ける)。baseLook・emphasisLook は今までどおり答えてください(強調の見た目には、選んだ文字スタイルを使います)。\n${textStyles
+    ? `\n\n【強調テロップの見た目は、ツールの文字スタイル${textStyles.length}個から選びます】選んだ字幕ごとに、字幕の文言・意味に合う文字スタイルを styles(picksと同じ順。番号)で答えてください(色の意味が文の意味と逆にならない物。良い話・結論・驚き・注意などで使い分ける。全部を同じ文字スタイルにしない。比べる2つの物(日本と韓国など)の言葉は、物ごとに違う色の文字スタイルにして、どちらの話か見て分かるようにする)。baseLook・emphasisLook は今までどおり答えてください(強調の見た目には、選んだ文字スタイルを使います)。\n${textStyles
         .map((style, index) => `${index + 1}: ${style.label}`)
         .join("\n")}`
     : roles.length >= 2
@@ -1293,3 +1293,59 @@ export const pickRemovals = async (input: {
 
 /** 見た目の手本から型を読み取る処理(templateExtract.ts)でも使う部品。 */
 export { STEP_MODEL, askJson, client as geminiClient, referenceMedia, FONT_VALUES, FONT_HINTS, color as colorParse, nullableColor as nullableColorParse, colorSchema, nullableColorSchema };
+
+/** 2026-12-08 MASAKIさん: ふつうの字幕の見た目の使い分けと、色を変える大事な言葉を選ぶ指示文。 */
+export const NORMAL_CAPTION_PROMPT = (input: {
+  captions: string[];
+  variants: { examples: string[] }[];
+  accentWhen: string | null;
+}) => `
+次は、ショート動画のふつうの字幕(通常テロップ)を順に並べたものです(番号: 字幕)。
+${input.captions.map((caption, index) => `${index + 1}: ${caption.replace(/\n/g, "")}`).join("\n")}
+
+ふつうの字幕の見た目と、字幕の中で色を変える言葉を、話の中身に合わせて決めてください(強調テロップは別に決めるので、ここでは選ばない)。
+- ふつうの字幕の見た目は、いつもの見た目(0番)${input.variants.length > 0 ? `のほかに、次の見た目があります。手本では、次のような字幕に使っていました。\n${input.variants.map((variant, index) => `  ${index + 1}番: ${variant.examples.map((example) => `「${example}」`).join("") || "(例なし)"}`).join("\n")}\n  手本の使い方に合う字幕だけ、その番号を looks に入れる(いつもの見た目の字幕は入れない)。` : "だけです(looks は空)。"}
+- 字幕の中の大事な言葉や数字(${input.accentWhen ?? "数字・金額・期間・割合、治療や商品の名前、結論の言葉"})だけ、色を変えます。
+  色を変える言葉は、字幕の文字のとおりに words へ入れる(1つの字幕に1つまで。字幕まるごとは入れない)。大事な言葉が無い字幕は入れない。
+  不要な所には付けない。
+`.trim();
+
+/** 2026-12-08: ふつうの字幕ごとの見た目(variant 1〜)と、色を変える言葉を選ぶ(番号は0始まりで返す)。 */
+export const pickNormalCaptionLooks = async (input: {
+  captions: string[];
+  variants: { examples: string[] }[];
+  accentWhen: string | null;
+}): Promise<{ looks: { index: number; variant: number }[]; words: { index: number; word: string }[] }> => {
+  if (input.captions.length === 0) return { looks: [], words: [] };
+  const result = await askJson({
+    model: STEP_MODEL,
+    label: "ふつうの字幕の見た目",
+    parts: [{ text: NORMAL_CAPTION_PROMPT(input) }],
+    schema: {
+      type: Type.OBJECT,
+      properties: {
+        looks: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { index: { type: Type.NUMBER }, variant: { type: Type.NUMBER } }, required: ["index", "variant"] } },
+        words: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { index: { type: Type.NUMBER }, word: { type: Type.STRING } }, required: ["index", "word"] } },
+      },
+      required: ["looks", "words"],
+    },
+    parse: z.object({
+      looks: z.array(z.object({ index: z.number(), variant: z.number() })).default([]),
+      words: z.array(z.object({ index: z.number(), word: z.string() })).default([]),
+    }),
+  });
+  const valid = (index: number) => Number.isInteger(index) && index >= 1 && index <= input.captions.length;
+  return {
+    looks: result.looks
+      .filter((look) => valid(look.index) && Number.isInteger(look.variant) && look.variant >= 1 && look.variant <= input.variants.length)
+      .map((look) => ({ index: look.index - 1, variant: look.variant })),
+    // 字幕の中に無い言葉・字幕まるごとは外す
+    words: result.words
+      .filter((word) => valid(word.index))
+      .map((word) => ({ index: word.index - 1, word: word.word.trim() }))
+      .filter((word) => {
+        const plain = input.captions[word.index].replace(/\s/g, "");
+        return word.word.length > 0 && plain.includes(word.word.replace(/\s/g, "")) && word.word.replace(/\s/g, "") !== plain;
+      }),
+  };
+};

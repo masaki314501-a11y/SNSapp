@@ -67,6 +67,8 @@ export type ProjectSegment = {
   captionAccentColor?: string;
   captionFontFamily?: CaptionFontFamily;
   captionGlowColor?: string;
+  /** このクリップだけ、ふつうの字幕の字の色を変える(手本の通常テロップの2つ目の見た目など。2026-12-08 MASAKIさん)。 */
+  captionTextColor?: string;
   zoom?: ClipZoom;
   overlays?: TextOverlay[];
   /** 利用者が差し込んだ画像(ロゴ・商品写真等)。 */
@@ -417,6 +419,7 @@ export const buildStandardVideoProps = (params: {
       captionAccentColor: segment.captionAccentColor,
       captionFontFamily: segment.captionFontFamily,
       captionGlowColor: segment.captionGlowColor,
+      captionTextColor: segment.captionTextColor,
       zoom: segment.zoom,
       overlays: segment.overlays,
       images: segment.images,

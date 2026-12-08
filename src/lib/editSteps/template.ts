@@ -52,6 +52,9 @@ export type TemplateShape = {
 };
 
 /** 強調した字幕の見た目の1種類。手本に何種類かある時は、役割(何を言う時に使うか)ごとに持つ。 */
+/** タイトルの後ろの帯を描くか(2026-12-08 MASAKIさんの確認で描かない)。 */
+const DRAW_TITLE_BAND = false;
+
 export type TemplateEmphasisStyle = {
   /** どんな字幕に使うか(例「比べた結果、選ばれた方の名前」「強い言葉・決め台詞」)。AIが字幕ごとに選ぶ時に見る。 */
   role: string;
@@ -101,6 +104,11 @@ export type ReferenceTemplate = {
     sizeScale?: number;
     /** 手本の字幕で、大事な言葉だけ色を変えている時の色と、どんな言葉に使っているか(工程10で言葉を選ぶ)。 */
     accentWords?: { color: string; when: string };
+    /**
+     * 2026-12-08 MASAKIさん: 手本の通常テロップの、いつもの見た目とは別の見た目(ランキングの手本の白い字・黒い縁など)。
+     * 強調ではなく、話の中身に合わせて使い分けるふつうの字幕。examples は手本でその見た目だった字幕の文言。
+     */
+    variants?: { textColor: string; edgeColor: string | null; fontFamily: CaptionFontFamily; examples: string[] }[];
   };
   /** 強調した字幕の見た目(1つ目がふだん使う物。手本に何種類かあれば役割ごとに)。 */
   emphasisStyles: TemplateEmphasisStyle[];
@@ -382,7 +390,8 @@ export const buildTemplateObjects = (params: {
   const centers = centersOf(fontSizePx, title.yPercent);
   const shapes: ShapeOverlay[] = [];
   const overlays: TextOverlay[] = [];
-  if (title.band) {
+  // 2026-12-08 MASAKIさん: タイトルの後ろの端から端までの帯は描かない(ランキングの手本は黄色い帯だが、正解動画は帯なし)
+  if (title.band && DRAW_TITLE_BAND) {
     shapes.push(
       shapeOf(
         { xPercent: 50, yPercent: title.band.topPercent + title.band.heightPercent / 2, widthPercent: 100, heightPercent: title.band.heightPercent },

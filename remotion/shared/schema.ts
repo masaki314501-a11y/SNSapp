@@ -436,6 +436,8 @@ export const mediaItemBaseSchema = z.object({
   captionFontFamily: captionFontFamilySchema.removeDefault().optional(),
   /** このクリップだけテロップの周りを光らせる(強い一言をオレンジに光らせる等)。 */
   captionGlowColor: zColor().optional(),
+  /** このクリップだけ、ふつうの字幕の字の色を変える(手本の通常テロップの2つ目の見た目など)。強調した字幕には使わない。 */
+  captionTextColor: zColor().optional(),
   zoom: clipZoomSchema.optional(),
   overlays: z.array(textOverlaySchema).max(20).optional(),
   images: z.array(imageOverlaySchema).max(20).optional(),

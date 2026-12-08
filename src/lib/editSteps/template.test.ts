@@ -106,7 +106,8 @@ describe("見た目の手本の型", () => {
     const built = buildTemplateObjects({ template: ranking, title: "治したほうがいい\n症状ランキング", frameCount: 5 });
     const frames = built.globalShapes.filter((shape) => !shape.decorative);
     expect(frames).toHaveLength(5);
-    expect(built.globalShapes.filter((shape) => shape.decorative)).toHaveLength(1);
+    // 2026-12-08: タイトルの後ろの帯は描かない
+    expect(built.globalShapes.filter((shape) => shape.decorative)).toHaveLength(0);
     const numbers = built.globalOverlays.filter((overlay) => overlay.text.endsWith("位"));
     expect(numbers.map((overlay) => overlay.color)).toEqual(["#C8B464", "#A8A8A8", "#8C6440", "#FFFFFF", "#FFFFFF"]);
   });
