@@ -73,6 +73,8 @@ import { usesCaptionRgb, usesFullTextStyle } from "@/lib/exactCopy/experimentSwi
 /** 2026-12-04 鈴木さんの予備の案: ふつうの字幕を白い縁＋この5色だけにする(水色・赤・緑・ピンク・オレンジ)。 */
 const FALLBACK_CAPTION_COLORS = ["#33B3C7", "#FF4B4B", "#2E9443", "#D65C91", "#E78A20"] as const;
 const FALLBACK_CAPTION_EDGE = "#FFFFFF";
+/** ふつうの字幕を、型の別の見た目・大事な言葉の色で使い分けるか(2026-12-08 午前の版。訂正で使わない)。 */
+const NORMAL_CAPTION_VARIANTS = false;
 
 /** 5色のうち、色の近さ(RGBの差の合計)が一番近い色。 */
 const nearestCaptionColor = (hex: string): string => {
@@ -569,7 +571,9 @@ export async function POST(request: Request) {
               : {};
           // 2026-12-08 MASAKIさん: 通常テロップは、内容に合わせて見た目を使い分け(手本の通常テロップの2つ目の見た目など)、大事な言葉や数字だけ色を変える。
           // 色はどれも決めた5色(縁は白)から選ぶ(絶対の決まり。強調テロップには付けない)
-          const styled = template || hasReference ? await (async () => {
+          // 2026-12-08 MASAKIさんの訂正: 通常テロップは水色・白い縁のまま(字幕ごとの色替え・言葉の色替えはしない)。色が変わるのは強調テロップだけ。
+          // 型には通常テロップの別の見た目も記録しておく(W-1)が、この工程では使わない
+          const styled = NORMAL_CAPTION_VARIANTS && (template || hasReference) ? await (async () => {
             // 型の別の見た目のうち、いつもの字幕と同じ色(書体だけ違う)・字と縁を逆にしただけの物は、5色にすると同じ見た目なので使わない
             const near = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && nearestCaptionColor(a) === nearestCaptionColor(b) && colorGap(a, b) <= 80;
             const mainEdge = template?.caption.accentColor;
