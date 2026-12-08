@@ -14,7 +14,7 @@ import type {
 import { CAPTION_FONT_SIZE_SCALE, resolveFontFamilyStack } from "./schema";
 import { LINE_STYLE, breakIntoLines, longestUnbreakableEm, phraseEnds } from "./textWrap";
 import { withOuterStroke } from "./outerStroke";
-import { StyledText, type StyledTextPart } from "./StyledText";
+import { StyledText, roundStrokeShadow, type StyledTextPart } from "./StyledText";
 import { currentPhraseRange, type WordSyncMode } from "./wordSync";
 import { findTextStylePreset } from "./textStylePresets";
 import { VIDEO_HEIGHT } from "./constants";
@@ -257,6 +257,39 @@ export const AnimatedCaption: React.FC<Props> = ({
     return parts;
   });
 
+  // ふつうの字幕の縁取りを層に分けて描くか(光らせない・強調でない・帯でない縁取りの字幕)。影は一番下、縁はその上で角を丸くする。
+  const layeredOutline =
+    !preset && captionStyle === "outline" && !emphasis && !glowColor
+      ? {
+          color: accentColor,
+          // -webkit-text-stroke は内側半分が字に隠れていたので、見えていた太さ(半分)を縁の太さにする
+          widthPx: Math.round(48 * sizeScale * 0.18 * (layout?.strokeScale ?? 1)) / 2,
+          shadow: layout?.textShadow ?? "0 4px 12px rgba(0,0,0,0.5)",
+        }
+      : null;
+  const { WebkitTextStroke: _stroke, paintOrder: _order, textShadow: _shadow, ...layeredBase } = textStyle;
+  const renderPlainLines = (edge: boolean) =>
+    lineParts.map((parts, lineIndex) => (
+      <span key={lineIndex} style={LINE_STYLE}>
+        {parts.map((part, i) =>
+          part.color || part.scale || part.hidden ? (
+            <span
+              key={i}
+              style={{
+                color: edge ? undefined : part.color,
+                fontSize: part.scale ? `${part.scale}em` : undefined,
+                visibility: part.hidden ? "hidden" : undefined,
+              }}
+            >
+              {part.text}
+            </span>
+          ) : (
+            <React.Fragment key={i}>{part.text}</React.Fragment>
+          )
+        )}
+      </span>
+    ));
+
   return (
     <AbsoluteFill
       style={{
@@ -274,6 +307,25 @@ export const AnimatedCaption: React.FC<Props> = ({
         {preset ? (
           <span style={{ display: "inline-block", clipPath }}>
             <StyledText preset={preset} fontSizePx={fontSizePx} lines={lineParts} fontFamily={fontFamily} />
+          </span>
+        ) : layeredOutline ? (
+          // ふつうの字幕(縁取り): 下から「影 → 白い縁(角が丸い) → 字の塗り」の順に重ねる(2026-12-08 鈴木さん)。
+          // -webkit-text-stroke と text-shadow を同じ字に付けると、塗りの影が縁の上に描かれて字がくすみ、縁の角も尖っていた。
+          <span lang="ja" style={{ position: "relative", display: "inline-block", clipPath }}>
+            <span
+              aria-hidden
+              style={{
+                ...layeredBase,
+                position: "absolute",
+                inset: 0,
+                color: layeredOutline.color,
+                textShadow: roundStrokeShadow(layeredOutline.color, layeredOutline.widthPx),
+                filter: `drop-shadow(${layeredOutline.shadow})`,
+              }}
+            >
+              {renderPlainLines(true)}
+            </span>
+            <span style={{ ...layeredBase, position: "relative", display: "block" }}>{renderPlainLines(false)}</span>
           </span>
         ) : (
           // 改行位置はbreakIntoLinesで決め、1行ずつ描く(自動編集が意味の切れ目に入れた改行も守る)

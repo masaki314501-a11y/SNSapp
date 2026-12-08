@@ -14,7 +14,7 @@ const rgba = (hex: string, alpha: number): string => {
  * -webkit-text-strokeは角が尖る(miter)うえ角の形を変えられず、太い縁取りで角がトゲのように飛び出したため。
  * 影は書き出し(@remotion/web-renderer)でもそのまま描ける。輪は3重にし、2.5pxおきに並べてふちがギザギザしないようにする。
  */
-const roundStrokeShadow = (color: string, widthPx: number): string => {
+export const roundStrokeShadow = (color: string, widthPx: number): string => {
   const shadows: string[] = [];
   for (const radius of [widthPx, widthPx * 0.66, widthPx * 0.33]) {
     const count = Math.max(8, Math.ceil((2 * Math.PI * radius) / 2.5));
