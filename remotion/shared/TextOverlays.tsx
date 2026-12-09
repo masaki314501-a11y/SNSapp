@@ -20,12 +20,17 @@ const isLightColor = (hex: string): boolean => {
 type Props = {
   overlays: TextOverlay[];
   fontFamilyStack: string;
+  /** パターン2: 札(帯のある文字)と外側の線のあるタイトルにも、通常テロップと同じ影を一番後ろに付ける */
+  objectShadow?: boolean;
 };
+
+/** パターン2でオブジェクトに付ける影(通常テロップと同じ値)。 */
+const OBJECT_SHADOW = "0 4px 12px rgba(0,0,0,0.5)";
 
 /** moveFromから今の位置へ動く時間(秒)。 */
 const MOVE_SECONDS = 0.4;
 
-const OverlayText: React.FC<{ overlay: TextOverlay; fontFamilyStack: string }> = ({ overlay, fontFamilyStack }) => {
+const OverlayText: React.FC<{ overlay: TextOverlay; fontFamilyStack: string; objectShadow?: boolean }> = ({ overlay, fontFamilyStack, objectShadow }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const moveFrom = overlay.moveFrom;
@@ -104,6 +109,10 @@ const OverlayText: React.FC<{ overlay: TextOverlay; fontFamilyStack: string }> =
     filter: shadow ? `drop-shadow(${shadow})` : undefined,
   });
 
+  // パターン2: 札(帯のある文字)の一番後ろに影を付ける(出方の切り抜きで影が切れないよう、切り抜く箱の外側に付ける)
+  const withObjectShadow = (value: string | undefined) =>
+    objectShadow && overlay.backgroundColor && !preset ? [value && value !== "none" ? value : "", `drop-shadow(${OBJECT_SHADOW})`].filter(Boolean).join(" ") : value;
+
   return (
     <div
       style={{
@@ -120,12 +129,12 @@ const OverlayText: React.FC<{ overlay: TextOverlay; fontFamilyStack: string }> =
         textAlign: overlay.textAlign ?? "center",
       }}
     >
-      <div style={{ transform, opacity, filter: layered ? filter : withOuterStroke(filter, overlay.outerStroke) }}>
+      <div style={{ transform, opacity, filter: withObjectShadow(layered ? filter : withOuterStroke(filter, overlay.outerStroke)) }}>
         {layered ? (
           <span lang="ja" style={{ position: "relative", display: "inline-block", clipPath }}>
             {overlay.outerStroke ? (
               // 外側の線も角を丸くする(以前は8方向にずらした影で、八角形の輪だった)。外側の線がある時は影を付けない(今までと同じ)
-              <span aria-hidden style={layerStyle(overlay.outerStroke.color, edgeWidthPx + overlay.outerStroke.widthPx)}>
+              <span aria-hidden style={layerStyle(overlay.outerStroke.color, edgeWidthPx + overlay.outerStroke.widthPx, objectShadow ? OBJECT_SHADOW : undefined)}>
                 {renderLines("outer")}
               </span>
             ) : null}
@@ -228,7 +237,7 @@ const partsOfLine = (
  * 字幕とは別に画面へ重ねる強調テキスト。表示タイミング(カット先頭からの秒数)ごとに
  * Sequenceで区切り、出現アニメーションはテロップと同じ仕組み(captionAnimations.ts)を使う。
  */
-export const TextOverlays: React.FC<Props> = ({ overlays, fontFamilyStack }) => {
+export const TextOverlays: React.FC<Props> = ({ overlays, fontFamilyStack, objectShadow }) => {
   const { fps, durationInFrames } = useVideoConfig();
 
   return (
@@ -243,7 +252,7 @@ export const TextOverlays: React.FC<Props> = ({ overlays, fontFamilyStack }) => 
               : Math.max(1, durationInFrames - from);
           return (
             <Sequence key={index} from={from} durationInFrames={length} layout="none">
-              <OverlayText overlay={overlay} fontFamilyStack={fontFamilyStack} />
+              <OverlayText overlay={overlay} fontFamilyStack={fontFamilyStack} objectShadow={objectShadow} />
             </Sequence>
           );
         })}

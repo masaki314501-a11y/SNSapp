@@ -41,6 +41,8 @@ export const standardVideoSchema = z.object({
   globalOverlays: z.array(textOverlaySchema).max(80).optional().describe("動画全体に重ねる文字(タイトル・図の文字等)"),
   globalImages: z.array(imageOverlaySchema).max(40).optional().describe("動画全体に重ねる画像(ロゴ・図等)"),
   globalShapes: z.array(shapeOverlaySchema).max(24).optional().describe("動画全体に重ねる図形(ランキングの枠等)"),
+  // オブジェクト(札・枠・カード・絵・外側の線のあるタイトル)にも、通常テロップと同じ影を一番後ろに付けるか(2026-12-09 パターン2。src/lib/objectShadow.ts)
+  objectShadow: z.boolean().optional(),
   framing: videoFramingSchema.optional().describe("動画全体の画角(全クリップの映像の寄せ方)"),
   /**
    * 元の動画で話している区間(元の動画の秒数)。字幕を話に合わせて見せるのに使う(src/lib/audio/speechActivity.ts)。

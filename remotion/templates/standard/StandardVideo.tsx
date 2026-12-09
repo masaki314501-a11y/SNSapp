@@ -37,6 +37,9 @@ export const calculateStandardVideoMetadata: CalculateMetadataFunction<
 /** 次のクリップを何フレーム前から準備しておくか(理由はSeries.Sequenceのコメント参照)。 */
 const PREMOUNT_FRAMES = VIDEO_FPS * 2;
 
+/** パターン2でオブジェクトに付ける影。通常テロップの影(AnimatedCaption.tsx)と同じ値。 */
+const OBJECT_SHADOW = "0 4px 12px rgba(0,0,0,0.5)";
+
 // 全体フェードイン/アウトの長さ(フレーム数)。
 const FADE_FRAMES = 15;
 
@@ -52,6 +55,7 @@ export const StandardVideo: React.FC<StandardVideoProps> = ({
   globalShapes,
   framing,
   speechSpans,
+  objectShadow,
 }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
@@ -109,10 +113,13 @@ export const StandardVideo: React.FC<StandardVideoProps> = ({
       </Series>
 
       {/* 塗りのある図形(比べる物を並べる白いカードなど)は、中に置く画像の下に敷く。 */}
-      {filledShapes.length > 0 ? <ShapeOverlays shapes={filledShapes} /> : null}
-      {globalImages && globalImages.length > 0 ? <ImageOverlays images={globalImages} /> : null}
-      {/* 線だけの図形(ランキングの枠・〇印など)は画像の上に重ね、枠に入れた画像の縁取りに見えるようにする。文字は図形より上。 */}
-      {outlineShapes.length > 0 ? <ShapeOverlays shapes={outlineShapes} /> : null}
+      {/* パターン2(objectShadow)では、図形・画像をまとめた形の一番後ろに、通常テロップと同じ影を付ける(カードの中の絵の影がカードに落ちないよう、まとめて付ける) */}
+      <AbsoluteFill style={objectShadow ? { filter: `drop-shadow(${OBJECT_SHADOW})` } : undefined}>
+        {filledShapes.length > 0 ? <ShapeOverlays shapes={filledShapes} /> : null}
+        {globalImages && globalImages.length > 0 ? <ImageOverlays images={globalImages} /> : null}
+        {/* 線だけの図形(ランキングの枠・〇印など)は画像の上に重ね、枠に入れた画像の縁取りに見えるようにする。文字は図形より上。 */}
+        {outlineShapes.length > 0 ? <ShapeOverlays shapes={outlineShapes} /> : null}
+      </AbsoluteFill>
 
       {/* クリップごとの強調テキストは、動画全体の画像・図形に隠れないよう、それより上の層に描く。 */}
       <Series>
@@ -132,7 +139,7 @@ export const StandardVideo: React.FC<StandardVideoProps> = ({
         ))}
       </Series>
       {globalOverlays && globalOverlays.length > 0 ? (
-        <TextOverlays overlays={globalOverlays} fontFamilyStack={resolveFontFamilyStack(theme.fontFamily)} />
+        <TextOverlays overlays={globalOverlays} fontFamilyStack={resolveFontFamilyStack(theme.fontFamily)} objectShadow={objectShadow} />
       ) : null}
 
       {/* フック・CTAは尺を足さず、冒頭/末尾のカットの上に重ねる(Hook.tsx参照)。 */}

@@ -8,6 +8,7 @@ import {
   createRenderJob,
   updateRenderJob,
 } from "@/lib/remotion/renderJobs";
+import { objectShadowOn } from "@/lib/objectShadow";
 import { isRenderMediaDownloadError, toFriendlyRenderError } from "@/lib/remotion/renderErrors";
 import {
   isTemplateId,
@@ -111,6 +112,8 @@ export async function POST(request: Request) {
   // 相対パス解決先(バンドルの静的配信サーバー、Next.js本体とは別ポート)への404で失敗する。
   const inputProps = {
     ...parsed.data,
+    // オブジェクトの影の切り替え(パターン1・2)。プロジェクトに書いていなければ、切り替えの印で決める
+    objectShadow: parsed.data.objectShadow ?? (objectShadowOn() || undefined),
     clips: parsed.data.clips.map((clip) => ({
       ...clip,
       src: resolveUploadedSrc(clip.src),
