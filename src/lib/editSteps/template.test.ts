@@ -461,3 +461,19 @@ describe("emphasisColorMeaning", () => {
     expect(emphasisColorMeaning({ fontFamily: "Noto Sans JP", textColor: "#38B3C3", strokeColor: "#FFFFFF", bandColor: null })).toContain("水色");
   });
 });
+
+describe("whitenMeasured(灰色に測った白を白に戻す)", () => {
+  it("日韓の手本のタイトルで灰色に測った白は白にする", async () => {
+    const { whitenMeasured } = await import("./template");
+    expect(whitenMeasured("#CFDAE3")).toBe("#FFFFFF");
+    expect(whitenMeasured("#E3E3E3")).toBe("#FFFFFF");
+    expect(whitenMeasured("#CCD2D7")).toBe("#FFFFFF");
+  });
+  it("色味のある色・暗い色・銀は変えない", async () => {
+    const { whitenMeasured } = await import("./template");
+    expect(whitenMeasured("#134A92")).toBe("#134A92");
+    expect(whitenMeasured("#9E9EA0")).toBe("#9E9EA0");
+    expect(whitenMeasured("#BCBA64")).toBe("#BCBA64");
+    expect(whitenMeasured("#181818")).toBe("#181818");
+  });
+});

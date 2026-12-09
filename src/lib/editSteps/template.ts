@@ -217,6 +217,27 @@ export const fitFontSize = (texts: { text: string; look: TemplateTextLook }[], b
   return Math.max(min, Math.min(base, Math.floor(maxWidthPx / longest)));
 };
 
+/**
+ * 手本の白い字・白い縁を、灰色がかった色に測ってしまった物を白に戻す(2026-12-10 MASAKIさん「サブタイトルがくすんで見える」)。
+ * 日韓の手本(576×1024の画質の低い動画)のタイトルは、白い字を #CFDAE3・#E3E3E3、白い外側の線を #CCD2D7 と測っていた。
+ * 赤・緑・青のどれも190以上で、一番明るい色と一番暗い色の差が40以下の色だけを白にする(銀の「2位」#9E9EA0 などは変えない)。
+ */
+export const whitenMeasured = (hex: string): string => {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  if (!m) return hex;
+  const rgb = m.slice(1).map((v) => parseInt(v, 16));
+  return Math.min(...rgb) >= 190 && Math.max(...rgb) - Math.min(...rgb) <= 40 ? "#FFFFFF" : hex;
+};
+
+/** タイトルの1行の見た目の、字・縁・外側の線・言葉ごとの色を whitenMeasured で直す。 */
+const whitenLook = <T extends TemplateTextLook>(look: T): T => ({
+  ...look,
+  color: whitenMeasured(look.color),
+  ...(look.strokeColor ? { strokeColor: whitenMeasured(look.strokeColor) } : {}),
+  ...(look.outerStroke ? { outerStroke: { ...look.outerStroke, color: whitenMeasured(look.outerStroke.color) } } : {}),
+  ...(look.parts ? { parts: look.parts.map((part) => ({ ...part, color: whitenMeasured(part.color), ...(part.strokeColor ? { strokeColor: whitenMeasured(part.strokeColor) } : {}) })) } : {}),
+});
+
 export const textOverlay = (
   text: string,
   look: TemplateTextLook,
@@ -351,7 +372,7 @@ export const buildTemplateObjects = (params: {
   const kind = params.kind ?? template.kind;
   const title = template.title;
   const marked = params.title.split("\n").map((line) => line.trim()).filter((line) => plainTitle(line).trim());
-  const lookOf = (index: number) => title.lines[Math.min(index, title.lines.length - 1)];
+  const lookOf = (index: number) => whitenLook(title.lines[Math.min(index, title.lines.length - 1)]);
   const items = marked.map((line, index) => ({ text: plainTitle(line), look: lookOf(index) }));
   // 言葉ごとに色を変える行(手本の行に色を変える言葉があり、AIが印を付けた時だけ)
   const partsOf = (index: number): TextOverlay["parts"] => {
