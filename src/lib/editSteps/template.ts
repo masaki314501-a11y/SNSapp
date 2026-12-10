@@ -52,8 +52,8 @@ export type TemplateShape = {
 };
 
 /** 強調した字幕の見た目の1種類。手本に何種類かある時は、役割(何を言う時に使うか)ごとに持つ。 */
-/** タイトルの後ろの帯を描くか(2026-12-08 MASAKIさんの確認で描かない)。 */
-const DRAW_TITLE_BAND = false;
+/** タイトルの後ろの帯を描くか(2026-12-08 MASAKIさんの確認で描かないにしたが、2026-12-10 内藤さん「手本が全て」で手本どおり描くに戻した)。 */
+const DRAW_TITLE_BAND = true;
 
 export type TemplateEmphasisStyle = {
   /** どんな字幕に使うか(例「比べた結果、選ばれた方の名前」「強い言葉・決め台詞」)。AIが字幕ごとに選ぶ時に見る。 */
@@ -411,7 +411,7 @@ export const buildTemplateObjects = (params: {
   const centers = centersOf(fontSizePx, title.yPercent);
   const shapes: ShapeOverlay[] = [];
   const overlays: TextOverlay[] = [];
-  // 2026-12-08 MASAKIさん: タイトルの後ろの端から端までの帯は描かない(ランキングの手本は黄色い帯だが、正解動画は帯なし)
+  // 手本にタイトルの後ろの帯があれば描く(2026-12-10 内藤さん: 正解動画と食い違っても手本が優先)
   if (title.band && DRAW_TITLE_BAND) {
     shapes.push(
       shapeOf(
