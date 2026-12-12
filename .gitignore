@@ -54,3 +54,6 @@ eval-results/
 /.venv-sound/
 # 手本から切り出したBGMは大きいので入れない(手元だけ。本番では型にBGMを入れない)
 /public/audio/exact-sfx/*/bgm.wav
+
+# 生成した動画のプロジェクト(書き出しだけのやり直しに使う。手元だけ)
+/data/generation-projects/
