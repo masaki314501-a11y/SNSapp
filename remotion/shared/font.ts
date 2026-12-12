@@ -73,3 +73,13 @@ export const ensureCaptionFontLoaded = (family: CaptionFontFamily): Promise<void
   loadedFamilies.set(family, promise);
   return promise;
 };
+
+/**
+ * 通常テロップ(基本テロップ)の文字の太さ。書体が持つ太さのうち、一番太い物の1つ下(2026-12-12 鈴木さん「少し太いから細く」)。
+ * 例: Noto Sans JP は 900 → 800。太さが1つしか無い書体はその太さ: 400 だけの書体(Mochiy Pop One など)は、900 を頼むと
+ * ブラウザが字を太らせて描いていたので、400 にするとその分だけ細くなる。700 だけの書体は太らせていなかったので字は変わらない。
+ */
+export const plainCaptionFontWeight = (family: CaptionFontFamily): number => {
+  const weights = FONT_DEFINITIONS[family].weights;
+  return Number(weights[Math.max(0, weights.length - 2)]);
+};

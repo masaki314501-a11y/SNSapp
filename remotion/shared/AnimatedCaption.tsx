@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { getCaptionAnimationStyle } from "./captionAnimations";
-import { ensureCaptionFontLoaded } from "./font";
+import { ensureCaptionFontLoaded, plainCaptionFontWeight } from "./font";
 import type {
   CaptionAnimation,
   CaptionEmphasis,
@@ -72,6 +72,9 @@ const splitByEmphasis = (text: string, words: string[]): { text: string; emphasi
 
 /** 今話している言葉を光らせる色の既定。白い字幕の中で目立つ黄色。 */
 const DEFAULT_WORD_HIGHLIGHT_COLOR = "#FFE600";
+
+/** 通常テロップの縁取りの太さ(字の大きさに対する倍。見える太さはこの半分)。2026-12-12 鈴木さん「少し太いから細く」で 0.18 → 0.15。 */
+const PLAIN_CAPTION_STROKE_RATIO = 0.15;
 
 /** 強調した字幕の文字の大きさ(倍)。 */
 const EMPHASIZED_CAPTION_SCALE = 1.15;
@@ -263,11 +266,13 @@ export const AnimatedCaption: React.FC<Props> = ({
       ? {
           color: accentColor,
           // -webkit-text-stroke は内側半分が字に隠れていたので、見えていた太さ(半分)を縁の太さにする
-          widthPx: Math.round(48 * sizeScale * 0.18 * (layout?.strokeScale ?? 1)) / 2,
+          widthPx: Math.round(48 * sizeScale * PLAIN_CAPTION_STROKE_RATIO * (layout?.strokeScale ?? 1)) / 2,
           shadow: layout?.textShadow ?? "0 4px 12px rgba(0,0,0,0.5)",
         }
       : null;
-  const { WebkitTextStroke: _stroke, paintOrder: _order, textShadow: _shadow, ...layeredBase } = textStyle;
+  const { WebkitTextStroke: _stroke, paintOrder: _order, textShadow: _shadow, ...outlineBase } = textStyle;
+  // 通常テロップだけ、字の太さを1段階細くする(強調テロップ・タイトルは 900 のまま)
+  const layeredBase = { ...outlineBase, fontWeight: plainCaptionFontWeight(fontFamily) };
   const renderPlainLines = (edge: boolean) =>
     lineParts.map((parts, lineIndex) => (
       <span key={lineIndex} style={LINE_STYLE}>
