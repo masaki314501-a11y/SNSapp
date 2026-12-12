@@ -20,7 +20,11 @@ const isLightColor = (hex: string): boolean => {
 type Props = {
   overlays: TextOverlay[];
   fontFamilyStack: string;
-  /** パターン2: 札(帯のある文字)と外側の線のあるタイトルにも、通常テロップと同じ影を一番後ろに付ける */
+  /**
+   * true=パターン2: 札(帯のある文字)と外側の線のあるタイトルにも、通常テロップと同じ影を一番後ろに付ける。
+   * false=パターン1: どの文字にも影を付けない(2026-12-12 鈴木さん。光は影ではないので残す)。
+   * 省略(表紙など、パターンの無い所): 帯も外側の線も無い文字だけに影を付ける。
+   */
   objectShadow?: boolean;
 };
 
@@ -58,7 +62,7 @@ const OverlayText: React.FC<{ overlay: TextOverlay; fontFamilyStack: string; obj
   // 外側の線の色で写り、字のまわりが白くかすんだ。手本のサブタイトルにはぼかした影は無い)
   const textShadow = overlay.glowColor
     ? `0 0 ${Math.round(fontSizePx * 0.18)}px ${overlay.glowColor}, 0 0 ${Math.round(fontSizePx * 0.4)}px ${overlay.glowColor}`
-    : overlay.backgroundColor || overlay.outerStroke
+    : objectShadow === false || overlay.backgroundColor || overlay.outerStroke
       ? undefined
       : "0 6px 18px rgba(0,0,0,0.55)";
   // 縁取りも帯も無い明るい文字には黒い縁取りを付ける(明るい画像や白い背景の上でも読めるように)。

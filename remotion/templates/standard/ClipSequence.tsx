@@ -38,6 +38,8 @@ type Props = ClipProps & {
    * (ランキングの枠など)より上に重ねるため、StandardVideoで層を分けて2回描く。
    */
   layer: "base" | "text";
+  /** false=パターン1(文字に影を付けない)。TextOverlays を参照。 */
+  objectShadow?: boolean;
 };
 
 /** 元の動画で話している区間のうち、このクリップに入る分を、クリップの先頭からの秒数にして返す。 */
@@ -91,10 +93,12 @@ export const ClipSequence: React.FC<Props> = ({
   durationInSeconds,
   framing,
   layer,
+  objectShadow,
 }) => {
   if (layer === "text") {
     return overlays && overlays.length > 0 ? (
-      <TextOverlays overlays={overlays} fontFamilyStack={resolveFontFamilyStack(fontFamily)} />
+      // パターン2の見た目は変えない(クリップごとの文字は、これまで通り札に影を足さない)
+      <TextOverlays overlays={overlays} fontFamilyStack={resolveFontFamilyStack(fontFamily)} objectShadow={objectShadow === false ? false : undefined} />
     ) : null;
   }
   return (

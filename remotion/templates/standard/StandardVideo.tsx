@@ -133,13 +133,14 @@ export const StandardVideo: React.FC<StandardVideoProps> = ({
               fontFamily={theme.fontFamily}
               captionPosition={theme.captionPosition}
               fontSize={theme.fontSize}
+              objectShadow={objectShadow ?? false}
               layer="text"
             />
           </Series.Sequence>
         ))}
       </Series>
       {globalOverlays && globalOverlays.length > 0 ? (
-        <TextOverlays overlays={globalOverlays} fontFamilyStack={resolveFontFamilyStack(theme.fontFamily)} objectShadow={objectShadow} />
+        <TextOverlays overlays={globalOverlays} fontFamilyStack={resolveFontFamilyStack(theme.fontFamily)} objectShadow={objectShadow ?? false} />
       ) : null}
 
       {/* フック・CTAは尺を足さず、冒頭/末尾のカットの上に重ねる(Hook.tsx参照)。 */}
