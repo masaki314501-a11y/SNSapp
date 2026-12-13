@@ -57,7 +57,7 @@ const keepInsideHorizontally = (xPercent: number, widthPx: number): number => {
   return min > max ? 50 : Math.min(Math.max(xPercent, min), max);
 };
 
-type OverlayLayoutInput = Pick<TextOverlay, "text" | "fontSizePx" | "xPercent" | "backgroundColor">;
+type OverlayLayoutInput = Pick<TextOverlay, "text" | "fontSizePx" | "xPercent" | "backgroundColor" | "vertical">;
 
 /**
  * 実際に描く文字の大きさと横位置。描画(TextOverlays.tsx)・編集画面のドラッグ用の枠(PreviewDragLayer.tsx)・
@@ -66,6 +66,11 @@ type OverlayLayoutInput = Pick<TextOverlay, "text" | "fontSizePx" | "xPercent" |
 export const resolveOverlayLayout = (
   overlay: OverlayLayoutInput
 ): { fontSizePx: number; xPercent: number; lines: string[] } => {
+  // 縦書きは1列のまま、画面の高さの7割に収まる大きさまで縮める
+  if (overlay.vertical) {
+    const line = overlay.text.replace(/\n/g, "");
+    return { fontSizePx: Math.max(40, Math.min(overlay.fontSizePx, Math.floor((VIDEO_HEIGHT * 0.7) / Math.max(1, [...line].length)))), xPercent: overlay.xPercent, lines: [line] };
+  }
   // 指定の大きさのままだと1行が画面に収まらず言葉の途中で折り返されるため、1行ずつ収まる大きさまで縮める
   // (帯を付ける時は左右の余白0.8文字ぶんも見込む)。下限まで縮めても入らない行は、文節の切れ目で改行する。
   const paddingEm = overlay.backgroundColor ? 0.8 : 0;
@@ -85,6 +90,11 @@ export type BoxPercent = { left: number; top: number; right: number; bottom: num
  */
 export const estimateOverlayBox = (overlay: OverlayLayoutInput & Pick<TextOverlay, "yPercent">): BoxPercent => {
   const { fontSizePx, xPercent, lines } = resolveOverlayLayout(overlay);
+  if (overlay.vertical) {
+    const halfWidth = ((fontSizePx * 1.2) / VIDEO_WIDTH) * 50;
+    const halfHeight = ((([...lines[0]].length + 0.3) * fontSizePx) / VIDEO_HEIGHT) * 50;
+    return { left: xPercent - halfWidth, right: xPercent + halfWidth, top: overlay.yPercent - halfHeight, bottom: overlay.yPercent + halfHeight };
+  }
   const paddingEm = overlay.backgroundColor ? 0.8 : 0.3;
   const widthPx = Math.max(...lines.map((line) => lineWidthEm(line) * fontSizePx)) + fontSizePx * paddingEm;
   const heightPx = lines.length * fontSizePx * 1.2 + fontSizePx * (overlay.backgroundColor ? 0.24 : 0.2);
@@ -165,8 +175,8 @@ const breakPenalty = (before: string, token: string, newPhrase: boolean): number
     (KATAKANA_START.test(token) && KATAKANA_END.test(before)) ||
     (NUMBER_CONTINUE.test(token) && NUMBER_END.test(before)) ||
     /^[/／]/.test(token) ||
-    // 漢字1字の後のカタカナ(口/ゴボ)、「お」「ご」の後の漢字(お/悩み)
-    (KATAKANA_START.test(token) && /(^|[^一-龯])[一-龯]$/.test(before)) ||
+    // 漢字1字の後のカタカナ(口/ゴボ)、「お」「ご」の後の漢字(お/悩み)。数の単位の後(6本/インプラント)は分けてよい
+    (KATAKANA_START.test(token) && /(^|[^一-龯0-9０-９])[一-龯]$/.test(before)) ||
     (/^[一-龯]/.test(token) && /(^|[^ぁ-ゖ])[おご]$/.test(before))
   )
     return Infinity;

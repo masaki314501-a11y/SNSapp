@@ -214,10 +214,14 @@ export const AnimatedCaption: React.FC<Props> = ({
           fontFamily: fontFamilyStack,
           fontSize: 44 * sizeScale,
           fontWeight: 800,
-          padding: "16px 32px",
-          borderRadius: 16,
+          // 手本の板の高さがある時は、1行の字が板の真ん中に来る余白にする
+          padding: layout?.boxWidthPercent
+            ? `${Math.max(16, Math.round((((layout.boxHeightPercent ?? 0) / 100) * VIDEO_HEIGHT - 44 * sizeScale * 1.35) / 2))}px 32px`
+            : "16px 32px",
+          borderRadius: layout?.boxRadiusPx ?? 16,
           lineHeight: 1.35,
-          boxShadow: "0 8px 24px rgba(0,0,0,0.4)",
+          // 手本の板は、字の長さに関係なく同じ幅で、影が無い
+          ...(layout?.boxWidthPercent ? { width: (layout.boxWidthPercent / 100) * 1080, boxSizing: "border-box" as const } : { boxShadow: "0 8px 24px rgba(0,0,0,0.4)" }),
         };
   const fontSizePx = preset ? 48 * sizeScale : Number(textStyle.fontSize);
   const hasBox = !preset && (emphasis?.band || captionStyle === "pill");
@@ -298,7 +302,13 @@ export const AnimatedCaption: React.FC<Props> = ({
   return (
     <AbsoluteFill
       style={{
-        ...(layout?.bottomPercent !== undefined && yPercent !== undefined
+        ...(layout?.centerPercent !== undefined && yPercent !== undefined
+          ? {
+              justifyContent: "center",
+              paddingTop: (Math.max(0, 2 * layout.centerPercent - 100) / 100) * VIDEO_HEIGHT,
+              paddingBottom: (Math.max(0, 100 - 2 * layout.centerPercent) / 100) * VIDEO_HEIGHT,
+            }
+          : layout?.bottomPercent !== undefined && yPercent !== undefined
           ? { justifyContent: "flex-end", paddingTop: 0, paddingBottom: Math.max(GUIDE_EDGE_PX, ((100 - layout.bottomPercent) / 100) * VIDEO_HEIGHT) }
           : yPercent !== undefined
           ? { justifyContent: "flex-start", paddingTop: Math.max(GUIDE_EDGE_PX, (yPercent / 100) * VIDEO_HEIGHT), paddingBottom: 0 }

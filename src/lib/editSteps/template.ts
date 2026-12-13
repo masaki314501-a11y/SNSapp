@@ -102,6 +102,10 @@ export type ReferenceTemplate = {
     textShadow?: string;
     /** 手本から測った時だけ: 字幕の大きさの段階(fontSize)に掛ける倍率(手本の字の高さに合わせる)。 */
     sizeScale?: number;
+    /** 手本の字幕が、いつも同じ大きさの板の上の字の時だけ: 板の幅(%)と角の丸み(px)。 */
+    box?: { widthPercent: number; heightPercent: number; radiusPx: number };
+    /** 手本に話した言葉の字幕が無く、縦書きの言葉だけだった時の印(位置・幅・大きさは手本から取れないので、ふつうの横書きの置き方にしてある)。 */
+    fromVertical?: boolean;
     /** 手本の字幕で、大事な言葉だけ色を変えている時の色と、どんな言葉に使っているか(工程10で言葉を選ぶ)。 */
     accentWords?: { color: string; when: string };
     /**
@@ -128,7 +132,10 @@ export type ReferenceTemplate = {
     /** 言い回しの型(例「1行目に話題、2行目に問いかけ」)。手本の文言は持ち込まず、言い回しの形だけまねる。 */
     wording?: string;
     /** 画面の端から端までの帯(タイトルの後ろ)。 */
-    band?: { color: string; topPercent: number; heightPercent: number; opacity?: number };
+    band?: { color: string; topPercent: number; heightPercent: number; opacity?: number; xPercent?: number; widthPercent?: number };
+    /** 縦書きのタイトル: 1行を1列として、列ごとの横の中心・上端(%)と字の大きさ(px)。seconds は手本でタイトルが消えた秒(最後まで出ていれば無し)。 */
+    columns?: { xPercent: number; topPercent: number; fontSizePx: number }[];
+    seconds?: number;
     /** 冒頭に、画面の真ん中あたりへ大きく出してから、いつもの位置へ縮みながら動く。 */
     intro?: { seconds: number; xPercent: number; yPercent: number; fontSizePx: number };
   };
@@ -162,6 +169,8 @@ export type ReferenceTemplate = {
     content: "image" | "text" | "none";
     /** 比べる物の名前(カードの下の方。カードの下端からこの%だけ上に、文字の中心を置く)。 */
     name: { fontSizePx: number; look: TemplateTextLook; fromBottomPercent: number };
+    /** カードごとに色が違う時(左は赤・右は青など): 中の色と透けない度合い、名前の字の色。足りないカードは先頭から繰り返す。 */
+    cards?: { fill?: { color: string; opacity: number }; nameColor?: string }[];
     /** 話題ごとの中身の文字(content=text の時)。 */
     contentText?: { fontSizePx: number; look: TemplateTextLook };
     /** 今の話題の見出し(カードの上。話題ごとに入れ替わる)。 */
@@ -342,8 +351,10 @@ const cardInside = (compare: NonNullable<ReferenceTemplate["compare"]>, card: Te
   const top = card.yPercent - card.heightPercent / 2;
   const nameY = card.yPercent + card.heightPercent / 2 - compare.name.fromBottomPercent;
   const nameHalf = ((nameSize * 0.7) / VIDEO_HEIGHT) * 100;
-  const imageTop = top + card.heightPercent * 0.06;
-  const imageBottom = nameY - nameHalf - card.heightPercent * 0.03;
+  // 名前がカードの上の方にある手本(マウスピースの「向いている」「向いていない」)では、絵は名前の下に入れる
+  const nameOnTop = nameY < card.yPercent - card.heightPercent * 0.1;
+  const imageTop = nameOnTop ? nameY + nameHalf + card.heightPercent * 0.06 : top + card.heightPercent * 0.06;
+  const imageBottom = nameOnTop ? card.yPercent + card.heightPercent / 2 - card.heightPercent * 0.06 : nameY - nameHalf - card.heightPercent * 0.03;
   const image: TemplateBox = {
     xPercent: card.xPercent,
     yPercent: (imageTop + imageBottom) / 2,
@@ -351,6 +362,45 @@ const cardInside = (compare: NonNullable<ReferenceTemplate["compare"]>, card: Te
     heightPercent: Math.max(2, imageBottom - imageTop),
   };
   return { nameY, image };
+};
+
+/**
+ * 話題ごとの絵を、その話題が入る方のカードにためていく手本か(マウスピースの「向いている/向いていない」。2026-12-13)。
+ * 名前がカードの上の方にあり、その下が広く空いていて、カードの上に今の話題の見出しがある形。
+ */
+export const pilesPictures = (compare: ReferenceTemplate["compare"]): boolean =>
+  !!compare && compare.content === "image" && !!compare.topic && compare.name.fromBottomPercent > compare.row.heightPercent * 0.6;
+
+/**
+ * 絵をためていく手本の、カード index(0から)の名前。AIが1つ目に話題の方を答えて「すぐ受診」のカードが「高熱・意識」になったことがあるので、
+ * タイトルの行が分け先の名前を並べた形(「すぐ受診・早めに受診」)で、AIの1つ目がそれと違う時は、タイトルの言葉を名前にする(2026-12-13)。
+ * fill は名前として使った答え(タイトルから取った時は無し。その時は、答えは全部が中身)。
+ */
+export const pileCardName = (fills: FrameFill[], index: number, title: string, count: number): { label: string; fill?: FrameFill } | null => {
+  const own = fills.filter((fill) => fill.frame === index + 1);
+  const named = title
+    .split("\n")
+    .map((line) => plainTitle(line).split(/[・･/／]|vs\.?/i).map((part) => part.trim()).filter(Boolean))
+    .find((parts) => parts.length === count && count >= 2);
+  if (!named) return own[0] ? { label: own[0].label, fill: own[0] } : null;
+  const match = own.find((fill) => named[index].includes(fill.label) || fill.label.includes(named[index]));
+  return match ? { label: match.label, fill: match } : { label: named[index] };
+};
+
+/** カードにためていく小さな絵の置き場所(左上から2列ずつ。手本と同じく、絵の幅はカードの36%の正方形)。 */
+export const pileTiles = (area: TemplateBox, card: TemplateBox, count: number): TemplateBox[] => {
+  const columns = 2;
+  const rows = Math.max(3, Math.ceil(count / columns));
+  const top = area.yPercent - area.heightPercent / 2;
+  const pitchY = area.heightPercent / rows;
+  const heightOf = (widthPercent: number) => (widthPercent * VIDEO_WIDTH) / VIDEO_HEIGHT;
+  const width = Math.min(card.widthPercent * 0.36, (pitchY * 0.92 * VIDEO_HEIGHT) / VIDEO_WIDTH);
+  return Array.from({ length: count }, (_, i) => ({
+    xPercent: card.xPercent + ((i % columns) - 0.5) * card.widthPercent * 0.4,
+    yPercent: top + pitchY * (Math.floor(i / columns) + 0.5),
+    widthPercent: width,
+    heightPercent: heightOf(width),
+  }));
 };
 
 /** その動画で使う出し方(工程8で、話の内容が手本と合わなかった時は none にしてある)。 */
@@ -371,7 +421,12 @@ export const buildTemplateObjects = (params: {
   const { template } = params;
   const kind = params.kind ?? template.kind;
   const title = template.title;
-  const marked = params.title.split("\n").map((line) => line.trim()).filter((line) => plainTitle(line).trim());
+  const written = params.title.split("\n").map((line) => line.trim()).filter((line) => plainTitle(line).trim());
+  // 手本のタイトルが帯の上の1行なら、2行に分かれた文言も、字が手本の8割より小さくならない限り1行にする
+  // (看護師の手本で、2行のタイトルが1行ぶんの赤い帯からはみ出した。2026-12-13)
+  const joined = written.join("");
+  const oneLine = title.band && title.lines.length === 1 && written.length > 1 && fitFontSize([{ text: plainTitle(joined), look: title.lines[0] }], title.fontSizePx, 92) >= title.fontSizePx * 0.8;
+  const marked = oneLine ? [joined] : written;
   const lookOf = (index: number) => whitenLook(title.lines[Math.min(index, title.lines.length - 1)]);
   const items = marked.map((line, index) => ({ text: plainTitle(line), look: lookOf(index) }));
   // 言葉ごとに色を変える行(手本の行に色を変える言葉があり、AIが印を付けた時だけ)
@@ -413,19 +468,40 @@ export const buildTemplateObjects = (params: {
   const overlays: TextOverlay[] = [];
   // 手本にタイトルの後ろの帯があれば描く(2026-12-10 内藤さん: 正解動画と食い違っても手本が優先)
   if (title.band && DRAW_TITLE_BAND) {
+    // 手本より行が多い時は、増えた行の分だけ帯を上下に広げる(真ん中は同じ所)
+    const extraLines = title.columns?.length ? 0 : Math.max(0, items.length - title.lines.length);
+    const grow = extraLines * lineStepPercent(fontSizePx);
     shapes.push(
       shapeOf(
-        { xPercent: 50, yPercent: title.band.topPercent + title.band.heightPercent / 2, widthPercent: 100, heightPercent: title.band.heightPercent },
+        {
+          xPercent: title.band.xPercent ?? 50,
+          yPercent: title.band.topPercent + title.band.heightPercent / 2,
+          widthPercent: title.band.widthPercent ?? 100,
+          heightPercent: title.band.heightPercent + grow,
+        },
         // 手本から測った透けない度合い(測っていない型は今まで通り透けない帯)
         { fillColor: title.band.color, fillOpacity: title.band.opacity ?? 1, borderWidthPx: 0, cornerRadiusPx: 0 },
         { decorative: true, animation: "none" }
       )
     );
   }
+  // 縦書きのタイトルは、1行を1列として手本の列の所に置く(手本でタイトルが途中で消えていれば、同じ秒で消す)
+  if (title.columns?.length) {
+    items.forEach(({ text, look }, index) => {
+      const column = title.columns![Math.min(index, title.columns!.length - 1)];
+      const chars = [...text].length;
+      const size = Math.max(40, Math.min(column.fontSizePx, Math.floor(((90 - column.topPercent) / 100) * VIDEO_HEIGHT / Math.max(1, chars))));
+      overlays.push({
+        ...textOverlay(text, look, { xPercent: column.xPercent, yPercent: column.topPercent + ((chars * size) / VIDEO_HEIGHT) * 50, fontSizePx: size }),
+        vertical: true,
+        ...(title.seconds ? { durationInSeconds: title.seconds } : {}),
+      });
+    });
+  }
   const intro = title.intro;
   const introFont = intro ? (items.some(({ look }) => scaleOf(look) !== 1) ? fitWithScale(intro.fontSizePx, 92) : fitFontSize(items, intro.fontSizePx, 92)) : 0;
   const introCenters = intro ? centersOf(introFont, intro.yPercent) : [];
-  items.forEach(({ text, look }, index) => {
+  (title.columns?.length ? [] : items).forEach(({ text, look }, index) => {
     const lineFont = Math.round(fontSizePx * scaleOf(look));
     const width = (widthEm(text, look) * lineFont * 100) / VIDEO_WIDTH;
     const xPercent = title.align === "center" ? title.xPercent : title.xPercent + width / 2;
@@ -439,8 +515,15 @@ export const buildTemplateObjects = (params: {
     // 冒頭は真ん中に大きく出し、その後いつもの位置へ縮みながら動く
     const introY = introCenters[index];
     const introLineFont = Math.round(introFont * scaleOf(look));
+    // 縁の太さは、いつもの所の小さい字で測った物。大きく出す間は、字と同じ倍率で太くする(細いままで、黒い字が暗い服に溶けた。2026-12-13)
+    const grow = Math.max(1, introLineFont / Math.max(1, lineFont));
+    const introLook: TemplateTextLook = {
+      ...look,
+      ...(look.strokeWidthPx ? { strokeWidthPx: Math.round(look.strokeWidthPx * grow * 10) / 10 } : {}),
+      ...(look.outerStroke ? { outerStroke: { ...look.outerStroke, widthPx: Math.min(30, Math.round(look.outerStroke.widthPx * grow * 10) / 10) } } : {}),
+    };
     overlays.push({
-      ...textOverlay(text, look, { xPercent: intro.xPercent, yPercent: introY, fontSizePx: introLineFont }),
+      ...textOverlay(text, introLook, { xPercent: intro.xPercent, yPercent: introY, fontSizePx: introLineFont }),
       ...(parts ? { parts } : {}),
       durationInSeconds: intro.seconds,
       animation: "pop",
@@ -475,7 +558,10 @@ export const buildTemplateObjects = (params: {
   }
   if (kind === "compare" && template.compare) {
     const compare = template.compare;
-    for (const card of templateCardBoxes(compare, params.frameCount)) shapes.push(shapeOf(card, compare.shape));
+    templateCardBoxes(compare, params.frameCount).forEach((card, index) => {
+      const own = compare.cards?.length ? compare.cards[index % compare.cards.length].fill : undefined;
+      shapes.push(shapeOf(card, own ? { ...compare.shape, fillColor: own.color, fillOpacity: own.opacity } : compare.shape));
+    });
   }
   return { globalOverlays: overlays, globalShapes: shapes };
 };
@@ -489,12 +575,39 @@ export const templateCaption = (template: ReferenceTemplate): { yPercent: number
     maxWidthPercent: template.caption.maxWidthPercent,
     textColor: template.caption.textColor,
     ...(template.caption.bottomPercent !== undefined ? { bottomPercent: template.caption.bottomPercent } : {}),
+    // 2026-12-13: 字幕のすぐ上に見出し・すぐ下にカードがある手本(マウスピース)では、1行でも2行でも縦の真ん中が同じ所。
+    // 下の端を固定すると、2行の字幕の1行目が見出しの後ろに隠れた
+    ...(template.caption.bottomPercent !== undefined && template.compare?.topic && template.compare.topic.yPercent < template.caption.topPercent
+      ? { centerPercent: round2((template.caption.topPercent + template.caption.bottomPercent) / 2) }
+      : {}),
     // 手本から測った縁の太さ・影(測った型にだけある)
     ...(template.caption.strokeScale ? { strokeScale: template.caption.strokeScale } : {}),
     ...(template.caption.textShadow ? { textShadow: template.caption.textShadow } : {}),
     ...(template.caption.sizeScale ? { sizeScale: template.caption.sizeScale } : {}),
+    ...(template.caption.box && template.caption.style === "pill" ? { boxWidthPercent: template.caption.box.widthPercent, boxHeightPercent: template.caption.box.heightPercent, boxRadiusPx: template.caption.box.radiusPx } : {}),
   },
 });
+
+/** 白・黒・灰色か(色の付いていない字)。 */
+export const isColorless = (hex: string): boolean => {
+  const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return Math.max(...rgb) - Math.min(...rgb) <= 40;
+};
+
+/**
+ * 通常テロップの見た目(字の色・縁か板の色・描き方)。2026-12-13: 手本が優先。
+ * - 手本の字に色が付いていれば、今まで通り、決めた5色のうち近い色の字と白い縁(toPalette)
+ * - 手本の字が白・黒・灰色なら、5色に寄せず(白い字がピンクになっていた)、手本の字と縁の色のまま
+ * - 手本の字幕が板の上の字なら、板ごと手本どおり
+ */
+export const plainCaptionLook = (
+  caption: ReferenceTemplate["caption"],
+  toPalette: (hex: string) => string
+): { style: "outline" | "pill"; textColor: string; accentColor: string } => {
+  if (caption.style === "pill" && caption.box) return { style: "pill", textColor: caption.textColor, accentColor: whitenMeasured(caption.accentColor) };
+  if (isColorless(caption.textColor)) return { style: "outline", textColor: whitenMeasured(caption.textColor), accentColor: whitenMeasured(caption.accentColor) };
+  return { style: "outline", textColor: toPalette(caption.textColor), accentColor: "#FFFFFF" };
+};
 
 /** 完成の動画で、各項目を出し始める時刻(秒)。言い始めのクリップが外されていたら、その後の最初のクリップから。 */
 export const fillStartSeconds = (state: StepState): ((fill: Pick<FrameFill, "key" | "sourceSeconds">) => number | undefined) => {
@@ -612,6 +725,15 @@ export const placeTemplateFills = (state: StepState, template: ReferenceTemplate
     const byFrame = new Map<number, { fill: FrameFill; start: number }[]>();
     for (const item of placed) byFrame.set(item.fill.frame, [...(byFrame.get(item.fill.frame) ?? []), item]);
     const cards = rects.map((rect) => ({ xPercent: rect.xPercent, yPercent: rect.yPercent, widthPercent: rect.widthPercent, heightPercent: rect.heightPercent }));
+    // 絵をためていく手本では、名前は答えの並びの1つ目(話題の方を先に言うことがあるので、出る順では決めない)
+    if (pilesPictures(compare))
+      cards.forEach((_, index) => {
+        const items = byFrame.get(index + 1) ?? [];
+        const name = pileCardName(fills, index, state.templateTitle ?? "", cards.length);
+        if (!name) return;
+        const first = items.find((item) => item.fill === name.fill) ?? { fill: { key: "", frame: index + 1, label: name.label, sourceSeconds: 0 }, start: 0 };
+        byFrame.set(index + 1, [first, ...items.filter((item) => item !== first)]);
+      });
     const names = cards.map((_, index) => byFrame.get(index + 1)?.[0]);
     // 名前の文字の大きさは、カード同士でそろえる
     const nameSize = Math.min(
@@ -627,10 +749,59 @@ export const placeTemplateFills = (state: StepState, template: ReferenceTemplate
       const inside = cardInside(compare, card, nameSize);
       // 名前と絵は、手本と同じく、カードが出た時から入れておく(言った時に出すと、それまでカードが空になる)
       const shown = Math.min(name.start, rects[index].startOffsetSeconds ?? 0);
-      texts.push(tagged(textOverlay(name.fill.label, compare.name.look, { xPercent: card.xPercent, yPercent: inside.nameY, fontSizePx: nameSize }), shown));
+      const nameColor = compare.cards?.length ? compare.cards[index % compare.cards.length].nameColor : undefined;
+      texts.push(tagged(textOverlay(name.fill.label, nameColor ? { ...compare.name.look, color: nameColor } : compare.name.look, { xPercent: card.xPercent, yPercent: inside.nameY, fontSizePx: nameSize }), shown));
       const src = compare.content === "image" ? imageOfLabel(name.fill.label) : undefined;
       if (src) images.push(imageOf(src, inside.image, { startOffsetSeconds: round2(shown) }));
       const contents = (byFrame.get(index + 1) ?? []).slice(1);
+      if (pilesPictures(compare)) {
+        // 話題ごとの絵を、言った時に足していき、最後まで残す。合う絵が無い話題は、白い四角に文字
+        pileTiles(inside.image, card, contents.length).forEach((tile, i) => {
+          const item = contents[i];
+          const picture = imageOfLabel(item.fill.label);
+          // 絵の棚には背景が透けた絵もあるので、絵の後ろにも、同じ大きさの白い四角を敷く
+          const plate = (box: TemplateBox, start: number, end?: number): ShapeOverlay => ({
+            kind: "rect",
+            startOffsetSeconds: round2(start),
+            ...(end !== undefined ? { durationInSeconds: round2(end - start) } : {}),
+            xPercent: round2(box.xPercent),
+            yPercent: round2(box.yPercent),
+            widthPercent: round2(box.widthPercent),
+            heightPercent: round2(box.heightPercent),
+            borderColor: "#FFFFFF",
+            borderWidthPx: 0,
+            fillColor: "#FFFFFF",
+            fillOpacity: 1,
+            cornerRadiusPx: 0,
+            animation: "pop",
+          });
+          marks.push(plate(tile, item.start));
+          if (picture) {
+            // 手本と同じく、話題の見出しが出た時に見出しの上へ大きく出し、どちらに入るかを言った時に、縮みながらカードへ入れる
+            const topic = compare.topic!;
+            const asked = (byFrame.get(TOPIC_FRAME) ?? []).filter((other) => other.fill.label === item.fill.label && other.start <= item.start).at(-1);
+            const big = { xPercent: topic.xPercent, yPercent: topic.yPercent - 11.5, widthPercent: 28, heightPercent: (28 * VIDEO_WIDTH) / VIDEO_HEIGHT };
+            if (asked && item.start - asked.start >= 0.4) {
+              marks.push(plate(big, asked.start, item.start));
+              images.push(imageOf(picture, big, { startOffsetSeconds: round2(asked.start), durationInSeconds: round2(item.start - asked.start) }));
+            }
+            images.push({
+              ...imageOf(picture, tile, { startOffsetSeconds: round2(item.start) }),
+              ...(asked ? { moveFrom: { xPercent: round2(big.xPercent), yPercent: round2(big.yPercent), widthPercent: big.widthPercent, heightPercent: round2(big.heightPercent) } } : {}),
+            });
+            return;
+          }
+          const chars = [...item.fill.label];
+          const half = Math.ceil(chars.length / 2);
+          const lines = chars.length > 4 ? [chars.slice(0, half).join(""), chars.slice(half).join("")] : [item.fill.label];
+          const look: TemplateTextLook = { fontFamily: "Noto Sans JP", color: "#111111" };
+          const size = fitFontSize(lines.map((text) => ({ text, look })), 44, tile.widthPercent * 0.9, 18);
+          lines.forEach((line, k) =>
+            texts.push(tagged(textOverlay(line, look, { xPercent: tile.xPercent, yPercent: tile.yPercent + (k - (lines.length - 1) / 2) * lineStepPercent(size), fontSizePx: size }), item.start))
+          );
+        });
+        return;
+      }
       if (compare.content !== "text" || !compare.contentText || contents.length === 0) return;
       const contentText = compare.contentText;
       const contentSize = fitFontSize(contents.map((item) => ({ text: item.fill.label, look: contentText.look })), contentText.fontSizePx, card.widthPercent - 6);
@@ -696,23 +867,34 @@ export const placeTemplateFills = (state: StepState, template: ReferenceTemplate
 
   // 最後の一言: 動画の終わりの手本と同じ秒数だけ、手本と同じ所に出す(手本に締めの段があれば、段ごとに出す)
   const cta = template.cta;
+  let plainCtaStart: number | undefined;
   const ctaText = state.templateCta?.trim();
   const stageTexts = cta && template.ctaStages?.length ? ctaStageTexts(state, template, ctaText) : [];
   if (stageTexts.length > 0) {
     texts.push(...stageTexts);
   } else if (cta && ctaText) {
     const end = totalSeconds(state);
-    const start = Math.max(0, end - cta.seconds);
+    // 始まりは字幕の切れ目に合わせる(最後の一言が出ている間は、同じ言葉の字幕を出さない。clearUnderCta)
+    const planned = Math.max(0, end - cta.seconds);
+    let edge = 0;
+    const cuts = state.segments.map((segment) => {
+      const at = edge;
+      edge += segment.durationInSeconds;
+      return round2(at);
+    }).filter((at) => at > 0 && Math.abs(at - planned) <= 2.5 && end - at >= 1);
+    const start = cuts.length > 0 ? cuts.reduce((best, at) => (Math.abs(at - planned) < Math.abs(best - planned) ? at : best)) : planned;
     const lines = ctaText.split("\n").map((line) => line.trim()).filter(Boolean);
-    const size = fitFontSize(lines.map((text) => ({ text, look: cta.look })), cta.fontSizePx, cta.maxWidthPercent);
+    // 幅は、手本の幅(手本の文字の長さで決まった幅)より広げてよい(看護師の手本は幅40%で、少し長い文言の字が手本の6割になった)
+    const size = fitFontSize(lines.map((text) => ({ text, look: cta.look })), cta.fontSizePx, Math.max(cta.maxWidthPercent, 80));
     lines.forEach((line, index) => {
       const offset = index - (lines.length - 1) / 2;
       texts.push(tagged(textOverlay(line, cta.look, { xPercent: cta.xPercent, yPercent: cta.yPercent + offset * lineStepPercent(size), fontSizePx: size }), start));
     });
+    plainCtaStart = start;
   }
 
   const filled = { ...state, globalOverlays: [...base, ...texts], templateImages: images, templateShapes: marks };
-  return template.ctaStages?.length ? clearUnderCta(filled, template) : filled;
+  return template.ctaStages?.length ? clearUnderCta(filled, template) : plainCtaStart !== undefined ? clearUnderCta(filled, template, plainCtaStart) : filled;
 };
 
 /**
@@ -791,8 +973,8 @@ const ctaStageTexts = (state: StepState, template: ReferenceTemplate, finalText:
  * (手本では、締めの字幕は字幕の所に出て、その間は字幕も見出しも出ていなかった。上のタイトルと、カードとその中身は出したまま)。
  * 締めの始まりにかかる字幕は、言いかけで消えないよう、まるごと出さない。
  */
-const clearUnderCta = (state: StepState, template: ReferenceTemplate): StepState => {
-  const start = ctaStageStart(state);
+const clearUnderCta = (state: StepState, template: ReferenceTemplate, from?: number): StepState => {
+  const start = from ?? ctaStageStart(state);
   if (start === undefined) return state;
   let at = 0;
   const segments = state.segments.map((segment) => {
@@ -814,6 +996,8 @@ const clearUnderCta = (state: StepState, template: ReferenceTemplate): StepState
     return kept ? [kept] : [];
   });
   const templateShapes = state.templateShapes?.flatMap((shape) => {
+    // 消すのは丸だけ。カードの中の白い四角は、カードの中身なので残す
+    if (shape.kind !== "circle") return [shape];
     const kept = endAt(shape);
     return kept ? [kept] : [];
   });

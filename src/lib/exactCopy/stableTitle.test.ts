@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findTitleLayers, stableImageOf } from "./stableTitle";
+import { findTitleLayers, sameTint, stableImageOf } from "./stableTitle";
 
 const W = 540;
 const H = 960;
@@ -47,5 +47,25 @@ describe("findTitleLayers", () => {
     expect(near(segment.stroke, [200, 10, 10])).toBe(true);
     expect(lines![0].top).toBeGreaterThan(9);
     expect(lines![0].bottom).toBeLessThan(15);
+  });
+
+  it("タイトルの後ろの板を字の縁と間違えず、板の範囲と色を別に返す(マウスピースの手本)", () => {
+    const text = titleLine(100, [253, 253, 253], [7, 7, 7], null);
+    const draw = (x: number, y: number) => text(x, y) ?? (x >= 60 && x <= 480 && y >= 80 && y <= 150 ? ([216, 216, 216] as [number, number, number]) : null);
+    const frames = Array.from({ length: 12 }, (_, i) => frameWith([60 + i * 5, 70, 80], draw));
+    const lines = findTitleLayers(stableImageOf(frames, W, H), { top: 5, bottom: 20 }, 1)!;
+    expect(lines.box?.color).toBe("#D8D8D8");
+    expect(lines.box!.left).toBeCloseTo(11.1, 0);
+    expect(lines.box!.right).toBeCloseTo(89, 0);
+    expect(lines[0].segments).toHaveLength(1);
+    expect(lines[0].segments[0].fill).toBe("#FDFDFD");
+    expect(lines[0].segments[0].stroke).toBe("#070707");
+  });
+
+  it("同じ字の濃淡は1つの色とみなし、違う色・白と黒は分ける", () => {
+    expect(sameTint([209, 193, 114], [187, 169, 85])).toBe(true);
+    expect(sameTint([216, 45, 47], [41, 41, 41])).toBe(false);
+    expect(sameTint([253, 253, 253], [7, 7, 7])).toBe(false);
+    expect(sameTint([60, 120, 200], [60, 200, 120])).toBe(false);
   });
 });

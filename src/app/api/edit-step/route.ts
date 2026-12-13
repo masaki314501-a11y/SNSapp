@@ -41,7 +41,7 @@ import {
   type StepState,
 } from "@/lib/editSteps/logic";
 import { captionBandHeight } from "@/lib/editSteps/logic";
-import { buildTemplateObjects, plainTitle, effectiveKind, placeTemplateFills, templateCaption, templateSounds, TOPIC_FRAME, type ReferenceTemplate } from "@/lib/editSteps/template";
+import { buildTemplateObjects, plainCaptionLook, plainTitle, effectiveKind, pileCardName, pilesPictures, placeTemplateFills, templateCaption, templateSounds, TOPIC_FRAME, type ReferenceTemplate } from "@/lib/editSteps/template";
 import { findReferenceTemplate } from "@/lib/editSteps/templateStore";
 import { gridStillsOf } from "@/lib/exactCopy/extract";
 import { collectSfxEvents, EMPHASIS_SFX, pickEmphasisSfx, placeSfx, TEAM_SFX } from "@/lib/editSteps/sfxPlan";
@@ -532,7 +532,8 @@ export async function POST(request: Request) {
           const captioned = replaced.map((segment) => {
             const start = elapsed;
             elapsed += segment.durationInSeconds;
-            if (start >= introSeconds || !segment.caption.trim()) return segment;
+            // 大きなタイトルが終わる直前(0.4秒以内)に始まる字幕は、まるごと消さずに出す(次の字幕まで1秒以上、何も出なくなっていた)
+            if (start >= introSeconds - 0.4 || !segment.caption.trim()) return segment;
             hidden++;
             return { ...segment, caption: "" };
           });
@@ -553,11 +554,13 @@ export async function POST(request: Request) {
           // 2026-12-07 鈴木さん: RGBで測った色では変わらなかったので、ふつうの字幕は白い縁＋決めた5色だけにする。
           // 5色のうち、手本の字幕の色(型の色。型が無ければ画素で測った色)に一番近い色を使う
           const paletteFill = nearestCaptionColor(template?.caption.textColor ?? measuredColors?.fill ?? FALLBACK_CAPTION_COLORS[0]);
-          const baseLook = template
+          // 2026-12-13: 手本の字が白・黒・灰色の時と、板の上の字の時は、5色に寄せず手本のまま(plainCaptionLook)
+          const plainLook = template ? plainCaptionLook(template.caption, nearestCaptionColor) : null;
+          const baseLook = template && plainLook
             ? {
-                captionLook: { fontFamily: template.caption.fontFamily, captionStyle: "outline" as const, primaryColor: FALLBACK_CAPTION_EDGE },
+                captionLook: { fontFamily: template.caption.fontFamily, captionStyle: plainLook.style, primaryColor: plainLook.accentColor },
                 captionFontSize: templateCaption(template).fontSize,
-                captionLayout: { ...templateCaption(template).layout, textColor: paletteFill },
+                captionLayout: { ...templateCaption(template).layout, textColor: plainLook.textColor },
               }
             : hasReference
               ? {
@@ -615,7 +618,7 @@ export async function POST(request: Request) {
           })() : null;
           return {
             state: { ...state, ...baseLook, segments: styled?.segments ?? captioned },
-            note: `字幕を${captioned.filter((segment) => segment.caption.trim()).length}個入れました(位置は工程${stepOfKind(7)}で固定${template || hasReference ? `。色は白い縁と決めた5色から ${paletteFill}(手本の字幕の色 ${template?.caption.textColor ?? measuredColors?.fill ?? "測れず"} に一番近い色)` : ""}${styled?.note ?? ""})${replacements.size > 0 ? `。話すのが速い所の${replacements.size}個は、読める長さに短くしました` : ""}${hidden > 0 ? `。冒頭の${introSeconds}秒は、見た目の手本の型どおりタイトルだけを大きく出すので、その間の字幕${hidden}個は出しません` : ""}`,
+            note: `字幕を${captioned.filter((segment) => segment.caption.trim()).length}個入れました(位置は工程${stepOfKind(7)}で固定${template || hasReference ? `。${plainLook && plainLook.textColor !== paletteFill ? `字は手本のまま ${plainLook.textColor}、${plainLook.style === "pill" ? "板" : "縁"}は ${plainLook.accentColor}` : `色は白い縁と決めた5色から ${paletteFill}`}(手本の字幕の色 ${template?.caption.textColor ?? measuredColors?.fill ?? "測れず"} )` : ""}${styled?.note ?? ""})${replacements.size > 0 ? `。話すのが速い所の${replacements.size}個は、読める長さに短くしました` : ""}${hidden > 0 ? `。冒頭の${introSeconds}秒は、見た目の手本の型どおりタイトルだけを大きく出すので、その間の字幕${hidden}個は出しません` : ""}`,
             details: [...[...replacements].map(([before, after]) => `「${before.replace(/\n/g, "")}」→「${after.replace(/\n/g, "")}」`), ...(styled?.details ?? [])],
           };
         }
@@ -645,6 +648,7 @@ export async function POST(request: Request) {
                 frameCount: rects.length,
                 topicHeading: Boolean(template.compare.topic),
                 cardContent: template.compare.content,
+                pile: pilesPictures(template.compare),
                 marker: Boolean(template.compare.marker),
                 // 画面の上にずっと出ている文字(タイトル)
                 title: state.globalOverlays
@@ -683,7 +687,10 @@ export async function POST(request: Request) {
           // ふつうの字幕の見た目は字幕の工程(kind 9)で決めた物のまま。強調の見た目はAIが選んだ物
           const chosen = template
             ? {
-                base: { fontFamily: template.caption.fontFamily, style: "outline" as const, accentColor: FALLBACK_CAPTION_EDGE },
+                base: (() => {
+                  const plain = plainCaptionLook(template.caption, nearestCaptionColor);
+                  return { fontFamily: template.caption.fontFamily, style: plain.style, accentColor: plain.accentColor };
+                })(),
                 emphasis: aiLook.emphasis,
               }
             : usesCaptionRgb() && state.captionLook
@@ -739,7 +746,11 @@ export async function POST(request: Request) {
           const wantsImages =
             (kind === "ranking" && template?.frames?.content === "image") || (kind === "compare" && template?.compare?.content === "image");
           const imageLabels = wantsImages
-            ? [...new Set(frameFills.filter((fill) => kind === "ranking" || fill.frame !== TOPIC_FRAME).filter((fill, _, all) => kind === "ranking" || all.find((other) => other.frame === fill.frame) === fill).map((fill) => fill.label))]
+            ? [...new Set(frameFills.filter((fill) => kind === "ranking" || fill.frame !== TOPIC_FRAME).filter((fill, _, all) => {
+                const first = all.find((other) => other.frame === fill.frame) === fill;
+                // 絵をためていく手本では、カードの名前ではなく、後から足す話題に絵を付ける
+                return kind === "ranking" || (pilesPictures(template?.compare) ? pileCardName(frameFills, fill.frame - 1, state.templateTitle ?? "", rects.length)?.fill !== fill : first);
+              }).map((fill) => fill.label))]
             : [];
           const library = imageLabels.length > 0 ? await loadImageLibrary().catch(() => []) : [];
           // 項目名と同じ名前の絵が棚にあれば、AIに聞かずにそれを使う(AIの呼び出しが一時的に失敗すると、全部が文字になっていた)。

@@ -353,7 +353,9 @@ const emphasisSfx = (segments: ProjectSegment[]) => {
 /** 字幕のある高さ(%)のおよそ(2行ぶん)。字幕の高さを決めていない時は undefined。 */
 const CAPTION_BAND_PERCENT = 9;
 const captionBandOf = (captionYPercent: number | undefined, layout: CaptionLayout | undefined) =>
-  layout?.bottomPercent !== undefined && captionYPercent !== undefined
+  layout?.centerPercent !== undefined && captionYPercent !== undefined
+    ? { top: layout.centerPercent - CAPTION_BAND_PERCENT / 2, bottom: layout.centerPercent + CAPTION_BAND_PERCENT / 2 }
+    : layout?.bottomPercent !== undefined && captionYPercent !== undefined
     ? { top: layout.bottomPercent - CAPTION_BAND_PERCENT, bottom: layout.bottomPercent }
     : captionYPercent !== undefined
       ? { top: captionYPercent, bottom: captionYPercent + CAPTION_BAND_PERCENT }

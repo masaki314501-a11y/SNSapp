@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { breakIntoLines } from "./textWrap";
 
 describe("breakIntoLines", () => {
+  it("数の単位とカタカナの語の間では分けられる(字を縮めずに2行にする)", () => {
+    expect(breakIntoLines("およそ6本インプラント打って", 74, 864)).toEqual(["およそ6本", "インプラント打って"]);
+  });
+
   it("収まる文はそのまま1行", () => {
     expect(breakIntoLines("日本の方が安い", 80, 984)).toEqual(["日本の方が安い"]);
   });

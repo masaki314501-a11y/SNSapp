@@ -619,7 +619,8 @@ export const TEMPLATE_OBJECTS_NOTE = (template: TemplateObjectsInput) => `
 【見た目の手本から読み取った型があります】書体・色・帯・位置・大きさ・出方は、こちらで手本どおりにします。あなたは中身(文言と数)だけを決めてください。
 - title: 手本と同じ${template.titleLines}行で書く(行の切れ目に改行\\nを入れる。言葉の途中で切らない)。各行は言葉として完結させ、最後の行も「歯の」のように助詞(の・は・を・に・が・と)で終わらせない(タイトル全体で何の話かが分かる文にする。例「矯正した方がいい\\n歯の症状」)。${template.wording ? `言い回しの形も手本に合わせる(手本の形: ${template.wording})。手本の文言・題材は持ち込まず、今回の動画で話している内容で書く。` : ""}${titlePartsNote(template.titleParts)}
 - layout: 今回の動画の話の内容から選ぶ。手本の出し方は「${{ ranking: "ranking(ランキングの枠)", compare: "compare(比べるカード)", none: "none(枠なし)" }[template.kind]}」。
-  話の内容が手本の出し方に合う時はそれを選ぶ。合わない時(手本はランキングなのに、話は2つを比べている等)は、話の内容に合う物を選ぶ(話の内容を優先する)。
+  話の内容が手本の出し方に合う時はそれを選ぶ。合わない時(手本はランキングなのに、話は2つを比べている等)は、話の内容に合う物を選ぶ(話の内容を優先する)。${template.kind === "compare" ? `
+  手本の compare は「2つの組のカードに、話に出てくる物を分けて見せる」形も含む(例: 向いている人/向いていない人、すぐ受診/早めに受診)。今回の話に出てくる物を2つの組に分けられるなら compare を選び、titleでもその2つの組が分かるようにする。` : ""}
 - frameCount: ranking なら挙げる項目の数(順位の数)。compare なら比べている物の数(2〜4。表側と裏側なら2)。
 ${template.hasCta
   ? `- cta: 動画の最後に出す一言(手本と同じ役目の、見ている人への案内。例: 予約・相談・フォローへの誘い)。全角24文字以内、改行\\nを1つまで。
@@ -791,6 +792,8 @@ export type PlacedObjects =
       topicHeading?: boolean;
       /** 比べるカードの中身(型がある時)。text の時だけ、話題ごとの中身の文字を入れる。無ければ今まで通り(text)。 */
       cardContent?: "image" | "text" | "none";
+      /** 話題ごとの絵を、その話題が入る方のカードにためていく(型がその形の時)。 */
+      pile?: boolean;
       /** 選ばれた方に丸を付ける(型にある時)。 */
       marker?: boolean;
       /** 画面の上に出しているタイトルの文字(カードの並びをタイトルの順に合わせるため)。 */
@@ -818,6 +821,13 @@ const objectsSection = (objects: PlacedObjects): string => {
 話が進んで、比べる中身(費用・期間・方法など)を話題ごとに言う時は、同じカードに続けて答えてください
 (index: その物のその中身を言う字幕の番号、label: その中身だけを全角8文字以内で。例「約100万円」)。
 カードの上の行には名前が残り、下の行の中身が話題ごとに入れ替わります。言っていない中身は入れない。`
+        : objects.pile
+          ? `
+この手本は、話題(症状・人・物など、分けていく物)が1つ終わるごとに、その話題の小さな絵を、入る方のカードに足していきます。
+カードの名前(そのカードの1つ目の答え)は、話題の名前ではなく、分け先の名前です。画面の上のタイトルに分け先の言葉があれば、その言葉にします。
+話題ごとに、話の中でどちらのカードに分けたかを読み取り、名前に続けて同じカードに答えてください
+(frame: 入る方のカード、index: どちらに入るかを言う字幕の番号、label: 話題の名前を全角8文字以内で。見出しの label と同じ言葉にする)。
+話していない話題は入れない。1つの話題は、どちらか1枚のカードにだけ入れる。どちらとも言い切っていない時は、話の内容(急ぐかどうか等)に近い方に入れる。`
         : `
 カードには名前と、その物の絵だけを出します(手本どおり)。話題ごとの中身は答えない(名前だけを答える)。`
     }${
@@ -1073,7 +1083,7 @@ export const pickEmphasis = async (input: {
   // 比べるカードの見出し(今の話題)は、カードの番号と別の番号で入れる
   const topicAllowed = isCompare && input.objects.kind === "frames" && Boolean(input.objects.topicHeading);
   // カードに名前だけを出す型では、話題ごとの中身は入れない(同じカードの2つ目からは外す)
-  const namesOnly = isCompare && input.objects.kind === "frames" && input.objects.cardContent !== undefined && input.objects.cardContent !== "text";
+  const namesOnly = isCompare && input.objects.kind === "frames" && input.objects.cardContent !== undefined && input.objects.cardContent !== "text" && !input.objects.pile;
   const used = new Set<string>();
   const perFrame = new Map<number, number>();
   const frameItems = result.frameItems.flatMap((item) => {

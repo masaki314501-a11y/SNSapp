@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ProjectSegment } from "@/lib/videoProject";
 import { framingToMatch, type StepState } from "./logic";
-import { buildTemplateObjects, CTA_STAGE_TAG, linesOf, placeTemplateFills, TEMPLATE_FILL_TAG, TOPIC_FRAME, type ReferenceTemplate } from "./template";
+import { buildTemplateObjects, CTA_STAGE_TAG, linesOf, pileCardName, pilesPictures, pileTiles, placeTemplateFills, plainCaptionLook, TEMPLATE_FILL_TAG, TOPIC_FRAME, type ReferenceTemplate } from "./template";
 import { countCaptionLooks, dominantColors, keepGlow, measureNameCenter, referenceIdOf, snapColor, strokeLooksSwapped, toReferenceTemplate, type ExtractedTemplate } from "./templateExtract";
 
 /** テスト用の型(ランキング)。手本から読み取った形と同じ。 */
@@ -475,5 +475,114 @@ describe("whitenMeasured(灰色に測った白を白に戻す)", () => {
     expect(whitenMeasured("#9E9EA0")).toBe("#9E9EA0");
     expect(whitenMeasured("#BCBA64")).toBe("#BCBA64");
     expect(whitenMeasured("#181818")).toBe("#181818");
+  });
+});
+
+describe("2026-12-13 帯の上の1行タイトル", () => {
+  const template = {
+    kind: "none",
+    title: {
+      align: "center", xPercent: 50, yPercent: 10.8, fontSizePx: 75, maxWidthPercent: 81.4, lineCount: 1, wording: "",
+      lines: [{ fontFamily: "Noto Sans JP", color: "#FEFDFD", strokeColor: "#070202" }],
+      band: { color: "#FF1024", topPercent: 7.4, heightPercent: 6.5, opacity: 0.35 },
+    },
+  } as unknown as ReferenceTemplate;
+  it("2行の文言も、字が小さくなりすぎなければ1行にする", () => {
+    const built = buildTemplateObjects({ template, title: "看護師なら分かる\n医療用語5選", frameCount: 0 });
+    expect(built.globalOverlays.map((overlay) => overlay.text)).toEqual(["看護師なら分かる医療用語5選"]);
+    expect(built.globalShapes[0].heightPercent).toBe(6.5);
+  });
+  it("1行に入らなければ2行のまま、帯を広げる", () => {
+    const built = buildTemplateObjects({ template, title: "看護師なら全員分かるはずの\n現場でよく使う医療用語5選", frameCount: 0 });
+    expect(built.globalOverlays).toHaveLength(2);
+    expect(built.globalShapes[0].heightPercent).toBeGreaterThan(9);
+  });
+});
+
+describe("2026-12-13 カードに絵をためていく手本", () => {
+  const compare = {
+    row: { yPercent: 71.7, heightPercent: 37.1, leftPercent: 7.2, rightPercent: 92.4, gapPercent: 2.2 },
+    content: "image",
+    name: { fontSizePx: 64, look: { fontFamily: "Noto Sans JP", color: "#D6383C" }, fromBottomPercent: 33.7 },
+    topic: { xPercent: 29, yPercent: 41, fontSizePx: 55, look: { fontFamily: "Noto Sans JP", color: "#020202" } },
+  } as unknown as NonNullable<ReferenceTemplate["compare"]>;
+  it("名前が上・見出しありの形だけを、ためていく手本とみなす", () => {
+    expect(pilesPictures(compare)).toBe(true);
+    expect(pilesPictures({ ...compare, name: { ...compare.name, fromBottomPercent: 5 } })).toBe(false);
+    expect(pilesPictures({ ...compare, topic: undefined })).toBe(false);
+  });
+  it("小さな絵は2列で、カードの中に収まる", () => {
+    const card = { xPercent: 28, yPercent: 71.7, widthPercent: 41.5, heightPercent: 37.1 };
+    const area = { xPercent: 28, yPercent: 74, widthPercent: 36, heightPercent: 27 };
+    const tiles = pileTiles(area, card, 5);
+    expect(tiles).toHaveLength(5);
+    for (const tile of tiles) {
+      expect(tile.xPercent - tile.widthPercent / 2).toBeGreaterThan(card.xPercent - card.widthPercent / 2);
+      expect(tile.yPercent + tile.heightPercent / 2).toBeLessThanOrEqual(area.yPercent + area.heightPercent / 2 + 0.01);
+    }
+    expect(tiles[1].xPercent).toBeGreaterThan(tiles[0].xPercent);
+    expect(tiles[2].yPercent).toBeGreaterThan(tiles[0].yPercent);
+  });
+});
+
+describe("2026-12-13 4タイトルの型の直し", () => {
+  it("ためていくカードの名前は、AIが話題を先に答えても、タイトルの分け先の言葉にする", () => {
+    const fill = (frame: number, label: string) => ({ frame, label, key: label, sourceSeconds: 0 });
+    const title = "受診の目安\nすぐ受診・早めに受診";
+    expect(pileCardName([fill(1, "高熱・意識"), fill(2, "胸の痛み")], 0, title, 2)).toEqual({ label: "すぐ受診" });
+    const named = fill(2, "早めに受診");
+    expect(pileCardName([named, fill(2, "胸の痛み")], 1, title, 2)).toEqual({ label: "早めに受診", fill: named });
+    expect(pileCardName([fill(1, "向いている")], 0, "向き不向き", 2)?.label).toBe("向いている");
+  });
+
+  const toPalette = () => "#33B3C7";
+  it("手本の字に色が付いていれば5色、白・黒なら手本のまま、板の上なら板ごと手本のまま", () => {
+    const caption = compare.caption;
+    expect(plainCaptionLook({ ...caption, textColor: "#3AADBE", accentColor: "#E5F9FC" }, toPalette)).toEqual({ style: "outline", textColor: "#33B3C7", accentColor: "#FFFFFF" });
+    expect(plainCaptionLook({ ...caption, textColor: "#F8FAFC", accentColor: "#090D34" }, toPalette)).toEqual({ style: "outline", textColor: "#FFFFFF", accentColor: "#090D34" });
+    expect(
+      plainCaptionLook({ ...caption, style: "pill", textColor: "#414141", accentColor: "#FDFDFD", box: { widthPercent: 72, heightPercent: 11, radiusPx: 0 } }, toPalette)
+    ).toEqual({ style: "pill", textColor: "#414141", accentColor: "#FFFFFF" });
+  });
+
+  it("縦書きのタイトルは、1行を1列として手本の列に置き、手本で消えた秒で消す", () => {
+    const template: ReferenceTemplate = { ...ranking, kind: "none", title: { ...ranking.title, band: undefined, columns: [{ xPercent: 83, topPercent: 15, fontSizePx: 100 }, { xPercent: 34, topPercent: 33, fontSizePx: 60 }], seconds: 4.5 } };
+    const built = buildTemplateObjects({ template, title: "最速５分\nインプラント", frameCount: 0 });
+    expect(built.globalOverlays.map((overlay) => [overlay.text, overlay.vertical, overlay.xPercent, overlay.durationInSeconds])).toEqual([
+      ["最速５分", true, 83, 4.5],
+      ["インプラント", true, 34, 4.5],
+    ]);
+    expect(built.globalOverlays[0].yPercent).toBeGreaterThan(15);
+  });
+
+  it("カードごとに色がある手本では、中の色と名前の色をカードごとに変え、名前が上なら絵は名前の下に入れる", () => {
+    const template: ReferenceTemplate = {
+      ...compare,
+      compare: {
+        ...compare.compare!,
+        name: { ...compare.compare!.name, fromBottomPercent: 19 },
+        cards: [
+          { fill: { color: "#BB242A", opacity: 0.5 }, nameColor: "#C3393C" },
+          { fill: { color: "#A09FEB", opacity: 0.35 }, nameColor: "#3A45D8" },
+        ],
+      },
+    };
+    const built = buildTemplateObjects({ template, title: "すぐ受診と\n早めに受診", frameCount: 2 });
+    const cards = built.globalShapes.filter((shape) => !shape.decorative);
+    expect(cards.map((shape) => [shape.fillColor, shape.fillOpacity])).toEqual([["#BB242A", 0.5], ["#A09FEB", 0.35]]);
+    const filled = placeTemplateFills(
+      { ...baseState(built), frameFills: [{ frame: 1, key: "a", sourceSeconds: 0, label: "すぐ受診" }, { frame: 2, key: "a", sourceSeconds: 0, label: "早めに受診" }], fillImageSrcs: { すぐ受診: "images/a.png" } },
+      template
+    );
+    const names = filled.globalOverlays.filter((overlay) => overlay.tag === TEMPLATE_FILL_TAG);
+    expect(names.map((overlay) => overlay.color)).toEqual(["#C3393C", "#3A45D8"]);
+    expect(filled.templateImages![0].yPercent).toBeGreaterThan(names[0].yPercent);
+  });
+
+  it("最後の一言が出ている間は、同じ言葉の字幕を出さない", () => {
+    const built = buildTemplateObjects({ template: { ...ranking, kind: "none" }, title: "題", frameCount: 0 });
+    const filled = placeTemplateFills({ ...baseState(built), templateCta: "コメント欄に\nお願いします" }, { ...ranking, kind: "none" });
+    expect(filled.segments.map((s) => s.caption)).toEqual(["字幕", "字幕", "字幕", ""]);
+    expect(filled.globalOverlays.filter((overlay) => overlay.tag === TEMPLATE_FILL_TAG).every((overlay) => overlay.startOffsetSeconds === 6)).toBe(true);
   });
 });

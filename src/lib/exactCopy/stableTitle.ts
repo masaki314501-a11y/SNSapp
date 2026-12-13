@@ -84,13 +84,32 @@ const dominant = (list: Rgb[], radius = 90): { color: Rgb; share: number } | nul
  * region は探す高さ(画面の高さに対する%)。lineCount は行の数(AIの答え)。xHint は行ごとの横の真ん中(%)の目安。
  * 測れなければ null。
  */
+/** タイトルの後ろの、四角い板(画面の端まで続かない物も含む)。範囲は画面に対する%。 */
+export type TitleBox = { color: string; top: number; bottom: number; left: number; right: number };
+
+/** 同じ字の中の濃淡(金色のグラデーションなど)か。白・灰・黒どうしは明るさの近さ、色のある物は色相の近さで見る。 */
+export const sameTint = (a: Rgb, b: Rgb): boolean => {
+  if (l1(a, b) >= 130) return false;
+  const chroma = (c: Rgb) => Math.max(...c) - Math.min(...c);
+  const hue = ([r, g, b2]: Rgb) => {
+    const max = Math.max(r, g, b2);
+    const d = max - Math.min(r, g, b2) || 1;
+    const h = max === r ? ((g - b2) / d) % 6 : max === g ? (b2 - r) / d + 2 : (r - g) / d + 4;
+    return (h * 60 + 360) % 360;
+  };
+  if (chroma(a) <= 40 && chroma(b) <= 40) return l1(a, b) < 100;
+  if (chroma(a) <= 40 || chroma(b) <= 40) return false;
+  const gap = Math.abs(hue(a) - hue(b));
+  return Math.min(gap, 360 - gap) <= 20;
+};
+
 export const findTitleLayers = (
   image: StableImage,
   region: { top: number; bottom: number },
   lineCount: number,
   debug?: (message: string) => void,
   centers?: number[]
-): TitleLineLayers[] | null => {
+): (TitleLineLayers[] & { box?: TitleBox }) | null => {
   const { width: W } = image;
   const Y0 = Math.max(0, Math.round((region.top / 100) * image.height));
   const Y1 = Math.min(image.height, Math.round((region.bottom / 100) * image.height));
@@ -127,7 +146,8 @@ export const findTitleLayers = (
     [0, 1],
     [0, -1],
   ];
-  while (queue.length > 0) {
+  const flood = () => {
+   while (queue.length > 0) {
     const p = queue.pop()!;
     const x = p % W;
     const y = (p / W) | 0;
@@ -146,11 +166,15 @@ export const findTitleLayers = (
         queue.push(next);
       }
     }
-  }
+   }
+  };
+  flood();
   // 背景からの深さ
-  const depth = new Int32Array(W * H).fill(1 << 20);
-  const order: number[] = [];
-  for (let i = 0; i < W * H; i++)
+  const depth = new Int32Array(W * H);
+  const measureDepth = () => {
+   depth.fill(1 << 20);
+   const order: number[] = [];
+   for (let i = 0; i < W * H; i++)
     if (background[i]) {
       depth[i] = 0;
       order.push(i);
@@ -169,13 +193,18 @@ export const findTitleLayers = (
         order.push(next);
       }
     }
-  }
+   }
+  };
+  measureDepth();
   // 3. 塗り残りのかたまり(8方向)。一番大きい物と、それと同じ高さにある大きめの物(言葉の間が空いている時)をタイトルとする
   const comp = new Int32Array(W * H).fill(-1);
-  const comps: { area: number; y0: number; y1: number; maxDepth: number }[] = [];
-  for (let i = 0; i < W * H; i++) {
+  const comps: { area: number; x0: number; x1: number; y0: number; y1: number; maxDepth: number }[] = [];
+  const measureComps = () => {
+   comp.fill(-1);
+   comps.length = 0;
+   for (let i = 0; i < W * H; i++) {
     if (background[i] || comp[i] >= 0) continue;
-    const info = { area: 0, y0: H, y1: 0, maxDepth: 0 };
+    const info = { area: 0, x0: W, x1: 0, y0: H, y1: 0, maxDepth: 0 };
     const stack = [i];
     comp[i] = comps.length;
     while (stack.length > 0) {
@@ -183,6 +212,8 @@ export const findTitleLayers = (
       const x = p % W;
       const y = (p / W) | 0;
       info.area++;
+      info.x0 = Math.min(info.x0, x);
+      info.x1 = Math.max(info.x1, x);
       info.y0 = Math.min(info.y0, y);
       info.y1 = Math.max(info.y1, y);
       info.maxDepth = Math.max(info.maxDepth, depth[p]);
@@ -199,15 +230,67 @@ export const findTitleLayers = (
         }
     }
     comps.push(info);
-  }
+   }
+  };
+  measureComps();
   if (comps.length === 0) return null;
-  const biggest = comps.reduce((a, b) => (b.area > a.area ? b : a));
+  let biggest = comps.reduce((a, b) => (b.area > a.area ? b : a));
   if (biggest.area < W * 0.5 || biggest.maxDepth < 3 * unit) return null;
-  // 一番大きいかたまりと、その上下(一番大きいかたまりの高さの分まで)にある大きめのかたまり(離れた行・言葉)
+  // 一番大きいかたまりが、すき間の無い四角で、ふちの色が1色なら、字の縁ではなくタイトルの後ろの板。板の色を背景として塗り直してから、字を測る
+  // (2026-12-13 マウスピースの手本で、灰色の板 #D8D8D8 を字の縁と測り、白い字に白い縁のタイトルになって読めなかった)
+  let box: TitleBox | undefined;
+  const boxWidth = biggest.x1 - biggest.x0 + 1;
+  const boxHeight = biggest.y1 - biggest.y0 + 1;
+  if (biggest.area >= boxWidth * boxHeight * 0.95 && boxWidth >= W * 0.3) {
+    const inset = Math.max(2, Math.round(2 * unit));
+    const ring: { i: number; c: Rgb }[] = [];
+    const push = (x: number, y: number) => ring.push({ i: y * W + x, c: at(x, y) });
+    for (let x = biggest.x0 + inset; x <= biggest.x1 - inset; x++) {
+      push(x, biggest.y0 + inset);
+      push(x, biggest.y1 - inset);
+    }
+    for (let y = biggest.y0 + inset; y <= biggest.y1 - inset; y++) {
+      push(biggest.x0 + inset, y);
+      push(biggest.x1 - inset, y);
+    }
+    const color = median(ring.map((p) => p.c));
+    const same = ring.filter((p) => l1(p.c, color) < 60);
+    if (same.length >= ring.length * 0.9) {
+      const yPercent = (y: number) => Math.round((((y + Y0) / image.height) * 100) * 10) / 10;
+      const xPercent = (x: number) => Math.round(((x / W) * 100) * 10) / 10;
+      box = { color: hex(color), top: yPercent(biggest.y0), bottom: yPercent(biggest.y1 + 1), left: xPercent(biggest.x0), right: xPercent(biggest.x1 + 1) };
+      // 板のふちを塗り、そこからつながる板の色を背景にする
+      for (let y = biggest.y0; y <= biggest.y1; y++)
+        for (let x = biggest.x0; x <= biggest.x1; x++)
+          if (x < biggest.x0 + inset || x > biggest.x1 - inset || y < biggest.y0 + inset || y > biggest.y1 - inset) background[y * W + x] = 1;
+      for (const p of same) {
+        background[p.i] = 1;
+        queue.push(p.i);
+      }
+      flood();
+      measureDepth();
+      measureComps();
+      if (comps.length === 0) return null;
+      biggest = comps.reduce((a, b) => (b.area > a.area ? b : a));
+      if (biggest.area < W * 0.1) return null;
+    }
+  }
+  // 一番大きいかたまりと、その上下(一番大きいかたまりの高さの分まで)にある大きめのかたまり(離れた行・言葉)。
+  // 入れたかたまりの上下も同じように見て、離れた行までたどる(3行のタイトルで、2行離れた1行目が抜けていた)
   const reach = biggest.y1 - biggest.y0 + 1;
-  const isTitle = comps.map(
-    (c) => c === biggest || (c.area >= biggest.area * 0.05 && c.maxDepth >= 3 * unit && c.y0 <= biggest.y1 + reach && c.y1 >= biggest.y0 - reach)
-  );
+  const isTitle = comps.map((c) => c === biggest);
+  const range = { y0: biggest.y0, y1: biggest.y1 };
+  for (let grown = true; grown; ) {
+    grown = false;
+    comps.forEach((c, k) => {
+      if (isTitle[k] || c.area < biggest.area * (box ? 0.02 : 0.05) || c.maxDepth < 3 * unit) return;
+      if (c.y0 > range.y1 + reach || c.y1 < range.y0 - reach) return;
+      isTitle[k] = true;
+      range.y0 = Math.min(range.y0, c.y0);
+      range.y1 = Math.max(range.y1, c.y1);
+      grown = true;
+    });
+  }
   const inTitle = (i: number) => comp[i] >= 0 && isTitle[comp[i]];
   // 行に分ける: 行ごとのタイトルの画素の数の、谷の所で切る
   const profile = Array.from({ length: H }, (_, y) => {
@@ -298,9 +381,26 @@ export const findTitleLayers = (
         cluster[i] = best;
       }
     if (right < 0) continue;
+    // 同じ字の中の濃淡(グラデーション・影)は1つの色にまとめる(金色の字が4色に分かれ、字の色が一番暗い色になっていた)
+    const root = palette.map((_, k) => k);
+    const find = (k: number): number => (root[k] === k ? k : (root[k] = find(root[k])));
+    const everyFlat = palette.reduce((sum, entry) => sum + entry.n, 0);
+    const meanOf = (k: number): Rgb => [palette[k].sum[0] / palette[k].n, palette[k].sum[1] / palette[k].n, palette[k].sum[2] / palette[k].n];
+    const means = palette.map((_, k) => meanOf(k));
+    for (let a = 0; a < palette.length; a++)
+      for (let b = a + 1; b < palette.length; b++)
+        if (palette[a].n >= everyFlat * 0.02 && palette[b].n >= everyFlat * 0.02 && sameTint(means[a], means[b])) root[find(b)] = find(a);
+    for (let k = 0; k < palette.length; k++) {
+      const to = find(k);
+      if (to === k) continue;
+      palette[to].sum = [palette[to].sum[0] + palette[k].sum[0], palette[to].sum[1] + palette[k].sum[1], palette[to].sum[2] + palette[k].sum[2]];
+      palette[to].n += palette[k].n;
+      palette[k].n = 0;
+    }
+    for (let i = y0 * W; i < y1 * W; i++) if (cluster[i] >= 0) cluster[i] = find(cluster[i]);
     const totalFlat = palette.reduce((sum, entry) => sum + entry.n, 0);
     const colorOf = (k: number): Rgb => [palette[k].sum[0] / palette[k].n, palette[k].sum[1] / palette[k].n, palette[k].sum[2] / palette[k].n];
-    const major = palette.map((entry) => entry.n >= totalFlat * 0.02);
+    const major = palette.map((entry) => entry.n > 0 && entry.n >= totalFlat * 0.02);
     // 同じ色でつながった所(4方向)を1つの島とし、背景に近い島を1段目、それに接する島を2段目…と、背景から何段目かを数える
     const region = new Int32Array(W * H).fill(-1);
     const regions: { cluster: number; level: number; nearBackground: boolean }[] = [];
@@ -481,7 +581,15 @@ export const findTitleLayers = (
     }, []);
     const minWidth = Math.max(4 * unit, Math.round(W * 0.025));
     const segments: TitleSegment[] = [];
-    for (const run of runs.filter((r) => r.x1 - r.x0 + 1 >= minWidth)) {
+    const inkOfRun = (run: { x0: number; x1: number }) => [...windowCounts(run.x0, run.x1).values()].reduce((sum, n) => sum + n, 0);
+    const lineInk = runs.reduce((sum, run) => sum + inkOfRun(run), 0);
+    // 行の画素の1%も無い切れはし(暗い服と黒い線がつながった所など)は、言葉ではないので外し、行の左右の端もそれ以外の言葉で決める
+    const usable = runs.filter((r) => r.x1 - r.x0 + 1 >= minWidth && inkOfRun(r) >= lineInk * 0.01);
+    if (usable.length > 0 && usable.length < runs.length) {
+      left = Math.min(...usable.map((run) => run.x0));
+      right = Math.max(...usable.map((run) => run.x1));
+    }
+    for (const run of usable) {
       const layers = layersOf(windowCounts(run.x0, run.x1));
       if (!layers) continue;
       if (debug)
@@ -552,6 +660,16 @@ export const findTitleLayers = (
         segment.outerWidthPx = same.outerWidthPx;
       }
     }
+    // 縁だけしか写っていない短い切れはし(字の色が、となりの言葉の縁と同じで、縁が無い)は、となりの言葉に入れる
+    for (let k = segments.length - 1; k >= 0 && segments.length > 1; k--) {
+      const piece = segments[k];
+      if (piece.stroke || piece.right - piece.left > 12) continue;
+      const host = [segments[k - 1], segments[k + 1]].find((other) => other?.stroke && l1(rgbOf(other.stroke), rgbOf(piece.fill)) < 100);
+      if (!host) continue;
+      host.left = Math.min(host.left, piece.left);
+      host.right = Math.max(host.right, piece.right);
+      segments.splice(k, 1);
+    }
     // 同じ字・縁の色がとなり合ったらつなぐ
     for (let k = segments.length - 1; k > 0; k--) {
       const a = segments[k - 1];
@@ -572,5 +690,5 @@ export const findTitleLayers = (
       segments,
     });
   }
-  return lines.length > 0 ? lines : null;
+  return lines.length > 0 ? (box ? Object.assign(lines, { box }) : lines) : null;
 };

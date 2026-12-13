@@ -232,6 +232,8 @@ export const textOverlaySchema = z.object({
   glowColor: zColor().optional(),
   /** 斜体にする(タイトルの小見出し等)。 */
   italic: z.boolean().optional(),
+  /** 縦書きにする(手本のタイトルが縦書きの時)。改行はせず、縦に収まる大きさまで字を小さくする。 */
+  vertical: z.boolean().optional(),
   /** 複数行の時の行のそろえ方。省略時は中央。左上のタイトルは左にそろえる。 */
   textAlign: z.enum(["left", "center"]).optional(),
   /** 見える縁取りの太さ(横1080pxの画面でのpx)。省略時は文字の大きさの約8%。 */
@@ -342,6 +344,8 @@ export const captionLayoutSchema = z.object({
   xPercent: z.number().min(0).max(100).optional(),
   /** 字幕の下の端の高さ(%)。指定した時は、下の端をここに固定し、行が増えると上へ伸びる(上端の固定より優先)。 */
   bottomPercent: z.number().min(0).max(100).optional(),
+  /** 字幕の縦の真ん中(%)。あれば真ん中を固定し、2行になると上下へ半分ずつ伸ばす(上に見出し・下にカードがある手本)。 */
+  centerPercent: z.number().min(0).max(100).optional(),
   /** 字幕の1行の最大幅(画面の幅に対する%)。 */
   maxWidthPercent: z.number().min(20).max(100).optional(),
   /** 字幕の文字の色(縁取り文字・帯の字幕)。 */
@@ -352,6 +356,10 @@ export const captionLayoutSchema = z.object({
   textShadow: z.string().max(200).optional(),
   /** 手本から測った時だけ: 字の大きさ(段階)に掛ける倍率。強調の字幕にも掛ける(強調の大きさは、ふつうの字幕に対する倍で測っているため)。 */
   sizeScale: z.number().min(0.5).max(2).optional(),
+  /** 手本の字幕が、いつも同じ大きさの板の上の字の時だけ: 板の幅(画面の幅に対する%)と角の丸み(px)。板の幅は字の長さで変えない。 */
+  boxWidthPercent: z.number().min(20).max(100).optional(),
+  boxRadiusPx: z.number().min(0).max(60).optional(),
+  boxHeightPercent: z.number().min(2).max(30).optional(),
 });
 
 export type CaptionLayout = z.infer<typeof captionLayoutSchema>;

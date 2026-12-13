@@ -1,4 +1,7 @@
 import "@/lib/gemini/usageLog";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
 /**
  * 手本の型作りで使う、AIへの頼み方。今までの作り方(src/lib/editSteps/ai.ts、1123の時の物)の写しから始め、
  * 型作りの直しはこちらだけに入れる。何をどう直したかは docs/change-tree.md に残す。
@@ -249,6 +252,25 @@ const referenceParts = async (references: StyleReferenceFile[] | undefined): Pro
 
 // EC-1.1: 過去の完成動画(手本選び AI-1)とクセ帳は使わないので、それを付ける部品は写していない
 
+/**
+ * 開発用: 環境変数 GEMINI_REPLAY_DIR のフォルダーに、AIの答えを1つずつ残し、同じ問い(同じ文と絵)なら残した答えを読む。
+ * 手本の測り方を直す時に、同じ答えで何度でも0円で試せるようにする。ふだん(環境変数が無い時)は何もしない。
+ */
+const replayCounts = new Map<string, number>();
+const replayFile = (label: string, parts: Part[]): { read: string; write: string } | null => {
+  const dir = process.env.GEMINI_REPLAY_DIR;
+  if (!dir) return null;
+  const hash = createHash("sha1");
+  for (const part of parts) hash.update(part.text ?? part.inlineData?.data ?? "file");
+  const key = `${label}_${hash.digest("hex").slice(0, 12)}`;
+  const n = (replayCounts.get(key) ?? 0) + 1;
+  replayCounts.set(key, n);
+  mkdirSync(dir, { recursive: true });
+  const write = path.join(dir, `${key}_${n}.json`);
+  const seed = path.join(dir, `${label}__${n}.json`);
+  return { read: existsSync(write) ? write : seed, write };
+};
+
 /** JSONで答えてもらい、形を確かめて返す。混んでいる時だけ少し待って頼み直す。 */
 const askJson = async <T>(params: {
   model: string;
@@ -259,6 +281,8 @@ const askJson = async <T>(params: {
   /** 1回の答えを待つ時間(ミリ秒)。絵をたくさん見せる時は長めにする。 */
   timeoutMs?: number;
 }): Promise<T> => {
+  const replay = replayFile(params.label, params.parts);
+  if (replay && existsSync(replay.read)) return params.parse.parse(JSON.parse(readFileSync(replay.read, "utf8")));
   const ai = client();
   let lastError: unknown;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
@@ -281,6 +305,7 @@ const askJson = async <T>(params: {
         if (attempt < Math.min(2, MAX_ATTEMPTS)) continue;
         throw lastError;
       }
+      if (replay) writeFileSync(replay.write, response.text ?? "{}");
       return parsed.data;
     } catch (error) {
       lastError = error;

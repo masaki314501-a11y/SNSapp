@@ -28,7 +28,7 @@ import { drawGrid, encodePng } from "@/lib/editSteps/gridImage";
 import { toPccs } from "@/lib/editSteps/pccs";
 import { colorsNotInPalette, missedLooks, ReferencePalette, RGB_RULE, snapToReference } from "./palette";
 import { bestLook, MIN_MATCH_SCORE } from "./drawMatch";
-import { findTitleLayers, stableImageOf, type TitleLineLayers } from "./stableTitle";
+import { findTitleLayers, stableImageOf, type TitleBox, type TitleLineLayers } from "./stableTitle";
 import { commonTelop, isTelopLook, measureTelopAt, measureTelopBothSizes } from "./telopPixels";
 import { toReferenceLayout } from "@/lib/editSteps/logic";
 import { lineStepPercent, type ReferenceTemplate, type TemplateTextLook } from "@/lib/editSteps/template";
@@ -170,7 +170,7 @@ export const TEMPLATE_EXTRACT_PROMPT = (stillTimes: number[]) => `
 - caption: 話した言葉のふつうの字幕。動画の中で一番多く・長く出ている字幕の見た目がふつうの字幕(場面の絵を全部見比べて決める)。
   それより少ない回数だけ出る、目立つ見た目の字幕は emphasisStyles に入れる。caption の look.seconds には、ふつうの字幕が出ている場面の秒数を答える。
   topPercent=1行目の上端、xPercent=字幕の横の中心、maxWidthPercent=字幕1行の幅の上限、charHeightPercent、
-  style(outline=縁取り文字 / pill=色の帯の上の文字)、look、lines(よく出る行数。1か2)、
+  style(outline=縁取り文字 / pill=色の帯の上の文字)、look、lines(よく出る行数。1か2)、vertical(字が上から下へ並ぶ縦書きなら true、横書きなら false)、
   accentWords(ふつうの字幕の中で、一部の言葉だけ色を変えている時(「日本で【全体矯正】」の【】だけ赤い等)の、その言葉の色(color)と、どんな言葉に使っているか(when。例「数字・治療の名前・結論の言葉」)。
   字幕まるごとの色が違う物は emphasisStyles に入れ、ここには入れない。無ければnull)。
 - emphasisStyles: 強調した字幕(ふつうの字幕より目立つ見た目の字幕)。種類ごとに、role(どんな字幕に使っているか。例「数字・金額」「話の要点・強い言葉」「問いかけ」)、
@@ -178,7 +178,7 @@ export const TEMPLATE_EXTRACT_PROMPT = (stillTimes: number[]) => `
 - title: 動画のあいだずっと出ているタイトル。align、xPercent(中央寄せなら中心・左寄せなら左端)、yPercent(全体の縦の中心)、charHeightPercent、maxWidthPercent(1行の幅)、
   lines(行ごとの look。行の数=タイトルの行数。行の中で色の違う言葉がある時は、色を変えていない言葉の見た目)、
   wordColors(行の中で一部の言葉だけ色が違う時、その言葉ごとに、line(何行目か。1から)・role(その言葉の役目。例「比べる物の1つ目」「テーマの言葉」。手本の文言は書かない)・color・strokeColor。
-  「日本(赤い字)vs韓国(青い字)」なら、1行目に「比べる物の1つ目=赤」「比べる物の2つ目=青」の2つ。行の言葉がすべて同じ色なら空)、wording(言い回しの形)、band(タイトルの後ろの、画面の端から端までの帯。color・topPercent・heightPercent。無ければnull)、
+  「日本(赤い字)vs韓国(青い字)」なら、1行目に「比べる物の1つ目=赤」「比べる物の2つ目=青」の2つ。行の言葉がすべて同じ色なら空)、wording(言い回しの形)、vertical(縦書きなら true、横書きなら false。縦書きの時は、1列を1行として lines に1つずつ入れ、box は列ごとに答える)、band(タイトルの後ろの、画面の端から端までの帯。color・topPercent・heightPercent。無ければnull)、
   intro(冒頭に、別の所に大きく出してから、いつもの所へ動くなら、その秒数と、大きく出した時の中心と文字の高さ。無ければnull)。
 - frames(kind=rankingの時): 枠を並べる範囲(xPercent・widthPercent・topPercent=1つ目の上端・bottomPercent=最後の下端・gapPercent=枠の間)、count(手本の枠の数)、
   枠の形(borderColor・borderWidthPx(横1080pxでの太さ)・fillColor・cornerRadiusPx)、numberFormat(番号の書き方。数字を{n}に。例「{n}位」)、numberCharHeightPercent、
@@ -207,6 +207,7 @@ export const RESPONSE_SCHEMA: Schema = obj({
     style: { type: Type.STRING, format: "enum", enum: ["outline", "pill"] },
     look: lookSchema,
     lines: num,
+    vertical: { type: Type.BOOLEAN },
     accentWords: obj({ color: colorSchema, when: str }, true),
   }),
   emphasisStyles: { type: Type.ARRAY, items: obj({ role: str, look: lookSchema, scale: num }) },
@@ -219,6 +220,7 @@ export const RESPONSE_SCHEMA: Schema = obj({
     lines: { type: Type.ARRAY, items: lookSchema },
     wordColors: { type: Type.ARRAY, items: obj({ line: num, role: str, color: colorSchema, strokeColor: nullableColorSchema }) },
     wording: str,
+    vertical: { type: Type.BOOLEAN },
     band: obj({ color: colorSchema, topPercent: num, heightPercent: num }, true),
     intro: obj({ seconds: num, xPercent: num, yPercent: num, charHeightPercent: num }, true),
   }),
@@ -279,6 +281,9 @@ const RESPONSE_PARSE = z.object({
     style: z.enum(["outline", "pill"]),
     look: lookParse,
     lines: z.number().default(1),
+    vertical: z.boolean().default(false),
+    /** 板の上の字幕の、板の範囲(AIには聞かない。画素から測る)。 */
+    plate: z.object({ topPercent: z.number(), heightPercent: z.number(), leftPercent: z.number(), rightPercent: z.number() }).optional(),
     accentWords: z.object({ color: colorParse, when: z.string() }).nullable().default(null),
   }),
   emphasisStyles: z
@@ -304,7 +309,21 @@ const RESPONSE_PARSE = z.object({
     lines: z.array(lookParse).min(1),
     wordColors: z.array(z.object({ line: z.number(), role: z.string(), color: colorParse, strokeColor: nullableColorParse })).default([]),
     wording: z.string().default(""),
-    band: z.object({ color: colorParse, topPercent: percent, heightPercent: percent }).nullable().default(null),
+    vertical: z.boolean().default(false),
+    band: z
+      .object({
+        color: colorParse,
+        topPercent: percent,
+        heightPercent: percent,
+        // 画素から測った時だけ入る(AIには聞かない)
+        xPercent: percent.optional(),
+        widthPercent: percent.optional(),
+        opacity: z.number().optional(),
+      })
+      .nullable()
+      .default(null),
+    columns: z.array(z.object({ xPercent: percent, topPercent: percent, fontSizePx: z.number() })).optional(),
+    seconds: z.number().optional(),
     intro: z.object({ seconds: positive, xPercent: percent, yPercent: percent, charHeightPercent: percent }).nullable().default(null),
   }),
   frames: z
@@ -354,6 +373,8 @@ const RESPONSE_PARSE = z.object({
       cornerRadiusPx: positive,
       content: z.enum(["image", "text", "none"]),
       name: textBlockParse.extend({ fromBottomPercent: percent }),
+      /** カードごとの中の色と名前の字の色(AIには聞かない。画素から測って、ツールが入れる)。 */
+      cards: z.array(z.object({ fill: z.object({ color: z.string(), opacity: z.number() }).optional(), nameColor: z.string().optional() })).optional(),
       contentText: textBlockParse.nullable().default(null),
       topic: z.object({ xPercent: percent, yPercent: percent, charHeightPercent: percent, look: lookParse }).nullable().default(null),
       marker: z
@@ -364,7 +385,7 @@ const RESPONSE_PARSE = z.object({
     .nullable()
     .default(null),
   cta: z
-    .object({ xPercent: percent, yPercent: percent, charHeightPercent: percent, maxWidthPercent: percent, look: lookParse, seconds: positive })
+    .object({ xPercent: percent, yPercent: percent, charHeightPercent: percent, maxWidthPercent: percent, look: lookParse, seconds: positive, /** 終わりの場面だけを見て確かめた時の、出始めの秒(AIには聞かない)。 */ start: z.number().optional() })
     .nullable()
     .default(null),
   note: z.string().default(""),
@@ -1164,6 +1185,9 @@ export const measureNameCenter = (
   const x0 = Math.max(0, Math.floor(((card.xPercent - card.widthPercent * 0.4) / 100) * width));
   const x1 = Math.min(width, Math.ceil(((card.xPercent + card.widthPercent * 0.4) / 100) * width));
   const bottom = Math.min(height - 1, Math.floor(((card.yPercent + card.heightPercent / 2 - 3 * (card.heightPercent / 100)) / 100) * height));
+  // 2026-12-13: 名前がカードの上の端のすぐ下にある手本(マウスピース)は、上から2割5分までを先に見る
+  const topRow = Math.max(0, Math.floor(((card.yPercent - card.heightPercent / 2 + card.heightPercent * 0.03) / 100) * height));
+  const upper = Math.floor(((card.yPercent - card.heightPercent / 4) / 100) * height);
   const middle = Math.max(0, Math.floor((card.yPercent / 100) * height));
   const minInk = Math.max(2, Math.round((x1 - x0) * 0.02));
   const inkRow = (y: number) => {
@@ -1174,6 +1198,16 @@ export const measureNameCenter = (
     }
     return count >= minInk && count < (x1 - x0) * 0.8;
   };
+  let first = -1;
+  let last = -1;
+  for (let y = topRow; y <= upper; y++) {
+    if (inkRow(y)) {
+      if (first < 0) first = y;
+      last = y;
+    } else if (first >= 0 && y - last > 2) break;
+  }
+  const inLower = Array.from({ length: Math.max(0, bottom - middle) }, (_, i) => middle + i).filter(inkRow).length;
+  if (first >= 0 && last < upper && last - first >= height * 0.012 && inLower < last - first) return (((first + last) / 2 + 0.5) / height) * 100;
   let end = -1;
   let start = -1;
   for (let y = bottom; y >= middle; y--) {
@@ -1206,12 +1240,25 @@ const toLook = (raw: RawLook): TemplateTextLook => ({
 });
 
 /** 読み取った答えを、型の形にする(数字を使える範囲に収める)。 */
+/** 手本に横書きの字幕が無い時の、字幕の上端(%)。 */
+const VERTICAL_CAPTION_TOP = 68;
+
 export const toReferenceTemplate = (raw: ExtractedTemplate, meta: { name: string; referenceIds: string[] }): ReferenceTemplate => {
   const captionSize = toReferenceLayout({ face: null, caption: { topPercent: raw.caption.topPercent, charHeightPercent: raw.caption.charHeightPercent }, title: null, frames: null }).caption?.fontSize ?? "large";
   const captionLook = toLook(raw.caption.look);
+  // 板の色があって縁が無い字幕は、AIが縁取り文字と答えていても、板の上の字として扱う
+  const onPlate = !!captionLook.bandColor && !captionLook.strokeColor;
+  const captionStyle = onPlate ? ("pill" as const) : raw.caption.style;
+  const plate = onPlate ? raw.caption.plate : undefined;
+  // 縦書きの言葉しか無い手本には、話した言葉の字幕が無い。縦書きの列の幅・位置を字幕に使うと1行2文字になるので、
+  // 色と書体だけ手本に合わせ、置き方はふつうの横書き(画面の下寄り・真ん中)にする
+  const vertical = raw.caption.vertical;
   const lineHeight = raw.caption.charHeightPercent * 1.3;
   // 字幕の下に見出し・カードがある時は、字幕の下の端を固定して、2行になったら上へ伸ばす(下の物に重ならないように)
-  const cardTop = raw.compare ? Math.min(raw.compare.yPercent - raw.compare.heightPercent / 2, raw.compare.topic ? raw.compare.topic.yPercent - raw.compare.topic.charHeightPercent : 100) : 100;
+  // 見出しが字幕より上にある手本(マウスピースの「食べ歩きが趣味」)では、見出しは字幕の下の物に数えない
+  // (数えていたので、字幕の下の端が39%になり、字幕が口の上に重なった。2026-12-13)
+  const topic = raw.compare?.topic && raw.compare.topic.yPercent > raw.caption.topPercent ? raw.compare.topic : null;
+  const cardTop = raw.compare ? Math.min(raw.compare.yPercent - raw.compare.heightPercent / 2, topic ? topic.yPercent - topic.charHeightPercent : 100) : 100;
   // ランキングで大きく出す写真が字幕の下にあり、横の範囲が字幕と重なる時は、写真の上の端も見る
   // (見ていなかったので、2行の字幕が下へ伸び、2行目が写真の下に隠れた。ランキング正解の30秒「チャーミング…」)
   const popup = raw.frames?.popup;
@@ -1276,23 +1323,26 @@ export const toReferenceTemplate = (raw: ExtractedTemplate, meta: { name: string
     kind,
     ...(raw.face && raw.face.heightPercent >= 3 ? { face: raw.face } : {}),
     caption: {
-      topPercent: raw.caption.topPercent,
+      topPercent: vertical ? VERTICAL_CAPTION_TOP : (plate?.topPercent ?? raw.caption.topPercent),
+      ...(vertical ? { fromVertical: true } : {}),
+      ...(plate ? { box: { widthPercent: Math.round((plate.rightPercent - plate.leftPercent) * 10) / 10, heightPercent: plate.heightPercent, radiusPx: 0 } } : {}),
       // K-11: 下に見出し・カードがある時は、いつも下の端を固定する(測った字幕が見出しに近い時に固定せず、2行の字幕が見出しに重なった)
-      ...(objectBelow < 100 ? { bottomPercent: Math.round(Math.min(captionBottom, objectBelow - 1) * 10) / 10 } : {}),
-      xPercent: clamp(raw.caption.xPercent, 15, 85),
-      maxWidthPercent: clamp(raw.caption.maxWidthPercent, 30, 96),
-      fontSize: captionSize,
+      ...(objectBelow < 100 && !vertical ? { bottomPercent: Math.round(Math.min(captionBottom, objectBelow - 1) * 10) / 10 } : {}),
+      xPercent: vertical ? 50 : plate ? Math.round(((plate.leftPercent + plate.rightPercent) / 2) * 10) / 10 : clamp(raw.caption.xPercent, 15, 85),
+      maxWidthPercent: vertical ? 80 : plate ? Math.round((plate.rightPercent - plate.leftPercent) * 10) / 10 : clamp(raw.caption.maxWidthPercent, 30, 96),
+      fontSize: vertical ? ("xlarge" as const) : captionSize,
       // 段階(特大など)の大きさと、手本から測った字の高さが1割以上違う時は、その倍率(日韓の手本は字の画素が4.1%で、特大の3.65%より大きかった)。
       // 測った高さは「字の画素の高さ ÷ INK_RATIO」。描いた字幕では、字の画素の高さが字の大きさの約94%(生成の実測)
       ...(() => {
+        if (vertical) return {};
         const wantedPx = ((raw.caption.charHeightPercent * INK_RATIO) / RENDERED_INK_RATIO / 100) * 1920;
         const ratio = wantedPx / (48 * CAPTION_FONT_SIZE_SCALE[captionSize]);
         return Math.abs(ratio - 1) >= 0.05 ? { sizeScale: Math.round(clamp(ratio, 0.7, 1.6) * 100) / 100 } : {};
       })(),
       fontFamily: captionLook.fontFamily ?? "Noto Sans JP",
-      style: raw.caption.style,
+      style: captionStyle,
       textColor: captionLook.color,
-      accentColor: raw.caption.style === "pill" ? captionLook.bandColor ?? "#000000" : captionLook.strokeColor ?? "#000000",
+      accentColor: captionStyle === "pill" ? captionLook.bandColor ?? "#000000" : captionLook.strokeColor ?? "#000000",
       ...(normalVariants.length > 0 ? { variants: normalVariants } : {}),
       // 2026-12-08 MASAKIさん: 大事な言葉や数字だけ色を変える所も、通常テロップの見た目として記録する(色は使う時に決めた5色へ寄せる)
       ...(raw.caption.accentWords && raw.caption.accentWords.color.toUpperCase() !== captionLook.color
@@ -1324,6 +1374,8 @@ export const toReferenceTemplate = (raw: ExtractedTemplate, meta: { name: string
       }),
       ...(raw.title.wording.trim() ? { wording: raw.title.wording.trim() } : {}),
       ...(raw.title.band && raw.title.band.heightPercent >= 1 ? { band: raw.title.band } : {}),
+      ...(raw.title.columns?.length ? { columns: raw.title.columns } : {}),
+      ...(raw.title.seconds ? { seconds: raw.title.seconds } : {}),
       ...(raw.title.intro && raw.title.intro.seconds >= 0.3
         ? {
             intro: {
@@ -1405,8 +1457,10 @@ export const toReferenceTemplate = (raw: ExtractedTemplate, meta: { name: string
             name: {
               fontSizePx: fontPx(raw.compare.name.charHeightPercent, 24, 100),
               look: toLook(raw.compare.name.look),
-              fromBottomPercent: clamp(raw.compare.name.fromBottomPercent, 1, raw.compare.heightPercent / 2),
+              // 名前がカードの上の方にある手本もある(前は真ん中までで止めていた)
+              fromBottomPercent: clamp(raw.compare.name.fromBottomPercent, 1, raw.compare.heightPercent * 0.97),
             },
+            ...(raw.compare.cards?.length ? { cards: raw.compare.cards } : {}),
             ...(raw.compare.contentText
               ? { contentText: { fontSizePx: fontPx(raw.compare.contentText.charHeightPercent, 24, 110), look: toLook(raw.compare.contentText.look) } }
               : {}),
@@ -1805,12 +1859,15 @@ export const measureInkHeight = (
     }
     return false;
   };
+  // 薄い色の字(ピンクなど)では、縁の外側の白い線を字と数えない(看護師の「完璧」で、白い線まで入れて5.3%を7.3%と測った)
+  const pale = Math.min(...target) < 225 && Math.min(...target) > 150;
+  const isInk = (rgb: Rgb) => distance(rgb, target) < 55 && !(pale && Math.min(...rgb) >= 235);
   const minCount = Math.max(2, Math.round((x1 - x0) * 0.02));
   const rows: boolean[] = [];
   for (let y = y0; y < y1; y++) {
     let count = 0;
     for (let x = x0; x < x1; x++) {
-      if (distance(at(x, y), target) < 55 && nearEdge(x, y)) count++;
+      if (isInk(at(x, y)) && nearEdge(x, y)) count++;
     }
     rows.push(count >= minCount);
   }
@@ -1960,6 +2017,62 @@ const checkIntro = async (raw: ExtractedTemplate, file: StyleReferenceFile, dura
   };
 };
 
+/** 最後の一言を聞き直す指示文。 */
+export const CTA_CHECK_PROMPT = (times: number[]) => `
+上は、見た目の手本の動画の、終わりの場面の絵です(${times.map((t) => `${t.toFixed(1)}秒`).join("・")})。赤紫の線は5%ごとの目盛り(数字は%)。
+この中に、見ている人への最後の案内の文字(「気になる方はプロフィールのリンクから」「お問い合わせください」「ご予約ください」「公式LINEから」など)が出ていますか。
+- 出ていれば found=true。seconds=その文字が初めて写っている絵の秒数、endSeconds=最後に写っている絵の秒数。
+  look=その文字の見た目(look.seconds は、その文字がはっきり写っている絵の秒数。look.box は文字の固まりの箱)。
+  xPercent・yPercent=文字の固まりの中心。charHeightPercent=漢字1文字の高さ(画面の高さに対する%)。maxWidthPercent=一番長い行の横幅(%)。
+- 動画のタイトル、問題や順位の番号、話した言葉をそのまま流しているだけの字幕、TikTokのロゴ・投稿者名・検索の枠は、最後の案内ではない。
+- 最後の案内の文字が無ければ found=false(数字は0、文字は空、色はnull)。
+`.trim();
+
+/** 型を読んだ時の「最後の一言」の答えが、動画の終わりの場面の物か(看護師の手本では、3秒の「1/8問」を答えた)。 */
+export const ctaLooksReal = (cta: { look: { seconds: number }; seconds: number } | null, duration: number): boolean =>
+  !!cta && cta.look.seconds >= duration - cta.seconds - 2 && cta.look.seconds <= duration;
+
+/**
+ * 最後の一言を、終わりの場面だけを見せて確かめる。全体の型を読む時は見る物が多くて、最後の一言を見落としたり、
+ * 別の文字を答えたりするため(2026-12-13 マウスピース・有名人の歯は見落とし、看護師は問題番号を答えた)。答えが終わりの場面の物なら聞き直さない。
+ */
+const checkCta = async (raw: ExtractedTemplate, file: StyleReferenceFile, duration: number): Promise<ExtractedTemplate> => {
+  if (file.kind !== "video" || duration <= 8 || ctaLooksReal(raw.cta, duration)) return raw;
+  const times = Array.from({ length: 13 }, (_, i) => Math.round((duration - 6.4 + i * 0.5) * 10) / 10);
+  const parts: Part[] = [];
+  for (const seconds of times) {
+    const png = await stillAt(file, seconds).catch(() => null);
+    if (png) parts.push({ text: `【${seconds.toFixed(1)}秒】` }, { inlineData: { mimeType: "image/png", data: png.toString("base64") } });
+  }
+  const answer = await askJson({
+    model: STEP_MODEL,
+    label: "見た目の手本の最後の一言",
+    timeoutMs: EXTRACT_TIMEOUT_MS,
+    parts: [{ text: RGB_RULE }, ...parts, { text: CTA_CHECK_PROMPT(times) }],
+    schema: obj({ found: { type: Type.BOOLEAN }, text: str, seconds: num, endSeconds: num, xPercent: num, yPercent: num, charHeightPercent: num, maxWidthPercent: num, look: { ...lookSchema, nullable: true } }),
+    parse: z.object({ found: z.boolean(), text: z.string().default(""), seconds: positive, endSeconds: positive, xPercent: percent, yPercent: percent, charHeightPercent: percent, maxWidthPercent: percent, look: lookParse.nullable().catch(null) }),
+  }).catch((error: unknown) => {
+    console.warn("[exactCopy] 最後の一言を確かめられませんでした", error);
+    return null;
+  });
+  if (!answer) return { ...raw, cta: null };
+  const ok = answer.found && answer.look && answer.charHeightPercent > 0 && answer.seconds >= duration - 8;
+  console.info(`[exactCopy] 最後の一言を終わりの場面で確かめた: ${ok ? `「${answer.text.replace(/\n/g, "")}」${answer.seconds}〜${answer.endSeconds}秒・縦${answer.yPercent}%` : "無し"}(はじめの答え: ${raw.cta ? `${raw.cta.look.seconds}秒・縦${raw.cta.yPercent}%` : "無し"})`);
+  if (!ok || !answer.look) return { ...raw, cta: null };
+  return {
+    ...raw,
+    cta: {
+      xPercent: answer.xPercent,
+      yPercent: answer.yPercent,
+      charHeightPercent: answer.charHeightPercent,
+      maxWidthPercent: answer.maxWidthPercent,
+      look: answer.look,
+      seconds: Math.max(1, Math.round((Math.min(duration, answer.endSeconds + 0.5) - answer.seconds) * 10) / 10),
+      start: answer.seconds,
+    },
+  };
+};
+
 /** 1秒ごとに読んだ字幕(AIが答えた見た目と、その秒の画面で測った色)。 */
 export type SeenCaption = {
   seconds: number;
@@ -2052,6 +2165,23 @@ const surveyLooksByFile = new Map<string, { text: string; fill: string; edge: st
 /** 手本ごとの、ふつうの字幕が出ていた秒(字幕の色を画素から直接測る時に使う)。 */
 const normalCaptionSecondsByFile = new Map<string, number[]>();
 
+/**
+ * 字幕の読み取りの答えの箱を、中心の位置にそろえる。AIは xPercent・yPercent を、箱の中心ではなく左上の角で答えることがある
+ * (2026-12-13: 2つの手本の5回の答えが全部、左上の角だった。中心と読んでいたので、測る所が左上へずれ、となりの物の色や大きさを測った)。
+ * 字幕は横の中心がそろうので、「左端+幅の半分」の方が字幕の中心に近ければ、左上の角の答えとみて直す。
+ */
+export const centeredBoxes = <T extends { box: RawLook["box"] }>(items: T[], captionX: number): T[] => {
+  if (items.length === 0) return items;
+  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  const asCenter = Math.abs(mean(items.map((item) => item.box.xPercent)) - captionX);
+  const asCorner = Math.abs(mean(items.map((item) => item.box.xPercent + item.box.widthPercent / 2)) - captionX);
+  if (asCorner + 5 >= asCenter) return items;
+  return items.map((item) => ({
+    ...item,
+    box: { ...item.box, xPercent: item.box.xPercent + item.box.widthPercent / 2, yPercent: item.box.yPercent + item.box.heightPercent / 2 },
+  }));
+};
+
 const surveyCaptions = async (raw: ExtractedTemplate, file: StyleReferenceFile, duration: number): Promise<ExtractedTemplate> => {
   if (file.kind !== "video" || duration <= 2) return raw;
   const band = captionBand(raw);
@@ -2110,7 +2240,7 @@ const surveyCaptions = async (raw: ExtractedTemplate, file: StyleReferenceFile, 
   const chunks = Array.from({ length: Math.ceil(framesAt.length / CHUNK) }, (_, i) => framesAt.slice(i * CHUNK, (i + 1) * CHUNK));
   const answers = await Promise.all(chunks.map(ask));
   console.info(`[exactCopy] 字幕の読み取り: ${chunks.map((chunk, i) => `${chunk[0].seconds}〜${chunk[chunk.length - 1].seconds}秒の${chunk.length}枚中${answers[i].captions.length}枚`).join("・")}`);
-  const survey = { captions: answers.flatMap((answer) => answer.captions) };
+  const survey = { captions: answers.flatMap((answer) => centeredBoxes(answer.captions, raw.caption.xPercent)) };
   // 1秒ごとに、その秒の画面で色を測る(同じ秒を2度答えた時は、先の答えだけ)
   const seen: SeenCaption[] = [];
   for (const item of survey.captions) {
@@ -2178,8 +2308,9 @@ const surveyCaptions = async (raw: ExtractedTemplate, file: StyleReferenceFile, 
   const near = (a: string | null, b: string | null) => !!a && !!b && distance(hexToRgb(a), hexToRgb(b)) <= 60;
   // ふつうの字幕と同じ見た目か。画面で測れた秒は測った色で、測れなかった秒はAIの答えた字・縁・光の色で比べる
   // (手本の予約の案内は、AIの答えた色だと水色の字・白い縁で、ふつうの字幕と同じに見える。光の色(黄色)だけが違う)
+  // 縁の無い字どうしは、字の色だけで比べる(看護師の白い箱の黒い字が、全部「ふつうでない」と数えられ、強調の割合が100%になった。2026-12-13)
   const pairNear = (fill: string, edge: string | null, f2: string, e2: string | null) =>
-    (near(fill, f2) && near(edge, e2)) || (near(fill, e2) && near(edge, f2));
+    (near(fill, f2) && (near(edge, e2) || (!edge && !e2))) || (near(fill, e2) && near(edge, f2));
   const measuredNormal = normal.find((m) => m.measured);
   const aiNormal = normal.find((m) => !m.measured) ?? normal[0];
   const looksNormal = (item: SeenCaption) => {
@@ -2213,7 +2344,14 @@ const surveyCaptions = async (raw: ExtractedTemplate, file: StyleReferenceFile, 
     const members = mostCommon((candidates.length > 0 ? candidates : items).map((item) => groupOf.get(item)!));
     runs.unshift({ members, items });
   }
-  const tailStart = runs[0]?.items[0].seconds ?? Infinity;
+  // 最後の一言を終わりの場面で確かめた時は、その出始めより前のまとまりは締めの段ではない(看護師の「完璧」は強調)。
+  // 残りが1つなら段は作らず、確かめた最後の一言をそのまま使う(1秒ごとの読みは終わりの2.5秒を見ないので、段の長さが短くなる)
+  const ctaStart = raw.cta?.start;
+  if (ctaStart !== undefined) {
+    const inCta = runs.filter((run) => run.items[0].seconds >= ctaStart - 0.3);
+    runs.splice(0, runs.length, ...(inCta.length >= 2 ? inCta : []));
+  }
+  const tailStart = runs[0]?.items[0].seconds ?? ctaStart ?? Infinity;
   // ふつうの字幕を画素から直接測る秒。締めの段の秒は入れない(日韓の手本で、締めの「ご予約ください」(水色の字・黄色い光)を
   // ふつうの字幕として測った)。締めが無い時も、終わりの6秒は入れない
   normalCaptionSecondsByFile.set(
@@ -2259,7 +2397,9 @@ const surveyCaptions = async (raw: ExtractedTemplate, file: StyleReferenceFile, 
     console.info(`[exactCopy] 締めの段: ${ctaStages.map((stage) => `「${stage.text.replace(/\n/g, "")}」(字${stage.look.color}・縁${stage.look.strokeColor ?? stage.look.bandColor ?? "なし"}・${stage.seconds}秒)`).join(" → ")}`);
   // 締めの段にしか出ない組は、強調の種類に入れない
   const stageOnly = new Set(runs.filter((run) => run.members.every((m) => m.seconds >= tailStart)).map((run) => run.members));
-  const others = ctaStages ? rest.filter((members) => !stageOnly.has(members)) : rest;
+  const others = (ctaStages ? rest.filter((members) => !stageOnly.has(members)) : rest).filter(
+    (members) => ctaStart === undefined || members.some((m) => m.seconds < ctaStart - 0.3)
+  );
   const cta = raw.cta;
   // K-12: ふつうの字幕の横の中心と幅を、画面から測る(測れた秒が3つ以上ある時だけ。幅は広い方から1割の所)
   const spans = normal.flatMap((m) => {
@@ -2287,7 +2427,7 @@ const surveyCaptions = async (raw: ExtractedTemplate, file: StyleReferenceFile, 
       : null;
   // 強調の割合: 締めの段より前の、文言ごとのまとまりのうち、ふつうの字幕と違う見た目(半分より多い秒がふつうでない)だった数
   // (日韓の手本は約26個のうち12個が色・書体違いだったのに、工程10が「3割まで」で14%しか強調しなかったため)
-  const bodyRuns = textRuns.filter((items) => items[0].seconds < (ctaStages ? tailStart : Infinity) && items.some((item) => item.text.trim().length > 0));
+  const bodyRuns = textRuns.filter((items) => items[0].seconds < (ctaStages ? tailStart : ctaStart ?? Infinity) && items.some((item) => item.text.trim().length > 0));
   const emphasizedRuns = bodyRuns.filter((items) => items.filter((item) => !looksNormal(item)).length * 2 > items.length).length;
   const emphasisShare = bodyRuns.length >= 5 ? Math.round((emphasizedRuns / bodyRuns.length) * 100) / 100 : undefined;
   if (emphasisShare !== undefined) console.info(`[exactCopy] 強調の割合: 字幕${bodyRuns.length}個のうち${emphasizedRuns}個(${Math.round(emphasisShare * 100)}%)`);
@@ -2318,6 +2458,9 @@ const surveyCaptions = async (raw: ExtractedTemplate, file: StyleReferenceFile, 
 /** テロップの画素を直接測った結果(手本ごと。樹形図・報告に使う)。 */
 export const telopMeasureByFile = new Map<string, { id: string; what: string; before: string; after: string | null; seconds: string }[]>();
 
+/** 2つの色が近いか(差60以内)。 */
+const hexNear = (a: string | null, b: string | null) => !!a && !!b && distance(hexToRgb(a), hexToRgb(b)) <= 60;
+
 /**
  * 字幕・強調・締めのテロップの色を、テロップの画素そのものから測り直す(telopPixels.ts)。
  * 測る秒: 強調は、その見た目が出ていた秒(最大6つ)。ふつうの字幕は、ふつうの字幕が出ていた秒(最大6つ)。締めは、その段の秒。
@@ -2335,7 +2478,6 @@ const measureTelopsDirect = async (refined: ExtractedTemplate, slots: LookSlot[]
     .filter((slot) => !(slot.id === "caption" || /^emphasis\d+$/.test(slot.id) || /^stage\d+$/.test(slot.id) || slot.id === "cta"))
     .map((slot) => ({ fill: slot.look.color, edge: slot.look.bandColor ?? slot.look.strokeColor ?? null }))
     .filter((look) => look.edge);
-  const hexNear = (a: string | null, b: string | null) => !!a && !!b && distance(hexToRgb(a), hexToRgb(b)) <= 60;
   for (const slot of slots) {
     const emphasis = /^emphasis(\d+)$/.exec(slot.id);
     const isTelop = slot.id === "caption" || emphasis || /^stage\d+$/.test(slot.id) || slot.id === "cta";
@@ -2366,13 +2508,22 @@ const measureTelopsDirect = async (refined: ExtractedTemplate, slots: LookSlot[]
     const sameAs = (result: { fill: string; edge: string | null }, look: { fill: string; edge: string | null }) => hexNear(result.fill, look.fill) && hexNear(result.edge, look.edge);
     const counted =
       slot.id === "caption"
-        ? results
+        ? // 見出しやカードの名前と同じ組は、ふつうの字幕がその組と読まれている時だけ数える(マウスピースの「人前で喋る仕事」(白い帯に黒い字)を字幕として測った)
+          results.filter((result) => {
+            const now = { fill: slot.look.color, edge: slot.look.strokeColor ?? slot.look.bandColor ?? null };
+            return !result || !otherLooks.some((look) => sameAs(result, look) && !sameAs(now, look));
+          })
         : results.filter((result) => !result || !((captionLook && sameAs(result, captionLook)) || otherLooks.some((look) => sameAs(result, look))));
-    const best = commonTelop(counted);
+    // 1秒ごとの調べと拡大した絵で読んだ組(字と縁。入れ替えは可)と同じ秒だけ数える
+    // (マウスピースの手本で、字幕のすぐ下のカードの名前(青い字・白い縁)や見出しを測った秒の方が多くなり、水色の字幕が青や黒になった)
+    const known = { fill: slot.look.color, edge: slot.look.strokeColor ?? slot.look.bandColor ?? null };
+    const agreed = counted.filter((result) => !!result?.edge && (sameAs(result, known) || sameAs({ fill: result.edge, edge: result.fill }, known)));
+    const best = commonTelop(known.edge ? agreed : counted);
     // ふつうの字幕は、測れた秒の半分より多くで同じ組で、しかも3秒以上の時に採る(測った秒の数で割ると、測れない秒が多い手本で採れず、
     // ランキングの手本で、強調を測る時にふつうの字幕の秒を除けなくなった)
     const captionOk = (b: typeof best) => !!b?.edge && b.count * 2 > b.total && b.count >= 3;
     if (slot.id === "caption" && best?.edge && captionOk(best)) captionMeasured = { fill: best.fill, edge: best.edge };
+    else if (slot.id === "caption" && slot.look.strokeColor && known.edge) captionMeasured = { fill: known.fill, edge: known.edge };
     const band = Boolean(slot.look.bandColor);
     const before = `字${slot.look.color}・${band ? "帯" : "縁"}${(band ? slot.look.bandColor : slot.look.strokeColor) ?? "なし"}`;
     // ふつうの字幕は、測った秒の半分より多くで同じ組の時だけ(半分ちょうどは、別の見た目が混ざっている)
@@ -2385,6 +2536,27 @@ const measureTelopsDirect = async (refined: ExtractedTemplate, slots: LookSlot[]
       seconds: `${best ? `${best.count}/${best.total}秒で同じ組(測った${times.length}秒)` : `0/${times.length}秒`}${best && !best.edge ? "(縁を分けられない)" : ""}`,
     });
     if (!usable) continue;
+    // 2026-12-13: 板の上の字で、測れた組の字も板もAIの答えと別の色なら、板のとなりの札などを測っている(白い板に黒い字の手本で、青い札に白い字を測った)
+    if (band && !hexNear(best.fill, slot.look.color) && !hexNear(best.edge, slot.look.bandColor)) {
+      report[report.length - 1].after = null;
+      continue;
+    }
+    // 2026-12-13: 縁も帯も無いと読んだ字で、字の色が前の答えと別の色なら、となりの物を測っている
+    // (看護師の白い箱の黒い字が、箱の角の赤い札の白い字になった)
+    if (!slot.look.strokeColor && !slot.look.bandColor && !hexNear(best.fill, slot.look.color)) {
+      report[report.length - 1].after = null;
+      continue;
+    }
+    // 2026-12-13: 2場面以下でしか測れず、字と縁の組が(入れ替えて比べても)前の答えと違うなら、服や背景・ふつうの字幕を測っているので採らない
+    // (看護師の「完璧」(ピンクの字・青い縁)が、白い服や肌の色になった)
+    const beforeLook = { fill: slot.look.color, edge: band ? slot.look.bandColor : slot.look.strokeColor };
+    if (slot.id !== "caption" && beforeLook.edge && best.count <= 2) {
+      const measuredLook = { fill: best.fill, edge: best.edge };
+      if (!sameAs(measuredLook, beforeLook) && !sameAs({ fill: best.edge!, edge: best.fill }, beforeLook)) {
+        report[report.length - 1].after = null;
+        continue;
+      }
+    }
     // slot.look も書き換える(setLook は型の側だけを書き換えるので、後の処理が読む slot.look が古い色のままになり、AIの答えの色が型に戻っていた)
     slot.look = { ...slot.look, color: best.fill, strokeColor: band ? null : best.edge, bandColor: band ? best.edge : null };
     slot.setLook(slot.look);
@@ -2476,15 +2648,54 @@ export const patrolTelops = async (
   return found;
 };
 
+/** タイトルの固まりの上と下で、縁のすぐ外側にもう1本の線(黒い線など)があるか。線と背景の色がはっきり違う時だけ、その色を返す。 */
+export const outerEdgeOf = (
+  color: Uint8Array,
+  width: number,
+  height: number,
+  area: { left: number; right: number; top: number; bottom: number },
+  stroke: string
+): string | null => {
+  const target = hexToRgb(stroke);
+  const at = (x: number, y: number): Rgb => {
+    const i = (Math.max(0, Math.min(height - 1, y)) * width + x) * 3;
+    return [color[i], color[i + 1], color[i + 2]];
+  };
+  const top = Math.round((area.top / 100) * height);
+  const bottom = Math.round((area.bottom / 100) * height);
+  const reach = Math.round(height * 0.012);
+  const middle = (list: Rgb[]) => ([0, 1, 2] as const).map((c) => list.map((rgb) => rgb[c]).sort((a, b) => a - b)[list.length >> 1]) as Rgb;
+  // 影のように右下へずれた線は、上側では細くて見えないので、下側・上側を別々に見る
+  for (const [edge, step] of [[bottom, -1], [top, 1]] as const) {
+    const samples: { near: Rgb; far: Rgb }[] = [];
+    for (let x = Math.round((area.left / 100) * width); x < (area.right / 100) * width; x += 2) {
+      // 外から内へ進み、縁の色が2画素続く所を縁の始まりとする
+      for (let d = -reach; d <= reach * 2; d++) {
+        const y = edge + d * step;
+        if (distance(at(x, y), target) > 50 || distance(at(x, y + step), target) > 50) continue;
+        samples.push({ near: at(x, y - 4 * step), far: at(x, y - 18 * step) });
+        break;
+      }
+    }
+    if (samples.length < 40) continue;
+    const outer = middle(samples.map((sample) => sample.near));
+    const back = middle(samples.map((sample) => sample.far));
+    const same = samples.filter((sample) => distance(sample.near, outer) <= 70).length;
+    if (process.env.EXACT_COPY_DEBUG) console.info(`[exactCopy] タイトルの外側の線(${step < 0 ? "下" : "上"}): ${samples.length}か所・すぐ外${rgbToHex(outer)}・背景${rgbToHex(back)}・そろった割合${(same / samples.length).toFixed(2)}`);
+    if (same >= samples.length * 0.5 && distance(outer, back) > 90 && distance(outer, target) > 120) return rgbToHex(outer);
+  }
+  return null;
+};
+
 /**
  * K-15: タイトルの行ごと・言葉ごとの字と縁の色と範囲を、間の離れた16枚の場面で変わらない画素から測る(stableTitle.ts)。
  * AIからは、おおよその高さと行の数だけを使う。測れない時(タイトルが途中で変わる等)は null。
  */
-const measureStableTitle = async (
+export const measureStableTitle = async (
   refined: ExtractedTemplate,
   file: StyleReferenceFile,
   from: number
-): Promise<(TitleLineLayers[] & { settledAt?: number | null }) | null> => {
+): Promise<(TitleLineLayers[] & { settledAt?: number | null; box?: TitleBox; intro?: { seconds: number; xPercent: number; yPercent: number; charHeightPercent: number } }) | null> => {
   if (file.kind !== "video" || file.youtubeUrl) return null;
   const lines = refined.title.lines;
   if (lines.length === 0) return null;
@@ -2504,7 +2715,9 @@ const measureStableTitle = async (
   const top = Math.max(0, Math.min(...lines.map((line) => line.box.yPercent - line.box.heightPercent)) - 6);
   const bottom = Math.min(50, Math.max(...lines.map((line) => line.box.yPercent + line.box.heightPercent)) + 6);
   const found = findTitleLayers(image, { top, bottom }, lines.length, undefined, lines.map((line) => line.box.yPercent));
-  if (!found || found.length !== lines.length) return null;
+  if (!found) return null;
+  const introFirst = refined.title.intro && refined.title.intro.seconds >= 1.5;
+  if (found.length !== lines.length && !introFirst) return null;
   // K-22: 冒頭の大きなタイトルが終わる秒(タイトルがいつもの所に収まる秒)を、0.1秒ごとの場面と変わらない画素の絵を比べて測る。
   // AIの答えは読むたびに0.5〜1.8秒と変わり、0.5秒の時は1秒の時点でもう消えていた
   const left = Math.max(0, Math.floor((Math.min(...found.map((line) => line.left)) / 100) * width));
@@ -2543,7 +2756,80 @@ const measureStableTitle = async (
       }
     }
   console.info(`[exactCopy] 冒頭の大きなタイトルが終わる秒: ${settledAt ?? "測れない"}(目安の違い${baseline?.toFixed(1) ?? "なし"})`);
-  return Object.assign(found, { settledAt });
+  // 2026-12-13: 冒頭に同じタイトルを大きく出す手本では、色・行ごとの大きさ・言葉の範囲を、大きく出ている間の絵から測る。
+  // いつもの所の小さいタイトルは字が細かく、縁と字が混ざって測れなかった(「この歯になりたい」の手本で、黒い字・白い縁の行が白い字・黒い縁になり、
+  // 黒い縁の色が言葉の色に入って、生成の「治療法」が黒い字・黒い縁になった)
+  // AIが「冒頭に大きく出していない」と答えても、いつもの所に2秒以上タイトルが無ければ、画面の真ん中あたりを探す
+  // (同じ手本でも、読むたびに「出している」「出していない」に分かれた)
+  const intro = refined.title.intro;
+  if (settledAt !== null && settledAt >= 2) {
+    const big: Uint8Array[] = [];
+    for (let i = 0; i < count; i++) {
+      const seconds = Math.round((settledAt * 0.45 + ((settledAt - 0.35 - settledAt * 0.45) * i) / (count - 1)) * 100) / 100;
+      const frame = await rgbFrameAt(file, seconds, width, height).catch(() => null);
+      if (frame && frame.length >= width * height * 3) big.push(new Uint8Array(frame.buffer, frame.byteOffset, width * height * 3));
+    }
+    const half = intro ? (intro.charHeightPercent * 1.35 * lines.length) / 2 + intro.charHeightPercent : 0;
+    const area = intro ? { top: Math.max(0, intro.yPercent - half), bottom: Math.min(100, intro.yPercent + half) } : { top: 30, bottom: 80 };
+    const layers = big.length >= count / 2 ? findTitleLayers(stableImageOf(big, width, height), area, lines.length) : null;
+    const widthOf = (list: TitleLineLayers[]) => Math.max(...list.map((l) => l.right)) - Math.min(...list.map((l) => l.left));
+    if (
+      layers &&
+      layers.length === lines.length &&
+      layers.every((line) => line.segments.some((segment) => segment.stroke)) &&
+      (intro || widthOf(layers) >= widthOf(found) * 1.3)
+    ) {
+      const span = (list: TitleLineLayers[]) => ({ left: Math.min(...list.map((l) => l.left)), right: Math.max(...list.map((l) => l.right)), top: list[0].top, bottom: list[list.length - 1].bottom });
+      const from = span(layers);
+      const to = span(found);
+      const scale = (to.right - to.left) / (from.right - from.left);
+      const middle = (to.top + to.bottom) / 2;
+      const fromMiddle = (from.top + from.bottom) / 2;
+      const round1 = (value: number) => Math.round(value * 10) / 10;
+      const mapX = (x: number) => round1(to.left + (x - from.left) * scale);
+      const mapY = (y: number) => round1(middle + (y - fromMiddle) * scale);
+      // 外側の線は、大きく出ている間は暗い服に溶けることがあるので、いつもの所で取れた物も使う
+      const outers = found.flatMap((line) => line.segments).filter((segment) => segment.outer && segment.stroke);
+      const mapped: TitleLineLayers[] = layers.map((line) => ({
+        top: mapY(line.top),
+        bottom: mapY(line.bottom),
+        left: mapX(line.left),
+        right: mapX(line.right),
+        segments: line.segments.map((segment) => {
+          const strokeWidthPx = segment.strokeWidthPx !== null ? Math.max(1, round1(segment.strokeWidthPx * scale)) : null;
+          const outer = segment.outer ?? outers.find((other) => segment.stroke && distance(hexToRgb(other.stroke!), hexToRgb(segment.stroke)) <= 60 && distance(hexToRgb(other.outer!), hexToRgb(segment.stroke)) > 120)?.outer ?? null;
+          return {
+            ...segment,
+            left: mapX(segment.left),
+            right: mapX(segment.right),
+            strokeWidthPx,
+            outer,
+            outerWidthPx: outer ? Math.max(1, round1(segment.outer && segment.outerWidthPx ? segment.outerWidthPx * scale : strokeWidthPx ?? 3)) : null,
+          };
+        }),
+      }));
+      console.info(`[exactCopy] タイトルの色と行の大きさは、冒頭に大きく出ている間(${(settledAt * 0.45).toFixed(1)}〜${(settledAt - 0.35).toFixed(1)}秒)の絵から測った(いつもの所の大きさの${(1 / scale).toFixed(2)}倍)`);
+      // 外側の線が取れなかった時は、いつもの所の、固まり全体の上と下の外側の画素で確かめる
+      const strokes = mapped.flatMap((line) => line.segments).filter((segment) => segment.stroke);
+      if (strokes.length > 0 && strokes.every((segment) => !segment.outer)) {
+        const outer = outerEdgeOf(image.color, width, height, to, strokes[0].stroke!);
+        if (outer)
+          for (const segment of strokes) {
+            segment.outer = outer;
+            segment.outerWidthPx = segment.strokeWidthPx ?? 3;
+          }
+      }
+      const measuredIntro = {
+        seconds: settledAt,
+        xPercent: round1((from.left + from.right) / 2),
+        yPercent: round1(fromMiddle),
+        charHeightPercent: round1([...layers.map((line) => line.bottom - line.top)].sort((a, b) => a - b)[layers.length >> 1]),
+      };
+      return Object.assign(mapped, { settledAt, intro: measuredIntro });
+    }
+  }
+  if (found.length !== lines.length) return null;
+  return Object.assign(found, { settledAt, box: found.box });
 };
 
 const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | undefined): Promise<ExtractedTemplate> => {
@@ -2552,7 +2838,8 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
   // タイトルは、冒頭に大きく出している間ではなく、いつもの所に収まった後で測る
   // (冒頭の大きなタイトルの秒数は読み取るたびにぶれるので、少なくとも5秒より後にする。タイトルは動画のあいだずっと同じ所にある)
   const settled = Math.max(5, refined.title.intro ? refined.title.intro.seconds + 2.5 : 0);
-  refined.title.lines = refined.title.lines.map((line) => (line.seconds < settled ? { ...line, seconds: settled } : line));
+  // 縦書きのタイトルは、冒頭だけ出て消える手本があるので、AIの答えた秒のまま測る(5秒より後にすると、別の言葉を測った)
+  if (!refined.title.vertical) refined.title.lines = refined.title.lines.map((line) => (line.seconds < settled ? { ...line, seconds: settled } : line));
   // K-23: ランキングの順位の数字は、枠がまだ空の冒頭(大きなタイトルの直後)で測る。枠に写真が入った後で測ると、
   // 写真の肌色に色を寄せ(ランキングの正解で「3位」が茶色)、字の高さも写真の中の物を数えて大きくなった(手本の約1.5倍)
   if (refined.frames && refined.frames.content === "image") {
@@ -2662,6 +2949,19 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
         .forEach((segment, k) => words.push({ line: i + 1, role: roles[k] ?? "強調する言葉", color: segment.fill, strokeColor: segment.stroke }));
     });
     refined.title.wordColors = words;
+    // 2026-12-13: タイトルの後ろの四角い板が画素から取れた時は、上下左右の範囲と色をそのまま使う(画面の端まで続かない板もある)
+    const box = stableTitle.box;
+    if (box) {
+      refined.title.band = {
+        color: box.color,
+        topPercent: box.top,
+        heightPercent: Math.round((box.bottom - box.top) * 10) / 10,
+        xPercent: Math.round(((box.left + box.right) / 2) * 10) / 10,
+        widthPercent: Math.round((box.right - box.left) * 10) / 10,
+        opacity: 1,
+      };
+      console.info(`[exactCopy] タイトルの後ろの板を画素から測った: 色${box.color}・横${box.left}〜${box.right}%・縦${box.top}〜${box.bottom}%`);
+    }
     // K-22: 冒頭の大きなタイトルの長さは、タイトルがいつもの所に収まった秒にする
     const settledAt = stableTitle.settledAt;
     if (settledAt !== undefined && settledAt !== null) {
@@ -2832,6 +3132,8 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       if (tried) console.info(`[exactCopy] ${slot.id}「${text}」: 一番近いのは ${tried.fontFamily}${tried.swapped ? "(字と縁の色を入れ替え)" : ""}・似かた${tried.score.toFixed(2)}`);
       const match = tried && tried.score >= MIN_MATCH_SCORE ? tried : null;
       if (match) fontConfirmed.add(slot.id);
+      if (match && slot.id === "caption" && file) captionFontConfirmed.add(file.absolutePath);
+      if (match && slot.id.startsWith("title") && file) titleFontScores.set(`${file.absolutePath}:${slot.id}`, { score: match.score, font: match.fontFamily });
       if (match) {
         // E44: 重なりの順番で字の中の色が決まっている時は、描いて比べた結果で入れ替えない(太い縁の方が字の形に似て見えるため)
         if (match.swapped && strokeColor && layered === null) [color, strokeColor] = [strokeColor, color];
@@ -2839,6 +3141,15 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
         const fontFamily = match.scoreOfCurrent !== undefined && match.score - match.scoreOfCurrent <= 0.05 ? slot.look.fontFamily : match.fontFamily;
         slot.setLook({ ...slot.look, fontFamily, color, strokeColor, bandColor, glowColor: titleOnly ? null : keepGlow(slot.look.glowColor, measured, [color, strokeColor, bandColor]) });
         console.info(`[exactCopy] ${slot.id}「${text}」: 描いて比べて ${match.fontFamily}${match.swapped ? "・字と縁の色を入れ替え" : ""}(似かた${match.score.toFixed(2)})`);
+      }
+    }
+    let glowOf: string | null = null;
+    if (!strokeColor && !bandColor && !titleOnly && (slot.id === "cta" || slot.id.startsWith("emphasis"))) {
+      const glow = measureGlow(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, color);
+      if (glow) {
+        glowOf = glow;
+        slot.setLook({ ...slot.look, color, strokeColor, bandColor, glowColor: glow });
+        console.info(`[exactCopy] ${slot.id}: 字のまわりの光を画素から測った: ${glow}`);
       }
     }
     // 締めの段の縁の外側のもう1層(線か光)。光は、字・縁と離れた色の時だけ入れる(手本の「ご予約ください!」の黄色い光)
@@ -2895,11 +3206,29 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
     }
     // EC-9: 強調とふつうの字幕の字の高さを測って、強調の大きさ(倍)を出す
     if (slot.id === "caption" || slot.id.startsWith("emphasis") || slot.id.startsWith("title")) {
-      const inkHeight = measureInkHeight(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, color, strokeColor ?? bandColor);
+      const inkBox = slot.look.box;
+      // 縁の無い白い字は、まわりの光のそばの画素だけを数える(白い服まで数えて、字の3倍の高さになった)
+      const around = strokeColor ?? bandColor ?? glowOf;
+      let inkHeight = measureInkHeight(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, inkBox, color, around);
+      // 強調は、出始めに一瞬大きくなる動きがあるので、出ていた秒(最大6つ)の真ん中の値にする
+      const seenAt = slot.id.startsWith("emphasis") ? refined.emphasisStyles[Number(slot.id.slice("emphasis".length)) - 1]?.seen ?? [] : [];
+      if (seenAt.length >= 2 && file.kind === "video") {
+        const step = Math.max(1, Math.floor(seenAt.length / 6));
+        const inks: number[] = [];
+        for (const seconds of seenAt.filter((_, i) => i % step === 0)) {
+          const shot = await frameOf(seconds);
+          if (!shot || shot.length < SAMPLE_WIDTH * SAMPLE_HEIGHT * 3) continue;
+          const one = measureInkHeight(shot, SAMPLE_WIDTH, SAMPLE_HEIGHT, inkBox, color, around);
+          if (one !== null && one >= 0.8 && one <= 15) inks.push(one);
+        }
+        if (inks.length >= 2) inkHeight = inks.sort((a, b) => a - b)[(inks.length - 1) >> 1];
+      }
       if (inkHeight !== null && inkHeight >= 0.8 && inkHeight <= 15) inkOf.set(slot.id, inkHeight);
+      if (slot.id.startsWith("emphasis")) console.info(`[exactCopy] ${slot.id}: 字の高さ${inkHeight?.toFixed(2) ?? "測れない"}%(${secondsOf(slot.look)}秒・箱 縦${inkBox.yPercent.toFixed(1)}%・高さ${inkBox.heightPercent.toFixed(1)}%)`);
     }
     if (slot.setCharHeight) {
-      let ink = measureInkHeight(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, color, strokeColor ?? bandColor, !strokeColor && !!bandColor);
+      // 最後の一言が縁の無い白い字なら、まわりの光のそばの画素だけを数える(白い服まで数えて120pxになった。手本は約64px)
+      let ink = measureInkHeight(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, slot.look.box, color, strokeColor ?? bandColor ?? glowOf, !strokeColor && !!bandColor);
       // ふつうの字幕は、場面によって少し大きく出す物がある(ランキングの正解は3.5秒だけ66px・ほかは56〜60px)。
       // 1つの場面だけで測ると大きすぎたので、動画のあちこち12場面でも測り、真ん中の値にする
       if (slot.id === "caption" && file.kind === "video") {
@@ -2917,6 +3246,8 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
           const middle = sorted[Math.floor(sorted.length / 2)];
           console.info(`[exactCopy] caption: 字の高さを${inks.length}場面で測った(${sorted.map((v) => v.toFixed(2)).join("・")}%) → 真ん中の${middle.toFixed(2)}%`);
           ink = middle;
+          // 強調の大きさ(倍)も、1つの場面ではなく、この真ん中の値と比べる
+          inkOf.set("caption", middle);
         }
       }
       // 文字の大きさ(px)は字の高さより少し大きい。測った値がとんでもない時(背景を数えた等)は、AIの答えのまま
@@ -3018,13 +3349,15 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
     if (outer.kind === "line") style.outerStroke = { color: outer.color, widthPx: Math.max(1, Math.min(30, outer.widthPx)) };
   });
   // E44: 測った画面に写っていた文字が、その種類の手本の例と違う時は、別の字幕を測っている(色も別物になる)ので、その種類は入れない
-  const kept = refined.emphasisStyles.filter((style, i) => {
+  const matched = refined.emphasisStyles.filter((style, i) => {
     const seen = textOf.get(`emphasis${i + 1}`);
     const examples = [...style.role.matchAll(/「([^」]+)」/g)].map((match) => match[1]);
     if (!seen || examples.length === 0 || examples.some((example) => sameCaption(seen, example))) return true;
     console.info(`[exactCopy] emphasis${i + 1}: 測った所の文字「${seen}」が、手本の例「${examples.join("」「")}」と違うので、この種類は入れない`);
     return false;
   });
+  // 全部が外れる時は、文字の読み違い(看護師の「完璧」を「先輩」と読んだ)とみて残す。強調が1つも無い型になると、タイトルの見た目で強調してしまう
+  const kept = matched.length > 0 ? matched : refined.emphasisStyles;
   refined.emphasisStyles = kept;
   // 内藤さん12/1: 取りこぼしの確かめ。手本の字幕の調べで2回以上出た見た目のうち、型の字幕・強調のどれにも入らなかった物
   // (②の型で、手本にある紫の強調が型から落ちた例があった)
@@ -3050,7 +3383,16 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
     const pixels = await frameOf(secondsOf(compare.name.look));
     const fillColor = compare.fillColor ?? "#FFFFFF";
     if (pixels && pixels.length >= SAMPLE_WIDTH * SAMPLE_HEIGHT * 3) {
-      const cards = measureCompareCards(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, { top: compare.yPercent - compare.heightPercent / 2, bottom: compare.yPercent + compare.heightPercent / 2 }, fillColor);
+      const duration = file.kind === "video" ? await durationOf(file.absolutePath).catch(() => 0) : 0;
+      const borderShots: Uint8Array[] = [];
+      for (let k = 0; k < 10 && duration > 6 && !compare.fillColor; k++) {
+        const frame = await frameOf(Math.round(((duration - 3) * (k + 0.5)) / 10 * 10) / 10);
+        if (frame && frame.length >= SAMPLE_WIDTH * SAMPLE_HEIGHT * 3) borderShots.push(new Uint8Array(frame.buffer, frame.byteOffset, SAMPLE_WIDTH * SAMPLE_HEIGHT * 3));
+      }
+      const cards =
+        measureCompareCards(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, { top: compare.yPercent - compare.heightPercent / 2, bottom: compare.yPercent + compare.heightPercent / 2 }, fillColor) ??
+        // 中が透けたカードは塗りの色で測れないので、縁の線で測る(AIの答えた左右は読むたびに8〜10%と変わり、カードの色がずれた。2026-12-13)
+        (compare.borderColor ? measureCardBorders(borderShots, SAMPLE_WIDTH, SAMPLE_HEIGHT, compare, compare.borderColor) : null);
       if (cards) {
         console.info(
           `[exactCopy] 比べるカード: 横${compare.leftPercent}〜${compare.rightPercent}%・すき間${compare.gapPercent}%・縦${compare.yPercent - compare.heightPercent / 2}〜${compare.yPercent + compare.heightPercent / 2}% → 横${cards.left}〜${cards.right}%・すき間${cards.gap}%・縦${cards.top}〜${cards.bottom}%`
@@ -3098,6 +3440,20 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       const before = compare.marker.color;
       compare.marker.color = snapToReference(before, ringColors, palette).hex;
       console.info(`[exactCopy] 丸の色: AIの答え${before.toUpperCase()} → 手本の画素${compare.marker.color}`);
+    }
+    // 2026-12-13: カードごとに色が違う手本(左は赤・右は青)では、カードごとの中の色・透けない度合い・名前の字の色を測る
+    if (file.kind === "video") {
+      const duration = await durationOf(file.absolutePath).catch(() => 0);
+      const shots: Uint8Array[] = [];
+      for (let k = 0; k < 12 && duration > 2; k++) {
+        const frame = await frameOf(Math.round(((duration - 3) * (k + 0.5)) / 12 * 10) / 10);
+        if (frame && frame.length >= SAMPLE_WIDTH * SAMPLE_HEIGHT * 3) shots.push(new Uint8Array(frame.buffer, frame.byteOffset, SAMPLE_WIDTH * SAMPLE_HEIGHT * 3));
+      }
+      const cards = measureCardColors(shots, SAMPLE_WIDTH, SAMPLE_HEIGHT, compare);
+      if (cards) {
+        compare.cards = cards;
+        console.info(`[exactCopy] カードごとの色: ${cards.map((card, i) => `${i + 1}枚目 中${card.fill ? `${card.fill.color}(透けない度合い${card.fill.opacity})` : "なし"}・名前${card.nameColor ?? "測れない"}`).join(" / ")}`);
+      }
     }
     // 内藤さん12/1: カードの縁と中の色も手本の画素の色にする(カードの所で1%以上ある色)
     const cardPixels = await frameOf(secondsOf(compare.name.look));
@@ -3304,7 +3660,7 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
     }
   }
   // 帯の上下は、画面の左右の端(文字の無い所)で、帯と同じ色の行が続く所から測る
-  if (band && titlePixels && titlePixelsOk) {
+  if (band && !stableTitle?.box && titlePixels && titlePixelsOk) {
     const extent = measureBandExtent(titlePixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, band, refined.title.yPercent);
     if (extent) {
       console.info(`[exactCopy] タイトルの帯の上下: AIの答え${band.topPercent}〜${band.topPercent + band.heightPercent}% → 画面から${extent.topPercent}〜${Math.round((extent.topPercent + extent.heightPercent) * 10) / 10}%`);
@@ -3338,7 +3694,7 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       refined.title.yPercent = center;
     }
   }
-  if (band && titleLook) {
+  if (band && titleLook && !stableTitle?.box) {
     const pixels = titlePixels;
     if (pixels && titlePixelsOk) {
       const textColors = refined.title.lines.flatMap((line) => [line.color, line.strokeColor].filter((value): value is string => Boolean(value)));
@@ -3351,6 +3707,283 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
     }
   }
   return refined;
+};
+
+/**
+ * 縦書きのタイトル: 1行(1列)ごとに、字の横の中心・上端・大きさを、手本の冒頭の画素から測って refined.title.columns に入れる。
+ * タイトルが途中で消える手本では、消えた秒も入れる。字の画素 = 字の色に近く、左右どちらかのすぐ近くに暗い縁か光がある画素。
+ */
+const measureVerticalTitle = async (refined: ExtractedTemplate, raw: ExtractedTemplate, file: StyleReferenceFile, duration: number) => {
+  if (!raw.title.vertical || file.kind !== "video") return;
+  const width = SAMPLE_WIDTH;
+  const height = SAMPLE_HEIGHT;
+  const shown = Math.max(0.5, Math.min(...raw.title.lines.map((line) => line.seconds)));
+  const inkAt = async (seconds: number) => {
+    const frame = await rgbFrameAt(file, Math.max(0, seconds), width, height).catch(() => null);
+    if (!frame || frame.length < width * height * 3) return null;
+    const at = (x: number, y: number): Rgb => {
+      const i = (y * width + x) * 3;
+      return [frame[i], frame[i + 1], frame[i + 2]];
+    };
+    const light = (rgb: Rgb) => 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+    const ink = new Uint8Array(width * height);
+    for (let y = 1; y < height - 1; y++)
+      for (let x = 10; x < width - 10; x++) {
+        if (light(at(x, y)) < 215) continue;
+        for (let d = 2; d <= 8 && !ink[y * width + x]; d++) if (light(at(x - d, y)) < 110 || light(at(x + d, y)) < 110) ink[y * width + x] = 1;
+      }
+    return ink;
+  };
+  // 何枚かの場面で、ずっと字である画素だけを残す(背景の白い物・動く物を外す)
+  const inks = (await Promise.all([shown, shown + 0.4, shown + 0.8, shown + 1.2].map(inkAt))).flatMap((ink) => (ink ? [ink] : []));
+  if (inks.length < 3) return;
+  const steady = inks[0].map((value, i) => (inks.every((ink) => ink[i]) && value ? 1 : 0));
+  const columns = raw.title.lines.map((line) => {
+    const cx = (line.box.xPercent / 100) * width;
+    const x0 = Math.max(0, Math.round(cx - width * 0.07));
+    const x1 = Math.min(width, Math.round(cx + width * 0.07));
+    const y0 = Math.max(0, Math.round(((line.box.yPercent - line.box.heightPercent / 2 - 3) / 100) * height));
+    const y1 = Math.min(height, Math.round(((line.box.yPercent + line.box.heightPercent / 2 + 3) / 100) * height));
+    const xs: number[] = [];
+    const ys: number[] = [];
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (steady[y * width + x]) (xs.push(x), ys.push(y));
+    const aiWidth = (line.box.widthPercent / 100) * 1080;
+    if (xs.length < 60) return { xPercent: line.box.xPercent, topPercent: Math.max(3, line.box.yPercent - line.box.heightPercent / 2), fontSizePx: Math.round(clamp(aiWidth * 0.8, 40, 150)), n: xs.length };
+    const sortedX = [...xs].sort((a, b) => a - b);
+    const sortedY = [...ys].sort((a, b) => a - b);
+    const pick = (list: number[], share: number) => list[Math.min(list.length - 1, Math.floor(list.length * share))];
+    const left = pick(sortedX, 0.02);
+    const right = pick(sortedX, 0.98);
+    return {
+      xPercent: Math.round(((left + right) / 2 / width) * 1000) / 10,
+      topPercent: Math.round((pick(sortedY, 0.01) / height) * 1000) / 10,
+      fontSizePx: Math.round(clamp(((right - left) / width) * 1080 * 1.08, 40, 170)),
+      n: xs.length,
+    };
+  });
+  refined.title.columns = columns.map(({ xPercent, topPercent, fontSizePx }) => ({ xPercent, topPercent, fontSizePx }));
+  // タイトルが消えた秒: 字の画素の6割より多くが字でなくなった秒(0.25秒ごと)
+  const marks: number[] = [];
+  steady.forEach((value, i) => {
+    const xPercent = ((i % width) / width) * 100;
+    if (value && columns.some((column) => Math.abs(column.xPercent - xPercent) < 6)) marks.push(i);
+  });
+  for (let t = shown + 1.5; marks.length >= 60 && t < duration - 0.5; t += 0.25) {
+    const ink = await inkAt(t);
+    if (ink && marks.filter((i) => ink[i]).length < marks.length * 0.4) {
+      if (t < duration * 0.6) refined.title.seconds = Math.round(t * 100) / 100;
+      break;
+    }
+  }
+  console.info(`[exactCopy] 縦書きのタイトル: ${columns.map((c, i) => `${i + 1}列目 横${c.xPercent}%・上端${c.topPercent}%・字${c.fontSizePx}px(画素${c.n})`).join(" / ")}・消えた秒 ${refined.title.seconds ?? "なし(最後まで)"}`);
+};
+
+/**
+ * 板の上の字幕: 板の色が横に続く範囲と、縦に続く範囲を画素から測る。
+ * AIが「帯なし」と答えた時も、縁の無い字なら、字のまわりの色が板になっていないかを画素で確かめる
+ * (看護師の白い箱の黒い字は、読むたびに「白い帯」と「帯なし」に分かれた。2026-12-13)。
+ * 帯なしと答えた時は、違う秒の2場面以上で同じ範囲に測れた物だけを板とする(背景の白い壁を板と取り違えないため)。
+ */
+export const measureCaptionPlate = async (refined: ExtractedTemplate, file: StyleReferenceFile) => {
+  const { look } = refined.caption;
+  if (look.strokeColor || file.kind !== "video" || refined.caption.vertical) return;
+  const pixelsAt = async (seconds: number) => {
+    const frame = await rgbFrameAt(file, seconds, SAMPLE_WIDTH, SAMPLE_HEIGHT).catch(() => null);
+    return frame && frame.length >= SAMPLE_WIDTH * SAMPLE_HEIGHT * 3 ? new Uint8Array(frame.buffer, frame.byteOffset, SAMPLE_WIDTH * SAMPLE_HEIGHT * 3) : null;
+  };
+  const seen = normalCaptionSecondsByFile.get(file.absolutePath) ?? [];
+  const duration = await durationOf(file.absolutePath).catch(() => 0);
+  const spread =
+    seen.length >= 4
+      ? seen.filter((_, i) => i % Math.max(1, Math.floor(seen.length / 8)) === 0)
+      : Array.from({ length: 8 }, (_, i) => Math.round(duration * (0.08 + i * 0.09) * 10) / 10);
+  const found: { plate: NonNullable<ReturnType<typeof plateAround>>; color: string }[] = [];
+  for (const seconds of [look.seconds, ...spread]) {
+    const pixels = await pixelsAt(seconds);
+    if (!pixels) continue;
+    const colors = look.bandColor
+      ? [look.bandColor]
+      : dominantColors(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, look.box, 0.2)
+          .filter((rgb) => distance(rgb, hexToRgb(look.color)) > 150)
+          .slice(0, 2)
+          .map(rgbToHex);
+    for (const color of colors) {
+      const plate = plateAround(pixels, SAMPLE_WIDTH, SAMPLE_HEIGHT, look.box, color);
+      if (plate) found.push({ plate, color });
+    }
+  }
+  const close = (a: (typeof found)[number], b: (typeof found)[number]) =>
+    Math.abs(a.plate.leftPercent - b.plate.leftPercent) <= 2 && Math.abs(a.plate.rightPercent - b.plate.rightPercent) <= 2 && distance(hexToRgb(a.color), hexToRgb(b.color)) <= 40;
+  const best = found.map((item) => ({ ...item, count: found.filter((other) => close(item, other)).length })).sort((a, b) => b.count - a.count)[0];
+  if (!best) return;
+  // 高さは、同じ板の場面の真ん中の値(字や札に隠れて短く測れる場面がある)
+  const alike = found.filter((item) => close(item, best)).sort((a, b) => a.plate.heightPercent - b.plate.heightPercent);
+  best.plate = alike[alike.length >> 1].plate;
+  if (!look.bandColor) {
+    // 左右の端が画面の中にある板だけ(画面の端まで続く物は背景)
+    if (best.count < 2 || best.plate.leftPercent < 2 || best.plate.rightPercent > 98) return;
+    look.bandColor = best.color;
+  }
+  refined.caption.plate = best.plate;
+  console.info(`[exactCopy] 字幕の板: 横${best.plate.leftPercent}〜${best.plate.rightPercent}%・上端${best.plate.topPercent}%・高さ${best.plate.heightPercent}%(色${look.bandColor}・${best.count}場面)`);
+};
+
+/** 字の箱の辺りで、板の色の画素が横幅の2割以上続く行を縦にたどり、板の上下左右を返す。板が無ければ null。 */
+export const plateAround = (
+  pixels: Uint8Array,
+  width: number,
+  height: number,
+  box: { xPercent: number; yPercent: number; widthPercent: number; heightPercent: number },
+  color: string
+): { topPercent: number; heightPercent: number; leftPercent: number; rightPercent: number } | null => {
+  const target = hexToRgb(color);
+  const isPlate = (x: number, y: number) => {
+    const i = (y * width + x) * 3;
+    return distance([pixels[i], pixels[i + 1], pixels[i + 2]], target) <= 40;
+  };
+  /** 行の中で、板の色が続く一番長い所(字で切れる所は、字の幅ほどの空きまでつなぐ)。 */
+  const span = (y: number) => {
+    let best = { left: 0, right: -1 };
+    let left = -1;
+    let last = -1;
+    for (let x = 0; x <= width; x++) {
+      const on = x < width && isPlate(x, y);
+      if (on) {
+        if (left < 0 || x - last > width * 0.2) left = x;
+        last = x;
+        if (last - left > best.right - best.left) best = { left, right: last };
+      }
+    }
+    return best;
+  };
+  const cy = Math.round((box.yPercent / 100) * height);
+  const reach = Math.round(((box.heightPercent / 2 + 2) / 100) * height);
+  const rows: { y: number; left: number; right: number }[] = [];
+  for (let y = Math.max(0, cy - reach); y < Math.min(height, cy + reach); y++) {
+    const s = span(y);
+    if (s.right - s.left >= width * 0.2) rows.push({ y, ...s });
+  }
+  if (rows.length < height * 0.02) return null;
+  const middle = (values: number[]) => [...values].sort((a, b) => a - b)[values.length >> 1];
+  const left = middle(rows.map((row) => row.left));
+  const right = middle(rows.map((row) => row.right));
+  const same = (y: number) => {
+    const s = span(y);
+    return Math.abs(s.left - left) <= width * 0.03 && Math.abs(s.right - right) <= width * 0.03;
+  };
+  const start = rows.map((row) => row.y).filter(same);
+  if (start.length === 0) return null;
+  let top = start.reduce((a, b) => (Math.abs(b - cy) < Math.abs(a - cy) ? b : a));
+  let bottom = top;
+  // 上下へたどる時は、板の左右の間に板の色が4割以上ある行を板とする(字や、板の角に重なった札で、片方の端が切れることがある)。1行だけの抜けは飛ばす
+  const touches = (y: number) => {
+    let n = 0;
+    for (let x = left; x <= right; x++) if (isPlate(x, y)) n++;
+    return n >= (right - left + 1) * 0.4;
+  };
+  while (top > 1 && (touches(top - 1) || touches(top - 2))) top--;
+  while (bottom < height - 2 && (touches(bottom + 1) || touches(bottom + 2))) bottom++;
+  const round1 = (value: number) => Math.round(value * 10) / 10;
+  const heightPercent = round1(((bottom - top + 1) / height) * 100);
+  if (heightPercent < 2 || heightPercent > 30) return null;
+  return { topPercent: round1((top / height) * 100), heightPercent, leftPercent: round1((left / width) * 100), rightPercent: round1(((right + 1) / width) * 100) };
+};
+
+/**
+ * 2枚のカードの、中の色と名前の字の色。中の色は、カードの外側のふちのすぐ外(背景)とすぐ内(色の付いた板ごしの背景)を、
+ * 高さごと・場面ごとに並べて出す(内 = 透けない度合い × 板の色 + (1 − 透けない度合い) × 外)。
+ * 2枚の色が違う時だけ返す(白いカードなど、同じ色の時は今までの測り方のまま null)。
+ */
+export const measureCardColors = (
+  shots: Uint8Array[],
+  width: number,
+  height: number,
+  compare: { yPercent: number; heightPercent: number; leftPercent: number; rightPercent: number; gapPercent: number; name: { fromBottomPercent: number; charHeightPercent: number } }
+): { fill?: { color: string; opacity: number }; nameColor?: string }[] | null => {
+  if (shots.length === 0) return null;
+  const cardWidth = (compare.rightPercent - compare.leftPercent - compare.gapPercent) / 2;
+  const top = compare.yPercent - compare.heightPercent / 2;
+  const bottom = compare.yPercent + compare.heightPercent / 2;
+  const at = (pixels: Uint8Array, xPercent: number, yPercent: number): Rgb => {
+    const x = Math.max(0, Math.min(width - 1, Math.round((xPercent / 100) * width)));
+    const y = Math.max(0, Math.min(height - 1, Math.round((yPercent / 100) * height)));
+    const i = (y * width + x) * 3;
+    return [pixels[i], pixels[i + 1], pixels[i + 2]];
+  };
+  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
+  const nameY = bottom - compare.name.fromBottomPercent;
+  const cards = [0, 1].map((k) => {
+    const left = compare.leftPercent + k * (cardWidth + compare.gapPercent);
+    const edge = k === 0 ? left : left + cardWidth;
+    const side = k === 0 ? -1 : 1;
+    const pairs: { out: Rgb; inside: Rgb }[] = [];
+    for (const pixels of shots)
+      for (let y = top + compare.heightPercent * 0.15; y < bottom - compare.heightPercent * 0.1; y += 0.5)
+        pairs.push({ out: at(pixels, edge + side * 1.8, y), inside: at(pixels, edge - side * 2, y) });
+    const xs = pairs.flatMap((p) => p.out.map((v, c) => v - mean(pairs.map((q) => q.out[c]))));
+    const ys = pairs.flatMap((p) => p.inside.map((v, c) => v - mean(pairs.map((q) => q.inside[c]))));
+    const variance = mean(xs.map((v) => v * v));
+    const slope = variance > 60 ? mean(xs.map((v, i) => v * ys[i])) / variance : 0.5;
+    const opacity = Math.round(Math.max(0.2, Math.min(1, 1 - slope)) * 100) / 100;
+    const color = ([0, 1, 2] as const).map((c) => Math.max(0, Math.min(255, (mean(pairs.map((p) => p.inside[c])) - (1 - opacity) * mean(pairs.map((p) => p.out[c]))) / opacity))) as Rgb;
+    // 名前の字の色: 名前の高さの帯で、色の付いた画素の一番多い色
+    const box = { xPercent: left + cardWidth / 2, yPercent: nameY, widthPercent: cardWidth * 0.8, heightPercent: compare.name.charHeightPercent * 1.2 };
+    const vivid = shots
+      .flatMap((pixels) => dominantColors(pixels, width, height, box, 0.06))
+      .filter((rgb) => Math.max(...rgb) - Math.min(...rgb) > 110);
+    const counted = vivid.map((rgb) => ({ rgb, n: vivid.filter((other) => distance(rgb, other) < 50).length })).sort((a, b) => b.n - a.n)[0];
+    return { fill: { color: rgbToHex(color), opacity }, nameColor: counted && counted.n >= shots.length / 2 ? rgbToHex(counted.rgb) : undefined, rgb: color };
+  });
+  if (distance(cards[0].rgb, cards[1].rgb) < 70) return null;
+  return cards.map(({ fill, nameColor }) => ({ fill, ...(nameColor ? { nameColor } : {}) }));
+};
+
+/** 中が透けたカード2枚の左右の端・すき間・上下を、縁の線(ずっと出ている、縁の色の縦の線と横の線)から測る。測れなければ null。 */
+export const measureCardBorders = (
+  shots: Uint8Array[],
+  width: number,
+  height: number,
+  compare: { yPercent: number; heightPercent: number; leftPercent: number; rightPercent: number; gapPercent: number },
+  border: string
+): { left: number; right: number; gap: number; top: number; bottom: number } | null => {
+  if (shots.length < 4) return null;
+  const target = hexToRgb(border);
+  const on = (x: number, y: number) => {
+    const i = (y * width + x) * 3;
+    return shots.filter((p) => distance([p[i], p[i + 1], p[i + 2]], target) <= 70).length >= shots.length * 0.6;
+  };
+  /** center(%)の前後 reach% の中で、線の画素の割合が一番高い所(%)。6割に届かなければ null。 */
+  const lineAt = (size: number, center: number, reach: number, from: number, to: number, hit: (at: number, along: number) => boolean) => {
+    let best: { at: number; share: number } | null = null;
+    for (let at = Math.max(0, Math.floor(((center - reach) / 100) * size)); at <= Math.min(size - 1, ((center + reach) / 100) * size); at++) {
+      let n = 0;
+      let total = 0;
+      for (let along = Math.floor(from); along < to; along += 2) {
+        total++;
+        if (hit(at, along)) n++;
+      }
+      const share = n / Math.max(1, total);
+      if (share >= 0.6 && (!best || share > best.share)) best = { at, share };
+    }
+    return best ? (best.at / size) * 100 : null;
+  };
+  const top = compare.yPercent - compare.heightPercent / 2;
+  const bottom = compare.yPercent + compare.heightPercent / 2;
+  const y0 = ((top + compare.heightPercent * 0.25) / 100) * height;
+  const y1 = ((bottom - compare.heightPercent * 0.15) / 100) * height;
+  const column = (center: number, reach: number) => lineAt(width, center, reach, y0, y1, (x, y) => on(x, y));
+  const middle = (compare.leftPercent + compare.rightPercent) / 2;
+  const left = column(compare.leftPercent, 6);
+  const right = column(compare.rightPercent, 6);
+  const innerLeft = column(middle - 2.7, 2.6);
+  const innerRight = column(middle + 2.7, 2.6);
+  if (left === null || right === null || innerLeft === null || innerRight === null) return null;
+  const row = (center: number) => lineAt(height, center, 5, ((left + 4) / 100) * width, ((innerLeft - 4) / 100) * width, (y, x) => on(x, y));
+  const topLine = row(top);
+  const bottomLine = row(bottom);
+  if (topLine === null || bottomLine === null || bottomLine - topLine < 10) return null;
+  const round1 = (value: number) => Math.round(value * 10) / 10;
+  return { left: round1(left), right: round1(right), gap: round1(innerRight - innerLeft), top: round1(topLine), bottom: round1(bottomLine) };
 };
 
 /**
@@ -3897,6 +4530,36 @@ export const measureBand = (
 };
 
 /**
+ * 縁の無い字(白い明朝など)のまわりの、色の付いた光の色。字の画素から2〜3つ外の輪の4割以上が鮮やかな色の時だけ返す。
+ * (マウスピースの「外すことも可能」(白い字・オレンジの光)と、最後の一言(白い字・水色の光)の光が落ち、白い服の上で字が見えなくなる所だった。2026-12-13)
+ */
+export const measureGlow = (pixels: Uint8Array, width: number, height: number, box: RawLook["box"], color: string): string | null => {
+  const ink = hexToRgb(color);
+  const at = (x: number, y: number): Rgb => {
+    const i = (y * width + x) * 3;
+    return [pixels[i], pixels[i + 1], pixels[i + 2]];
+  };
+  const x0 = Math.max(8, Math.floor(((box.xPercent - box.widthPercent / 2) / 100) * width) - 4);
+  const x1 = Math.min(width - 8, Math.ceil(((box.xPercent + box.widthPercent / 2) / 100) * width) + 4);
+  const y0 = Math.max(8, Math.floor(((box.yPercent - box.heightPercent / 2) / 100) * height) - 4);
+  const y1 = Math.min(height - 8, Math.ceil(((box.yPercent + box.heightPercent / 2) / 100) * height) + 4);
+  const isInk = (x: number, y: number) => distance(at(x, y), ink) <= 40;
+  const ring: Rgb[] = [];
+  for (let y = y0; y < y1; y++)
+    for (let x = x0; x < x1; x++) {
+      if (isInk(x, y)) continue;
+      const near = (d: number) => isInk(x - d, y) || isInk(x + d, y) || isInk(x, y - d) || isInk(x, y + d);
+      if ((near(2) || near(3)) && !near(1)) ring.push(at(x, y));
+    }
+  const chroma = (rgb: Rgb) => Math.max(...rgb) - Math.min(...rgb);
+  const vivid = ring.filter((rgb) => chroma(rgb) >= 70);
+  if (ring.length < 200 || vivid.length < ring.length * 0.4) return null;
+  const strong = vivid.sort((a, b) => chroma(b) - chroma(a)).slice(0, Math.ceil(vivid.length / 2));
+  const middle = (c: 0 | 1 | 2) => strong.map((rgb) => rgb[c]).sort((a, b) => a - b)[strong.length >> 1];
+  return rgbToHex([middle(0), middle(1), middle(2)]);
+};
+
+/**
  * 文字の周りの光は、その所に実際にある色で、文字・縁取り・帯の色とはっきり違う時だけ残す。
  * AIは無い光(特に白)を答えることが多く、そのまま使うと文字が白くぼやけて読みにくくなったため。
  */
@@ -3992,6 +4655,36 @@ const savedTemplate = async (key: string): Promise<ReferenceTemplate | null> => 
   }
 };
 
+/** 手本の型を聞く回数。 */
+const TEMPLATE_VOTES = 3;
+
+/** 同じ手本を何回か読んだ答えのうち、ほかの答えとの違いの合計が一番小さい物の番号。 */
+export const mostAgreedIndex = (answers: ExtractedTemplate[]): number => {
+  const plate = (a: ExtractedTemplate) => Boolean(a.caption.look.bandColor) && !a.caption.look.strokeColor;
+  const difference = (a: ExtractedTemplate, b: ExtractedTemplate) => {
+    let sum = a.kind === b.kind ? 0 : 5;
+    sum += Math.abs(a.title.lines.length - b.title.lines.length) * 3 + Math.abs(a.title.yPercent - b.title.yPercent) / 5;
+    sum += a.title.vertical === b.title.vertical ? 0 : 3;
+    sum += Boolean(a.title.intro) === Boolean(b.title.intro) ? 0 : 1;
+    sum += Math.abs(a.caption.topPercent - b.caption.topPercent) / 5 + Math.abs(a.caption.xPercent - b.caption.xPercent) / 10;
+    sum += (a.caption.vertical === b.caption.vertical ? 0 : 3) + (plate(a) === plate(b) ? 0 : 1);
+    if (a.compare && b.compare) {
+      const edges = (c: NonNullable<ExtractedTemplate["compare"]>) => [c.yPercent - c.heightPercent / 2, c.yPercent + c.heightPercent / 2, c.leftPercent, c.rightPercent];
+      const other = edges(b.compare);
+      sum += edges(a.compare).reduce((total, value, i) => total + Math.abs(value - other[i]) / 5, 0);
+    }
+    if (a.frames && b.frames) sum += Math.abs(a.frames.count - b.frames.count);
+    return sum;
+  };
+  const totals = answers.map((a) => answers.reduce((sum, b) => sum + difference(a, b), 0));
+  return totals.indexOf(Math.min(...totals));
+};
+
+/** ふつうの字幕の書体を、描いて比べて決められた手本。 */
+const captionFontConfirmed = new Set<string>();
+/** タイトルの行ごとの、描いて比べた書体の似かた。 */
+const titleFontScores = new Map<string, { score: number; font: CaptionFontFamily }>();
+
 export const referenceIdOf = (referencePath: string): string => path.basename(referencePath).replace(/\.[^.]+$/, "");
 
 /**
@@ -4032,7 +4725,7 @@ export const extractReferenceTemplate = (
       stills.push({ text: `【${seconds.toFixed(1)}秒の場面】` }, { inlineData: { mimeType: "image/png", data: png.toString("base64") } });
     }
     const media = await referenceMedia(geminiClient(), [file]);
-    const raw = await askJson({
+    const ask = () => askJson({
       model: STEP_MODEL,
       label: "見た目の手本の型",
       timeoutMs: EXTRACT_TIMEOUT_MS,
@@ -4040,9 +4733,62 @@ export const extractReferenceTemplate = (
       schema: RESPONSE_SCHEMA,
       parse: RESPONSE_PARSE,
     });
+    // 2026-12-13: 動画の手本は3回聞いて、ほかの答えと一番そろっている答えを使う(1回だと、看護師の手本でタイトルを1行と答えたり4行と答えたりした)。
+    // 型は手本ごとに1度作ると保存して使い回すので、聞く回数が増えるのは最初の1度だけ
+    const settledAnswers = await Promise.allSettled(Array.from({ length: file.kind === "video" ? TEMPLATE_VOTES : 1 }, ask));
+    const answers = settledAnswers.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
+    if (answers.length === 0) throw (settledAnswers[0] as PromiseRejectedResult).reason;
+    const raw = structuredClone(answers[mostAgreedIndex(answers)]);
+    if (answers.length > 1)
+      console.info(`[exactCopy] 型を${answers.length}回聞いた: ${answers.map((a, i) => `${i + 1}回目 ${a.kind}・タイトル${a.title.lines.length}行・字幕の上端${a.caption.topPercent}%${a.compare ? `・カード縦${a.compare.yPercent - a.compare.heightPercent / 2}〜${a.compare.yPercent + a.compare.heightPercent / 2}%` : ""}`).join(" / ")} → ${mostAgreedIndex(answers) + 1}回目を使う`);
+    const debugRaw = JSON.stringify({ ...raw, frames: undefined });
     const withIntro = await checkIntro(raw, file, duration).catch(() => raw);
-    const surveyed = await surveyCaptions(withIntro, file, duration).catch(() => withIntro);
+    const withCta = await checkCta(withIntro, file, duration).catch(() => withIntro);
+    // AIが冒頭の大きなタイトルを見落とした時は、画素から探して入れる(色と書体を確かめる場面の秒も、これで正しくなる)
+    if (!withCta.title.intro && !withCta.title.vertical) {
+      const stable = await measureStableTitle(withCta, file, 7).catch(() => null);
+      if (stable?.intro) {
+        withCta.title.intro = stable.intro;
+        console.info(`[exactCopy] 冒頭の大きなタイトル: AIの答えは無し → 画面から 0〜${stable.intro.seconds}秒・中心(${stable.intro.xPercent},${stable.intro.yPercent})・字の高さ${stable.intro.charHeightPercent}%`);
+      }
+    }
+    const surveyed = await surveyCaptions(withCta, file, duration).catch(() => withCta);
+    if (process.env.EXACT_COPY_DEBUG) console.info(`[exactCopy] AIの答え: ${debugRaw}`);
     const snapped = await refineLooks(surveyed, file);
+    const titleLines = snapped.title.lines;
+    const matchOf = (i: number) => titleFontScores.get(`${file.absolutePath}:title${i + 1}`);
+    const scoreOf = (i: number) => matchOf(i)?.score ?? 0;
+    // タイトルの書体は、読んだ答えと、描いて比べて一番近かった書体の多数決にする(拡大した絵の1回の答えだけだと、看護師の手本で Mochiy Pop One になった)
+    titleLines.forEach((line, i) => {
+      const drawn = matchOf(i)?.font;
+      if (answers.length < 2 || drawn === line.fontFamily) return;
+      const votes = [...answers.filter((a) => a.title.lines.length === titleLines.length).map((a) => a.title.lines[i].fontFamily), line.fontFamily, ...(drawn ? [drawn] : [])];
+      const counts = [...new Set(votes)].map((font) => ({ font, n: votes.filter((v) => v === font).length })).sort((a, b) => b.n - a.n || Number(b.font === "Noto Sans JP") - Number(a.font === "Noto Sans JP"));
+      if (counts[0].font === line.fontFamily) return;
+      console.info(`[exactCopy] タイトル${i + 1}行目の書体: ${line.fontFamily} → ${counts[0].font}(${counts.map((c) => `${c.font} ${c.n}票`).join("・")})`);
+      titleLines[i] = { ...line, fontFamily: counts[0].font };
+    });
+    // 同じ色・同じ縁のタイトルの行は、同じ書体にする(似かたが一番高い行の書体。マウスピースの手本で、同じ書体の2行が別々の書体になった)
+    titleLines.forEach((line, i) => {
+      const alike = titleLines
+        .map((other, k) => ({ other, k }))
+        .filter(({ other }) => hexNear(other.color, line.color) && (other.strokeColor === line.strokeColor || hexNear(other.strokeColor, line.strokeColor)));
+      const lead = alike.reduce((a, b) => (scoreOf(b.k) > scoreOf(a.k) ? b : a));
+      if (scoreOf(lead.k) > scoreOf(i) && lead.other.fontFamily !== line.fontFamily) {
+        console.info(`[exactCopy] タイトル${i + 1}行目の書体: ${line.fontFamily} → ${lead.other.fontFamily}(同じ色の${lead.k + 1}行目に合わせた)`);
+        titleLines[i] = { ...line, fontFamily: lead.other.fontFamily };
+      }
+    });
+    // 書体を描いて比べても決まらなかった字幕は、読んだ答えの多数決にする(1回ごとに Noto Sans JP・M PLUS Rounded 1c・Mochiy Pop One と変わった)
+    if (!captionFontConfirmed.has(file.absolutePath) && answers.length > 1) {
+      const surveyFont = surveyed.caption.look.fontFamily;
+      const votes = [...answers.map((a) => a.caption.look.fontFamily), surveyFont, surveyFont, snapped.caption.look.fontFamily];
+      const counts = [...new Set(votes)].map((font) => ({ font, n: votes.filter((v) => v === font).length })).sort((a, b) => b.n - a.n || Number(b.font === "Noto Sans JP") - Number(a.font === "Noto Sans JP"));
+      if (counts[0].font !== snapped.caption.look.fontFamily) console.info(`[exactCopy] 字幕の書体: ${snapped.caption.look.fontFamily} → ${counts[0].font}(${counts.map((c) => `${c.font} ${c.n}票`).join("・")})`);
+      snapped.caption.look = { ...snapped.caption.look, fontFamily: counts[0].font };
+    }
+    await measureVerticalTitle(snapped, surveyed, file, duration).catch((error: unknown) => console.warn("[exactCopy] 縦書きのタイトルを測れませんでした", error));
+    await measureCaptionPlate(snapped, file).catch((error: unknown) => console.warn("[exactCopy] 字幕の板を測れませんでした", error));
     const measured = toReferenceTemplate(snapped, { name: "見た目の手本", referenceIds: [id] });
     const template = await addReferenceSounds(measured, snapped, file, id).catch((error: unknown) => {
       console.warn("[exactCopy] 手本の効果音を型に入れられませんでした", error);
@@ -4061,9 +4807,9 @@ export const extractReferenceTemplate = (
   return task;
 };
 
-/** 字の数(横の幅の目安)。全角は1字、半角(英数字・半角カナ)は0.5字、空白は数えない。 */
+/** 字の数(横の幅の目安)。全角は1字、半角(英数字・半角カナ)とかぎかっこは0.5字、空白は数えない。 */
 export const visualCharCount = (text: string): number =>
-  [...text.replace(/\s/g, "")].reduce((sum, char) => sum + (/[ -~｡-ﾟ]/.test(char) ? 0.5 : 1), 0);
+  [...text.replace(/\s/g, "")].reduce((sum, char) => sum + (/[ -~｡-ﾟ「」『』（）]/.test(char) ? 0.5 : 1), 0);
 
 /** 2つの文が、続いた length 字以上の同じ並びを持つか(空白は除く)。 */
 export const sharesRun = (a: string, b: string, length: number): boolean => {
