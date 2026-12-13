@@ -156,6 +156,10 @@ export const collectSfxEvents = (state: StepState, template: ReferenceTemplate |
   // 締めの一言
   const stageStart = ctaStageStart(state);
   if (template?.cta && state.templateCta?.trim()) push(stageStart ?? Math.max(0, total - template.cta.seconds), "締め", state.templateCta);
+  // 板の中に出す項目名(手本でも、次の項目が出るたびに鳴っている)
+  state.segments.forEach((segment, i) => {
+    if (segment.plateItem && segment.caption.trim()) push(starts[i], "項目", segment.caption.replace(/\n/g, ""));
+  });
   // 強調の字幕(同じ字幕の続きは除く)
   state.segments.forEach((segment, i) => {
     if (segment.captionEmphasis && segment.captionAnimation !== "none" && segment.caption.trim()) push(starts[i], "強調", segment.caption.replace(/\n/g, ""));

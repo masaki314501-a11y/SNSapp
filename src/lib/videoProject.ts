@@ -79,6 +79,8 @@ export type ProjectSegment = {
   clipCaptionPosition?: CaptionPosition;
   /** このクリップの字幕の強調(帯・書体・色。本人が選ぶ)。 */
   captionEmphasis?: CaptionEmphasis;
+  /** 板の中に出す項目名(用語など)の字幕。強調はせず、出た時に次の項目の音だけを鳴らす(工程6が書く)。 */
+  plateItem?: boolean;
   /** このクリップだけ字幕の文字スタイルを変える(textStylePresets.tsのid)。""=スタイル無し、未指定=全体の文字スタイル。 */
   clipTextStyleId?: string;
   /** このクリップだけ字幕の見た目(背景あり/縁取り)・文字サイズを変える。未指定は全体の設定。 */

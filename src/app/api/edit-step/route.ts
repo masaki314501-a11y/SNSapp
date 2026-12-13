@@ -667,7 +667,7 @@ export async function POST(request: Request) {
                   frameCount: rects.length,
                 }
               : { kind: "none" };
-          const { picks: allPicks, look: aiLook, lookReason: aiLookReason, frameItems, figureItems, marks } = await pickEmphasis({
+          const { picks: allPicks, look: aiLook, lookReason: aiLookReason, frameItems, figureItems, marks, plateItems } = await pickEmphasis({
             absolutePath: video.absolutePath,
             mimeType: video.mimeType,
             captions: withCaption.map((segment) => segment.caption),
@@ -681,6 +681,8 @@ export async function POST(request: Request) {
             withExamples: !template,
             // 2026-12-04 MASAKIさん: 強調の見た目は、ツールの文字スタイル170個(TEXT_STYLE_PRESETS)から文言・意味に合う物を選ぶ(型があっても同じ)
             textStyles: TEXT_STYLE_CHOICES,
+            // 2026-12-13 ピースさん: 手本のふつうの字幕が板の上の字なら、用語なども手本と同じ板の中に出す(強調にしない)
+            plateCaptions: template?.caption.style === "pill" && Boolean(template.caption.box),
           });
           // 2026-12-08 MASAKIさん: 強調の数に上限は決めない(12/7 の「字幕の1割まで」は外した)。不要な強調を付けないことは指示文のまま
           const picks = allPicks;
@@ -714,7 +716,8 @@ export async function POST(request: Request) {
             for (const key of withContinuedKeys(segments, new Set([withCaption[pick.index].key]))) styleOfKey.set(key, styleId);
           }
           const fullTextStyle = usesFullTextStyle();
-          const emphasized = plainEmphasized.map((segment) => {
+          const plateItemKeys = new Set(plateItems.map((index) => withCaption[index].key));
+          const emphasized = plainEmphasized.map(({ plateItem: _old, ...segment }) => (plateItemKeys.has(segment.key) ? { ...segment, plateItem: true } : segment)).map((segment) => {
             const textStyleId = styleOfKey.get(segment.key);
             if (!textStyleId || !segment.captionEmphasis) return segment;
             // 2026-12-04 鈴木さんの変更点2: 選んだ文字スタイルをそのまま全部反映する(書体・色・縁・光を上から足さない)。
@@ -825,6 +828,7 @@ export async function POST(request: Request) {
                 : []),
               `ふつうの字幕の見た目: 書体「${fontLabel(chosen.base.fontFamily)}」・${chosen.base.style === "outline" ? "縁取り" : "帯"}${chosen.base.accentColor}`,
               `強調した字幕の文字スタイル: ${[...new Set(styleOfKey.values())].join("・") || "なし"}`,
+              ...(plateItems.length > 0 ? [`手本と同じ板の中に出す項目名: ${plateItems.map((index) => `「${withCaption[index].caption.replace(/\n/g, "")}」`).join("・")}`] : []),
               lookReason,
               ...picks.map((pick) => `「${withCaption[pick.index].caption.replace(/\n/g, "")}」 ${pick.reason}`),
             ],

@@ -888,14 +888,20 @@ export const EMPHASIS_PROMPT = (
   objects: PlacedObjects = { kind: "none" },
   hasReferences = false,
   /** 見た目の手本の字幕のうち、強調していた割合(0〜1)。null は「数は中身で決める」(内藤さん12/1: 手本の割合に合わせない)。 */
-  emphasisShare?: number | null
+  emphasisShare?: number | null,
+  /** 手本のふつうの字幕が板(四角い帯)の上の字か。その時は、項目名・用語とその答えを板の中に残す(2026-12-13)。 */
+  plateCaptions = false
 ) => `
 次は、ショート動画の字幕を順に並べたものです(番号: 字幕)。
 ${captions.map((caption, index) => `${index + 1}: ${caption.replace(/\n/g, "")}`).join("\n")}
 
 この中から、強調テロップ(基本の字幕とは違う、目立つ見た目の字幕)にしたい字幕を選んでください。
-- ランキングや「〇選」のように項目を順に挙げていく動画では、項目名(順位・用語・商品名など、挙げていく物の名前)の
-  字幕を、1つ目から最後まで全部選ぶ。項目の説明・答えの字幕は選ばない。
+${plateCaptions
+  ? `- この動画のふつうの字幕は、板(四角い帯)の中に出します。項目を順に挙げていく動画では、項目名(用語など、挙げていく物の名前)と、
+  その説明・答えは、どちらも板の中に出すので選ばない。選ぶのは、それ以外の、判定・感想・驚きなどの一言だけ。無ければ1つも選ばない(picksは空)。
+- 板の中に残した項目名の字幕の番号を、1つ目から最後まで全部、plateItems に答える(説明・答えだけの字幕は入れない)。`
+  : `- ランキングや「〇選」のように項目を順に挙げていく動画では、項目名(順位・用語・商品名など、挙げていく物の名前)の
+  字幕を、1つ目から最後まで全部選ぶ。項目の説明・答えの字幕は選ばない。`}
 - それ以外の動画では、見ている人に一番残したい言葉が入った字幕(答え・数字・結論・本音やオチの一言)を、${
   emphasisShare !== undefined && emphasisShare !== null
     ? `見た目の手本と同じ割合で選ぶ。手本は字幕の${Math.round(emphasisShare * 100)}%を強調していたので、この動画の字幕${captions.length}個なら、およそ${Math.max(1, Math.round(captions.length * emphasisShare))}個を選ぶ(少なすぎも多すぎもしない。話題ごとに偏らせず、どの話題にも同じくらい入れる。比べる物・項目の名前を言った字幕も数に入る)`
@@ -949,6 +955,8 @@ export const pickEmphasis = async (input: {
   withExamples?: boolean;
   /** 強調の見た目を選ぶ、ツールの文字スタイルの一覧(2026-12-04。あれば emphasisRoles の代わりに、この中から番号で選ばせる)。 */
   textStyles?: { id: string; label: string }[];
+  /** 手本のふつうの字幕が板の上の字か(項目名・用語は板の中に残す)。 */
+  plateCaptions?: boolean;
 }): Promise<{
   /** 色だけ変える言葉(index は0始まりの字幕の番号。word は字幕の中にある言葉)。 */
   accents: { index: number; word: string }[];
@@ -962,6 +970,8 @@ export const pickEmphasis = async (input: {
   figureItems: (FigureLayer & { index: number; label: string })[];
   /** 比べるカードで、選ばれた方に丸を付ける所(index は0始まりの字幕の番号)。 */
   marks: { frame: number; index: number }[];
+  /** 板の中に残した項目名(0始まりの字幕の番号)。出た時に、次の項目の音を鳴らす。 */
+  plateItems: number[];
 }> => {
   const { captions } = input;
   const examples = input.withExamples === false ? [] : await exampleParts(input.absolutePath, input.mimeType);
@@ -995,13 +1005,14 @@ export const pickEmphasis = async (input: {
       ...guide,
       ...references,
       { text: "【ここから、今回編集する動画】" },
-      { text: EMPHASIS_PROMPT(captions, colorsLine, input.objects, references.length > 0, input.emphasisShare) + rolesNote + accentNote },
+      { text: EMPHASIS_PROMPT(captions, colorsLine, input.objects, references.length > 0, input.emphasisShare, input.plateCaptions) + rolesNote + accentNote },
     ],
     schema: {
       type: Type.OBJECT,
       properties: {
         picks: { type: Type.ARRAY, items: { type: Type.INTEGER } },
         reasons: { type: Type.ARRAY, items: { type: Type.STRING } },
+        ...(input.plateCaptions ? { plateItems: { type: Type.ARRAY, items: { type: Type.INTEGER } } } : {}),
         styles: { type: Type.ARRAY, items: { type: Type.INTEGER } },
         accents: {
           type: Type.ARRAY,
@@ -1051,10 +1062,11 @@ export const pickEmphasis = async (input: {
           },
         },
       },
-      required: ["picks", "reasons", "styles", "marks", "baseLook", "emphasisLook", "lookReason", "frameItems", "figureItems"],
+      required: ["picks", "reasons", "styles", "marks", "baseLook", "emphasisLook", "lookReason", "frameItems", "figureItems", ...(input.plateCaptions ? ["plateItems"] : [])],
     },
     parse: z.object({
       picks: z.array(z.number().int()),
+      plateItems: z.array(z.number().int()).default([]),
       reasons: z.array(z.string()),
       styles: z.array(z.number().int()).default([]),
       accents: z.array(z.object({ index: z.number().int(), word: z.string() })).default([]),
@@ -1128,7 +1140,8 @@ export const pickEmphasis = async (input: {
         return [{ index, word }];
       })
     : [];
-  return { picks, accents, look: { base: result.baseLook, emphasis: result.emphasisLook }, lookReason: result.lookReason, frameItems, figureItems, marks };
+  const plateItems = input.plateCaptions ? [...new Set(result.plateItems.map((item) => item - 1))].filter((index) => index >= 0 && index < captions.length && !seen.has(index)) : [];
+  return { picks, accents, look: { base: result.baseLook, emphasis: result.emphasisLook }, lookReason: result.lookReason, frameItems, figureItems, marks, plateItems };
 };
 
 /** 画像の棚から、項目に合う画像を選ばせる指示文。 */

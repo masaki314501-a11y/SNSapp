@@ -65,3 +65,11 @@ describe("締めの段の間の効果音", () => {
     expect(kinds.some(([kind, seconds]) => kind === "見出し" && (seconds as number) >= 10)).toBe(false);
   });
 });
+
+describe("板の中に出す項目名", () => {
+  it("強調にしなくても、次の項目の音の出来事になる", async () => {
+    const { collectSfxEvents } = await import("./sfxPlan");
+    const state = { segments: [seg("前置き", 2), { ...seg("DM", 2), plateItem: true }, seg("糖尿病", 2)], globalOverlays: [], globalShapes: [], frameFills: [] } as never;
+    expect(collectSfxEvents(state, null).map((event) => [event.kind, event.text])).toEqual([["項目", "DM"]]);
+  });
+});
