@@ -67,23 +67,13 @@ import { isSmallTypoFix, isWhiteOrBlack, runChecklist, type CheckItem } from "@/
 import { CAPTION_FONT_FAMILY_OPTIONS, type CaptionFontFamily } from "@video/shared/schema";
 import { EDIT_STEPS, kindOfStep, stepOfKind } from "@/lib/editSteps/steps";
 import { TEXT_STYLE_CHOICES } from "@/lib/editSteps/textStyleCatalog";
+import { FALLBACK_CAPTION_COLORS, FALLBACK_CAPTION_EDGE, nearestCaptionColor } from "@/lib/editSteps/captionPalette";
+import { ReproMismatchError, reproNoteOf } from "@/lib/exactCopy/reproGate";
 import { measureCaptionColorsOf } from "@/lib/exactCopy/extract";
 import { usesCaptionRgb, usesFullTextStyle } from "@/lib/exactCopy/experimentSwitch";
 
-/** 2026-12-04 鈴木さんの予備の案: ふつうの字幕を白い縁＋この5色だけにする(水色・赤・緑・ピンク・オレンジ)。 */
-const FALLBACK_CAPTION_COLORS = ["#33B3C7", "#FF4B4B", "#2E9443", "#D65C91", "#E78A20"] as const;
-const FALLBACK_CAPTION_EDGE = "#FFFFFF";
 /** ふつうの字幕を、型の別の見た目・大事な言葉の色で使い分けるか(2026-12-08 午前の版。訂正で使わない)。 */
 const NORMAL_CAPTION_VARIANTS = false;
-
-/** 5色のうち、色の近さ(RGBの差の合計)が一番近い色。 */
-const nearestCaptionColor = (hex: string): string => {
-  const rgb = (value: string) => [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16));
-  const target = rgb(hex.toUpperCase());
-  return [...FALLBACK_CAPTION_COLORS].sort(
-    (a, b) => rgb(a).reduce((sum, v, i) => sum + Math.abs(v - target[i]), 0) - rgb(b).reduce((sum, v, i) => sum + Math.abs(v - target[i]), 0)
-  )[0];
-};
 
 /** 2つの色のRGBの差の合計。 */
 const colorGap = (a: string, b: string): number => {
@@ -103,6 +93,9 @@ const nearestUnusedCaptionColor = (hex: string, used: string[]): string => {
     (a, b) => rgb(a).reduce((sum, v, i) => sum + Math.abs(v - target[i]), 0) - rgb(b).reduce((sum, v, i) => sum + Math.abs(v - target[i]), 0)
   )[0];
 };
+
+/** 再現テストの結果を説明に書く工程(タイトル・枠を置く工程)。 */
+const REPRO_NOTE_KIND = 8;
 
 export const runtime = "nodejs";
 // AIに頼む工程は、動画のアップロードと答えを待つので数十秒かかる
@@ -208,15 +201,25 @@ export async function POST(request: Request) {
   }
   // 見た目の手本の型(手本から自動で読み取った見た目・並べ方・出し方)。あれば工程6〜10は型どおりにし、AIには中身だけを決めてもらう。
   // 読み取りには時間がかかるので、型を使う工程(6〜14)の時だけ読む(同じ手本なら2回目からは覚えた物)
-  const template: ReferenceTemplate | null =
-    kind >= 6
-      ? await resolvePairs().then((pairs) =>
-          findReferenceTemplate(
-            pairs.map((pair) => pair.file),
-            pairs.map((pair) => pair.referencePath)
-          )
-        )
-      : null;
+  let template: ReferenceTemplate | null = null;
+  let reproNote: string | undefined;
+  if (kind >= 6) {
+    const pairs = await resolvePairs();
+    try {
+      template = await findReferenceTemplate(
+        pairs.map((pair) => pair.file),
+        pairs.map((pair) => pair.referencePath)
+      );
+      if (template && pairs[0]) reproNote = reproNoteOf(pairs[0].referencePath);
+    } catch (error) {
+      console.error("[edit-step] 型を使えません", error);
+      const mismatch = error instanceof ReproMismatchError;
+      return NextResponse.json(
+        { error: mismatch ? error.message : `手本の再現テストができませんでした: ${toFriendlyErrorMessage(error, "もう一度お試しください")}`, ...(mismatch ? { code: error.code, referencePath: pairs[0]?.referencePath } : {}) },
+        { status: mismatch ? 409 : 500 }
+      );
+    }
+  }
   // 枠・カードに項目を入れる(型があれば型どおりに)
   // (型があっても、話の内容が手本の出し方と違って、話に合わせた枠を置いた時は、その枠は今までの入れ方。最後の一言だけ型どおり)
   const fillsFor = (next: StepState): StepState => {
@@ -997,7 +1000,8 @@ export async function POST(request: Request) {
           throw new Error("工程の番号が不正です");
       }
     };
-    return NextResponse.json(await run());
+    const done = await run();
+    return NextResponse.json(reproNote && kind === REPRO_NOTE_KIND ? { ...done, details: [reproNote, ...(done.details ?? [])] } : done);
   } catch (error) {
     console.error(`[edit-step] 工程${step}に失敗しました`, error);
     return NextResponse.json({ error: toFriendlyErrorMessage(error, `工程${step}に失敗しました`) }, { status: 500 });

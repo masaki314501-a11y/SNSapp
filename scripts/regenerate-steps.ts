@@ -341,12 +341,15 @@ for (const genre of genres) {
         log.push({ genre, pattern: label, status: "ok", seconds, output });
         await writeFile(path.join(DIR, `rec1122_${name}.json`), JSON.stringify({ genre, pattern: label, seconds, output, history, checks }, null, 2));
         console.log(`  → できました(${seconds}秒) ${output}`);
-        await genLog(genre, label, new Date(t0), from > 1 ? `できた(${fromText.replace(/・$/, "")}作り直し)` : "できた", seconds);
+        // 手本の再現テストの結果(工程3の説明の先頭)も、生成の記録に書く(2026-12-14)
+        const repro = (project.editSteps?.results[stepOfKind(8)]?.details ?? []).find((d) => d.startsWith("手本の再現テスト"))?.replace(/\|/g, "/").slice(0, 160);
+        await genLog(genre, label, new Date(t0), `${from > 1 ? `できた(${fromText.replace(/・$/, "")}作り直し)` : "できた"}${repro ? `。${repro}` : ""}`, seconds);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         console.log(`  → 失敗: ${message}`);
         await genLog(genre, label, new Date(t0), `失敗(${fromText}${message.slice(0, 40)})`, null);
-        if (tries < 2) {
+        // 手本の再現テストで止まった時は、押し直しても同じなので繰り返さない
+        if (tries < 2 && !message.includes("手本の再現テストが合っていない")) {
           if (error instanceof StepFailure) {
             console.log(`  5分待って、止まった工程${error.step}から続けます(前の工程の結果はそのまま使う)`);
             start = { kind: "resume", step: error.step };

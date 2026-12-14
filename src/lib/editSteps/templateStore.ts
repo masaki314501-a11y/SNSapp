@@ -2,6 +2,7 @@ import type { StyleReferenceFile } from "./ai";
 import type { ReferenceTemplate } from "./template";
 import { extractReferenceTemplate } from "@/lib/exactCopy/extract";
 import { referenceIdOf } from "./templateExtract";
+import { passReproduction } from "@/lib/exactCopy/reproGate";
 import { noTemplate } from "@/lib/exactCopy/experimentSwitch";
 
 export { referenceIdOf };
@@ -23,5 +24,7 @@ export const findReferenceTemplate = async (
   if (references.length === 0 || referencePaths.length === 0) return null;
   // 2026-12-04 実験「型を作らないver」: 印があれば型を使わない(今まで通りAIが手本を見て決める)
   if (noTemplate()) return null;
-  return extractReferenceTemplate(references, referencePaths, options);
+  const template = await extractReferenceTemplate(references, referencePaths, options);
+  // 2026-12-14 ピースさん・MASAKIさん: 型を作った後、本番の生成に入る前に、必ず手本の再現テストを通す(合わなければ ReproMismatchError で止まる)
+  return template && passReproduction(template, references[0], referencePaths[0]);
 };

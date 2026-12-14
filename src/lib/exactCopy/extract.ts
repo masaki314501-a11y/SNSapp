@@ -2,6 +2,7 @@
  * 工程順の生成で使う、見た目の手本の型の読み取り(手本の画面から測る)。
  * 古い作り方(src/lib/editSteps/templateExtract.ts)の写しから始め、直しはこちらに入れてきた。
  */
+import { REFERENCE_STORE_DIR } from "@/lib/referenceStore";
 import { Type, type Part, type Schema } from "@google/genai";
 import { RenderInternals } from "@remotion/renderer";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -59,7 +60,7 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 // 43: 字の高さの2割より太いタイトルの縁は使わない
 // 69: 順位の数字の字の色を縁に囲まれた画素から測り、1位の字の高さを向きを決めた後で測り直す。AIの答えに無い順位(4位まで)も測って足す
 const EXTRACT_VERSION = 85;
-const CACHE_DIR = path.join(os.tmpdir(), "sns-exact-copy-templates");
+const CACHE_DIR = path.join(REFERENCE_STORE_DIR, "sns-exact-copy-templates");
 
 /**
  * 色の進め方の段階(内藤さん11/30の順番: ①RGBで測るだけで生成 → だめなら②色彩検定PCCSを足して生成)。
@@ -409,14 +410,14 @@ const callFf = (bin: "ffmpeg" | "ffprobe", args: string[]) =>
     options: { encoding: "buffer", maxBuffer: 64 * 1024 * 1024 },
   });
 
-const durationOf = async (absolutePath: string): Promise<number> => {
+export const durationOf = async (absolutePath: string): Promise<number> => {
   const result = await callFf("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", absolutePath]);
   const seconds = Number(String(result.stdout).trim());
   return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
 };
 
 /** 指定した秒の場面の生の画素(RGB。静止画の手本は seconds を使わない)。 */
-const rgbFrameAt = async (file: StyleReferenceFile, seconds: number, width: number, height: number): Promise<Buffer> => {
+export const rgbFrameAt = async (file: StyleReferenceFile, seconds: number, width: number, height: number): Promise<Buffer> => {
   const seek = file.kind === "video" ? ["-ss", String(seconds)] : [];
   const result = await callFf("ffmpeg", [
     "-v", "error", ...seek, "-i", file.absolutePath, "-frames:v", "1", "-vf", `scale=${width}:${height}`, "-pix_fmt", "rgb24", "-c:v", "rawvideo", "-f", "image2pipe", "-",

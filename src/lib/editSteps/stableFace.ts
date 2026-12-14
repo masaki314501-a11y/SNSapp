@@ -1,6 +1,6 @@
+import { REFERENCE_STORE_DIR } from "@/lib/referenceStore";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import type { FaceBox } from "@video/shared/schema";
 
@@ -10,7 +10,7 @@ import type { FaceBox } from "@video/shared/schema";
  */
 const TIMES = 3;
 const VERSION = 1;
-const CACHE_DIR = path.join(os.tmpdir(), "sns-face-measure");
+const CACHE_DIR = path.join(REFERENCE_STORE_DIR, "sns-face-measure");
 
 export const medianFace = (faces: FaceBox[]): FaceBox | null => {
   if (faces.length === 0) return null;

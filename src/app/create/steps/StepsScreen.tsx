@@ -12,6 +12,8 @@ import {
   CHECK_STEP,
   MAX_AUTO_RETRIES,
   RETRY_STEP_BY_CHECK,
+  ReproStopError,
+  acceptReproMismatch,
   rewordAndRecheck,
   runEditStep,
   runStepsFrom,
@@ -75,7 +77,7 @@ export const StepsScreen: React.FC<{ step?: number }> = ({ step: pageStep }) => 
   const [project, setProject] = useState<VideoProject | null>(null);
   const [hasChecked, setHasChecked] = useState(false);
   const [running, setRunning] = useState<number | null>(null);
-  const [error, setError] = useState<{ step: number; message: string } | null>(null);
+  const [error, setError] = useState<{ step: number; message: string; reproReference?: string } | null>(null);
   const [bgmUploading, setBgmUploading] = useState(false);
   /** 工程14から、引っかかった所を直すために後ろの工程を自動で流している時の進み具合。 */
   const [fixing, setFixing] = useState<AutoRunProgress | null>(null);
@@ -154,10 +156,25 @@ export const StepsScreen: React.FC<{ step?: number }> = ({ step: pageStep }) => 
       setProject(next);
       saveProject(next);
     } catch (caught) {
-      setError({ step, message: toFriendlyErrorMessage(caught, "工程を実行できませんでした") });
+      setError(
+        caught instanceof ReproStopError
+          ? { step, message: caught.message, reproReference: caught.referencePath }
+          : { step, message: toFriendlyErrorMessage(caught, "工程を実行できませんでした") }
+      );
     } finally {
       setRunning(null);
     }
+  };
+
+  /** 手本の再現テストで残った違いを見たうえで、この型のまま進む。 */
+  const acceptAndRun = async (referencePath: string) => {
+    try {
+      await acceptReproMismatch(referencePath);
+    } catch (caught) {
+      setError({ step, message: toFriendlyErrorMessage(caught, "進められませんでした") });
+      return;
+    }
+    await runStep();
   };
 
   /**
@@ -439,6 +456,11 @@ export const StepsScreen: React.FC<{ step?: number }> = ({ step: pageStep }) => 
           </ul>
         ) : null}
         {error?.step === step ? <p className="badge-pill danger w-fit">{error.message}</p> : null}
+        {error?.step === step && error.reproReference ? (
+          <button type="button" className="btn-outline w-fit" disabled={running !== null} onClick={() => void acceptAndRun(error.reproReference!)}>
+            違いを承知で進む
+          </button>
+        ) : null}
       </section>
 
       <div className="bottom-action-bar">

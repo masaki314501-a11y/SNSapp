@@ -1,0 +1,1259 @@
+import { createReadStream } from "node:fs";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { createHash } from "node:crypto";
+import path from "node:path";
+import { renderStill, selectComposition } from "@remotion/renderer";
+import { Type } from "@google/genai";
+import sharp from "sharp";
+import { z } from "zod";
+import { VIDEO_FPS, VIDEO_HEIGHT, VIDEO_WIDTH } from "@video/shared/constants";
+import { CAPTION_FONT_FAMILY_OPTIONS, type CaptionFontFamily, type TextOverlay } from "@video/shared/schema";
+import type { StandardVideoProps } from "@video/templates/standard/schema";
+import { estimateOverlayBox } from "@video/shared/textWrap";
+import { buildStandardVideoProps } from "@/lib/videoProject";
+import { getServeUrl } from "@/lib/remotion/bundle";
+import { getBrowserInstance } from "@/lib/remotion/browser";
+import { REFERENCE_STORE_DIR } from "@/lib/referenceStore";
+import { nearestCaptionColor } from "@/lib/editSteps/captionPalette";
+import { drawGrid, encodePng } from "@/lib/editSteps/gridImage";
+import type { StepState } from "@/lib/editSteps/logic";
+import {
+  TOPIC_FRAME,
+  buildTemplateObjects,
+  placeTemplateFills,
+  plainCaptionLook,
+  templateCaption,
+  templateCardBoxes,
+  templateFrameBoxes,
+  whitenMeasured,
+  type ReferenceTemplate,
+  type TemplateBox,
+} from "@/lib/editSteps/template";
+import { STEP_MODEL, askJson, type StyleReferenceFile } from "./ai";
+import { durationOf, referenceIdOf, rgbFrameAt, measureBand, measureBandByBackground } from "./extract";
+import { alignGlyphs, colorGapRgb, edgeProfile, edgeShift, glyphsOf, hexOf, lookAt, rgbOf, splitGlyphs, type Placement, type PxBox, type Raster, type Rgb } from "./reproMeasure";
+import { withUsageTag } from "@/lib/gemini/usageLog";
+import { usageBetween, type Usage } from "./reproUsage";
+
+/**
+ * 手本の再現テスト(2026-12-14 ピースさん・MASAKIさん)。
+ * 型を作った後、本番の生成に入る前に、その型で手本そのものを作り直せるかを試す。
+ * 1. 手本に出ている文言を読む(AIを1回だけ使う)。2. 手本の動画を素材に、同じ文言・同じ秒で、本番と同じ部品で描く。
+ * 3. 手本の画面と重ねて、色・位置・大きさ・縁・影・消える時・字幕の幅と位置を数字で比べる。
+ * 4. 違った分だけ型の数字を自動で直し、もう一度試す(MAX_TESTS回まで)。合わなければ本番に進ませない(reproGate.ts)。
+ */
+export const REPRO_VERSION = 1;
+/** テストの回数の上限。 */
+const MAX_TESTS = 6;
+/** 手本と同じとみなす差。 */
+export const LIMITS = { xPercent: 1, yPercent: 0.6, size: 0.05, color: 60, edgeRatio: 0.4, edgePx: 3, rectPercent: 0.8, seconds: 0.6 } as const;
+/** 重なりの良さがこれより低い時は、字の形・文言・場所のどれかが違っていて、数字を比べられない。 */
+const MIN_SCORE = 0.5;
+/** 重なりの良さがこれより低い時は、書体を描き比べる。 */
+const FONT_RETRY_SCORE = 0.72;
+
+const round1 = (v: number) => Math.round(v * 10) / 10;
+const round2 = (v: number) => Math.round(v * 100) / 100;
+const W = VIDEO_WIDTH;
+const H = VIDEO_HEIGHT;
+
+export type Finding = {
+  /** 何を(「タイトル1行目」「字幕」など)。 */
+  part: string;
+  /** どこが(「縦の位置」「字の色」など)。 */
+  what: string;
+  reference: string;
+  drawn: string;
+  /** ok=手本と同じ、different=違う、rule=型は合っているが、前からの決まりで手本と違う、info=参考(合否に入れない)。 */
+  result: "ok" | "different" | "rule" | "info";
+  note?: string;
+};
+export type ReproRound = { test: number; findings: Finding[]; fixes: string[]; sheet?: string };
+export type ReproResult = {
+  version: number;
+  referenceId: string;
+  at: string;
+  seconds: number;
+  status: "match" | "different";
+  rounds: ReproRound[];
+  /** 手本に出ているが、型に入っていない物(AIが読んだ物)。 */
+  notInTemplate: string[];
+  usage: Usage;
+  template: ReferenceTemplate;
+};
+
+// ---------- 手本の文言 ----------
+
+const PARTS = ["title", "caption", "emphasis", "cardName", "topic", "frameNumber", "closing", "other"] as const;
+const textsParse = z.object({
+  items: z.array(
+    z.object({
+      seconds: z.number(),
+      part: z.enum(PARTS).catch("other"),
+      text: z.string().catch(""),
+      xPercent: z.number().catch(50),
+      yPercent: z.number().catch(50),
+    })
+  ),
+});
+export type ReferenceTexts = z.infer<typeof textsParse>["items"];
+
+const TEXTS_PROMPT = (times: number[]) => `
+上は、1本のショート動画から取り出した${times.length}枚の場面です(目盛りは位置を読むための物で、動画には入っていません)。
+それぞれの場面に、編集で重ねて置いてある物を全部書き出してください。
+
+part は次のどれかです。
+- title: 動画の題名。上の方などに、ほぼずっと出ている文字(冒頭だけ大きく出る題名も title)
+- caption: 話した言葉をそのまま出す、ふつうの見た目の字幕
+- emphasis: 話した言葉の字幕のうち、色・書体・大きさがふつうの字幕と違う物
+- cardName: 横に並べた箱(カード)に付いている名前
+- topic: カードの近くに出る、今の話題の見出し
+- frameNumber: 縦に並べた枠の番号(1位・2位など)
+- closing: 最後の案内の一言(予約・フォローの案内など)
+- other: 上のどれでもない、重ねて置いてある物(写真・絵・丸や矢印の印・QRコード・医院名・別の箱など)
+
+決まり:
+- text は、画面に出ている文字を、改行の場所も含めて見えるとおりに書く(改行は \\n)。文字でない物(other)は、何が置いてあるかを短く書く。
+- 1つのまとまりは1つの項目にする(2行の題名は1項目)。横に並んだ名前は別々の項目にする。
+- xPercent・yPercent は、そのまとまりの真ん中の位置(画面の左上が0、右下が100)。
+- seconds は、その場面の秒数(${times.map((t) => t.toFixed(1)).join("・")}のどれか)。
+- 撮影した部屋にもともとある物、TikTokなどのロゴと投稿者名の透かしは書かない。
+`.trim();
+
+const readTexts = async (file: StyleReferenceFile, times: number[]): Promise<ReferenceTexts> => {
+  const parts = [];
+  for (const seconds of times) {
+    const pixels = await rgbFrameAt(file, seconds, 540, 960);
+    if (pixels.length < 540 * 960 * 3) continue;
+    parts.push({ text: `【${seconds.toFixed(1)}秒】` }, { inlineData: { mimeType: "image/png", data: encodePng(drawGrid(pixels, 540, 960), 540, 960).toString("base64") } });
+  }
+  const answer = await askJson({
+    model: STEP_MODEL,
+    label: "再現テストの文言",
+    timeoutMs: 300_000,
+    parts: [...parts, { text: TEXTS_PROMPT(times) }],
+    schema: {
+      type: Type.OBJECT,
+      properties: {
+        items: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              seconds: { type: Type.NUMBER },
+              part: { type: Type.STRING, format: "enum", enum: [...PARTS] },
+              text: { type: Type.STRING },
+              xPercent: { type: Type.NUMBER },
+              yPercent: { type: Type.NUMBER },
+            },
+            required: ["seconds", "part", "text", "xPercent", "yPercent"],
+          },
+        },
+      },
+      required: ["items"],
+    },
+    parse: textsParse,
+  });
+  return answer.items.map((item) => ({ ...item, text: item.text.replace(/\\n/g, "\n").split("\n").map((line) => line.trim()).filter(Boolean).join("\n") }));
+};
+
+// ---------- 描く ----------
+
+/** 手本の動画を、描く部品(ブラウザ)に渡すための、その場だけの置き場。 */
+const serveFile = async (file: StyleReferenceFile): Promise<{ url: string; close: () => void }> => {
+  const { size } = await stat(file.absolutePath);
+  const server = createServer((request, response) => {
+    const range = /bytes=(\d+)-(\d*)/.exec(request.headers.range ?? "");
+    const start = range ? Number(range[1]) : 0;
+    const end = range && range[2] ? Math.min(size - 1, Number(range[2])) : size - 1;
+    const headers = {
+      "Content-Type": file.mimeType,
+      "Accept-Ranges": "bytes",
+      "Content-Length": String(Math.max(0, end - start + 1)),
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "*",
+      "Access-Control-Expose-Headers": "Content-Range, Content-Length, Accept-Ranges",
+      ...(range ? { "Content-Range": `bytes ${start}-${end}/${size}` } : {}),
+    };
+    if (request.method === "OPTIONS" || request.method === "HEAD" || start >= size) {
+      response.writeHead(start >= size ? 416 : 200, headers).end();
+      return;
+    }
+    response.writeHead(range ? 206 : 200, headers);
+    createReadStream(file.absolutePath, { start, end }).on("error", () => response.destroy()).pipe(response);
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  const port = typeof address === "object" && address ? address.port : 0;
+  return { url: `http://127.0.0.1:${port}/reference${path.extname(file.absolutePath)}`, close: () => server.close() };
+};
+
+const drawStill = async (props: StandardVideoProps, seconds: number): Promise<Raster> => {
+  const serveUrl = await getServeUrl();
+  const puppeteerInstance = await getBrowserInstance();
+  const options = { serveUrl, inputProps: props as unknown as Record<string, unknown>, puppeteerInstance, timeoutInMilliseconds: 90_000 };
+  const composition = await selectComposition({ ...options, id: "Standard" });
+  const { buffer } = await renderStill({
+    ...options,
+    composition,
+    frame: Math.min(composition.durationInFrames - 1, Math.max(0, Math.round(seconds * VIDEO_FPS))),
+    imageFormat: "png",
+    output: null,
+  });
+  const { data, info } = await sharp(buffer!).removeAlpha().resize(W, H, { fit: "fill" }).raw().toBuffer({ resolveWithObject: true });
+  return { pixels: new Uint8Array(data.buffer, data.byteOffset, data.length), width: info.width, height: info.height };
+};
+
+/** テストする場面1つ分の中身(手本のその秒に出ている文言)。 */
+type Shot = { seconds: number; caption: string; /** AIが強調と答えた字幕(色がふつうの字幕と同じなら、ふつうの字幕として比べる)。 */ emphasis: string; topic: string; topicAt?: Hint; names: string[]; numbers: number };
+export type Material = { duration: number; title: string; closing: string; closingAt?: Hint & { seconds: number }; shots: Shot[]; frameCount: number; cardNames: string[] };
+
+const most = (values: string[]): string => {
+  const counts = new Map<string, number>();
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
+};
+
+/** AIが読んだ文言を、場面ごとの中身に直す。 */
+export const materialOf = (given: ReferenceTexts, times: number[], duration: number, template: ReferenceTemplate): Material => {
+  const lineCount = template.title.lines.length;
+  const plate = template.caption.style === "pill" ? template.caption.box : undefined;
+  const items = given.map((item) => {
+    // 板の上の字の手本では、板の中に出ている言葉は、AIが何と答えても字幕
+    const inPlate = plate && item.part !== "title" && item.part !== "other" && Math.abs(item.yPercent - template.caption.topPercent - plate.heightPercent / 2) < plate.heightPercent / 2 && Math.abs(item.xPercent - template.caption.xPercent) < plate.widthPercent * 0.25;
+    if (inPlate) return { ...item, part: "caption" as const };
+    // 最後の一言の左右の「＼ ／」は飾りで、文言ではない
+    return item.part === "closing" ? { ...item, text: item.text.split("\n").map((line) => line.replace(/^[＼\\／/\s]+|[＼\\／/\s]+$/g, "")).filter(Boolean).join("\n") } : item;
+  });
+  const titles = items.filter((item) => item.part === "title").map((item) => item.text).filter(Boolean);
+  const sameLines = titles.filter((text) => text.split("\n").length === lineCount);
+  const shots = times.map((seconds) => {
+    const here = items.filter((item) => Math.abs(item.seconds - seconds) < 0.06);
+    const captions = here.filter((item) => item.part === "caption" && item.text);
+    const emphasis = here.filter((item) => item.part === "emphasis" && item.text);
+    const topic = here.find((item) => item.part === "topic" && item.text);
+    return {
+      seconds,
+      // 同じ場面に強調の字幕もある時は、ふつうの字幕だけを比べる
+      caption: captions.length === 1 ? captions[0].text : "",
+      emphasis: captions.length === 0 && emphasis.length === 1 ? emphasis[0].text : "",
+      topic: topic?.text ?? "",
+      ...(topic ? { topicAt: { xPercent: topic.xPercent, yPercent: topic.yPercent } } : {}),
+      names: here.filter((item) => item.part === "cardName" && item.text).sort((a, b) => a.xPercent - b.xPercent).map((item) => item.text.replace(/\n/g, "")),
+      numbers: here.filter((item) => item.part === "frameNumber").length,
+    };
+  });
+  const closing = items.filter((item) => item.part === "closing" && item.text).at(-1);
+  const nameSets = shots.map((shot) => shot.names).filter((names) => names.length >= 2);
+  return {
+    duration,
+    title: most(sameLines.length > 0 ? sameLines : titles),
+    closing: closing?.text ?? "",
+    ...(closing ? { closingAt: { xPercent: closing.xPercent, yPercent: closing.yPercent, seconds: closing.seconds } } : {}),
+    shots,
+    frameCount: Math.max(0, ...shots.map((shot) => shot.numbers)),
+    cardNames: nameSets.length > 0 ? (JSON.parse(most(nameSets.map((names) => JSON.stringify(names)))) as string[]) : [],
+  };
+};
+
+/** 手本に出ている物を、型が出せるか(カード・枠の中の絵と、話題の絵は出せる)。 */
+const supportedBy = (template: ReferenceTemplate) => {
+  const box = template.caption.style === "pill" ? template.caption.box : undefined;
+  const compare = template.kind === "compare" ? template.compare : undefined;
+  const frames = template.kind === "ranking" ? template.frames : undefined;
+  return (item: ReferenceTexts[number]): boolean => {
+    if (item.part === "title" || item.part === "caption" || item.part === "emphasis" || item.part === "closing") return true;
+    if (box && item.part !== "other" && Math.abs(item.yPercent - template.caption.topPercent - box.heightPercent / 2) < box.heightPercent / 2) return true;
+    if (compare) {
+      if (item.part === "cardName" || (item.part === "topic" && compare.topic)) return true;
+      const inCards = Math.abs(item.yPercent - compare.row.yPercent) < compare.row.heightPercent / 2;
+      const overTopic = compare.topic && item.yPercent < compare.topic.yPercent && item.yPercent > compare.topic.yPercent - 25;
+      return item.part === "other" && Boolean(inCards || overTopic);
+    }
+    if (frames) {
+      if (item.part === "frameNumber") return true;
+      const popup = frames.popup;
+      const inFrames = item.yPercent > frames.topPercent - 2 && item.yPercent < frames.bottomPercent + 2 && Math.abs(item.xPercent - frames.xPercent) < frames.widthPercent / 2 + 3;
+      return inFrames || Boolean(popup && Math.abs(item.xPercent - popup.xPercent) < popup.widthPercent / 2 + 3 && Math.abs(item.yPercent - popup.yPercent) < popup.heightPercent / 2 + 6);
+    }
+    return false;
+  };
+};
+
+/**
+ * 手本の何場面にも出ているのに、型に入れ物が無い物(型に無い2つ目の箱の言葉・問題の番号・印など)。同じ所に出る物は1つにまとめる。
+ * カード・枠の中の絵と、話題の絵は、型が出せるので数えない。
+ */
+export const missingFromTemplate = (items: ReferenceTexts, template: ReferenceTemplate): { text: string; xPercent: number; yPercent: number; shots: number }[] => {
+  const supported = supportedBy(template);
+  const groups: { items: ReferenceTexts }[] = [];
+  for (const item of items) {
+    if (!item.text || supported(item)) continue;
+    const group = groups.find(({ items: [lead] }) => (lead.part === "other") === (item.part === "other") && Math.abs(lead.xPercent - item.xPercent) < 8 && Math.abs(lead.yPercent - item.yPercent) < 4);
+    if (group) group.items.push(item);
+    else groups.push({ items: [item] });
+  }
+  return groups.flatMap(({ items: list }) => {
+    const shots = new Set(list.map((item) => item.seconds)).size;
+    const texts = [...new Set(list.map((item) => item.text.replace(/\n/g, " ")))];
+    return shots >= 3 ? [{ text: texts.length > 2 ? `${texts.slice(0, 2).join("・")}など` : texts.join("・"), xPercent: Math.round(list[0].xPercent), yPercent: Math.round(list[0].yPercent), shots }] : [];
+  });
+};
+
+type Layer = "all" | "caption" | "objects" | "none";
+
+/** 型と手本の文言から、本番と同じ部品で描く値を組み立てる(shot の字幕・見出しを、その場面に出す)。 */
+export const propsFor = (template: ReferenceTemplate, material: Material, shot: Shot, src: string, layer: Layer, guide = false): StandardVideoProps => {
+  const objects = buildTemplateObjects({ template, title: material.title, frameCount: template.kind === "compare" ? Math.max(2, material.cardNames.length) : material.frameCount });
+  const placed = templateCaption(template);
+  const look = plainCaptionLook(template.caption, nearestCaptionColor);
+  const segment = { key: "a", caption: shot.caption, startFromSeconds: 0, durationInSeconds: material.duration, captionAnimation: "none" as const, volume: 1 };
+  const base: StepState = {
+    segments: [segment],
+    framing: null,
+    captionYPercent: placed.yPercent,
+    templateTitle: material.title,
+    templateKind: template.kind,
+    templateCta: material.closing,
+    ...objects,
+    frameFills: [
+      ...material.cardNames.map((label, i) => ({ frame: i + 1, key: "a", sourceSeconds: 0, label })),
+      ...(shot.topic ? [{ frame: TOPIC_FRAME, key: "a", sourceSeconds: 0, label: shot.topic }] : []),
+    ],
+  };
+  const state = layer === "none" || layer === "caption" ? { ...base, globalOverlays: [], globalShapes: [], templateImages: [], templateShapes: [] } : placeTemplateFills(base, template);
+  // 締めの間は字幕を出さない処理が入ることがあるので、字幕は場面の物に戻す
+  const segments = [{ ...segment, caption: layer === "all" || layer === "caption" ? shot.caption : "" }];
+  const props = buildStandardVideoProps({
+    videoPath: src,
+    segments,
+    primaryColor: look.accentColor,
+    captionStyle: look.style,
+    fontFamily: template.caption.fontFamily,
+    captionPosition: "bottom",
+    fontSize: placed.fontSize,
+    fadeInOut: false,
+    sfxClips: [],
+    bgm: null,
+    globalOverlays: state.globalOverlays,
+    globalShapes: [...state.globalShapes, ...(state.templateShapes ?? [])],
+    globalImages: state.templateImages,
+    captionYPercent: placed.yPercent,
+    captionLayout: { ...placed.layout, textColor: look.textColor },
+    captionWordSync: "none",
+  });
+  // 画面の内側の線に寄せる決まり(guide.ts)は、型が手本と同じかを見る時は外し、別に数える
+  if (!guide) {
+    props.globalOverlays = state.globalOverlays.length > 0 ? state.globalOverlays : undefined;
+    const shapes = [...state.globalShapes, ...(state.templateShapes ?? [])];
+    props.globalShapes = shapes.length > 0 ? shapes : undefined;
+    props.globalImages = state.templateImages?.length ? state.templateImages : undefined;
+  }
+  return props;
+};
+
+// ---------- 比べる ----------
+
+type TextMeasure = { score: number; /** 行全体の幅の倍率(字の詰め方の違いも入る)。 */ span: number; /** 実際に描いた字の大きさ(px)。 */ fontPx?: number; dx: number; dy: number; sx: number; sy: number; ink: Rgb; edge: Rgb | null; edgeWidth: number | null; below: number | null; drawn: { ink: Rgb; edge: Rgb | null; edgeWidth: number; below: number | null; box: PxBox } };
+const middle = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) / 2)];
+const white = (rgb: Rgb): Rgb => rgbOf(whitenMeasured(hexOf(rgb)));
+
+/** AIが読んだ、手本でのその文字の真ん中(%)。 */
+type Hint = { xPercent: number; yPercent: number };
+
+/** 1つの文字を、手本の画面に重ねて測る。hint があれば、その近くも探す(型の位置が大きく違う時のため)。 */
+const measureText = (reference: Raster, drawn: Raster, blank: Raster, area: PxBox, fill: string, hint?: Hint): TextMeasure | null => {
+  const glyphs = glyphsOf(drawn, blank, area, fill);
+  if (!glyphs) return null;
+  const centerOf = (box: PxBox) => ({ x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2 });
+  const whole = centerOf(glyphs.box);
+  const far = hint ? { dx: (hint.xPercent / 100) * W - whole.x, dy: (hint.yPercent / 100) * H - whole.y } : null;
+  const centers = far && (Math.abs(far.dx) > 60 || Math.abs(far.dy) > 80) ? [{ dx: 0, dy: 0 }, far] : undefined;
+  let place: Placement = alignGlyphs(reference, glyphs, { x: 90, y: 110, centers, ...(hint ? { minScale: 0.42 } : {}) });
+  let seen = lookAt(reference, glyphs, place);
+  let span = place.sx;
+  const chunks = place.score < FONT_RETRY_SCORE ? splitGlyphs(glyphs) : [];
+  if (chunks.length > 0) {
+    const near = { x: 100, y: 30, ...(hint ? { minScale: 0.42 } : {}), centers: [{ dx: place.dx, dy: place.dy }, ...(centers ?? [{ dx: 0, dy: 0 }])] };
+    const placed = chunks.map((chunk) => ({ chunk, at: alignGlyphs(reference, chunk, near) }));
+    const sy = middle(placed.map(({ at }) => at.sy));
+    const dy = middle(placed.map(({ at }) => at.dy));
+    const good = placed.filter(({ at }) => at.score >= MIN_SCORE && Math.abs(at.sy / sy - 1) < 0.08 && Math.abs(at.dy - dy) < 10);
+    const score = middle(good.map(({ at }) => at.score)) ?? 0;
+    // 両端を含む大半のかたまりが、同じ大きさ・同じ高さで重なる時だけ、1つの行として使う
+    if (score > place.score + 0.05 && good.length >= Math.ceil(chunks.length * 0.7) && good.includes(placed[0]) && good.includes(placed[placed.length - 1])) {
+      const edge = (box: PxBox, at: Placement, side: "x0" | "x1") => centerOf(box).x + (box[side] - centerOf(box).x) * at.sx + at.dx;
+      const x0 = edge(chunks[0].box, placed[0].at, "x0");
+      const x1 = edge(chunks[chunks.length - 1].box, placed[placed.length - 1].at, "x1");
+      const lead = good.reduce((one, other) => (other.at.score > one.at.score ? other : one));
+      seen = lookAt(reference, lead.chunk, lead.at);
+      place = { score, dx: (x0 + x1) / 2 - whole.x, dy, sx: middle(good.map(({ at }) => at.sx)), sy };
+      span = (x1 - x0) / (glyphs.box.x1 - glyphs.box.x0);
+    }
+  }
+  const own = lookAt(drawn, glyphs, { sx: 1, sy: 1, dx: 0, dy: 0, score: 1 });
+  return {
+    score: round2(place.score),
+    dx: (place.dx / W) * 100,
+    dy: (place.dy / H) * 100,
+    sx: place.sx,
+    sy: place.sy,
+    span,
+    ...seen,
+    drawn: { ink: glyphs.inkColor, edge: glyphs.edgeColor, edgeWidth: glyphs.edgeWidth, below: own.below, box: glyphs.box },
+  };
+};
+
+/** 何場面かで測った物を1つにまとめる(重なった場面だけ。真ん中の値)。 */
+const combine = (measures: TextMeasure[]): TextMeasure | null => {
+  const good = measures.filter((m) => m.score >= MIN_SCORE);
+  if (good.length === 0) return null;
+  const lead = good.reduce((a, b) => (b.score > a.score ? b : a));
+  const widths = good.flatMap((m) => (m.edgeWidth !== null ? [m.edgeWidth] : []));
+  return { ...lead, span: middle(good.map((m) => m.span)), dx: middle(good.map((m) => m.dx)), dy: middle(good.map((m) => m.dy)), sx: middle(good.map((m) => m.sx)), sy: middle(good.map((m) => m.sy)), edgeWidth: widths.length > 0 ? middle(widths) : null };
+};
+const sizeOf = (m: TextMeasure) => Math.sqrt(m.sx * m.sy);
+
+const compareText = (part: string, m: TextMeasure, options: { otherColors?: string[]; plate?: boolean; text?: string; glow?: boolean } = {}): Finding[] => {
+  const box = m.drawn.box;
+  const cx = (((box.x0 + box.x1) / 2) / W) * 100;
+  const cy = (((box.y0 + box.y1) / 2) / H) * 100;
+  const width = ((box.x1 - box.x0) / W) * 100;
+  const row = (what: string, reference: string, drawn: string, ok: boolean): Finding => ({ part, what, reference, drawn, result: ok ? "ok" : "different" });
+  // 行の終わりの全角の「！」などは右側が空くので、半角で書いた手本とは真ん中が少しずれて見える
+  const limitX = LIMITS.xPercent + (/[！？。、」）]$/.test(options.text ?? "") ? ((m.fontPx ?? 0) * 25) / W : 0);
+  const inkGap = Math.min(...[m.drawn.ink, ...(options.otherColors ?? []).map(rgbOf)].map((rgb) => colorGapRgb(white(m.ink), white(rgb))));
+  const rows = [
+    row("横の位置", `中心${round1(cx + m.dx)}%`, `中心${round1(cx)}%`, Math.abs(m.dx) <= limitX),
+    row("縦の位置", `中心${round1(cy + m.dy)}%`, `中心${round1(cy)}%`, Math.abs(m.dy) <= LIMITS.yPercent),
+    row("字の大きさ", `描いた字の${Math.round(sizeOf(m) * 100)}%`, "100%", Math.abs(sizeOf(m) - 1) <= LIMITS.size),
+    row("幅", `${round1(width * m.span)}%`, `${round1(width)}%`, Math.abs(m.span - 1) * width <= 3),
+    row("字の色", hexOf(m.ink), hexOf(m.drawn.ink), inkGap <= LIMITS.color),
+  ];
+  if (!options.plate) {
+    const bothEdges = m.edge && m.drawn.edge;
+    rows.push(row("縁の色", m.edge ? hexOf(m.edge) : "縁なし", m.drawn.edge ? hexOf(m.drawn.edge) : "縁なし", bothEdges ? colorGapRgb(white(m.edge!), white(m.drawn.edge!)) <= LIMITS.color : !m.edge && !m.drawn.edge));
+    if (bothEdges && m.edgeWidth !== null)
+      rows.push(options.glow ? { part, what: "縁の太さ", reference: `${round1(m.edgeWidth)}px`, drawn: `${round1(m.drawn.edgeWidth)}px`, result: "info", note: "光と混ざるので合否に入れない" } : row("縁の太さ", `${round1(m.edgeWidth)}px`, `${round1(m.drawn.edgeWidth)}px`, Math.abs(m.edgeWidth - m.drawn.edgeWidth) <= Math.max(LIMITS.edgePx, m.drawn.edgeWidth * LIMITS.edgeRatio)));
+    // 影はパターン1・2の決まりで付けたり外したりするので、数字だけ残す
+    if (m.below !== null) rows.push({ part, what: "影(字の下の暗さ)", reference: `${m.below}`, drawn: m.drawn.below === null ? "測れない" : `${m.drawn.below}`, result: "info", note: "影はパターン1・2の決まりで決める" });
+  }
+  return rows;
+};
+
+const noMatch = (part: string, best: number): Finding => ({
+  part,
+  what: "重なり",
+  reference: "手本の画面で見つからない",
+  drawn: `重なりの良さ${best}(${MIN_SCORE}以上で同じ字)`,
+  result: "different",
+  note: "書体・文言・行の分け方・置き場所のどれかが違う",
+});
+
+const areaOf = (overlay: TextOverlay): PxBox => {
+  const box = estimateOverlayBox(overlay);
+  return { x0: (box.left / 100) * W - 10, x1: (box.right / 100) * W + 10, y0: (box.top / 100) * H, y1: (box.bottom / 100) * H };
+};
+const FULL: PxBox = { x0: 0, y0: 0, x1: W, y1: H };
+const activeAt = (item: { startOffsetSeconds?: number; durationInSeconds?: number }, seconds: number) =>
+  (item.startOffsetSeconds ?? 0) <= seconds && (item.durationInSeconds === undefined || (item.startOffsetSeconds ?? 0) + item.durationInSeconds > seconds);
+
+/** 見比べる絵の1組: made=手本の動画を素材に描いた物、plain=無地の上に描いた物。 */
+type Pair = { shot: Shot; made: Raster; plain: Raster };
+type Corrections = { findings: Finding[]; template: ReferenceTemplate; fixes: string[] };
+
+/** 四角の4辺のずれ(手本 − 型。%)。はっきりした辺が無い所は null。 */
+const rectShift = (reference: Raster[], drawn: Raster, box: TemplateBox) => {
+  const left = ((box.xPercent - box.widthPercent / 2) / 100) * W;
+  const right = ((box.xPercent + box.widthPercent / 2) / 100) * W;
+  const top = ((box.yPercent - box.heightPercent / 2) / 100) * H;
+  const bottom = ((box.yPercent + box.heightPercent / 2) / 100) * H;
+  const inX = (right - left) * 0.15;
+  const inY = (bottom - top) * 0.15;
+  const one = (along: "x" | "y", at: number, from: number, to: number): number | null => {
+    const size = along === "y" ? W : H;
+    const reach = Math.round(size * 0.05);
+    // 画面の端から端までの帯は、左右の辺が無い
+    if (at < size * 0.02 || at > size * 0.98) return 0;
+    const side = { along, at, from, to };
+    const shift = edgeShift(edgeProfile(reference, side, reach), edgeProfile([drawn], side, reach), reach);
+    return shift === null ? null : (shift / size) * 100;
+  };
+  return { left: one("y", left, top + inY, bottom - inY), right: one("y", right, top + inY, bottom - inY), top: one("x", top, left + inX, right - inX), bottom: one("x", bottom, left + inX, right - inX) };
+};
+
+const compareRect = (part: string, box: TemplateBox, shift: ReturnType<typeof rectShift>): Finding[] => {
+  const edges = {
+    left: box.xPercent - box.widthPercent / 2,
+    right: box.xPercent + box.widthPercent / 2,
+    top: box.yPercent - box.heightPercent / 2,
+    bottom: box.yPercent + box.heightPercent / 2,
+  };
+  const names = { left: "左の辺", right: "右の辺", top: "上の辺", bottom: "下の辺" } as const;
+  return (Object.keys(names) as (keyof typeof names)[]).map((key) => ({
+    part,
+    what: names[key],
+    reference: shift[key] === null ? "はっきりした辺が見つからない" : `${round1(edges[key] + shift[key]!)}%`,
+    drawn: `${round1(edges[key])}%`,
+    result: shift[key] === null ? "info" : Math.abs(shift[key]!) <= LIMITS.rectPercent ? "ok" : "different",
+  }));
+};
+
+export type Frames = { at: (seconds: number) => Promise<Raster> };
+
+/** 手本で、その文字がいつまで出ているか(秒)。今の場所に重ねたまま、重なりが続く所を0.1秒まで調べる。最後まで出ていれば null。 */
+const lastShown = async (frames: Frames, duration: number, from: number, shown: (raster: Raster) => boolean): Promise<number | null> => {
+  const end = duration - 0.6;
+  if (shown(await frames.at(end)) || shown(await frames.at(end - 1))) return null;
+  let on = from;
+  let off = end - 1;
+  for (let t = from; t <= end - 1; t += 1) {
+    const visible = shown(await frames.at(t));
+    if (visible) on = t;
+  }
+  off = Math.min(off, on + 1);
+  while (off - on > 0.1) {
+    const half = (on + off) / 2;
+    if (shown(await frames.at(half))) on = half;
+    else off = half;
+  }
+  return round1(off);
+};
+
+/** 手本で、その文字がいつから出ているか(秒)。確かに出ている秒(from)から、前へたどる。 */
+const firstShown = async (frames: Frames, from: number, shown: (raster: Raster) => boolean): Promise<number> => {
+  let on = from;
+  while (on - 0.5 > 0.1 && shown(await frames.at(on - 0.5))) on -= 0.5;
+  let off = Math.max(0, on - 0.5);
+  while (on - off > 0.1) {
+    const half = (on + off) / 2;
+    if (shown(await frames.at(half))) on = half;
+    else off = half;
+  }
+  return round1(on);
+};
+
+/** タイトルの字の上と下に、画面の幅いっぱいに続く辺があれば、帯(位置・色・透けない度合い)として返す。 */
+const findBand = (shots: Raster[], inkTop: number, inkBottom: number): NonNullable<ReferenceTemplate["title"]["band"]> | null => {
+  const reach = Math.round(H * 0.03);
+  const strongest = (center: number) => {
+    const profile = edgeProfile(shots, { along: "x", at: center, from: W * 0.02, to: W * 0.98 }, reach);
+    const k = profile.indexOf(Math.max(...profile));
+    const typical = [...profile].sort((a, b) => a - b)[Math.floor(profile.length / 2)];
+    return profile[k] >= 8 && profile[k] > typical * 4 ? Math.round(center) + k - reach : null;
+  };
+  const top = strongest(inkTop - reach - 4);
+  const bottom = strongest(inkBottom + reach + 4);
+  if (top === null || bottom === null) return null;
+  const band = { topPercent: round1((top / H) * 100), heightPercent: round1(((bottom - top) / H) * 100) };
+  const colors = shots.flatMap((shot) => measureBandByBackground(shot.pixels, W, H, band) ?? measureBand(shot.pixels, W, H, band, []) ?? []);
+  if (colors.length === 0) return null;
+  const rgb = [0, 1, 2].map((c) => middle(colors.map((color) => rgbOf(color.color)[c]))) as Rgb;
+  return { ...band, color: hexOf(rgb), opacity: round2(middle(colors.map((color) => color.opacity))) };
+};
+
+/** 型で手本を作り直し、違いを数え、違った分だけ型を直す(1回分)。 */
+const testOnce = async (params: { template: ReferenceTemplate; material: Material; texts: ReferenceTexts; frames: Frames; src: string; /** 書体を描き比べ終えた所(1つの所は1度だけ)。 */ fontsTried: Set<string> }): Promise<Corrections & { pairs: Pair[] }> => {
+  const { template, material, frames, src } = params;
+  const next = structuredClone(template);
+  const findings: Finding[] = [];
+  const fixes: string[] = [];
+  const blank = await drawStill(propsFor(template, material, material.shots[0], "", "none"), material.shots[0].seconds);
+  const change = (text: string) => void fixes.push(text);
+  const introEnd = template.title.intro?.seconds ?? 0;
+  const bodyShots = material.shots.filter((shot) => shot.seconds > introEnd + 0.6);
+  const pairs: Pair[] = [];
+
+  // ----- 手本に出ているのに、型に入れ物が無い物 -----
+  for (const item of missingFromTemplate(params.texts, template))
+    findings.push({ part: "型に無い物", what: `「${item.text}」(横${item.xPercent}%・縦${item.yPercent}%)`, reference: `${item.shots}場面に出ている`, drawn: "型に入れ物が無い", result: "different" });
+
+  // ----- タイトル -----
+  const titleShots = bodyShots.length > 3 ? [bodyShots[0], bodyShots[Math.floor(bodyShots.length / 3)], bodyShots[Math.floor((bodyShots.length * 2) / 3)]] : bodyShots;
+  const writtenLines = material.title.split("\n").filter(Boolean);
+  if (writtenLines.length === 0) findings.push({ part: "タイトル", what: "文言", reference: "手本の場面からタイトルを読めない", drawn: `${template.title.lines.length}行`, result: "different" });
+  else if (writtenLines.length !== template.title.lines.length)
+    findings.push({ part: "タイトル", what: "行の数", reference: `${writtenLines.length}行`, drawn: `${template.title.lines.length}行の型`, result: "different" });
+  const drawnObjects = new Map<number, { raster: Raster; props: StandardVideoProps }>();
+  const objectsAt = async (shot: Shot) => {
+    const had = drawnObjects.get(shot.seconds);
+    if (had) return had;
+    const props = propsFor(template, material, shot, "", "objects");
+    const made = { raster: await drawStill(props, shot.seconds), props };
+    drawnObjects.set(shot.seconds, made);
+    return made;
+  };
+  const measureLines = async (shots: Shot[], lines: string[], pick: (overlays: TextOverlay[], line: string) => TextOverlay | undefined, hints: (Hint | undefined)[] = []) => {
+    const all: TextMeasure[][] = lines.map(() => []);
+    for (const shot of shots) {
+      const { raster, props } = await objectsAt(shot);
+      const reference = await frames.at(shot.seconds);
+      lines.forEach((line, i) => {
+        const overlay = pick((props.globalOverlays ?? []).filter((o) => activeAt(o, shot.seconds)), line);
+        const m = overlay && measureText(reference, raster, blank, areaOf(overlay), overlay.color, hints[i]);
+        if (m) all[i].push({ ...m, fontPx: overlay.fontSizePx });
+      });
+    }
+    return all;
+  };
+  /** 字の形が手本とよく重ならない所は、使える書体を全部で描き比べ、はっきり良く重なる書体があれば型をそれにする。 */
+  const swapFont = async (part: string, score: number, current: string | undefined, draw: (font: CaptionFontFamily) => Promise<TextMeasure | null>, apply: (font: CaptionFontFamily) => void) => {
+    if (score >= FONT_RETRY_SCORE || params.fontsTried.has(part)) return;
+    params.fontsTried.add(part);
+    let best = { font: current as CaptionFontFamily, score };
+    for (const { value } of CAPTION_FONT_FAMILY_OPTIONS) {
+      if (value === current) continue;
+      const m = await draw(value).catch(() => null);
+      if (m && m.score > best.score) best = { font: value, score: m.score };
+    }
+    if (best.font === current || best.score < score + 0.04) return;
+    apply(best.font);
+    change(`${part}の書体 ${current ?? "決まっていない"} → ${best.font}(重なりの良さ ${round2(score)} → ${best.score})`);
+  };
+  /** 型を少し変えて、1つの文字だけを描いて測る(書体の描き比べ用)。 */
+  const measureChanged = async (edit: (t: ReferenceTemplate) => void, shot: Shot, line: string, hint?: Hint) => {
+    const changed = structuredClone(template);
+    edit(changed);
+    const props = propsFor(changed, material, shot, "", "objects");
+    const overlay = (props.globalOverlays ?? []).find((o) => o.text.replace(/\n/g, "") === line.replace(/\n/g, "") && activeAt(o, shot.seconds));
+    return overlay ? measureText(await frames.at(shot.seconds), await drawStill(props, shot.seconds), blank, areaOf(overlay), overlay.color, hint) : null;
+  };
+  const byText = (overlays: TextOverlay[], line: string) => overlays.find((o) => o.text === line);
+  const titleLook = (index: number) => next.title.lines[Math.min(index, next.title.lines.length - 1)];
+  /** 行ごとの見た目(色・縁)を直す。 */
+  const fixLook = (part: string, look: { color: string; strokeColor?: string; strokeWidthPx?: number; glowColor?: string }, m: TextMeasure, plate: boolean) => {
+    if (colorGapRgb(white(m.ink), white(m.drawn.ink)) > LIMITS.color) {
+      change(`${part}の字の色 ${look.color} → ${hexOf(m.ink)}`);
+      look.color = hexOf(m.ink);
+    }
+    if (plate) return;
+    if (m.edge && (!m.drawn.edge || colorGapRgb(white(m.edge), white(m.drawn.edge)) > LIMITS.color)) {
+      // 光のある字は、縁の色と光の色が混ざって見える。描いた時の混ざり方の分を足し引きする
+      const own = look.strokeColor && look.glowColor && m.drawn.edge ? rgbOf(look.strokeColor) : null;
+      const color = own ? (own.map((v, c) => Math.min(255, Math.max(0, v + m.edge![c] - m.drawn.edge![c]))) as Rgb) : m.edge;
+      change(`${part}の縁の色 ${look.strokeColor ?? "なし"} → ${hexOf(color)}`);
+      look.strokeColor = hexOf(color);
+    } else if (!m.edge && m.drawn.edge && look.strokeColor) {
+      change(`${part}の縁 ${look.strokeColor} → なし`);
+      delete look.strokeColor;
+      delete look.strokeWidthPx;
+    }
+    if (m.edge && m.drawn.edge && m.edgeWidth !== null && look.strokeWidthPx && Math.abs(m.edgeWidth - m.drawn.edgeWidth) > Math.max(LIMITS.edgePx, m.drawn.edgeWidth * LIMITS.edgeRatio)) {
+      const before = look.strokeWidthPx;
+      look.strokeWidthPx = round1(Math.min(40, Math.max(1, (before * m.edgeWidth) / Math.max(1, m.drawn.edgeWidth))));
+      change(`${part}の縁の太さ ${before}px → ${look.strokeWidthPx}px`);
+    }
+  };
+  if (writtenLines.length > 0 && titleShots.length > 0) {
+    const measured = (await measureLines(titleShots, writtenLines, byText)).map((list) => ({ list, m: combine(list) }));
+    measured.forEach(({ list, m }, i) => {
+      const part = `タイトル${i + 1}行目`;
+      if (!m) {
+        findings.push(noMatch(part, Math.max(0, ...list.map((x) => x.score))));
+        return;
+      }
+      const onBand = Boolean(template.title.band);
+      findings.push(...compareText(part, m, { text: writtenLines[i], glow: Boolean(titleLook(i).glowColor), otherColors: titleLook(i).parts?.map((p) => p.color), plate: onBand && !titleLook(i).strokeColor }));
+      if (i < next.title.lines.length) fixLook(part, next.title.lines[i], m, onBand && !titleLook(i).strokeColor);
+    });
+    // 同じ色・同じ縁の行は、同じ書体にする(行ごとに別の書体を選ばない)。まとめて描き比べ、重なりの良さの平均で選ぶ
+    const groups = new Map<string, number[]>();
+    next.title.lines.slice(0, writtenLines.length).forEach((_, i) => {
+      const line = template.title.lines[i];
+      const key = `${whitenMeasured(line.color)}${whitenMeasured(line.strokeColor ?? "#000000")}`;
+      const same = [...groups].find(([other]) => colorGapRgb(rgbOf(other.slice(0, 7)), rgbOf(key.slice(0, 7))) <= LIMITS.color && colorGapRgb(rgbOf(other.slice(7)), rgbOf(key.slice(7))) <= LIMITS.color);
+      if (same) same[1].push(i);
+      else groups.set(key, [i]);
+    });
+    const scoreOf = (i: number) => measured[i].m?.score ?? Math.max(0, ...measured[i].list.map((x) => x.score));
+    for (const rows of groups.values()) {
+      const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+      await swapFont(
+        `タイトル${rows.map((i) => i + 1).join("・")}行目`,
+        mean(rows.map(scoreOf)),
+        template.title.lines[rows[0]].fontFamily,
+        async (font) => {
+          const list: TextMeasure[] = [];
+          for (const i of rows) {
+            const m = await measureChanged((t) => rows.forEach((k) => void (t.title.lines[k].fontFamily = font)), titleShots[0], writtenLines[i]);
+            if (m) list.push(m);
+          }
+          return list.length === rows.length ? { ...list[0], score: round2(mean(list.map((m) => m.score))) } : null;
+        },
+        (font) => rows.forEach((i) => void (next.title.lines[i].fontFamily = font))
+      );
+    }
+    const good = measured.flatMap(({ m }, i) => (m ? [{ m, i }] : []));
+    if (good.length > 0 && !template.title.columns?.length) {
+      const sizes = good.map(({ m }) => sizeOf(m));
+      const base = sizes[0];
+      if (sizes.some((s) => Math.abs(s - 1) > LIMITS.size / 2)) {
+        const before = next.title.fontSizePx;
+        next.title.fontSizePx = Math.round(Math.min(160, Math.max(24, (good[0].m.fontPx! / (template.title.lines[good[0].i]?.sizeScale ?? 1)) * base)));
+        good.forEach(({ m, i }) => {
+          const line = next.title.lines[i];
+          if (!line || i === good[0].i) return;
+          const ratio = round2(((line.sizeScale ?? 1) * sizeOf(m)) / base);
+          if (Math.abs(ratio - (line.sizeScale ?? 1)) > 0.02) line.sizeScale = ratio;
+        });
+        const widest = Math.max(...good.map(({ m }) => (((m.drawn.box.x1 - m.drawn.box.x0) * m.span) / W) * 100));
+        next.title.maxWidthPercent = round1(Math.min(96, Math.max(next.title.maxWidthPercent, widest + 3)));
+        if (sizes.some((s) => Math.abs(s - 1) > LIMITS.size)) change(`タイトルの字の大きさ ${before}px → ${next.title.fontSizePx}px${next.title.lines.some((l) => l.sizeScale) ? `(行ごとの倍率 ${next.title.lines.map((l) => l.sizeScale ?? 1).join("・")})` : ""}`);
+      }
+      const dx = good.reduce((sum, { m }) => sum + m.dx, 0) / good.length;
+      const dy = good.reduce((sum, { m }) => sum + m.dy, 0) / good.length;
+      const moved = good.some(({ m }) => Math.abs(m.dx) > LIMITS.xPercent || Math.abs(m.dy) > LIMITS.yPercent);
+      const before = { x: next.title.xPercent, y: next.title.yPercent };
+      next.title.xPercent = round2(next.title.xPercent + dx);
+      next.title.yPercent = round2(next.title.yPercent + dy);
+      const shift = writtenLines.map((_, i) => {
+        const old = template.title.lineShift?.[i] ?? { xPercent: 0, yPercent: 0 };
+        const m = good.find((g) => g.i === i)?.m;
+        return m ? { xPercent: round2(old.xPercent + m.dx - dx), yPercent: round2(old.yPercent + m.dy - dy) } : old;
+      });
+      if (shift.some((s) => Math.abs(s.xPercent) > 0.3 || Math.abs(s.yPercent) > 0.2)) next.title.lineShift = shift;
+      if (moved) change(`タイトルの位置 横${round1(before.x)}%・縦${round1(before.y)}% → 横${round1(next.title.xPercent)}%・縦${round1(next.title.yPercent)}%${next.title.lineShift ? `(行ごとのずれ ${next.title.lineShift.map((s) => `縦${round1(s.yPercent)}`).join("・")})` : ""}`);
+    }
+    // 消える時: 手本で、いつまで出ているか
+    const lead = good[0];
+    if (lead) {
+      const shot = titleShots[0];
+      const { raster, props } = await objectsAt(shot);
+      const overlay = byText((props.globalOverlays ?? []).filter((o) => activeAt(o, shot.seconds)), writtenLines[lead.i]);
+      const glyphs = overlay && glyphsOf(raster, blank, areaOf(overlay), overlay.color);
+      if (glyphs) {
+        // 今の場所に重ねて測るため、手本の場所へずらしてから比べる
+        const fixed = { dx: (lead.m.dx / 100) * W, dy: (lead.m.dy / 100) * H };
+        const score = (reference: Raster) => alignAround(reference, glyphs, fixed, lead.m);
+        const gone = await lastShown(frames, material.duration, shot.seconds, (reference) => score(reference) >= lead.m.score * 0.6);
+        const drawnEnd = template.title.hideBeforeEndSeconds ? material.duration - template.title.hideBeforeEndSeconds : overlay?.durationInSeconds ? (overlay.startOffsetSeconds ?? 0) + overlay.durationInSeconds : null;
+        const label = (value: number | null) => (value === null ? "最後まで出ている" : `${round1(value)}秒で消える`);
+        const same = gone === null ? drawnEnd === null : drawnEnd !== null && Math.abs(drawnEnd - gone) <= LIMITS.seconds;
+        findings.push({ part: "タイトル", what: "消える時", reference: label(gone), drawn: label(drawnEnd), result: same ? "ok" : "different" });
+        if (!same) {
+          if (gone === null) {
+            delete next.title.hideBeforeEndSeconds;
+            delete next.title.seconds;
+          } else next.title.hideBeforeEndSeconds = round1(material.duration - gone);
+          change(`タイトルが消える時 ${label(drawnEnd)} → ${label(gone)}`);
+        }
+      }
+    }
+  }
+  // 冒頭だけ大きく出るタイトル
+  if (template.title.intro && writtenLines.length > 0) {
+    const shot: Shot = { ...material.shots[0], seconds: round2(Math.min(introEnd * 0.6, introEnd - 0.2)), caption: "", topic: "" };
+    const measured = (await measureLines([shot], writtenLines, byText)).map((list) => combine(list) ?? null);
+    const good = measured.flatMap((m, i) => (m ? [{ m, i }] : []));
+    measured.forEach((m, i) => {
+      if (!m) findings.push(noMatch(`冒頭のタイトル${i + 1}行目`, 0));
+      else findings.push(...compareText(`冒頭のタイトル${i + 1}行目`, m, { otherColors: titleLook(i).parts?.map((p) => p.color) }).filter((f) => f.result !== "info"));
+    });
+    if (good.length > 0) {
+      const intro = next.title.intro!;
+      const s = middle(good.map(({ m }) => sizeOf(m)));
+      const dx = middle(good.map(({ m }) => m.dx));
+      const dy = good.reduce((sum, { m }) => sum + m.dy, 0) / good.length;
+      if (Math.abs(s - 1) > LIMITS.size || Math.abs(dx) > LIMITS.xPercent || Math.abs(dy) > LIMITS.yPercent) {
+        const before = `${intro.fontSizePx}px・縦${round1(intro.yPercent)}%`;
+        next.title.intro = { ...intro, xPercent: round2(intro.xPercent + dx), yPercent: round2(intro.yPercent + dy), fontSizePx: Math.round(Math.min(220, intro.fontSizePx * s)) };
+        change(`冒頭のタイトル ${before} → ${next.title.intro.fontSizePx}px・縦${round1(next.title.intro.yPercent)}%`);
+      }
+    }
+  }
+
+  // ----- ふつうの字幕 -----
+  const plate = template.caption.style === "pill";
+  const captionFill = plainCaptionLook(template.caption, nearestCaptionColor).textColor;
+  const measureCaption = async (t: ReferenceTemplate, shot: Shot) => {
+    const drawn = await drawStill(propsFor(t, material, shot, "", "caption"), shot.seconds);
+    const glyphs = glyphsOf(drawn, blank, FULL, plainCaptionLook(t.caption, nearestCaptionColor).textColor);
+    return { m: measureText(await frames.at(shot.seconds), drawn, blank, FULL, captionFill), rows: glyphs ? rowsOf(glyphs.ink) : 0 };
+  };
+  const nearType = (m: TextMeasure | null) => !!m && m.score >= MIN_SCORE && colorGapRgb(white(m.ink), white(rgbOf(template.caption.textColor))) <= LIMITS.color;
+  const captions: { shot: Shot; m: TextMeasure | null; rows: number }[] = [];
+  for (const shot of material.shots.filter((x) => x.caption).slice(0, 7)) captions.push({ shot, ...(await measureCaption(template, shot)) });
+  // AIが強調と答えた字幕のうち、手本の画面で測った色がふつうの字幕の色と同じ物は、ふつうの字幕(マウスピースの手本で、全部を強調と答えた)
+  if (captions.filter(({ m }) => nearType(m)).length < 3)
+    for (const shot of material.shots.filter((x) => x.emphasis)) {
+      const as = { ...shot, caption: shot.emphasis };
+      const made = await measureCaption(template, as);
+      if (nearType(made.m)) captions.push({ shot: as, ...made });
+    }
+  const captionShots = captions.map(({ shot }) => shot);
+  if (captionShots.length === 0) findings.push({ part: "字幕", what: "文言", reference: "選んだ場面に、ふつうの字幕が出ていない", drawn: "-", result: template.caption.fromVertical ? "info" : "different" });
+  else {
+    const measures: TextMeasure[] = [];
+    const lineCounts: string[] = [];
+    let wrapped = 0;
+    for (const { shot, m, rows } of captions) {
+      const wanted = shot.caption.split("\n").length;
+      if (rows !== wanted) wrapped++;
+      lineCounts.push(`${shot.seconds}秒 手本${wanted}行・描いた${rows}行`);
+      if (m) measures.push(m);
+    }
+    const m = combine(measures);
+    const matched = measures.filter((x) => x.score >= MIN_SCORE).length;
+    findings.push({ part: "字幕", what: "行の分け方", reference: lineCounts.join(" / "), drawn: `${lineCounts.length}場面のうち${lineCounts.length - wrapped}場面が同じ行数`, result: wrapped * 2 > lineCounts.length ? "different" : "ok" });
+    if (!m || matched * 2 < measures.length) findings.push(noMatch("字幕", measures.length > 0 ? middle(measures.map((x) => x.score)) : 0));
+    const typical = captions.find(({ m: one }) => one?.score === (measures.length > 0 ? middle(measures.map((x) => x.score)) : -1)) ?? captions[0];
+    await swapFont("字幕", measures.length > 0 ? middle(measures.map((x) => x.score)) : 0, template.caption.fontFamily, async (font) => (await measureCaption({ ...template, caption: { ...template.caption, fontFamily: font } }, typical.shot)).m, (font) => void (next.caption.fontFamily = font));
+    if (m) {
+      const rows = compareText("字幕", m, { plate });
+      // 色は、型の色が手本と合っていて、5色に寄せる決まりで変わっただけなら「決まりで違う」にする
+      const colorRow = rows.find((row) => row.what === "字の色")!;
+      const typeRight = colorGapRgb(white(m.ink), white(rgbOf(template.caption.textColor))) <= LIMITS.color;
+      if (colorRow.result === "different" && typeRight) Object.assign(colorRow, { result: "rule", note: "型の色は手本と同じ。通常テロップは決めた5色のうち近い色にする決まり(12/7)" });
+      const edgeRow = rows.find((row) => row.what === "縁の色");
+      const edgeRight = m.edge !== null && colorGapRgb(white(m.edge), white(rgbOf(template.caption.accentColor))) <= LIMITS.color;
+      if (edgeRow?.result === "different" && edgeRight) Object.assign(edgeRow, { result: "rule", note: "型の縁は手本と同じ。色の付いた通常テロップの縁は白にする決まり(12/7)" });
+      findings.push(...rows);
+      if (!typeRight) {
+        change(`字幕の字の色 ${template.caption.textColor} → ${hexOf(m.ink)}`);
+        next.caption.textColor = hexOf(m.ink);
+      }
+      if (!plate && m.edge && !edgeRight) {
+        change(`字幕の縁の色 ${template.caption.accentColor} → ${hexOf(m.edge)}`);
+        next.caption.accentColor = hexOf(m.edge);
+      }
+      const s = sizeOf(m);
+      if (Math.abs(s - 1) > LIMITS.size / 2) {
+        const before = next.caption.sizeScale ?? 1;
+        next.caption.sizeScale = round2(Math.min(2, Math.max(0.5, before * s)));
+        if (Math.abs(s - 1) > LIMITS.size) change(`字幕の字の大きさの倍率 ${before} → ${next.caption.sizeScale}`);
+      }
+      // 描いた字幕のうち、手本の幅が一番広い物が入る幅にする
+      const widest = Math.max(...measures.filter((x) => x.score >= MIN_SCORE).map((x) => (((x.drawn.box.x1 - x.drawn.box.x0) * x.sx) / W) * 100)) + 3;
+      if (!plate && widest > next.caption.maxWidthPercent) {
+        change(`字幕の幅の上限 ${next.caption.maxWidthPercent}% → ${round1(Math.min(96, widest))}%`);
+        next.caption.maxWidthPercent = round1(Math.min(96, widest));
+      }
+      const before = { x: next.caption.xPercent, y: next.caption.topPercent };
+      next.caption.xPercent = round2(next.caption.xPercent + m.dx);
+      next.caption.topPercent = round2(next.caption.topPercent + m.dy);
+      if (next.caption.bottomPercent !== undefined) next.caption.bottomPercent = round2(next.caption.bottomPercent + m.dy);
+      if (Math.abs(m.dx) > LIMITS.xPercent || Math.abs(m.dy) > LIMITS.yPercent) change(`字幕の位置 横${round1(before.x)}%・上端${round1(before.y)}% → 横${round1(next.caption.xPercent)}%・上端${round1(next.caption.topPercent)}%`);
+      if (!plate && m.edge && m.edgeWidth !== null && Math.abs(m.edgeWidth - m.drawn.edgeWidth) > Math.max(LIMITS.edgePx, m.drawn.edgeWidth * LIMITS.edgeRatio)) {
+        const old = next.caption.strokeScale ?? 1;
+        next.caption.strokeScale = round2(Math.min(4, Math.max(0.2, (old * m.edgeWidth) / Math.max(1, m.drawn.edgeWidth))));
+        change(`字幕の縁の太さの倍率 ${old} → ${next.caption.strokeScale}`);
+      }
+    }
+    if (plate && template.caption.box) {
+      const shot = captionShots[0];
+      const drawn = await drawStill(propsFor(template, material, shot, "", "caption"), shot.seconds);
+      const box: TemplateBox = { xPercent: template.caption.xPercent, yPercent: template.caption.topPercent + template.caption.box.heightPercent / 2, widthPercent: template.caption.box.widthPercent, heightPercent: template.caption.box.heightPercent };
+      const shift = rectShift(await Promise.all(captionShots.slice(0, 5).map((s) => frames.at(s.seconds))), drawn, box);
+      findings.push(...compareRect("字幕の板", box, shift));
+      const l = shift.left ?? 0;
+      const r = shift.right ?? 0;
+      if (Math.abs(l) > LIMITS.rectPercent || Math.abs(r) > LIMITS.rectPercent) {
+        next.caption.box = { ...next.caption.box!, widthPercent: round1(box.widthPercent + r - l) };
+        next.caption.maxWidthPercent = next.caption.box.widthPercent;
+        next.caption.xPercent = round2(box.xPercent + (l + r) / 2);
+        change(`字幕の板の幅 ${box.widthPercent}% → ${next.caption.box.widthPercent}%`);
+      }
+      const t = shift.top ?? 0;
+      const b = shift.bottom ?? 0;
+      if (Math.abs(t) > LIMITS.rectPercent || Math.abs(b) > LIMITS.rectPercent) {
+        next.caption.box = { ...next.caption.box!, heightPercent: round1(box.heightPercent + b - t) };
+        next.caption.topPercent = round2(template.caption.topPercent + t);
+        change(`字幕の板の縦 上端${round1(template.caption.topPercent)}%・高さ${box.heightPercent}% → 上端${round1(next.caption.topPercent)}%・高さ${next.caption.box.heightPercent}%`);
+      }
+    }
+  }
+
+  // ----- 帯・カード・枠 -----
+  const rectFrames = async () => Promise.all(bodyShots.slice(0, 8).map((shot) => frames.at(shot.seconds)));
+  if (!template.title.band && !template.title.columns?.length && bodyShots.length >= 3 && writtenLines.length > 0) {
+    const { raster, props } = await objectsAt(bodyShots[0]);
+    const boxes = writtenLines.flatMap((line) => {
+      const overlay = byText((props.globalOverlays ?? []).filter((o) => activeAt(o, bodyShots[0].seconds)), line);
+      const glyphs = overlay && glyphsOf(raster, blank, areaOf(overlay), overlay.color);
+      return glyphs ? [glyphs.box] : [];
+    });
+    const found = boxes.length > 0 ? findBand(await rectFrames(), Math.min(...boxes.map((box) => box.y0)), Math.max(...boxes.map((box) => box.y1))) : null;
+    if (found) {
+      findings.push({ part: "タイトルの帯", what: "有無", reference: `縦${found.topPercent}〜${round1(found.topPercent + found.heightPercent)}%・${found.color}`, drawn: "型に帯が無い", result: "different" });
+      next.title.band = found;
+      change(`タイトルの帯 なし → 縦${found.topPercent}〜${round1(found.topPercent + found.heightPercent)}%・${found.color}(透けない度合い${found.opacity})`);
+    }
+  }
+  if (template.title.band && bodyShots.length > 0) {
+    const band = template.title.band;
+    const { raster } = await objectsAt(bodyShots[0]);
+    const box: TemplateBox = { xPercent: band.xPercent ?? 50, yPercent: band.topPercent + band.heightPercent / 2, widthPercent: band.widthPercent ?? 100, heightPercent: band.heightPercent };
+    const shift = rectShift(await rectFrames(), raster, box);
+    findings.push(...compareRect("タイトルの帯", box, shift).filter((f) => band.widthPercent !== undefined || /上|下/.test(f.what)));
+    const t = shift.top ?? 0;
+    const b = shift.bottom ?? 0;
+    const l = band.widthPercent ? (shift.left ?? 0) : 0;
+    const r = band.widthPercent ? (shift.right ?? 0) : 0;
+    if ([t, b, l, r].some((v) => Math.abs(v) > LIMITS.rectPercent)) {
+      next.title.band = { ...band, topPercent: round1(band.topPercent + t), heightPercent: round1(Math.max(1, band.heightPercent + b - t)), ...(band.widthPercent ? { widthPercent: round1(band.widthPercent + r - l), xPercent: round1((band.xPercent ?? 50) + (l + r) / 2) } : {}) };
+      change(`タイトルの帯 上端${band.topPercent}%・高さ${band.heightPercent}% → 上端${next.title.band.topPercent}%・高さ${next.title.band.heightPercent}%`);
+    }
+  }
+  if (template.kind === "compare" && template.compare && bodyShots.length > 0) {
+    const withCards = bodyShots.filter((shot) => shot.names.length >= 2);
+    const shots = withCards.length >= 3 ? withCards : bodyShots;
+    const { raster } = await objectsAt(shots[0]);
+    const references = await Promise.all(shots.slice(0, 8).map((shot) => frames.at(shot.seconds)));
+    const count = Math.max(2, material.cardNames.length);
+    const shifts = templateCardBoxes(template.compare, count).map((box, i) => {
+      const shift = rectShift(references, raster, box);
+      findings.push(...compareRect(`カード${i + 1}`, box, shift));
+      return shift;
+    });
+    const row = { ...template.compare.row };
+    const avg = (values: (number | null)[]) => {
+      const list = values.filter((v): v is number => v !== null);
+      return list.length > 0 ? list.reduce((a, b) => a + b, 0) / list.length : 0;
+    };
+    const t = avg(shifts.map((s) => s.top));
+    const b = avg(shifts.map((s) => s.bottom));
+    const l = shifts[0].left ?? 0;
+    const r = shifts[shifts.length - 1].right ?? 0;
+    const gap = shifts[0].right !== null && shifts[1].left !== null ? shifts[1].left - shifts[0].right : 0;
+    if ([t, b, l, r, gap].some((v) => Math.abs(v) > LIMITS.rectPercent)) {
+      const before = `左${round1(row.leftPercent)}〜右${round1(row.rightPercent)}%・縦${round1(row.yPercent - row.heightPercent / 2)}〜${round1(row.yPercent + row.heightPercent / 2)}%・すき間${round1(row.gapPercent)}%`;
+      row.leftPercent = round1(row.leftPercent + l);
+      row.rightPercent = round1(row.rightPercent + r);
+      row.gapPercent = round1(Math.max(0, row.gapPercent + gap));
+      row.yPercent = round2(row.yPercent + (t + b) / 2);
+      row.heightPercent = round2(row.heightPercent + b - t);
+      next.compare = { ...next.compare!, row };
+      change(`カードの並び ${before} → 左${row.leftPercent}〜右${row.rightPercent}%・縦${round1(row.yPercent - row.heightPercent / 2)}〜${round1(row.yPercent + row.heightPercent / 2)}%・すき間${row.gapPercent}%`);
+    }
+    // カードの名前
+    if (material.cardNames.length >= 2) {
+      const measured = (await measureLines(shots.slice(0, 2), material.cardNames, byText)).map((list) => ({ list, m: combine(list) }));
+      measured.forEach(({ list, m }, i) => (m ? findings.push(...compareText(`カード${i + 1}の名前`, m).filter((f) => f.result !== "info")) : findings.push(noMatch(`カード${i + 1}の名前`, Math.max(0, ...list.map((x) => x.score))))));
+      const good = measured.flatMap(({ m }) => (m ? [m] : []));
+      if (good.length > 0) {
+        const name = next.compare!.name;
+        const s = middle(good.map(sizeOf));
+        const dy = middle(good.map((m) => m.dy));
+        if (Math.abs(s - 1) > LIMITS.size) {
+          change(`カードの名前の大きさ ${name.fontSizePx}px → ${Math.round(good[0].fontPx! * s)}px`);
+          name.fontSizePx = Math.round(Math.min(140, good[0].fontPx! * s));
+        }
+        // 縦の位置は、カードの下の辺からの高さで持っている(下の辺が動いた分も足す)
+        const fromBottom = name.fromBottomPercent + b - dy;
+        if (Math.abs(dy) > LIMITS.yPercent || Math.abs(b) > LIMITS.rectPercent) {
+          change(`カードの名前の高さ(下の辺から) ${round1(name.fromBottomPercent)}% → ${round1(fromBottom)}%`);
+          name.fromBottomPercent = round2(Math.max(0.5, fromBottom));
+        }
+        measured.forEach(({ m }, i) => {
+          if (!m || colorGapRgb(white(m.ink), white(m.drawn.ink)) <= LIMITS.color) return;
+          const cards: NonNullable<NonNullable<ReferenceTemplate["compare"]>["cards"]> = next.compare!.cards?.length ? next.compare!.cards : material.cardNames.map(() => ({}));
+          next.compare!.cards = cards;
+          if (cards[i]) cards[i].nameColor = hexOf(m.ink);
+          change(`カード${i + 1}の名前の色 → ${hexOf(m.ink)}`);
+        });
+        const lead = good[0];
+        if (lead.edge && (!lead.drawn.edge || colorGapRgb(white(lead.edge), white(lead.drawn.edge)) > LIMITS.color)) {
+          change(`カードの名前の縁の色 ${name.look.strokeColor ?? "なし"} → ${hexOf(lead.edge)}`);
+          name.look.strokeColor = hexOf(lead.edge);
+        }
+      }
+    }
+    // 話題の見出し
+    const topicShots = shots.filter((shot) => shot.topic && !shot.topic.includes("\n")).sort((a, b) => [...b.topic].length - [...a.topic].length).slice(0, 4);
+    if (template.compare.topic && topicShots.length > 0) {
+      const list: TextMeasure[] = [];
+      for (const shot of topicShots) list.push(...(await measureLines([shot], [shot.topic.replace(/\n/g, "")], byText, [shot.topicAt]))[0]);
+      const m = combine(list);
+      const topic = next.compare!.topic!;
+      const onBand = Boolean(topic.look.bandColor);
+      await swapFont("話題の見出し", m?.score ?? Math.max(0, ...list.map((x) => x.score)), topic.look.fontFamily, (font) => measureChanged((t) => void (t.compare!.topic!.look.fontFamily = font), topicShots[0], topicShots[0].topic, topicShots[0].topicAt), (font) => void (topic.look.fontFamily = font));
+      if (!m) findings.push(noMatch("話題の見出し", Math.max(0, ...list.map((x) => x.score))));
+      else {
+        // 見出しの横の位置は、文字の長さで変わる手本がある。縦・大きさ・色を比べる
+        findings.push(...compareText("話題の見出し", m, { plate: onBand }).filter((f) => f.result !== "info"));
+        const s = sizeOf(m);
+        const before = `${topic.fontSizePx}px・横${round1(topic.xPercent)}%・縦${round1(topic.yPercent)}%`;
+        if (Math.abs(s - 1) > LIMITS.size || Math.abs(m.dx) > LIMITS.xPercent || Math.abs(m.dy) > LIMITS.yPercent) {
+          topic.fontSizePx = Math.round(Math.min(140, m.fontPx! * s));
+          topic.xPercent = round2(topic.xPercent + m.dx);
+          topic.yPercent = round2(topic.yPercent + m.dy);
+          change(`話題の見出し ${before} → ${topic.fontSizePx}px・横${round1(topic.xPercent)}%・縦${round1(topic.yPercent)}%`);
+        }
+        fixLook("話題の見出し", topic.look, m, onBand);
+      }
+    }
+  }
+  if (template.kind === "ranking" && template.frames && bodyShots.length > 0) {
+    const count = Math.min(10, Math.max(2, material.frameCount >= 2 ? material.frameCount : template.frames.defaultCount));
+    const boxes = templateFrameBoxes(template.frames, count);
+    const { raster } = await objectsAt(bodyShots[0]);
+    const references = await rectFrames();
+    const shifts = boxes.map((box, i) => {
+      const shift = rectShift(references, raster, box);
+      findings.push(...compareRect(`枠${i + 1}`, box, shift));
+      return shift;
+    });
+    const list = (key: "left" | "right") => shifts.flatMap((s) => (s[key] !== null ? [s[key]!] : []));
+    const l = list("left").length > 0 ? middle(list("left")) : 0;
+    const r = list("right").length > 0 ? middle(list("right")) : 0;
+    const t = shifts[0].top ?? 0;
+    const b = shifts[shifts.length - 1].bottom ?? 0;
+    if ([l, r, t, b].some((v) => Math.abs(v) > LIMITS.rectPercent)) {
+      const frame = next.frames!;
+      const before = `横${round1(frame.xPercent)}%・幅${round1(frame.widthPercent)}%・縦${round1(frame.topPercent)}〜${round1(boxes[boxes.length - 1].yPercent + boxes[0].heightPercent / 2)}%`;
+      frame.xPercent = round2(frame.xPercent + (l + r) / 2);
+      frame.widthPercent = round2(frame.widthPercent + r - l);
+      frame.topPercent = round2(frame.topPercent + t);
+      frame.bottomPercent = round2(boxes[boxes.length - 1].yPercent + boxes[0].heightPercent / 2 + b);
+      frame.maxHeightPercent = round2((frame.bottomPercent - frame.topPercent - frame.gapPercent * (count - 1)) / count);
+      change(`枠の並び ${before} → 横${round1(frame.xPercent)}%・幅${round1(frame.widthPercent)}%・縦${round1(frame.topPercent)}〜${round1(frame.bottomPercent)}%`);
+    }
+    const labels = boxes.map((_, i) => template.frames!.number.format.replace("{n}", String(i + 1)));
+    const measured = (await measureLines(bodyShots.slice(0, 2), labels, byText)).map((items) => ({ items, m: combine(items) }));
+    measured.forEach(({ items, m }, i) => (m ? findings.push(...compareText(`枠${i + 1}の番号`, m).filter((f) => f.result !== "info")) : findings.push(noMatch(`枠${i + 1}の番号`, Math.max(0, ...items.map((x) => x.score))))));
+    const good = measured.flatMap(({ m }, i) => (m ? [{ m, i }] : []));
+    if (good.length > 0) {
+      const s = middle(good.map(({ m }) => sizeOf(m)));
+      const number = next.frames!.number;
+      if (Math.abs(s - 1) > LIMITS.size) {
+        change(`枠の番号の大きさ ${number.fontSizePx}px → ${Math.round(good[0].m.fontPx! * s)}px`);
+        number.fontSizePx = Math.round(Math.min(140, good[0].m.fontPx! * s));
+      }
+      good.forEach(({ m, i }) => {
+        if (i < number.looks.length) fixLook(`枠${i + 1}の番号`, number.looks[i], m, false);
+      });
+    }
+  }
+
+  // ----- 最後の一言 -----
+  if (template.cta && material.closing && !template.ctaStages?.length) {
+    const lines = material.closing.split("\n");
+    const at = round2(material.duration - Math.min(template.cta.seconds * 0.5, template.cta.seconds - 0.4));
+    const shot: Shot = { ...material.shots[0], seconds: at, caption: "", topic: "" };
+    const hints = lines.map((_, i) => (material.closingAt ? { xPercent: material.closingAt.xPercent, yPercent: material.closingAt.yPercent + (i - (lines.length - 1) / 2) * 4 } : undefined));
+    const measured = (await measureLines([shot], lines, byText, hints)).map((list) => ({ list, m: combine(list) }));
+    await swapFont(
+      "最後の一言",
+      measured.reduce((sum, { list, m }) => sum + (m?.score ?? Math.max(0, ...list.map((x) => x.score))), 0) / measured.length,
+      template.cta.look.fontFamily,
+      async (font) => {
+        const list: TextMeasure[] = [];
+        for (const [i, line] of lines.entries()) {
+          const m = await measureChanged((t) => void (t.cta!.look.fontFamily = font), shot, line, hints[i]);
+          if (m) list.push(m);
+        }
+        return list.length === lines.length ? { ...list[0], score: round2(list.reduce((sum, m) => sum + m.score, 0) / list.length) } : null;
+      },
+      (font) => void (next.cta!.look.fontFamily = font)
+    );
+    measured.forEach(({ list, m }, i) => (m ? findings.push(...compareText(`最後の一言${i + 1}行目`, m, { text: lines[i], glow: Boolean(template.cta!.look.glowColor), plate: Boolean(template.cta!.look.bandColor) }).filter((f) => f.result !== "info")) : findings.push(noMatch(`最後の一言${i + 1}行目`, Math.max(0, ...list.map((x) => x.score))))));
+    const good = measured.flatMap(({ m }) => (m ? [m] : []));
+    // 字が重ならない時も、置き場所が大きく違えば、手本の画面から読んだ場所に寄せる
+    const read = material.closingAt;
+    if (good.length === 0 && read && (Math.abs(read.yPercent - template.cta.yPercent) > 3 || Math.abs(read.xPercent - template.cta.xPercent) > 5)) {
+      change(`最後の一言の位置 横${round1(template.cta.xPercent)}%・縦${round1(template.cta.yPercent)}% → 横${round1(read.xPercent)}%・縦${round1(read.yPercent)}%(字が重ならないので、手本の場面から読んだ位置)`);
+      next.cta!.xPercent = read.xPercent;
+      next.cta!.yPercent = read.yPercent;
+    }
+    if (good.length > 0) {
+      const cta = next.cta!;
+      const s = middle(good.map(sizeOf));
+      const dx = middle(good.map((m) => m.dx));
+      const dy = good.reduce((sum, m) => sum + m.dy, 0) / good.length;
+      if (Math.abs(s - 1) > LIMITS.size || Math.abs(dx) > LIMITS.xPercent || Math.abs(dy) > LIMITS.yPercent) {
+        const before = `${cta.fontSizePx}px・横${round1(cta.xPercent)}%・縦${round1(cta.yPercent)}%`;
+        cta.fontSizePx = Math.round(Math.min(160, good[0].fontPx! * s));
+        cta.xPercent = round2(cta.xPercent + dx);
+        cta.yPercent = round2(cta.yPercent + dy);
+        change(`最後の一言 ${before} → ${cta.fontSizePx}px・横${round1(cta.xPercent)}%・縦${round1(cta.yPercent)}%`);
+      }
+      const edgeGap = (m: TextMeasure) => (m.edge && m.drawn.edge ? colorGapRgb(white(m.edge), white(m.drawn.edge)) : 0);
+      // 出る時: 手本で、最後の一言がいつから出ているか
+      const lead = measured.findIndex(({ m }) => m === good[0]);
+      const { raster, props } = await objectsAt(shot);
+      const overlay = byText((props.globalOverlays ?? []).filter((o) => activeAt(o, at)), lines[lead]);
+      const glyphs = overlay && glyphsOf(raster, blank, areaOf(overlay), overlay.color);
+      if (glyphs) {
+        const fixed = { dx: (good[0].dx / 100) * W, dy: (good[0].dy / 100) * H };
+        const from = await firstShown(frames, at, (reference) => alignAround(reference, glyphs, fixed, good[0]) >= good[0].score * 0.6);
+        const drawnFrom = material.duration - template.cta.seconds;
+        const same = Math.abs(from - drawnFrom) <= LIMITS.seconds;
+        findings.push({ part: "最後の一言", what: "出る時", reference: `${from}秒から`, drawn: `${round1(drawnFrom)}秒から`, result: same ? "ok" : "different" });
+        if (!same) {
+          cta.seconds = round1(Math.min(10, Math.max(1, material.duration - from)));
+          change(`最後の一言の長さ ${template.cta.seconds}秒 → ${cta.seconds}秒`);
+        }
+      }
+      fixLook("最後の一言", cta.look, good.reduce((a, b) => (edgeGap(b) > edgeGap(a) ? b : a)), Boolean(cta.look.bandColor));
+    }
+  }
+
+  // ----- 画面の内側の線に寄せる決まりで動く分 -----
+  if (bodyShots.length > 0) {
+    const own = propsFor(template, material, bodyShots[0], "", "objects");
+    const guided = propsFor(template, material, bodyShots[0], "", "objects", true);
+    const moved = (own.globalOverlays ?? []).flatMap((overlay, i) => {
+      const other = guided.globalOverlays?.[i];
+      if (!other) return [];
+      const far = Math.max(Math.abs(other.xPercent - overlay.xPercent), Math.abs(other.yPercent - overlay.yPercent));
+      return far > LIMITS.yPercent || Math.abs(other.fontSizePx / overlay.fontSizePx - 1) > LIMITS.size ? [`「${overlay.text}」縦${round1(overlay.yPercent)}→${round1(other.yPercent)}%・${overlay.fontSizePx}→${other.fontSizePx}px`] : [];
+    });
+    if (moved.length > 0) findings.push({ part: "置いた物", what: "画面の端からの余白", reference: "型の位置(手本どおり)", drawn: [...new Set(moved)].slice(0, 4).join(" / "), result: "rule", note: "四方10%の線の内側に寄せる決まり(11/30)" });
+  }
+
+  // 見比べる絵: 手本を素材にした再現
+  const sheetShots = [...material.shots.slice(0, 1), ...captionShots.slice(0, 2), ...material.shots.filter((shot) => shot.topic).slice(1, 3), ...material.shots.slice(-1)];
+  for (const shot of sheetShots.filter((x, i) => sheetShots.findIndex((y) => y.seconds === x.seconds) === i))
+    pairs.push({ shot, made: await drawStill(propsFor(template, material, shot, src, "all"), shot.seconds), plain: await drawStill(propsFor(template, material, shot, "", "all"), shot.seconds) });
+  return { findings, template: next, fixes, pairs };
+};
+
+/** 場所を決めたまま(まわり少しだけ動かして)重ねた時の重なりの良さ。 */
+const alignAround = (reference: Raster, glyphs: NonNullable<ReturnType<typeof glyphsOf>>, at: { dx: number; dy: number }, m: TextMeasure): number => {
+  const moved = { ...glyphs, box: { ...glyphs.box } };
+  return alignGlyphs(shiftRaster(reference, Math.round(at.dx), Math.round(at.dy)), moved, { x: 5, y: 5, minScale: sizeOf(m) * 0.99, maxScale: sizeOf(m) * 1.02 }).score;
+};
+/** 絵を (dx, dy) だけ戻した絵(手本の字が、描いた字と同じ所に来る)。 */
+const shiftRaster = (raster: Raster, dx: number, dy: number): Raster => {
+  if (dx === 0 && dy === 0) return raster;
+  const { width, height, pixels } = raster;
+  const out = new Uint8Array(pixels.length);
+  for (let y = 0; y < height; y++) {
+    const from = y + dy;
+    if (from < 0 || from >= height) continue;
+    for (let x = 0; x < width; x++) {
+      const u = x + dx;
+      if (u < 0 || u >= width) continue;
+      const a = (y * width + x) * 3;
+      const b = (from * width + u) * 3;
+      out[a] = pixels[b];
+      out[a + 1] = pixels[b + 1];
+      out[a + 2] = pixels[b + 2];
+    }
+  }
+  return { pixels: out, width, height };
+};
+
+/** 字の点の、行の数(縦に続くかたまりの数)。 */
+export const rowsOf = (ink: [number, number][]): number => {
+  const counts = new Map<number, number>();
+  for (const [, y] of ink) counts.set(y, (counts.get(y) ?? 0) + 1);
+  const ys = [...counts.keys()].sort((a, b) => a - b);
+  const runs: [number, number][] = [];
+  for (const y of ys) {
+    const last = runs[runs.length - 1];
+    if (last && y - last[1] <= 5) last[1] = y;
+    else runs.push([y, y]);
+  }
+  const tallest = Math.max(0, ...runs.map(([a, b]) => b - a));
+  return runs.filter(([a, b]) => b - a >= tallest * 0.5).length;
+};
+
+/** 左=手本、中=再現(手本の動画を素材に描いた物)、右=描いた物だけ(無地の上)を並べた絵。 */
+const writeSheet = async (file: string, pairs: Pair[], frames: Frames) => {
+  const w = 270;
+  const h = 480;
+  const columns = 3;
+  const comps = [];
+  const small = (raster: Raster) => sharp(Buffer.from(raster.pixels), { raw: { width: raster.width, height: raster.height, channels: 3 } }).resize(w, h).png().toBuffer();
+  for (const [i, { shot, made, plain }] of pairs.entries()) {
+    const left = (i % columns) * (w * 3 + 12);
+    const top = Math.floor(i / columns) * (h + 12);
+    comps.push({ input: await small(await frames.at(shot.seconds)), left, top }, { input: await small(made), left: left + w, top }, { input: await small(plain), left: left + w * 2, top });
+  }
+  await sharp({ create: { width: columns * (w * 3 + 12), height: Math.ceil(pairs.length / columns) * (h + 12), channels: 3, background: "#ff00ff" } }).composite(comps).png().toFile(file);
+};
+
+export const hashOf = (template: ReferenceTemplate): string => createHash("sha1").update(JSON.stringify(template)).digest("hex").slice(0, 12);
+export const TESTS_DIR = path.join(REFERENCE_STORE_DIR, "tests");
+
+/** テストに使う場面の秒(冒頭は細かく、あとは等間隔。終わりのTikTokの画面は避ける)。 */
+export const testTimes = (duration: number): number[] => {
+  const end = Math.max(1, duration - 1.2);
+  const list = [0.6, 1.8, ...Array.from({ length: 12 }, (_, i) => 3 + ((end - 3) * i) / 11)];
+  return [...new Set(list.filter((t) => t > 0 && t <= end).map(round1))];
+};
+
+/** 違いを、人が読む1つの文にする。 */
+export const describeFinding = (f: Finding): string =>
+  f.part === "型に無い物" ? `${f.what}は手本の${f.reference}のに、${f.drawn}` : `${f.part}の${f.what}(手本 ${f.reference} / 再現 ${f.drawn})`;
+
+const differencesOf = (findings: Finding[]) => findings.filter((f) => f.result === "different");
+
+/** 型を作ったばかりの時に、手本を作り直して確かめる。違えば型を直して、合うか上限まで繰り返す。 */
+export const runReproductionTest = (params: { template: ReferenceTemplate; file: StyleReferenceFile; referencePath: string }): Promise<ReproResult> =>
+  // このテストで頼んだ分だけを数えられるように、使用量の記録に印を付ける(同時に走る型作り・ほかの工程の分を混ぜない)
+  withUsageTag(`再現テスト_${referenceIdOf(params.referencePath)}`, () => runTests(params));
+
+const runTests = async (params: { template: ReferenceTemplate; file: StyleReferenceFile; referencePath: string }): Promise<ReproResult> => {
+  const { file, referencePath } = params;
+  const referenceId = referenceIdOf(referencePath);
+  const started = new Date();
+  const duration = await durationOf(file.absolutePath);
+  const folder = path.join(TESTS_DIR, `${referenceId}_${hashOf(params.template)}`);
+  await mkdir(folder, { recursive: true });
+  const cache = new Map<number, Raster>();
+  const frames: Frames = {
+    at: async (seconds) => {
+      const key = round2(seconds);
+      const had = cache.get(key);
+      if (had) return had;
+      const buffer = await rgbFrameAt(file, key, W, H);
+      if (buffer.length < W * H * 3) throw new Error(`手本の${key}秒の場面を取り出せませんでした`);
+      const raster = { pixels: new Uint8Array(buffer.buffer, buffer.byteOffset, W * H * 3), width: W, height: H };
+      if (cache.size > 60) cache.delete(cache.keys().next().value!);
+      cache.set(key, raster);
+      return raster;
+    },
+  };
+  const times = testTimes(duration);
+  const textsFile = path.join(TESTS_DIR, `${referenceId}_文言_v${REPRO_VERSION}.json`);
+  const savedTexts = await readFile(textsFile, "utf8").then((text) => textsParse.parse({ items: JSON.parse(text) }).items).catch(() => null);
+  const texts = savedTexts ?? (await readTexts(file, times));
+  if (!savedTexts) await writeFile(textsFile, JSON.stringify(texts, null, 1));
+  const material = materialOf(texts, times, duration, params.template);
+  const server = await serveFile(file);
+  const rounds: ReproRound[] = [];
+  let template = params.template;
+  const fontsTried = new Set<string>();
+  let best = { template, different: Infinity, round: 0 };
+  try {
+    for (let test = 1; test <= MAX_TESTS; test++) {
+      const result = await testOnce({ template, material, texts, frames, src: server.url, fontsTried });
+      const sheet = path.join(folder, `${test}回目_左が手本・中が再現・右が描いた物だけ.png`);
+      await writeSheet(sheet, result.pairs, frames).catch((error: unknown) => console.warn("[再現テスト] 見比べる絵を残せませんでした", error));
+      const different = differencesOf(result.findings);
+      rounds.push({ test, findings: result.findings, fixes: [], sheet });
+      console.info(`[再現テスト] ${referenceId} ${test}回目: 比べた所${result.findings.filter((f) => f.result !== "info").length}・違う所${different.length}${different.length > 0 ? ` → ${different.map(describeFinding).join("・")}` : ""}`);
+      // 数が同じなら、直した後の型を使う
+      if (different.length <= best.different) best = { template, different: different.length, round: different.length < best.different ? test : best.round };
+      // 合った・直せる所がもう無い・上限・2回続けて良くならない時は終わり
+      if (different.length === 0 || result.fixes.length === 0 || test === MAX_TESTS || test - best.round >= 2) break;
+      rounds[rounds.length - 1].fixes = result.fixes;
+      console.info(`[再現テスト] 直した所: ${result.fixes.join("・")}`);
+      template = result.template;
+    }
+  } finally {
+    server.close();
+  }
+  const supported = supportedBy(params.template);
+  const others = texts.filter((item) => item.part === "other" && item.text && !supported(item));
+  const notInTemplate = others
+    .filter((item, i) => others.findIndex((other) => other.text === item.text) === i)
+    .map((item) => `${item.text.replace(/\n/g, " ")}(${item.seconds}秒・横${Math.round(item.xPercent)}%・縦${Math.round(item.yPercent)}%)`);
+  const ended = new Date();
+  const result: ReproResult = {
+    version: REPRO_VERSION,
+    referenceId,
+    at: started.toISOString(),
+    seconds: Math.round((ended.getTime() - started.getTime()) / 1000),
+    status: best.different === 0 ? "match" : "different",
+    rounds,
+    notInTemplate,
+    usage: await usageBetween(started, ended, { tag: `再現テスト_${referenceId}` }),
+    template: best.template,
+  };
+  await writeFile(path.join(folder, "結果.json"), JSON.stringify(result, null, 1));
+  return result;
+};

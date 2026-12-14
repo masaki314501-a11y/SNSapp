@@ -1,6 +1,6 @@
+import { REFERENCE_STORE_DIR } from "@/lib/referenceStore";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { RenderInternals } from "@remotion/renderer";
 
@@ -28,7 +28,7 @@ const ZOOMED_AT = 1.04;
  */
 const OTHER_SCENE_ERROR = 40;
 const MEASURE_VERSION = 2;
-const CACHE_DIR = path.join(os.tmpdir(), "sns-reference-zooms");
+const CACHE_DIR = path.join(REFERENCE_STORE_DIR, "sns-reference-zooms");
 
 const callFf = (args: string[]) =>
   RenderInternals.callFf({

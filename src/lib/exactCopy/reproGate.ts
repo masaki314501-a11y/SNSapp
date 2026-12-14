@@ -1,0 +1,149 @@
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import type { ReferenceTemplate } from "@/lib/editSteps/template";
+import type { StyleReferenceFile } from "./ai";
+import { referenceIdOf } from "./extract";
+import { REPRO_VERSION, TESTS_DIR, describeFinding, hashOf, runReproductionTest, type Finding, type ReproResult } from "./reproTest";
+
+/**
+ * 手本の再現テストの門(2026-12-14)。型を使う工程は、必ずここを通った型だけを使う。
+ * - 同じ型のテスト結果が残っていれば、それを使う(手本と合っていれば、直した後の型を返す)
+ * - 無ければテストする。合わなければ ReproMismatchError を出し、本番の生成に進ませない
+ * - 違いを見たうえで進むと決めた時だけ、「違いを承知で進む」の印(acceptMismatch)を付けると進める
+ */
+export class ReproMismatchError extends Error {
+  readonly code = "repro-mismatch";
+  constructor(readonly referenceId: string, readonly result: ReproResult) {
+    super(mismatchMessage(result));
+  }
+}
+
+const lastFindings = (result: ReproResult): Finding[] => {
+  // 違いが一番少なかった回(その回の型を使う)
+  const counts = result.rounds.map((round) => round.findings.filter((f) => f.result === "different").length);
+  return result.rounds[counts.lastIndexOf(Math.min(...counts))]?.findings ?? [];
+};
+export const remainingDifferences = (result: ReproResult): string[] =>
+  lastFindings(result).filter((f) => f.result === "different").map(describeFinding);
+
+const mismatchMessage = (result: ReproResult) => {
+  const list = remainingDifferences(result);
+  return `手本の再現テストが合っていないので、ここで止めました(${result.rounds.length}回試して、違う所が${list.length}つ残っています)。${list.slice(0, 6).join("。")}${list.length > 6 ? `。ほか${list.length - 6}つ` : ""}。「工程ごとに編集する」の画面で、違いを承知で進むこともできます`;
+};
+
+const resultFile = (referenceId: string, hash: string) => path.join(TESTS_DIR, `${referenceId}_${hash}`, "結果.json");
+const acceptFile = (referenceId: string, hash: string) => path.join(TESTS_DIR, `${referenceId}_${hash}`, "承知で進む.txt");
+
+export const readResult = async (referenceId: string, hash: string): Promise<ReproResult | null> => {
+  try {
+    const result = JSON.parse(await readFile(resultFile(referenceId, hash), "utf8")) as ReproResult;
+    return result.version === REPRO_VERSION ? result : null;
+  } catch {
+    return null;
+  }
+};
+
+/** 手本ごとの、最後に止めた型(「違いを承知で進む」を押した時に、どの型の話かを決める)。 */
+const stopped = new Map<string, string>();
+const running = new Map<string, Promise<ReproResult>>();
+const notes = new Map<string, string>();
+
+/** 工程の説明に書く、再現テストの結果(この手本のテストを通っていなければ無し)。 */
+export const reproNoteOf = (referencePath: string): string | undefined => notes.get(referenceIdOf(referencePath));
+
+/** 再現テストの記録(人が読む物)。1回のテストの組につき1行。 */
+/** 仕組みのテスト(vitest)の時は、本物の記録に書かない。 */
+const LOG_DIR = process.env.VITEST === "true" ? TESTS_DIR : path.join(process.cwd(), "docs");
+export const REPRO_LOG = path.join(LOG_DIR, "reference-test-log.md");
+const GENERATION_LOG = path.join(LOG_DIR, "generation-log.md");
+
+const two = (n: number) => String(n).padStart(2, "0");
+const clean = (text: string) => text.replace(/\|/g, "/").replace(/\n/g, " ");
+
+const writeLogs = async (result: ReproResult) => {
+  const at = new Date(result.at);
+  const day = `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
+  const time = `${two(at.getHours())}:${two(at.getMinutes())}`;
+  const left = remainingDifferences(result);
+  const fixes = result.rounds.flatMap((round) => round.fixes.map((fix) => `${round.test}回目の後: ${fix}`));
+  const rules = [...new Set(lastFindings(result).filter((f) => f.result === "rule").map((f) => `${f.part}の${f.what}(手本 ${f.reference} / 再現 ${f.drawn}。${f.note ?? ""})`))];
+  const counts = result.rounds.map((round) => `${round.findings.filter((f) => f.result !== "info").length}か所のうち${round.findings.filter((f) => f.result === "different").length}`);
+  const text = [
+    `### ${day} ${time} 手本 ${result.referenceId}`,
+    "",
+    `- テストの回数: ${result.rounds.length}回(違った数: ${counts.map((c, i) => `${i + 1}回目 ${c}`).join("、")})`,
+    `- 結果: ${result.status === "match" ? "違う所0" : `違う所${left.length}が残った`}`,
+    `- はじめに違った所: ${result.rounds[0].findings.filter((f) => f.result === "different").map(describeFinding).join("、") || "無し"}`,
+    `- 直した所: ${fixes.join("、") || "無し"}`,
+    `- 残った違い: ${left.join("、") || "無し"}`,
+    `- 決まりで手本と違う所: ${rules.join("、") || "無し"}`,
+    `- 手本にあって型に無い物: ${result.notInTemplate.join("、") || "無し"}`,
+    `- Gemini ${result.usage.calls}回・約${result.usage.yen}円、${result.seconds}秒`,
+    "",
+  ].map((line) => line.replace(/\n/g, " ")).join("\n");
+  const had = await readFile(REPRO_LOG, "utf8").catch(() => "");
+  if (!had) await writeFile(REPRO_LOG, "# 手本の再現テストの記録\n\n型を作った後、本番の生成に入る前のテスト(手本の動画を素材に、手本と同じ物を描いて比べる)の結果。アプリが自動で足す。\n\n");
+  await appendFile(REPRO_LOG, `${text}\n`);
+  // 生成の記録の「本数に数えない作業」に1行(表は1本1行なので、表には足さない)
+  const log = await readFile(GENERATION_LOG, "utf8").catch(() => "");
+  const heading = "\n## 記録\n";
+  const index = log.indexOf(heading);
+  if (index < 0) return;
+  const line = `- ${day} ${time}: 手本の再現テスト(手本 ${result.referenceId}) ${result.rounds.length}回。${result.status === "match" ? "違う所0" : `違う所${left.length}が残った`}・直した所${fixes.length}。Gemini ${result.usage.calls}回・約${result.usage.yen}円・${result.seconds}秒。中身は [reference-test-log.md](reference-test-log.md)`;
+  await writeFile(GENERATION_LOG, `${log.slice(0, index).replace(/\n*$/, "\n")}${clean(line)}\n${log.slice(index)}`);
+};
+
+/** サーバーで絵を描けるか(本番のサーバーにはブラウザが入っていないので、テストできない)。 */
+const canDraw = () => process.env.NODE_ENV !== "production";
+
+/** 再現テストを通った型を返す。合わなければ ReproMismatchError。 */
+export const passReproduction = async (template: ReferenceTemplate, file: StyleReferenceFile, referencePath: string): Promise<ReferenceTemplate> => {
+  const id = referenceIdOf(referencePath);
+  if (file.kind !== "video" || file.youtubeUrl) {
+    notes.set(id, "再現テストは、動画ファイルの手本だけ(この手本ではしていません)");
+    return template;
+  }
+  if (!canDraw()) {
+    notes.set(id, "この環境では絵を描けないので、再現テストをしていません");
+    return template;
+  }
+  const hash = hashOf(template);
+  let result = await readResult(id, hash);
+  if (!result) {
+    const key = `${id}_${hash}`;
+    const task =
+      running.get(key) ??
+      (async () => {
+        const made = await runReproductionTest({ template, file, referencePath });
+        await writeLogs(made).catch((error: unknown) => console.warn("[再現テスト] 記録を書けませんでした", error));
+        return made;
+      })().finally(() => running.delete(key));
+    running.set(key, task);
+    result = await task;
+  }
+  const left = remainingDifferences(result);
+  if (result.status === "match") {
+    notes.set(id, `手本の再現テスト: ${result.rounds.length}回で、手本と違う所が0になりました`);
+    return result.template;
+  }
+  const accepted = await readFile(acceptFile(id, hash), "utf8").catch(() => null);
+  if (accepted !== null) {
+    notes.set(id, `手本の再現テスト: 違う所が${left.length}つ残ったまま、承知のうえで進めました(${left.join("、")})`);
+    return result.template;
+  }
+  stopped.set(id, hash);
+  throw new ReproMismatchError(id, result);
+};
+
+/** 「違いを承知で進む」の印を付ける。テストで止まっている型だけ。 */
+export const acceptMismatch = async (referencePath: string): Promise<boolean> => {
+  const id = referenceIdOf(referencePath);
+  const hash = stopped.get(id);
+  const result = hash ? await readResult(id, hash) : null;
+  if (!hash || !result) return false;
+  await mkdir(path.dirname(acceptFile(id, hash)), { recursive: true });
+  await writeFile(acceptFile(id, hash), `${new Date().toISOString()}\n${remainingDifferences(result).join("\n")}\n`);
+  const at = new Date();
+  await appendFile(REPRO_LOG, `- ${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())} 手本 ${id}: 残った違い${remainingDifferences(result).length}つを承知で、本番に進めた\n\n`).catch(() => undefined);
+  return true;
+};

@@ -47,6 +47,20 @@ export const keepRangesOf = (project: VideoProject) =>
     durationInSeconds: segment.durationInSeconds,
   }));
 
+/** 手本の再現テストが合わずに止まった時の誤り(画面に「違いを承知で進む」を出す)。 */
+export class ReproStopError extends Error {
+  constructor(message: string, readonly referencePath: string) {
+    super(message);
+  }
+}
+
+/** 再現テストで残った違いを承知で進む印を付ける。 */
+export const acceptReproMismatch = async (referencePath: string): Promise<void> => {
+  const response = await fetch("/api/reference-test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ referencePath }) });
+  const json = (await response.json().catch(() => null)) as { error?: string } | null;
+  if (!response.ok) throw new Error(json?.error ?? "進める印を付けられませんでした");
+};
+
 type StepResponse = { state: StepState; note: string; details?: string[]; checks?: CheckItem[] };
 
 /** 工程を1つ実行し、その工程を済ませたプロジェクトを返す(この工程より後ろの結果は消す)。 */
@@ -82,7 +96,8 @@ export const runEditStep = async (project: VideoProject, step: number, signal?: 
       },
     }),
   });
-  const json = (await response.json().catch(() => null)) as (StepResponse & { error?: string }) | null;
+  const json = (await response.json().catch(() => null)) as (StepResponse & { error?: string; code?: string; referencePath?: string }) | null;
+  if (json?.code === "repro-mismatch" && json.referencePath) throw new ReproStopError(json.error ?? "手本の再現テストが合いませんでした", json.referencePath);
   if (!response.ok || !json?.state) throw new Error(json?.error ?? `工程${step}を実行できませんでした`);
   const results = Object.fromEntries(Object.entries(record.results).filter(([key]) => Number(key) < step));
   const snapshots = Object.fromEntries(Object.entries(record.snapshots).filter(([key]) => Number(key) < step));

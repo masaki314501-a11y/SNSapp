@@ -136,6 +136,10 @@ export type ReferenceTemplate = {
     /** 縦書きのタイトル: 1行を1列として、列ごとの横の中心・上端(%)と字の大きさ(px)。seconds は手本でタイトルが消えた秒(最後まで出ていれば無し)。 */
     columns?: { xPercent: number; topPercent: number; fontSizePx: number }[];
     seconds?: number;
+    /** 手本の再現テストで測った、行ごとの置き場所のずれ(%。行の間隔が、いつもの間隔と違う手本で使う)。 */
+    lineShift?: { xPercent: number; yPercent: number }[];
+    /** 手本の再現テストで測った、タイトル(と帯)が消えてから動画の終わりまでの秒(手本で最後まで出ていれば無し)。 */
+    hideBeforeEndSeconds?: number;
     /** 冒頭に、画面の真ん中あたりへ大きく出してから、いつもの位置へ縮みながら動く。 */
     intro?: { seconds: number; xPercent: number; yPercent: number; fontSizePx: number };
   };
@@ -504,8 +508,11 @@ export const buildTemplateObjects = (params: {
   (title.columns?.length ? [] : items).forEach(({ text, look }, index) => {
     const lineFont = Math.round(fontSizePx * scaleOf(look));
     const width = (widthEm(text, look) * lineFont * 100) / VIDEO_WIDTH;
-    const xPercent = title.align === "center" ? title.xPercent : title.xPercent + width / 2;
-    const yPercent = centers[index];
+    const shift = title.lineShift?.[index] ?? { xPercent: 0, yPercent: 0 };
+    // 字が手本より小さく収まった時は、行のずれも同じ割合で小さくする
+    const shiftScale = Math.min(1, fontSizePx / Math.max(1, title.fontSizePx));
+    const xPercent = (title.align === "center" ? title.xPercent : title.xPercent + width / 2) + shift.xPercent * shiftScale;
+    const yPercent = centers[index] + shift.yPercent * shiftScale;
     const parts = partsOf(index);
     const placed = { ...textOverlay(text, look, { xPercent, yPercent, fontSizePx: lineFont }), ...(parts ? { parts } : {}) };
     if (!intro) {
@@ -513,7 +520,7 @@ export const buildTemplateObjects = (params: {
       return;
     }
     // 冒頭は真ん中に大きく出し、その後いつもの位置へ縮みながら動く
-    const introY = introCenters[index];
+    const introY = introCenters[index] + shift.yPercent * (introFont / Math.max(1, title.fontSizePx));
     const introLineFont = Math.round(introFont * scaleOf(look));
     // 縁の太さは、いつもの所の小さい字で測った物。大きく出す間は、字と同じ倍率で太くする(細いままで、黒い字が暗い服に溶けた。2026-12-13)
     const grow = Math.max(1, introLineFont / Math.max(1, lineFont));
@@ -646,13 +653,35 @@ export const TOPIC_FRAME = 9;
 /** 動画の長さ(秒)。 */
 const totalSeconds = (state: StepState) => state.segments.reduce((sum, segment) => sum + segment.durationInSeconds, 0);
 
+/** 手本でタイトル(と帯)が終わりより前に消えていれば、同じだけ前に消す(再現テストで測った hideBeforeEndSeconds がある時だけ)。 */
+const hideTitleBeforeEnd = (state: StepState, template: ReferenceTemplate): StepState => {
+  const before = template.title?.hideBeforeEndSeconds;
+  if (!before) return state;
+  const until = totalSeconds(state) - before;
+  if (until < 3) return state;
+  const lines = new Set((state.templateTitle ?? "").split("\n").map((line) => plainTitle(line).trim()).filter(Boolean));
+  const joined = [...lines].join("");
+  const hide = <T extends { startOffsetSeconds?: number; durationInSeconds?: number }>(item: T): T => {
+    const start = item.startOffsetSeconds ?? 0;
+    // 冒頭だけの大きなタイトルなど、もっと前に消える物はそのまま
+    if (until - start < 0.2 || (item.durationInSeconds !== undefined && start + item.durationInSeconds < until && start + item.durationInSeconds < 8)) return item;
+    return { ...item, durationInSeconds: round2(until - start) };
+  };
+  return {
+    ...state,
+    globalOverlays: state.globalOverlays.map((overlay) => (!overlay.tag && (lines.has(overlay.text) || overlay.text === joined) ? hide(overlay) : overlay)),
+    globalShapes: state.globalShapes.map((shape) => (shape.decorative && template.title.band ? hide(shape) : shape)),
+  };
+};
+
 /**
  * 10・12・14. 型どおりに、枠・カードへ項目を入れ、丸・最後の一言を置く(前に入れた物は外して入れ直す)。
  * ランキング: 項目を言った時に、手本どおり大きく出してから枠へ入れる(絵が無ければ項目名の文字)。
  * 比べる: カードの下に名前、その上に比べる物の絵(か話題ごとの中身の文字)、カードの上に今の話題の見出し、
  * 選ばれた方の絵に丸(言い切った字幕の間だけ)。
  */
-export const placeTemplateFills = (state: StepState, template: ReferenceTemplate): StepState => {
+export const placeTemplateFills = (given: StepState, template: ReferenceTemplate): StepState => {
+  const state = hideTitleBeforeEnd(given, template);
   const base = state.globalOverlays.filter((overlay) => overlay.tag !== TEMPLATE_FILL_TAG && overlay.tag !== CTA_STAGE_TAG);
   const fills = state.frameFills ?? [];
   const kind = effectiveKind(state, template);

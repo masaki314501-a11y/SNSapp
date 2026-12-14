@@ -1,13 +1,18 @@
-import { appendFile } from "node:fs/promises";
-import os from "node:os";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { Models } from "@google/genai";
+import { REFERENCE_STORE_DIR } from "@/lib/referenceStore";
 
 /**
  * Geminiに頼むたびに、使った量(トークン数)を記録だけする(12/2 内藤さん「生成費用を下げたい」の見積もりのため)。
- * 答えはそのまま返し、作る物は変えない。記録は os.tmpdir()/sns-gemini-usage.jsonl に1回1行。
+ * 答えはそのまま返し、作る物は変えない。記録は data/reference-templates/sns-gemini-usage.jsonl(本番は一時フォルダー) に1回1行。
  */
-export const USAGE_LOG = path.join(os.tmpdir(), "sns-gemini-usage.jsonl");
+export const USAGE_LOG = path.join(REFERENCE_STORE_DIR, "sns-gemini-usage.jsonl");
+
+/** どの仕事が頼んだかの印(再現テストの回数と金額を分けて数えるため)。 */
+const tags = new AsyncLocalStorage<string>();
+export const withUsageTag = <T>(tag: string, work: () => Promise<T>): Promise<T> => tags.run(tag, work);
 
 type Internal = (this: unknown, params: { model?: string; contents?: unknown }) => Promise<{ usageMetadata?: Record<string, unknown> }>;
 const proto = Models.prototype as unknown as { generateContentInternal: Internal; __usageLogged?: boolean };
@@ -26,13 +31,16 @@ if (!proto.__usageLogged) {
   const original = proto.generateContentInternal;
   proto.generateContentInternal = async function (params) {
     const started = Date.now();
+    const tag = tags.getStore();
     const response = await original.call(this, params);
     const usage = response?.usageMetadata ?? {};
+    await mkdir(REFERENCE_STORE_DIR, { recursive: true }).catch(() => undefined);
     await appendFile(
       USAGE_LOG,
       `${JSON.stringify({
         at: new Date().toISOString(),
         model: params.model,
+        ...(tag ? { tag } : {}),
         input: usage.promptTokenCount ?? null,
         output: usage.candidatesTokenCount ?? null,
         thoughts: usage.thoughtsTokenCount ?? null,

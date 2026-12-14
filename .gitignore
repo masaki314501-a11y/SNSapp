@@ -57,3 +57,5 @@ eval-results/
 
 # 生成した動画のプロジェクト(書き出しだけのやり直しに使う。手元だけ)
 /data/generation-projects/
+# 手本の型・再現テストの結果・Geminiの使用量(手元だけ。中身は手本の文言を含む)
+/data/reference-templates/
