@@ -32,6 +32,7 @@ import {
 } from "@/lib/editSteps/template";
 import { STEP_MODEL, askJson, type StyleReferenceFile } from "@/lib/editSteps/ai";
 import { durationOf, referenceIdOf, rgbFrameAt, measureBand, measureBandByBackground } from "./extract";
+import { measureStackedCards, stackedLayoutOf } from "./stackedCards";
 import { alignGlyphs, colorGapRgb, edgeProfile, edgeShift, glyphsOf, hexOf, lookAt, rgbOf, splitGlyphs, type Placement, type PxBox, type Raster, type Rgb } from "./reproMeasure";
 import { withUsageTag } from "@/lib/gemini/usageLog";
 import { usageBetween, type Usage } from "./reproUsage";
@@ -225,7 +226,18 @@ const drawStillOnce = async (props: StandardVideoProps, seconds: number): Promis
 };
 
 /** テストする場面1つ分の中身(手本のその秒に出ている文言)。 */
-type Shot = { seconds: number; caption: string; /** AIが強調と答えた字幕(色がふつうの字幕と同じなら、ふつうの字幕として比べる)。 */ emphasis: string; topic: string; topicAt?: Hint; names: string[]; numbers: number };
+type Shot = {
+  seconds: number;
+  caption: string;
+  /** AIが強調と答えた字幕(色がふつうの字幕と同じなら、ふつうの字幕として比べる)。 */
+  emphasis: string;
+  topic: string;
+  topicAt?: Hint;
+  names: string[];
+  numbers: number;
+  /** 箱を縦に積む手本だけ: 箱ごと(上から)の中の言葉(出ていなければ "")と、その所。 */
+  contents?: { text: string; at?: Hint }[];
+};
 export type Material = { duration: number; title: string; closing: string; closingAt?: Hint & { seconds: number }; shots: Shot[]; frameCount: number; cardNames: string[] };
 
 const most = (values: string[]): string => {
@@ -237,8 +249,14 @@ const most = (values: string[]): string => {
 /** AIが読んだ文言を、場面ごとの中身に直す。 */
 export const materialOf = (given: ReferenceTexts, times: number[], duration: number, template: ReferenceTemplate): Material => {
   const lineCount = template.title.lines.length;
-  const plate = template.caption.style === "pill" ? template.caption.box : undefined;
+  const stacked = template.kind === "compare" ? template.compare?.boxes : undefined;
+  // 箱を縦に積む手本では、箱の中の言葉は箱の中身で、字幕ではない(字幕の板と取り違えて測った板があっても使わない)
+  const plate = template.caption.style === "pill" && !stacked ? template.caption.box : undefined;
+  const counterFormat = template.kind === "compare" ? template.compare?.topic?.format : undefined;
+  const boxOf = (item: { yPercent: number }) => (stacked ?? []).findIndex((box) => Math.abs(item.yPercent - box.yPercent) < box.heightPercent / 2);
   const items = given.map((item) => {
+    // 番号の見出し(「3/8問」)は、AIが番号・話題のどちらと答えても見出し
+    if (counterFormat && /^\s*\d+\s*[/／]\s*\d+/.test(item.text)) return { ...item, part: "topic" as const };
     // 板の上の字の手本では、板の中に出ている言葉は、AIが何と答えても字幕
     const inPlate = plate && item.part !== "title" && item.part !== "other" && Math.abs(item.yPercent - template.caption.topPercent - plate.heightPercent / 2) < plate.heightPercent / 2 && Math.abs(item.xPercent - template.caption.xPercent) < plate.widthPercent * 0.25;
     if (inPlate) return { ...item, part: "caption" as const };
@@ -251,7 +269,11 @@ export const materialOf = (given: ReferenceTexts, times: number[], duration: num
     const here = items.filter((item) => Math.abs(item.seconds - seconds) < 0.06);
     const captions = here.filter((item) => item.part === "caption" && item.text);
     const emphasis = here.filter((item) => item.part === "emphasis" && item.text);
-    const topic = here.find((item) => item.part === "topic" && item.text);
+    const topic = here.find((item) => item.part === "topic" && item.text && (!stacked || boxOf(item) < 0));
+    const contents = stacked?.map((_, i) => {
+      const found = here.find((item) => item.part === "topic" && item.text && boxOf(item) === i);
+      return found ? { text: found.text.replace(/\n/g, ""), at: { xPercent: found.xPercent, yPercent: found.yPercent } } : { text: "" };
+    });
     return {
       seconds,
       // 同じ場面に強調の字幕もある時は、ふつうの字幕だけを比べる
@@ -259,8 +281,12 @@ export const materialOf = (given: ReferenceTexts, times: number[], duration: num
       emphasis: captions.length === 0 && emphasis.length === 1 ? emphasis[0].text : "",
       topic: topic?.text ?? "",
       ...(topic ? { topicAt: { xPercent: topic.xPercent, yPercent: topic.yPercent } } : {}),
-      names: here.filter((item) => item.part === "cardName" && item.text).sort((a, b) => a.xPercent - b.xPercent).map((item) => item.text.replace(/\n/g, "")),
+      names: here
+        .filter((item) => item.part === "cardName" && item.text)
+        .sort((a, b) => (stacked ? a.yPercent - b.yPercent : a.xPercent - b.xPercent))
+        .map((item) => item.text.replace(/\n/g, "")),
       numbers: here.filter((item) => item.part === "frameNumber").length,
+      ...(contents ? { contents } : {}),
     };
   });
   const closing = items.filter((item) => item.part === "closing" && item.text).at(-1);
@@ -286,6 +312,10 @@ const supportedBy = (template: ReferenceTemplate) => {
     if (box && item.part !== "other" && Math.abs(item.yPercent - template.caption.topPercent - box.heightPercent / 2) < box.heightPercent / 2) return true;
     if (compare) {
       if (item.part === "cardName" || (item.part === "topic" && compare.topic)) return true;
+      if (compare.boxes?.length) {
+        if (compare.topic?.format && /^\s*\d+\s*[/／]\s*\d+/.test(item.text)) return true;
+        if (item.part === "topic" && compare.boxes.some((box) => Math.abs(item.yPercent - box.yPercent) < box.heightPercent / 2)) return true;
+      }
       const inCards = Math.abs(item.yPercent - compare.row.yPercent) < compare.row.heightPercent / 2;
       const overTopic = compare.topic && item.yPercent < compare.topic.yPercent && item.yPercent > compare.topic.yPercent - 25;
       return item.part === "other" && Boolean(inCards || overTopic);
@@ -338,6 +368,8 @@ export const propsFor = (template: ReferenceTemplate, material: Material, shot: 
     ...objects,
     frameFills: [
       ...material.cardNames.map((label, i) => ({ frame: i + 1, key: "a", sourceSeconds: 0, label })),
+      // 箱を縦に積む手本: その場面の箱の中の言葉(名前の後に入れると、箱の中身になる)
+      ...(shot.contents ?? []).flatMap((content, i) => (content.text ? [{ frame: i + 1, key: "a", sourceSeconds: 0, label: content.text }] : [])),
       ...(shot.topic ? [{ frame: TOPIC_FRAME, key: "a", sourceSeconds: 0, label: shot.topic }] : []),
     ],
   };
@@ -633,6 +665,12 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     }
     console.info(`[再現テスト] ${part}の書体の描き比べ: ${tried.join("・")}`);
     if (best.font === current || best.score < score + 0.04) return;
+    // どの書体も同じ字とみなせる所(MIN_SCORE)まで重ならない時は、差は測る誤差の内なので替えない
+    // (2026-12-16 看護師の手本の細いペン書きの締めで、0.33 → 0.37 の差だけで極太の書体に替わっていた)
+    if (best.score < MIN_SCORE) {
+      console.info(`[再現テスト] ${part}の書体: どの書体も重なりの良さが${MIN_SCORE}に届かないので替えない(一番は ${best.font} ${best.score})。使える書体に近い物が無い`);
+      return;
+    }
     apply(best.font);
     change(`${part}の書体 ${current ?? "決まっていない"} → ${best.font}(重なりの良さ ${round2(score)} → ${best.score})`);
   };
@@ -949,7 +987,23 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     const l = shifts[0].left ?? 0;
     const r = shifts[shifts.length - 1].right ?? 0;
     const gap = shifts[0].right !== null && shifts[1].left !== null ? shifts[1].left - shifts[0].right : 0;
-    if ([t, b, l, r, gap].some((v) => Math.abs(v) > LIMITS.rectPercent)) {
+    const stackedBoxes = template.compare.boxes;
+    if (stackedBoxes?.length) {
+      // 縦に積んだ箱は、箱ごとに、測ったずれの分だけ動かす
+      const moved = stackedBoxes.map((box, i) => {
+        const shift = shifts[i];
+        const [st, sb, sl, sr] = [shift?.top ?? 0, shift?.bottom ?? 0, shift?.left ?? 0, shift?.right ?? 0];
+        if (![st, sb, sl, sr].some((v) => Math.abs(v) > LIMITS.rectPercent)) return box;
+        const top = box.yPercent - box.heightPercent / 2 + st;
+        const bottom = box.yPercent + box.heightPercent / 2 + sb;
+        const left = box.xPercent - box.widthPercent / 2 + sl;
+        const right = box.xPercent + box.widthPercent / 2 + sr;
+        const next = { xPercent: round2((left + right) / 2), yPercent: round2((top + bottom) / 2), widthPercent: round2(right - left), heightPercent: round2(bottom - top) };
+        change(`箱${i + 1} 縦${round1(box.yPercent - box.heightPercent / 2)}〜${round1(box.yPercent + box.heightPercent / 2)}%・横${round1(box.xPercent - box.widthPercent / 2)}〜${round1(box.xPercent + box.widthPercent / 2)}% → 縦${round1(top)}〜${round1(bottom)}%・横${round1(left)}〜${round1(right)}%`);
+        return next;
+      });
+      next.compare = { ...next.compare!, boxes: moved };
+    } else if ([t, b, l, r, gap].some((v) => Math.abs(v) > LIMITS.rectPercent)) {
       const before = `左${round1(row.leftPercent)}〜右${round1(row.rightPercent)}%・縦${round1(row.yPercent - row.heightPercent / 2)}〜${round1(row.yPercent + row.heightPercent / 2)}%・すき間${round1(row.gapPercent)}%`;
       row.leftPercent = round1(row.leftPercent + l);
       row.rightPercent = round1(row.rightPercent + r);
@@ -962,7 +1016,8 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     // カードの名前
     if (material.cardNames.length >= 2) {
       const measured = (await measureLines(shots.slice(0, 2), material.cardNames, byText)).map((list) => ({ list, m: combine(list) }));
-      measured.forEach(({ list, m }, i) => (m ? findings.push(...compareText(`カード${i + 1}の名前`, m).filter((f) => f.result !== "info")) : findings.push(noMatch(`カード${i + 1}の名前`, Math.max(0, ...list.map((x) => x.score))))));
+      const onTag = Boolean(template.compare.cards?.some((card) => card.nameBand));
+      measured.forEach(({ list, m }, i) => (m ? findings.push(...compareText(`カード${i + 1}の名前`, m, { plate: onTag }).filter((f) => f.result !== "info")) : findings.push(noMatch(`カード${i + 1}の名前`, Math.max(0, ...list.map((x) => x.score))))));
       const good = measured.flatMap(({ m }) => (m ? [m] : []));
       if (good.length > 0) {
         const name = next.compare!.name;
@@ -972,9 +1027,20 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
           change(`カードの名前の大きさ ${name.fontSizePx}px → ${Math.round(good[0].fontPx! * s)}px`);
           name.fontSizePx = Math.round(Math.min(140, good[0].fontPx! * s));
         }
+        const dx = middle(good.map((m) => m.dx));
+        // 箱の外の札: 箱の左上の角からのずれで持っている(箱が動いた分は引く)
+        if (name.at) {
+          const ax = dx - (stackedBoxes?.length ? l : 0);
+          const ay = dy - (stackedBoxes?.length ? t : 0);
+          if (Math.abs(ax) > LIMITS.xPercent || Math.abs(ay) > LIMITS.yPercent) {
+            const before = `横${round1(name.at.dxPercent)}%・縦${round1(name.at.dyPercent)}%`;
+            name.at = { dxPercent: round2(name.at.dxPercent + ax), dyPercent: round2(name.at.dyPercent + ay) };
+            change(`札の名前の所(箱の左上から) ${before} → 横${round1(name.at.dxPercent)}%・縦${round1(name.at.dyPercent)}%`);
+          }
+        }
         // 縦の位置は、カードの下の辺からの高さで持っている(下の辺が動いた分も足す)
         const fromBottom = name.fromBottomPercent + b - dy;
-        if (Math.abs(dy) > LIMITS.yPercent || Math.abs(b) > LIMITS.rectPercent) {
+        if (!name.at && (Math.abs(dy) > LIMITS.yPercent || Math.abs(b) > LIMITS.rectPercent)) {
           change(`カードの名前の高さ(下の辺から) ${round1(name.fromBottomPercent)}% → ${round1(fromBottom)}%`);
           name.fromBottomPercent = round2(Math.max(0.5, fromBottom));
         }
@@ -990,6 +1056,29 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
           change(`カードの名前の縁の色 ${name.look.strokeColor ?? "なし"} → ${hexOf(lead.edge)}`);
           name.look.strokeColor = hexOf(lead.edge);
         }
+      }
+    }
+    // 縦に積んだ箱の中の言葉(箱ごとに)
+    const contentText = next.compare!.contentText;
+    if (stackedBoxes?.length && contentText) {
+      const sizes: number[] = [];
+      for (const i of stackedBoxes.keys()) {
+        const withText = shots.filter((shot) => shot.contents?.[i]?.text).slice(0, 3);
+        if (withText.length === 0) continue;
+        const list: TextMeasure[] = [];
+        for (const shot of withText) list.push(...(await measureLines([shot], [shot.contents![i].text], byText, [shot.contents![i].at]))[0]);
+        const m = combine(list);
+        if (!m) {
+          findings.push(noMatch(`箱${i + 1}の中の言葉`, Math.max(0, ...list.map((x) => x.score))));
+          continue;
+        }
+        findings.push(...compareText(`箱${i + 1}の中の言葉`, m).filter((f) => f.result !== "info"));
+        sizes.push(m.fontPx! * sizeOf(m));
+        if (i === 0) fixLook("箱の中の言葉", contentText.look, m, false);
+      }
+      if (sizes.length > 0 && Math.abs(middle(sizes) / contentText.fontSizePx - 1) > LIMITS.size) {
+        change(`箱の中の言葉の大きさ ${contentText.fontSizePx}px → ${Math.round(middle(sizes))}px`);
+        contentText.fontSizePx = Math.round(Math.min(160, middle(sizes)));
       }
     }
     // 話題の見出し
@@ -1257,10 +1346,20 @@ const runTests = async (params: { template: ReferenceTemplate; file: StyleRefere
   if (savedTexts && closingTime !== null && !savedTexts.some((item) => Math.abs(item.seconds - closingTime) < 0.05))
     texts = [...savedTexts, ...(await readTexts(file, [closingTime]))];
   if (texts !== savedTexts) await writeFile(textsFile, JSON.stringify(texts, null, 1));
-  const material = materialOf(texts, times, duration, params.template);
+  // 型に入れ物が無い、縦に積んだ箱(看護師の手本の札の付いた2つの箱と問題の番号)は、手本の画素から測って型に足す(2026-12-16 内藤さん「型に足りない場所を足す」)
+  let start = params.template;
+  const layout = start.kind === "none" ? stackedLayoutOf(texts) : null;
+  if (layout) {
+    const compare = await measureStackedCards(layout, (seconds) => frames.at(seconds)).catch(() => null);
+    if (compare) {
+      start = { ...structuredClone(start), kind: "compare", compare };
+      console.info(`[再現テスト] 型に無かった縦の箱${compare.boxes!.length}つ・札(${layout.names.map((n) => n.label).join("・")})${compare.topic ? `・番号「${compare.topic.format}」` : ""}を、手本の画素から測って足しました`);
+    }
+  }
+  const material = materialOf(texts, times, duration, start);
   const server = await serveFile(file);
   const rounds: ReproRound[] = [];
-  let template = params.template;
+  let template = start;
   const fontsTried = new Set<string>();
   let best = { template, different: Infinity, round: 0 };
   try {
@@ -1283,7 +1382,7 @@ const runTests = async (params: { template: ReferenceTemplate; file: StyleRefere
   } finally {
     server.close();
   }
-  const supported = supportedBy(params.template);
+  const supported = supportedBy(best.template);
   const others = texts.filter((item) => item.part === "other" && item.text && !supported(item));
   const notInTemplate = others
     .filter((item, i) => others.findIndex((other) => other.text === item.text) === i)

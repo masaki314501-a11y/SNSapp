@@ -168,17 +168,40 @@ export type ReferenceTemplate = {
   /** 横に並べて比べるカード(kind=compare)。カードの数は話の内容で決め、この範囲に等しい幅で並べる。 */
   compare?: {
     row: { yPercent: number; heightPercent: number; leftPercent: number; rightPercent: number; gapPercent: number };
+    /**
+     * 箱を縦に積む手本(看護師の「一般用語」「医療用語」の2つの白い箱。2026-12-16)。あれば row の代わりに、手本で測ったこの箱を上から順にそのまま使う。
+     * 名前(札)は箱の左上の外、中身の文字は箱の真ん中に出す。
+     */
+    boxes?: TemplateBox[];
+    /** 手本の最後の場面(締め)には、縦に積んだ箱・札・番号が出ていない(締めの間は消す)。 */
+    leaveBeforeEnd?: boolean;
     shape: TemplateShape;
     /** カードの中身: image=比べる物の絵(名前の上)、text=話題ごとの中身の文字、none=名前だけ。 */
     content: "image" | "text" | "none";
     /** 比べる物の名前(カードの下の方。カードの下端からこの%だけ上に、文字の中心を置く)。 */
-    name: { fontSizePx: number; look: TemplateTextLook; fromBottomPercent: number };
+    name: {
+      fontSizePx: number;
+      look: TemplateTextLook;
+      fromBottomPercent: number;
+      /** 名前を箱の外(札)に出す手本だけ: 名前の文字の真ん中の、箱の左上の角からのずれ(%)。 */
+      at?: { dxPercent: number; dyPercent: number };
+    };
     /** カードごとに色が違う時(左は赤・右は青など): 中の色と透けない度合い、名前の字の色。足りないカードは先頭から繰り返す。 */
-    cards?: { fill?: { color: string; opacity: number }; nameColor?: string }[];
+    cards?: { fill?: { color: string; opacity: number }; nameColor?: string; /** 名前の後ろの札の色(看護師の手本の赤と青)。 */ nameBand?: string }[];
     /** 話題ごとの中身の文字(content=text の時)。 */
     contentText?: { fontSizePx: number; look: TemplateTextLook };
     /** 今の話題の見出し(カードの上。話題ごとに入れ替わる)。 */
-    topic?: { xPercent: number; yPercent: number; fontSizePx: number; look: TemplateTextLook };
+    topic?: {
+      xPercent: number;
+      yPercent: number;
+      fontSizePx: number;
+      look: TemplateTextLook;
+      /**
+       * 見出しを話題の名前ではなく番号で出す手本だけ: 番号の書き方({n}=何番目、{total}=全部の数。看護師の手本は「{n}/{total}問」)。
+       * 文字の位置は左端(xPercent は左端)。
+       */
+      format?: string;
+    };
     /** 選ばれた方のカードの絵に重ねる丸(話題ごとに、どちらが良いか言い切った時だけ、その字幕の間だけ出す)。 */
     /**
      * 選ばれた方の丸。diameterRatio(丸の直径がカードの幅の何倍か)・centerFromTopRatio(丸の中心がカードの上から高さの何割の所か)は、
@@ -339,6 +362,8 @@ export const templateFrameBoxes = (frames: NonNullable<ReferenceTemplate["frames
 
 /** 比べるカードの箱(左から順)。手本の並べ方の範囲に、数に合わせて等しい幅で並べる。 */
 export const templateCardBoxes = (compare: NonNullable<ReferenceTemplate["compare"]>, count: number): TemplateBox[] => {
+  // 箱を縦に積む手本は、手本で測った箱をそのまま(数は手本どおり)
+  if (compare.boxes?.length) return compare.boxes.map((box) => ({ ...box }));
   const n = Math.max(2, Math.min(4, count));
   const { row } = compare;
   const width = (row.rightPercent - row.leftPercent - row.gapPercent * (n - 1)) / n;
@@ -353,6 +378,12 @@ export const templateCardBoxes = (compare: NonNullable<ReferenceTemplate["compar
 /** カードの中で、名前の文字の中心の高さ(%)と、その上の絵を入れる所。 */
 const cardInside = (compare: NonNullable<ReferenceTemplate["compare"]>, card: TemplateBox, nameSize: number) => {
   const top = card.yPercent - card.heightPercent / 2;
+  // 名前が箱の外の札の手本: 中身は箱の真ん中
+  if (compare.name.at)
+    return {
+      nameY: top + compare.name.at.dyPercent,
+      image: { xPercent: card.xPercent, yPercent: card.yPercent, widthPercent: card.widthPercent * 0.86, heightPercent: card.heightPercent * 0.8 },
+    };
   const nameY = card.yPercent + card.heightPercent / 2 - compare.name.fromBottomPercent;
   const nameHalf = ((nameSize * 0.7) / VIDEO_HEIGHT) * 100;
   // 名前がカードの上の方にある手本(マウスピースの「向いている」「向いていない」)では、絵は名前の下に入れる
@@ -573,6 +604,16 @@ export const buildTemplateObjects = (params: {
   return { globalOverlays: overlays, globalShapes: shapes };
 };
 
+/**
+ * 話題の見出しの文字。番号の書き方(format)がある時は番号にする。ただし AI や再現テストが、すでに番号の形(「3/8問」)で
+ * 渡した時はそのまま(再現テストは手本と同じ番号で描くため)。
+ */
+export const topicLabel = (format: string | undefined, label: string, index: number, total: number): string =>
+  !format || /^\s*\d+\s*[\/／]\s*\d+/.test(label) ? label : format.replace("{n}", String(index + 1)).replace("{total}", String(total));
+
+/** 文字の幅(画面の幅に対する%。目安)。 */
+const estimateTextWidthPercent = (text: string, fontSizePx: number): number => (estimateTextWidthPx(text, fontSizePx) / VIDEO_WIDTH) * 100;
+
 /** 型の字幕の置き方(工程7)。 */
 export const templateCaption = (template: ReferenceTemplate): { yPercent: number; fontSize: CaptionFontSize; layout: CaptionLayout } => ({
   yPercent: template.caption.topPercent,
@@ -768,7 +809,8 @@ export const placeTemplateFills = (given: StepState, template: ReferenceTemplate
     const nameSize = Math.min(
       ...cards.map((card, index) => {
         const name = names[index];
-        return name ? fitFontSize([{ text: name.fill.label, look: compare.name.look }], compare.name.fontSizePx, card.widthPercent - 4) : compare.name.fontSizePx;
+        // 札の名前は、箱の幅より細い札の中なので、箱の幅には合わせない
+        return name && !compare.name.at ? fitFontSize([{ text: name.fill.label, look: compare.name.look }], compare.name.fontSizePx, card.widthPercent - 4) : compare.name.fontSizePx;
       })
     );
     const topicStarts = (byFrame.get(TOPIC_FRAME) ?? []).map((item) => item.start);
@@ -778,8 +820,10 @@ export const placeTemplateFills = (given: StepState, template: ReferenceTemplate
       const inside = cardInside(compare, card, nameSize);
       // 名前と絵は、手本と同じく、カードが出た時から入れておく(言った時に出すと、それまでカードが空になる)
       const shown = Math.min(name.start, rects[index].startOffsetSeconds ?? 0);
-      const nameColor = compare.cards?.length ? compare.cards[index % compare.cards.length].nameColor : undefined;
-      texts.push(tagged(textOverlay(name.fill.label, nameColor ? { ...compare.name.look, color: nameColor } : compare.name.look, { xPercent: card.xPercent, yPercent: inside.nameY, fontSizePx: nameSize }), shown));
+      const own = compare.cards?.length ? compare.cards[index % compare.cards.length] : undefined;
+      const nameLook = { ...compare.name.look, ...(own?.nameColor ? { color: own.nameColor } : {}), ...(own?.nameBand ? { bandColor: own.nameBand } : {}) };
+      const nameX = compare.name.at ? card.xPercent - card.widthPercent / 2 + compare.name.at.dxPercent : card.xPercent;
+      texts.push(tagged(textOverlay(name.fill.label, nameLook, { xPercent: nameX, yPercent: inside.nameY, fontSizePx: nameSize }), shown));
       const src = compare.content === "image" ? imageOfLabel(name.fill.label) : undefined;
       if (src) images.push(imageOf(src, inside.image, { startOffsetSeconds: round2(shown) }));
       const contents = (byFrame.get(index + 1) ?? []).slice(1);
@@ -850,9 +894,13 @@ export const placeTemplateFills = (given: StepState, template: ReferenceTemplate
     const topics = byFrame.get(TOPIC_FRAME) ?? [];
     if (compare.topic && topics.length > 0) {
       const topic = compare.topic;
-      const size = fitFontSize(topics.map((item) => ({ text: item.fill.label, look: topic.look })), topic.fontSizePx, 80);
+      const labelOf = (item: (typeof topics)[number], index: number) => topicLabel(topic.format, item.fill.label, index, topics.length);
+      const size = fitFontSize(topics.map((item, index) => ({ text: labelOf(item, index), look: topic.look })), topic.fontSizePx, 80);
       topics.forEach((item, index) => {
-        texts.push(tagged(textOverlay(item.fill.label, topic.look, { xPercent: topic.xPercent, yPercent: topic.yPercent, fontSizePx: size }), item.start, topics[index + 1]?.start));
+        const label = labelOf(item, index);
+        // 番号の見出しは左端をそろえる(文字の長さが変わっても、左端は手本の所)
+        const x = topic.format ? topic.xPercent + estimateTextWidthPercent(label, size) / 2 : topic.xPercent;
+        texts.push(tagged(textOverlay(label, topic.look, { xPercent: x, yPercent: topic.yPercent, fontSizePx: size }), item.start, topics[index + 1]?.start));
       });
     }
     // 選ばれた方の丸: 言い切った所から、その話題(「価格」など)が終わるまで、そのカードの絵(名前の上)に重ねる。
@@ -1019,18 +1067,20 @@ const clearUnderCta = (state: StepState, template: ReferenceTemplate, from?: num
   };
   const topicY = template.compare?.topic?.yPercent;
   const isTopic = (overlay: TextOverlay) => overlay.tag === TEMPLATE_FILL_TAG && topicY !== undefined && Math.abs(overlay.yPercent - topicY) < 2;
-  const globalOverlays = state.globalOverlays.flatMap((overlay) => {
-    if (!isTopic(overlay)) return [overlay];
-    const kept = endAt(overlay);
+  // 縦に積んだ箱が手本の締めに出ていない時: 締めより前に出始めた、箱(と上の札)の所の物を締めで消す(締めの文字は締めから出るので残る)
+  const boxes = template.compare?.leaveBeforeEnd ? template.compare.boxes ?? [] : [];
+  const inBoxes = (item: { yPercent: number; startOffsetSeconds?: number }) =>
+    (item.startOffsetSeconds ?? 0) < start - 0.01 && boxes.some((box) => item.yPercent >= box.yPercent - box.heightPercent / 2 - 5 && item.yPercent <= box.yPercent + box.heightPercent / 2);
+  const cut = <T extends { startOffsetSeconds?: number; durationInSeconds?: number }>(item: T): T[] => {
+    const kept = endAt(item);
     return kept ? [kept] : [];
-  });
-  const templateShapes = state.templateShapes?.flatMap((shape) => {
-    // 消すのは丸だけ。カードの中の白い四角は、カードの中身なので残す
-    if (shape.kind !== "circle") return [shape];
-    const kept = endAt(shape);
-    return kept ? [kept] : [];
-  });
-  return { ...state, segments, globalOverlays, templateShapes };
+  };
+  const globalOverlays = state.globalOverlays.flatMap((overlay) => (isTopic(overlay) || inBoxes(overlay) ? cut(overlay) : [overlay]));
+  // 消すのは丸だけ。カードの中の白い四角は、カードの中身なので残す(締めに箱が無い手本は、箱も消す)
+  const templateShapes = state.templateShapes?.flatMap((shape) => (shape.kind === "circle" || inBoxes(shape) ? cut(shape) : [shape]));
+  const globalShapes = boxes.length > 0 ? state.globalShapes.flatMap((shape) => (inBoxes(shape) ? cut(shape) : [shape])) : state.globalShapes;
+  const templateImages = boxes.length > 0 ? state.templateImages?.flatMap((image) => (inBoxes(image) ? cut(image) : [image])) : state.templateImages;
+  return { ...state, segments, globalOverlays, templateShapes, globalShapes, templateImages };
 };
 
 /**

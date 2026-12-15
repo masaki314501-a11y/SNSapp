@@ -56,6 +56,9 @@
 - 2026-12-16 00:27: 手本の再現テスト(手本 e386cce911f2c3b19f1641858fa10352) 4回。違う所26が残った・直した所22。Gemini 0回・約0円・308秒。中身は [reference-test-log.md](reference-test-log.md)
 - 2026-12-16 00:33: 手本の再現テスト(手本 e386cce911f2c3b19f1641858fa10352) 4回。違う所26が残った・直した所22。Gemini 0回・約0円・295秒。中身は [reference-test-log.md](reference-test-log.md)
 - 2026-12-16 00:39: 手本の再現テスト(手本 e386cce911f2c3b19f1641858fa10352) 4回。違う所26が残った・直した所22。Gemini 0回・約0円・209秒。中身は [reference-test-log.md](reference-test-log.md)
+- 2026-12-16 00:53: 手本の再現テスト(手本 522b59dcc5b261126599d49828cb41b0) 3回。違う所5が残った・直した所10。Gemini 1回・約2.3円・140秒。中身は [reference-test-log.md](reference-test-log.md)
+- 2026-12-16 00:57: 手本の再現テスト(手本 522b59dcc5b261126599d49828cb41b0) 3回。違う所5が残った・直した所10。Gemini 0回・約0円・125秒。中身は [reference-test-log.md](reference-test-log.md)
+- 2026-12-16 01:00: 手本の再現テスト(手本 522b59dcc5b261126599d49828cb41b0) 3回。違う所5が残った・直した所9。Gemini 0回・約0円・125秒。中身は [reference-test-log.md](reference-test-log.md)
 
 ## 記録
 - 2026-12-15 23:18: 完成動画の知識(data/edit-examples)に原先生の2タイトル「このワードが出たら要注意な歯医者さん」「歯が欠けやすくなるNG習慣」を足した(カット動画と完成動画の組・720pに縮め、説明と書き起こしを作成。手本は16本→18本)。Gemini 8回・約193.5円(23:08〜23:18)。動画は作っていない
