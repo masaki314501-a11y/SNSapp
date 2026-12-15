@@ -582,6 +582,12 @@ export async function POST(request: Request) {
           const paletteFill = nearestCaptionColor(template?.caption.textColor ?? measuredColors?.fill ?? FALLBACK_CAPTION_COLORS[0]);
           // 2026-12-13: 手本の字が白・黒・灰色の時と、板の上の字の時は、5色に寄せず手本のまま(plainCaptionLook)
           const plainLook = template ? plainCaptionLook(template.caption, nearestCaptionColor) : null;
+          // 工程4で決めた字幕の高さ(顎先から1cm下。下の端・真ん中をそろえる型ではその値)は、見た目を型から入れ直しても残す
+          // (2026-12-15 ここで型の並べ方を入れ直し、下の端が型の高さに戻って、字幕が動いていなかった)
+          const keptCaptionPlace = {
+            ...(state.captionLayout?.bottomPercent !== undefined ? { bottomPercent: state.captionLayout.bottomPercent } : {}),
+            ...(state.captionLayout?.centerPercent !== undefined ? { centerPercent: state.captionLayout.centerPercent } : {}),
+          };
           // 2026-12-15 内藤さん(ピースさん経由): ふつうの字幕の色は、話す人ごとに固定する(同じ人は動画の中でずっと同じ色。縁は白)。
           // 女性はピンクかオレンジ、男性は緑か水色、カメラマン・司会進行は黒い字。前の「型の色に一番近い5色のうちの1色」の代わり。
           // 話す人は、AIが動画の声と画面の人物の両方を見て見分ける。手本の字幕が板の上の字の時だけ、板ごと手本のまま
@@ -619,13 +625,13 @@ export async function POST(request: Request) {
                   primaryColor: SPEAKER_CAPTION_EDGE,
                 },
                 ...(template ? { captionFontSize: templateCaption(template).fontSize } : {}),
-                captionLayout: { ...(template ? templateCaption(template).layout : (state.captionLayout ?? {})), textColor: bySpeaker.mainColor },
+                captionLayout: { ...(template ? { ...templateCaption(template).layout, ...keptCaptionPlace } : (state.captionLayout ?? {})), textColor: bySpeaker.mainColor },
               }
             : template && plainLook
             ? {
                 captionLook: { fontFamily: template.caption.fontFamily, captionStyle: plainLook.style, primaryColor: plainLook.accentColor },
                 captionFontSize: templateCaption(template).fontSize,
-                captionLayout: { ...templateCaption(template).layout, textColor: plainLook.textColor },
+                captionLayout: { ...templateCaption(template).layout, ...keptCaptionPlace, textColor: plainLook.textColor },
               }
             : hasReference
               ? {
