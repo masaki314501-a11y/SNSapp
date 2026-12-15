@@ -5,7 +5,7 @@ export const ReferenceVideoRequired: React.FC = () => (
   <div className="notice-block" role="alert">
     <span className="notice-block-title">{REFERENCE_VIDEO_REQUIRED_MESSAGE}</span>
     <p>
-      このアプリは、手本の動画から字幕・タイトル・色・出し方の「型」を読み取って作ります。スクショやYouTubeのURLだけでは型を測れないため、
+      このアプリは、手本の動画から字幕・タイトル・色・出し方の「型」を読み取って作ります。スクショだけでは型を測れないため、
       まねしたい投稿の動画ファイルを入れてから進めてください。
     </p>
     <a href="/create/style" className="btn-primary self-start px-5">

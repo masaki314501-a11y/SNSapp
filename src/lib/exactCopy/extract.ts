@@ -2697,7 +2697,7 @@ export const measureStableTitle = async (
   file: StyleReferenceFile,
   from: number
 ): Promise<(TitleLineLayers[] & { settledAt?: number | null; box?: TitleBox; intro?: { seconds: number; xPercent: number; yPercent: number; charHeightPercent: number } }) | null> => {
-  if (file.kind !== "video" || file.youtubeUrl) return null;
+  if (file.kind !== "video") return null;
   const lines = refined.title.lines;
   if (lines.length === 0) return null;
   const duration = await durationOf(file.absolutePath).catch(() => 0);
@@ -2834,7 +2834,7 @@ export const measureStableTitle = async (
 };
 
 const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | undefined): Promise<ExtractedTemplate> => {
-  if (!file || file.youtubeUrl) return raw;
+  if (!file) return raw;
   const refined: ExtractedTemplate = structuredClone(raw);
   // タイトルは、冒頭に大きく出している間ではなく、いつもの所に収まった後で測る
   // (冒頭の大きなタイトルの秒数は読み取るたびにぶれるので、少なくとも5秒より後にする。タイトルは動画のあいだずっと同じ所にある)
@@ -4578,13 +4578,13 @@ export const keepGlow = (glow: string | null, measured: Rgb[], others: (string |
 const memory = new Map<string, Promise<ReferenceTemplate | null>>();
 const cachePath = (key: string) => path.join(CACHE_DIR, `${key.replace(/[^0-9a-zA-Z_-]/g, "_")}.json`);
 
-/** 手本の保存場所から、型を覚えておく時の名前(ファイル名から拡張子を除いた物。YouTubeは動画のID)。 */
+/** 手本の保存場所から、型を覚えておく時の名前(ファイル名から拡張子を除いた物)。 */
 /**
  * 手本の音から効果音とBGMを切り出し、型に入れる(referenceSounds.ts)。手元の動画の手本だけ。
  * 強調の見た目の並びは、型の強調の見た目と同じ順(toReferenceTemplate は1つずつ写す)。
  */
 const addReferenceSounds = async (template: ReferenceTemplate, raw: ExtractedTemplate, file: StyleReferenceFile, id: string): Promise<ReferenceTemplate> => {
-  if (file.kind !== "video" || file.youtubeUrl) return template;
+  if (file.kind !== "video") return template;
   const cut = await cutReferenceSounds(file.absolutePath, id);
   if (!cut) return template;
   const top = Math.max(0, raw.caption.topPercent - 6);
@@ -4624,11 +4624,11 @@ const addReferenceSounds = async (template: ReferenceTemplate, raw: ExtractedTem
 };
 
 /**
- * 手本ファイルの印(中身のハッシュ。YouTubeはURL)。中身が1バイトでも違えば印も変わり、測り直しになる。
+ * 手本ファイルの印(中身のハッシュ)。中身が1バイトでも違えば印も変わり、測り直しになる。
  * 更新時刻は使わない(同じ手本を入れ直すたびに変わり、使い回しが効かなくなるため)。
  */
 const referenceFingerprint = async (file: StyleReferenceFile): Promise<string> => {
-  const source = file.youtubeUrl ? Buffer.from(file.youtubeUrl) : await readFile(file.absolutePath).catch(() => Buffer.from(`none:${Date.now()}`));
+  const source = await readFile(file.absolutePath).catch(() => Buffer.from(`none:${Date.now()}`));
   return createHash("sha1").update(source).digest("hex").slice(0, 12);
 };
 
@@ -4716,9 +4716,9 @@ export const extractReferenceTemplate = (
       console.info(`[exactCopy] 同じ手本の型を保存から読みました(手本を測るAIは使わない): ${cachePath(key)}`);
       return saved;
     }
-    const duration = file.kind === "video" && !file.youtubeUrl ? await durationOf(file.absolutePath).catch(() => 0) : 0;
+    const duration = file.kind === "video" ? await durationOf(file.absolutePath).catch(() => 0) : 0;
     // 2026-12-04 実験: ①を外す時は、場面の絵を渡さない(experimentSwitch.ts)
-    const stillTimes = file.youtubeUrl || withoutStills() ? [] : file.kind === "video" ? stillTimesOf(duration) : [];
+    const stillTimes = withoutStills() ? [] : file.kind === "video" ? stillTimesOf(duration) : [];
     const stills: Part[] = [];
     for (const seconds of stillTimes) {
       const png = await stillAt(file, seconds).catch(() => null);
@@ -4829,7 +4829,7 @@ export const measureCaptionColorsOf = async (
   file: StyleReferenceFile,
   caption: { topPercent: number; charHeightPercent: number }
 ): Promise<{ fill: string; edge: string; count: number; total: number } | null> => {
-  if (file.kind !== "video" || file.youtubeUrl) return null;
+  if (file.kind !== "video") return null;
   const duration = await durationOf(file.absolutePath).catch(() => 0);
   if (duration < 3) return null;
   const heightPercent = Math.max(4, caption.charHeightPercent * 2.8);

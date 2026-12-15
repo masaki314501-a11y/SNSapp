@@ -76,7 +76,7 @@ export type TemplateEmphasisStyle = {
 export type ReferenceTemplate = {
   /** 型の名前(手本の名前)。 */
   name: string;
-  /** この型を使う手本(保存した手本のファイル名から拡張子を除いた物。YouTubeは動画のID)。 */
+  /** この型を使う手本(保存した手本のファイル名から拡張子を除いた物)。 */
   referenceIds: string[];
   /** 出し方: ranking=枠を縦に並べて項目を入れていく、compare=カードを横に並べて比べる、none=タイトルだけ。 */
   kind: "ranking" | "compare" | "none";

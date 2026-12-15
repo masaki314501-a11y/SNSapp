@@ -100,7 +100,6 @@ const baseState = (built: ReturnType<typeof buildTemplateObjects>): StepState =>
 describe("見た目の手本の型", () => {
   it("手本の保存名から、型を覚えておく名前を取り出す", () => {
     expect(referenceIdOf("videos/e386cce911f2c3b19f1641858fa10352.mp4")).toBe("e386cce911f2c3b19f1641858fa10352");
-    expect(referenceIdOf("youtube/abcdefghijk")).toBe("abcdefghijk");
   });
 
   it("ランキングは、話している項目の数だけ枠を並べ、番号は順位ごとの色(4位から同じ)", () => {

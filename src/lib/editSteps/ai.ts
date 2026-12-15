@@ -91,8 +91,8 @@ const colorSchema = { type: Type.STRING };
 const nullableColorSchema = { type: Type.STRING, nullable: true };
 
 /** 見た目の手本(ステップ3でお客様が選んだスクショ・動画。サーバー上の場所)。 */
-/** 見た目の手本。YouTubeの手本はyoutubeUrlを持ち、ファイルを送らずURLのままAIに見せる。 */
-export type StyleReferenceFile = { absolutePath: string; mimeType: string; kind: "image" | "video"; youtubeUrl?: string };
+/** 見た目の手本(ファイルで入れた画像・動画。YouTubeのURLの手本は 2026-12-15 に外した)。 */
+export type StyleReferenceFile = { absolutePath: string; mimeType: string; kind: "image" | "video" };
 
 export const REFERENCES_INTRO = `
 次は、この動画のために選ばれた「見た目の手本」(まねしたい投稿のスクリーンショット・動画)です。一番優先して参考にしてください。
@@ -127,7 +127,6 @@ const referenceUploads = new Map<string, { part: Part; expiresAt: number }>();
 const referenceGuides = new Map<string, { guide: string; expiresAt: number }>();
 
 const referencePart = async (ai: GoogleGenAI, file: StyleReferenceFile): Promise<Part> => {
-  if (file.youtubeUrl) return { fileData: { fileUri: file.youtubeUrl } };
   const cached = referenceUploads.get(file.absolutePath);
   if (cached && cached.expiresAt > Date.now()) return cached.part;
   const uploaded = await uploadGeminiFile(ai, { file: file.absolutePath, config: { mimeType: file.mimeType } });
@@ -142,7 +141,7 @@ const referencePart = async (ai: GoogleGenAI, file: StyleReferenceFile): Promise
 const referenceMedia = async (ai: GoogleGenAI, references: StyleReferenceFile[]): Promise<Part[]> => {
   const media: Part[] = [];
   for (const [index, file] of references.entries()) {
-    media.push({ text: `【見た目の手本${index + 1}(${file.youtubeUrl ? "動画(YouTube)" : file.kind === "video" ? "動画" : "スクリーンショット"})】` });
+    media.push({ text: `【見た目の手本${index + 1}(${file.kind === "video" ? "動画" : "スクリーンショット"})】` });
     media.push(await referencePart(ai, file));
   }
   return media;

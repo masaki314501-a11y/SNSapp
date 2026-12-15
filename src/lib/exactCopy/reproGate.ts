@@ -99,7 +99,7 @@ const canDraw = () => process.env.NODE_ENV !== "production";
 /** 再現テストを通った型を返す。合わなければ ReproMismatchError。 */
 export const passReproduction = async (template: ReferenceTemplate, file: StyleReferenceFile, referencePath: string): Promise<ReferenceTemplate> => {
   const id = referenceIdOf(referencePath);
-  if (file.kind !== "video" || file.youtubeUrl) {
+  if (file.kind !== "video") {
     notes.set(id, "再現テストは、動画ファイルの手本だけ(この手本ではしていません)");
     return template;
   }
