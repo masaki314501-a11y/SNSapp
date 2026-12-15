@@ -18,13 +18,14 @@ import { WaitTime } from "@/components/WaitTime";
 import type { WaitTaskId } from "@/lib/waitEstimate";
 import { toFriendlyErrorMessage } from "@/lib/friendlyError";
 import { PlusIcon, UploadIcon } from "@/components/icons";
+import { REFERENCE_VIDEO_REQUIRED_MESSAGE, hasReferenceVideo } from "@/lib/referenceVideo";
 import { YOUTUBE_REFERENCE_MIME_TYPE, videoIdOfYouTubeReference, youtubeThumbnailUrl } from "@/lib/youtubeReference";
 
 /**
  * ラフカット(/create/cut)で絞り込んだ「使う範囲」に対して、参考画像/参考動画からスタイルを
  * 抽出する画面(/create/style)。参考は複数枚渡せ、画像は全部をまとめて見せて共通する癖を抽出する
  * (1枚だけだと、その1枚にたまたま映っていた色や配置まで真似てしまうため)。参考が動画の場合は字幕の出現演出も読み取れるため、
- * captionAnimationにも反映する。渡した参考はサーバーに残し、次の自動編集(/create/auto-edit)が
+ * captionAnimationにも反映する。渡した参考はサーバーに残し、工程ごとの編集(/create/auto-edit → /create/steps)が
  * 最優先の手本として直接見る。字幕は以前ここで生成していたが、付けるかどうかを編集画面で
  * 決められるよう、編集画面の「字幕を一括生成」に移した。
  */
@@ -258,6 +259,8 @@ export const StyleAndTranscribe: React.FC = () => {
 
   const isBusy = referenceUploading || youtubeChecking || extractStyleState.status === "processing";
   const hasAnyReference = references.length > 0;
+  // 手本動画(ファイル)が1本以上ないと進めない(2026-12-15 内藤さん。スクショだけ・YouTubeのURLだけでは進めない)
+  const hasVideo = hasReferenceVideo(references);
   const canAddMore = references.length < MAX_STYLE_REFERENCES;
 
   return (
@@ -275,9 +278,12 @@ export const StyleAndTranscribe: React.FC = () => {
           void handleAddReferenceFiles(Array.from(e.dataTransfer.files ?? []));
         }}
       >
-        <span className="badge-pill neutral w-fit">なくてもOK</span>
+        <span className="badge-pill w-fit" style={{ borderColor: "var(--accent)", color: "var(--accent)" }}>
+          必須
+        </span>
         <p className="flow-lead">
-          まねしたい投稿のスクショや動画を選ぶと、AIが配色・文字・演出をその雰囲気に寄せて編集します。
+          まねしたい投稿の<strong>動画ファイル</strong>を1本以上入れてください。AIが手本から字幕・タイトル・色・出し方の「型」を読み取り、同じ見た目で作ります。
+          スクショやYouTubeのURLは、手本動画と一緒に足す時だけ使えます。
         </p>
 
         <input
@@ -361,10 +367,10 @@ export const StyleAndTranscribe: React.FC = () => {
             className="upload-drop upload-drop-fill flex cursor-pointer flex-col items-center justify-center gap-3 p-8 text-center"
           >
             <UploadIcon size={40} />
-            <span className="upload-drop-title">手本の画像・動画を選ぶ</span>
+            <span className="upload-drop-title">手本の動画を選ぶ</span>
             <span className="text-xs" style={{ color: "var(--muted)" }}>
-              {MAX_STYLE_REFERENCES}個まで、まとめて選べます。同じ人の投稿を何枚か入れると、共通する編集の癖をより正確に読み取れます。
-              動画なら、文字の出し方の動きも読み取ります
+              まねしたい投稿の動画ファイル(mp4・mov など)を選びます。{MAX_STYLE_REFERENCES}個まで、まとめて選べます。
+              スクショは、手本の動画と一緒に足す時だけ使えます
             </span>
           </label>
         )}
@@ -372,7 +378,7 @@ export const StyleAndTranscribe: React.FC = () => {
         {canAddMore ? (
           <div className="panel flex flex-col gap-2 p-4">
             <label htmlFor="style-reference-youtube" className="text-xs font-bold" style={{ color: "var(--muted)" }}>
-              YouTubeのURLで足す(ショートも使えます)
+              YouTubeのURLで足す(手本の動画ファイルと一緒に使います)
             </label>
             <div className="flex gap-2">
               <input
@@ -442,23 +448,23 @@ export const StyleAndTranscribe: React.FC = () => {
 
       <div className="bottom-action-bar">
         {/*
-          手本の追加・手本なしで進むは白いボタンで、次へ進むボタンと同じ場所(画面の一番下)に並べる。
-          「自動編集へ進む」は手本を選ぶまで押せない(手本を選ばない時は「手本なしで進む」を押す)。
+          手本の追加は白いボタンで、次へ進むボタンと同じ場所(画面の一番下)に並べる。
+          「この手本で進む」は手本動画(ファイル)を入れるまで押せない(2026-12-15 手本なしで進むボタンは外した)。
         */}
+        {!isBusy && hasAnyReference && !hasVideo ? (
+          <span className="text-xs text-center" style={{ color: "var(--danger-text)" }}>
+            {REFERENCE_VIDEO_REQUIRED_MESSAGE}
+          </span>
+        ) : null}
         <div className="bottom-action-row">
-          {isBusy ? null : !hasAnyReference ? (
-            // 手本を選んでいない(または読み込みに失敗した)時は、手本なしで進めるようにする
-            <button type="button" onClick={() => goToAutoEdit()} className="btn-outline">
-              手本なしで進む
-            </button>
-          ) : canAddMore ? (
+          {isBusy || !hasAnyReference ? null : canAddMore ? (
             <label htmlFor="style-reference-file" className="btn-outline cursor-pointer">
               <PlusIcon size={18} />
               手本を追加
             </label>
           ) : null}
-          <button type="button" onClick={() => goToAutoEdit()} disabled={isBusy || !hasAnyReference} className="btn-primary">
-            自動編集へ進む
+          <button type="button" onClick={() => goToAutoEdit()} disabled={isBusy || !hasVideo} className="btn-primary">
+            {hasVideo || isBusy ? "この手本で進む" : "手本動画が必要です"}
           </button>
         </div>
       </div>

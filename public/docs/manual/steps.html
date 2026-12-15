@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>工程ごとに編集する</title><style>
-:root { --bg:#F6F7F5; --surface:#fff; --fg:#1D2321; --muted:#5C6662; --line:#DCE1DE; --accent:#0F6B5C; --soft:#E3F1ED; --warm:#FFF6E5; --warm-line:#F0D9A8; }
-@media (prefers-color-scheme: dark) { :root { --bg:#141917; --surface:#1C2220; --fg:#E6ECE9; --muted:#A2ADA8; --line:#2F3835; --accent:#6CC9B5; --soft:#1E3A33; --warm:#2E2717; --warm-line:#5A4A26; color-scheme:dark; } }
+:root { --bg:#F6F2EA; --surface:#FBF9F4; --fg:#23201B; --muted:#57514A; --line:#DDD5C8; --accent:#B4432A; --soft:#F3E2DA; --warm:#EDE7DC; --warm-line:#D3C8B6; }
+@media (prefers-color-scheme: dark) { :root { --bg:#1B1916; --surface:#24211D; --fg:#EEE8DE; --muted:#B5AC9F; --line:#3A352E; --accent:#E08A6F; --soft:#3A2620; --warm:#2B2722; --warm-line:#4A4339; color-scheme:dark; } }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--fg); font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; font-size:16px; line-height:1.85; }
 .wrap { max-width:760px; margin:0 auto; padding:16px 16px 72px; }
@@ -33,13 +33,13 @@ th { background:var(--soft); font-size:14px; white-space:nowrap; } tr:last-child
 .pager a { display:inline-block; padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:var(--surface); text-decoration:none; font-weight:700; }
 </style></head>
 <body><div class="wrap"><nav class="top"><a href="/">← アプリへ戻る</a><a href="/docs/manual/index.html">マニュアルのトップ</a><a href="/docs/manual/trouble.html">困ったとき</a><a href="/docs/manual/glossary.html">用語集</a></nav>
-<h1>工程ごとに編集する</h1>
-<div class="note"><p>編集マニュアルの作業(工程1〜10)を、1つずつボタンで進める方法です。「AIで自動編集する」も同じ工程を自動で進めているので、こちらは1つずつ結果を確かめながら作りたい時に使います。</p></div>
-<p><strong>開き方:</strong> ステップ4(AIで自動編集)の画面で、 <strong>「工程ごとに編集する」</strong> を押します。</p>
-<figure><img src="/docs/manual/img/11.png" alt="工程ごとに編集する画面" loading="lazy"><figcaption>工程ごとに編集する画面</figcaption></figure>
+<h1>工程の一覧と、引っかかった時の直し方</h1>
+<div class="note"><p>ステップ4では、編集マニュアルの作業(工程1〜10)を、1つずつボタンで進めます。まとめて自動で流す方法はありません(2026年12月15日から)。工程ごとに結果を確かめてから次へ進みます。手本の動画が入っていない時は、工程を始められません。</p></div>
+<p><strong>開き方:</strong> ステップ4の「工程を始める前に」の画面で、 <strong>「工程1から始める」</strong> (続きなら「続きの工程へ」)を押します。</p>
+<figure><img src="/docs/manual/img/11.png" alt="工程のページ" loading="lazy"><figcaption>工程のページ</figcaption></figure>
 <h2>進め方</h2>
 <ol class="steps"><li>1つの工程が1ページになっています。ページの <strong>「実行」</strong> を押す。</li><li>上の動画と、「何をしたか」の結果を見る。</li><li>良ければ <strong>「次の工程へ」</strong> を押す。気に入らなければ <strong>「やり直す」</strong> を押す(その工程から作り直します)。</li><li>工程10まで進んで、「確かめてほしいこと」に全部チェックが付くと、 <strong>「生成完了(編集画面へ)」</strong> を押せるようになる。押すとステップ5(編集画面)へ進みます。</li></ol>
-<div class="note"><p>工程は、ステップ4「AIで編集」の中の作業です。画面の上に「工程 3 / 10」のように、今どの工程かが出ます。「AI」の印がある工程は、AIの料金と数十秒の待ち時間がかかります。「前の工程へ」で前のページに戻れます。</p></div>
+<div class="note"><p>工程は、ステップ4の中の作業です。画面の上に「工程 3 / 10」のように、今どの工程かが出ます。「AI」の印がある工程は、AIの料金と数十秒の待ち時間がかかります。「前の工程へ」で前のページに戻れます。</p></div>
 <figure><img src="/docs/manual/img/12.png" alt="工程の結果(工程3)" loading="lazy"><figcaption>工程の結果(工程3)</figcaption></figure>
 <h2>工程の一覧</h2>
 <p>押すと、その工程の説明のページへ飛びます。素材は人がカット済みの物を入れる前提なので、話し始める前の削除・言い間違い・無音・つなぎの工程はありません(2026年12月4日から)。タイトル・枠を先に作り、その後で字幕の位置を決めます。</p>
@@ -49,8 +49,8 @@ th { background:var(--soft); font-size:14px; white-space:nowrap; } tr:last-child
 <ul><li>目で確かめる項目には、チェック欄が出ます。見て問題がなければチェックを付けます。</li><li>直す必要がある項目には「要修正」と出ます。直し方は次の「引っかかった時」を見てください。</li><li>光の補正は、顔の明るさを測って自動で行います。誤字・脱字は、AIが音声と見比べ、数文字だけの小さな誤りは自動で直します。大きく書き換える物は、候補として出します。</li><li>長さは、工程8で長さの上限を入れた時だけ確かめます。</li></ul>
 <figure><img src="/docs/manual/img/13.png" alt="チェック項目の結果" loading="lazy"><figcaption>チェック項目の結果</figcaption></figure>
 <h2>引っかかった時(要修正が出た時)</h2>
-<p>前の工程に1つずつ戻らなくても、工程10のページのまま直せます。</p>
-<ol class="steps"><li><strong>「引っかかった所を自動で直す」</strong> を押す。直せる見込みのある工程から工程10までを、自動でやり直します(直らなければ2回まで繰り返します)。</li><li>1つの項目だけやり直したい時は、その項目の下の <strong>「工程〇からやり直す」</strong> を押す。その工程から工程10までを自動で流します。</li><li>やり直しても変わらない項目には、「このままでも出せます」かどうかと、編集画面のどこで直せるかが書いてあります。見て問題がない項目は、左のチェック( <strong>このままでよい</strong> )を付ける。</li><li>「広告で使えない言葉がないか」が出た時は、引っかかった言葉の下の欄で言い換えて <strong>「この言葉に直す」</strong> を押す。その場で直して、チェックし直します。根拠があってそのままでよい時は、左のチェックを付けます。</li></ol>
+<p>直す工程のページへ戻り、そこから1つずつ進め直します。</p>
+<ol class="steps"><li><strong>「直す工程へ戻る(工程〇)」</strong> を押す。直せる見込みのある一番前の工程のページが開きます。1つの項目だけなら、その項目の下の <strong>「工程〇へ戻ってやり直す」</strong> を押します。</li><li>開いた工程のページで <strong>「やり直す」</strong> を押し、結果を確かめてから、工程10まで1つずつ進める。</li><li>やり直しても変わらない項目には、「このままでも出せます」かどうかと、編集画面のどこで直せるかが書いてあります。見て問題がない項目は、左のチェック( <strong>このままでよい</strong> )を付ける。</li><li>「広告で使えない言葉がないか」が出た時は、引っかかった言葉の下の欄で言い換えて <strong>「この言葉に直す」</strong> を押す。その場で直して、チェックし直します。根拠があってそのままでよい時は、左のチェックを付けます。</li></ol>
 <div class="note"><p>「要修正」と「確かめてほしいこと」の全部にチェックが付くか、直って消えると、「生成完了」を押せるようになります。</p></div>
 <div class="note"><p>目で確かめるのは、主に「会社やお店のイメージを悪くする所がないか」と、お客様から受け取った画像を使った時の著作権です。工程9のBGMは、商用で使ってよい曲を選んでから実行します。</p></div><div class="pager"><a href="/docs/manual/screen-4.html">← ステップ4</a><a href="/docs/manual/step-1.html">工程1 →</a></div>
 </div></body></html>

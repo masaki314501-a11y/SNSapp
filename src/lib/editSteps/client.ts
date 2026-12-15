@@ -1,6 +1,6 @@
 /**
  * 工程ごとの編集を、画面(ブラウザ)から動かすための処理。
- * 「工程ごとに編集」画面(1工程ずつ)と、「AIで自動編集する」(工程1〜14をまとめて自動で流す)の両方で使う。
+ * 「工程ごとに編集」画面(1工程ずつ)で使う。2026-12-15 に「AIで自動編集する」(工程をまとめて自動で流す)はやめた。
  */
 import type { VideoProject } from "@/lib/videoProject";
 import type { CheckItem } from "./checklist";
@@ -129,55 +129,14 @@ export const RETRY_STEP_BY_CHECK: Record<string, number> = {
   length: stepOfKind(12),
 };
 
-/** 自動で流した時に、チェック項目を満たすまでやり直す回数の上限。 */
-export const MAX_AUTO_RETRIES = 2;
-
 /** 工程14の結果から、やり直す工程(一番前の物)を選ぶ。やり直しても直らない項目しか無ければ null。 */
 export const stepToRetry = (checks: CheckItem[]): number | null => {
   const steps = checks.filter((item) => item.status === "ng").map((item) => RETRY_STEP_BY_CHECK[item.id]).filter((step) => step !== undefined);
   return steps.length > 0 ? Math.min(...steps) : null;
 };
 
-export type AutoRunProgress = { step: number; title: string; attempt: number };
-
-type RunOptions = {
-  onProgress?: (progress: AutoRunProgress) => void;
-  onStep?: (project: VideoProject) => void;
-  signal?: AbortSignal;
-  /** チェック項目を満たすまでやり直す回数の上限(0なら、やり直さない)。 */
-  maxRetries?: number;
-};
-
-/**
- * 工程 from から工程14までを自動で順に流す。
- * 工程14のチェックで「要修正」が出て、やり直すと直る見込みがある時は、その工程から流し直す(maxRetries回まで)。
- * 1工程終わるごとに onStep で途中のプロジェクトを渡す(保存して、画面を閉じても途中から見られるように)。
- */
-export const runStepsFrom = async (
-  project: VideoProject,
-  from: number,
-  options: RunOptions = {}
-): Promise<{ project: VideoProject; retries: number }> => {
-  const maxRetries = options.maxRetries ?? MAX_AUTO_RETRIES;
-  let current = project;
-  let start = from;
-  let retries = 0;
-  for (;;) {
-    for (let step = start; step <= CHECK_STEP; step++) {
-      options.onProgress?.({ step, title: EDIT_STEPS[step - 1].title, attempt: retries });
-      current = await runEditStep(current, step, options.signal);
-      options.onStep?.(current);
-    }
-    const retry = stepToRetry(current.editSteps?.results[CHECK_STEP]?.checks ?? []);
-    if (retry === null || retries >= maxRetries) return { project: current, retries };
-    retries += 1;
-    start = retry;
-  }
-};
-
-/** 工程1〜14を自動で順に流す(「AIで自動編集する」)。工程ごとの編集と同じ工程・同じチェック項目を使う。 */
-export const runAllSteps = (project: VideoProject, options: RunOptions = {}) =>
-  runStepsFrom({ ...project, editSteps: { results: {}, snapshots: {}, reviewed: {} } }, 1, options);
+// 2026-12-15 内藤さん: 工程を続けて自動で流す仕組み(runStepsFrom・runAllSteps)は外した。
+// 一括で走らせると途中のズレに気づけないため、工程は必ず1つずつ実行し、結果を確かめてから次へ進む。
 
 /** 画面に出す文字(字幕・ずっと出す文字・場面ごとの文字)のうち、from と同じ物を to に書き換える(改行は無視して比べる)。 */
 export const replaceShownText = (state: StepState, from: string, to: string): StepState => {

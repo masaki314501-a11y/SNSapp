@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { REFERENCE_VIDEO_REQUIRED_MESSAGE, hasReferenceVideoPath } from "@/lib/referenceVideo";
 import { buildColorStandard, checkColorStandard, colorRolesOf } from "@/lib/editSteps/colorStandard";
 import { measureReferenceZooms } from "@/lib/exactCopy/zoomMeasure";
 import { stableFace } from "@/lib/editSteps/stableFace";
@@ -171,6 +172,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "リクエスト内容が不正です", issues: parsed.error.issues }, { status: 400 });
   }
   const { step, videoPath, keepRanges, look } = parsed.data;
+  // 手本の動画が無い時は、どの工程も進めない(2026-12-15 内藤さん。型がない動画は出来が悪いため)
+  if (!hasReferenceVideoPath(parsed.data.styleReferences)) {
+    return NextResponse.json({ error: REFERENCE_VIDEO_REQUIRED_MESSAGE, code: "reference-video-required" }, { status: 400 });
+  }
   // 処理は元の番号(kind)で分ける(2026-12-04 工程の組み替え。steps.ts の EDIT_STEPS)
   const kind = kindOfStep(step);
   const video = await resolveUploadedVideo(videoPath);

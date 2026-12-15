@@ -1,5 +1,5 @@
 /**
- * 各ジャンルのカット動画に、同じジャンルの「動画食わせた」(手本)を渡し、「工程ごとに編集する」画面で工程を1から順に実行して書き出す(2026-12-04 から工程は10個)。
+ * 各ジャンルのカット動画に、同じジャンルの「動画食わせた」(手本)を渡し、工程ごとの画面で工程を1から順に1つずつ実行して書き出す(2026-12-04 から工程は10個。2026-12-15 から手本の画面の次へは「この手本で進む」、その次は「工程1から始める」)。
  * 確かめ役の判断は待たない(工程8・10・14と書き出し後の様子は review/ に残すだけ)。
  * 動かす物: localhost:3000 のアプリと、確かめ用のブラウザ(CDP 127.0.0.1:9333)。
  *
@@ -83,13 +83,13 @@ const prepare = async (cutVideo: string, references: string[]) => {
   await click("見た目の手本へ進む"); await sleep(5000);
   await setFiles(references);
   await sleep(3000);
-  if (!(await waitFor(`[...document.querySelectorAll('button')].some(b=>b.innerText.includes('自動編集へ進む')&&!b.disabled)`, 900000)))
+  if (!(await waitFor(`[...document.querySelectorAll('button')].some(b=>b.innerText.includes('この手本で進む')&&!b.disabled)`, 900000)))
     throw new Error("手本を読み込めませんでした");
   await sleep(3000);
-  await click("自動編集へ進む"); await sleep(5000);
+  await click("この手本で進む"); await sleep(5000);
   const refCount = await ev(`JSON.parse(localStorage.getItem('sns-app:video-project:v1')).styleReferences?.length ?? 0`);
   if (refCount !== references.length) throw new Error(`手本の数が合いません(入れた${references.length}・入った${refCount})`);
-  await click("工程ごとに編集する");
+  await click("工程1から始める");
   if (!(await waitFor(`location.pathname==='/create/steps/1'`, 60000))) throw new Error(`工程ごとの画面に進めませんでした(${await ev("location.pathname")})`);
 };
 

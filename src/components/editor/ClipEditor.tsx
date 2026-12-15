@@ -1782,7 +1782,7 @@ export const ClipEditor: React.FC = () => {
       <AppTopBar
         className="editor-area-topbar"
         backHref="/create/auto-edit"
-        backLabel="前の手順(AIで自動編集)へ戻る"
+        backLabel="前の手順(工程を始める前に)へ戻る"
         onBack={handleGoToAutoEdit}
         onHome={handleBackToTop}
         title="編集"
@@ -1819,8 +1819,8 @@ export const ClipEditor: React.FC = () => {
               items={[
                 {
                   key: "auto-edit",
-                  label: "自動編集を試す",
-                  description: "AIに演出・効果音・ナレーションをまとめて提案してもらう",
+                  label: "工程ごとの編集へ戻る",
+                  description: "工程を1つずつ実行し、結果を確かめながら作り直す(手本動画が必要です)",
                   icon: <SparkleIcon />,
                   onClick: handleGoToAutoEdit,
                 },
