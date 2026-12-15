@@ -272,7 +272,11 @@ export const lookAt = (
 };
 
 /** 四角(板・帯・カード・枠)の1辺: 何枚かの絵を平均し、辺の方向に色が変わる強さを、辺の前後 reach px で並べる。 */
-export const edgeProfile = (shots: Raster[], side: { along: "x" | "y"; at: number; from: number; to: number }, reach: number): number[] => {
+export const edgeProfile = (
+  shots: Raster[],
+  side: { along: "x" | "y"; at: number; from: number; to: number; skip?: { from: number; to: number }[] },
+  reach: number
+): number[] => {
   const { width, height } = shots[0];
   const size = side.along === "y" ? width : height;
   const mean = (pos: number, along: number, c: number) => {
@@ -283,8 +287,11 @@ export const edgeProfile = (shots: Raster[], side: { along: "x" | "y"; at: numbe
   return Array.from({ length: reach * 2 + 1 }, (_, k) => {
     const pos = Math.round(side.at) + k - reach;
     const values: number[] = [];
-    for (let along = Math.max(0, Math.round(side.from)); along < Math.min(side.along === "y" ? height : width, side.to); along += 6)
+    for (let along = Math.max(0, Math.round(side.from)); along < Math.min(side.along === "y" ? height : width, side.to); along += 6) {
+      // 辺の上に字が載っている所は数えない(字の縁を辺と取り違えるため)
+      if (side.skip?.some((range) => along >= range.from && along <= range.to)) continue;
       values.push([0, 1, 2].reduce((sum, c) => sum + Math.abs(mean(pos + 1, along, c) - mean(pos - 2, along, c)), 0) / 3);
+    }
     values.sort((a, b) => a - b);
     // 真ん中より少し下の値: 辺の長さの大半で色が変わっている所だけを「辺」とする
     return values.length > 0 ? values[Math.floor(values.length * 0.4)] : 0;

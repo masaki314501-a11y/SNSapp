@@ -112,11 +112,13 @@ describe("工程ごとの編集(機械でやる工程)", () => {
     expect(framing.scale).toBeGreaterThan(1);
   });
 
-  it("7. テロップは顎のすぐ下に固定する(収まらなければnull)", () => {
+  it("7. テロップは顎先から1cm(画面の高さの8%)下に固定する(収まらなければnull)", () => {
     const look = { style: "outline" as const, fontSize: "medium" as const };
     const y = chinCaptionY({ xPercent: 50, yPercent: 35, widthPercent: 30, heightPercent: 20 }, null, look)!;
-    // 顔の範囲は上下に余白(高さの15%ずつ)を付けて見るので、顎は 35 + 10×1.3 = 48%。その1%下
-    expect(y).toBeCloseTo(49, 1);
+    // 顎先は顔の範囲の下の端 35 + 10 = 45%。その8%下
+    expect(y).toBeCloseTo(53, 1);
+    // 1.2倍に拡大(中心の高さ30%)した時は、顎先も拡大した後の所 30 + (45 - 30)×1.2 = 48% から8%下
+    expect(chinCaptionY({ xPercent: 50, yPercent: 35, widthPercent: 30, heightPercent: 20 }, { scale: 1.2, focusXPercent: 50, focusYPercent: 30 }, look)).toBeCloseTo(56, 1);
     expect(chinCaptionY({ xPercent: 50, yPercent: 85, widthPercent: 30, heightPercent: 20 }, null, look)).toBeNull();
   });
 

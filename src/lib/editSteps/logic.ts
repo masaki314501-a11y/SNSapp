@@ -15,7 +15,7 @@ import type {
   VideoFraming,
 } from "@video/shared/schema";
 import type { ProjectBgm, ProjectSegment } from "@/lib/videoProject";
-import { captionBox, faceOnScreen } from "./screenBoxes";
+import { captionBox } from "./screenBoxes";
 import { estimateTextWidthPx } from "@video/shared/textWrap";
 import type { CheckItem } from "./checklist";
 import type { FigureDraft } from "./figure";
@@ -335,12 +335,16 @@ export const framingToMatch = (
   return { scale: round2(scale), focusXPercent: round2(focus(face.xPercent, target.xPercent)), focusYPercent: round2(focus(face.yPercent, target.yPercent)) };
 };
 
-/** 字幕を顎からどれだけ下げるか(%)と、字幕の下端の限界(%。下の決まった位置と同じ)。 */
-const CHIN_GAP_PERCENT = 1;
+/**
+ * 字幕を顎からどれだけ下げるか(%)と、字幕の下端の限界(%。下の決まった位置と同じ)。
+ * 2026-12-15 内藤さん「テロップの初期位置は、演者の顎先から下に1cm下げたところ。どの動画にも使う決め」。
+ * 1cmは、縦の動画をスマホの幅いっぱいに見た時(画面の高さがおよそ12〜13cm)の1cmで、画面の高さの8%(約150px)。
+ */
+export const CHIN_GAP_PERCENT = 8;
 const CAPTION_LOWEST_BOTTOM_PERCENT = 100 - (160 / 1920) * 100;
 
 /**
- * 7. テロップの位置を決める: 演者の顎より少し下に、動画全体で固定する(演者とテロップが被らない)。
+ * 7. テロップの位置を決める: 演者の顎先から1cm下に、動画全体で固定する(演者とテロップが被らない)。
  * 顎の下に字幕が収まらない時はnull(下の決まった位置を使う)。
  */
 export const chinCaptionY = (
@@ -349,7 +353,9 @@ export const chinCaptionY = (
   look: { style: CaptionStyle; fontSize: CaptionFontSize },
   sampleText = "テロップの高さの見本\n2行目"
 ): number | null => {
-  const chin = faceOnScreen(face, framing, undefined).bottom;
+  // 顎先 = 顔の範囲の下の端(余白を足さない)を、拡大した後の画面の上に移した所
+  const rawChin = face.yPercent + face.heightPercent / 2;
+  const chin = framing ? framing.focusYPercent + (rawChin - framing.focusYPercent) * framing.scale : rawChin;
   const y = Math.round((chin + CHIN_GAP_PERCENT) * 10) / 10;
   const band = captionBox(sampleText, "top", look.style, look.fontSize);
   return y + (band.bottom - band.top) <= CAPTION_LOWEST_BOTTOM_PERCENT ? y : null;

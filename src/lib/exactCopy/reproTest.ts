@@ -473,19 +473,20 @@ type Pair = { shot: Shot; made: Raster; plain: Raster };
 type Corrections = { findings: Finding[]; template: ReferenceTemplate; fixes: string[] };
 
 /** 四角の4辺のずれ(手本 − 型。%)。はっきりした辺が無い所は null。 */
-const rectShift = (reference: Raster[], drawn: Raster, box: TemplateBox) => {
+const rectShift = (reference: Raster[], drawn: Raster, box: TemplateBox, skip?: { from: number; to: number }[]) => {
   const left = ((box.xPercent - box.widthPercent / 2) / 100) * W;
   const right = ((box.xPercent + box.widthPercent / 2) / 100) * W;
   const top = ((box.yPercent - box.heightPercent / 2) / 100) * H;
   const bottom = ((box.yPercent + box.heightPercent / 2) / 100) * H;
-  const inX = (right - left) * 0.15;
+  // 字の所を飛ばす時は、上下の辺を端の近くまで調べる(帯の真ん中はタイトルの字でほとんど埋まっている)
+  const inX = skip ? Math.max(W * 0.02 - left, 0) : (right - left) * 0.15;
   const inY = (bottom - top) * 0.15;
   const one = (along: "x" | "y", at: number, from: number, to: number): number | null => {
     const size = along === "y" ? W : H;
     const reach = Math.round(size * 0.05);
     // 画面の端から端までの帯は、左右の辺が無い
     if (at < size * 0.02 || at > size * 0.98) return 0;
-    const side = { along, at, from, to };
+    const side = { along, at, from, to, ...(along === "x" && skip ? { skip } : {}) };
     const shift = edgeShift(edgeProfile(reference, side, reach), edgeProfile([drawn], side, reach), reach);
     return shift === null ? null : (shift / size) * 100;
   };
@@ -895,9 +896,17 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
   }
   if (template.title.band && bodyShots.length > 0) {
     const band = template.title.band;
-    const { raster } = await objectsAt(bodyShots[0]);
+    const { raster, props } = await objectsAt(bodyShots[0]);
     const box: TemplateBox = { xPercent: band.xPercent ?? 50, yPercent: band.topPercent + band.heightPercent / 2, widthPercent: band.widthPercent ?? 100, heightPercent: band.heightPercent };
-    const shift = rectShift(await rectFrames(), raster, box);
+    // 帯の上に載った字(タイトル)の下の端を、帯の下の辺と取り違えないよう、字のある横の範囲は飛ばして測る
+    // (2026-12-15 ランキングで、2行目の字の下の端14.3%を帯の下の辺にして、帯を7.8%から6.5%に縮めていた。手本の帯は15.7%まで)
+    const reachPx = H * 0.05;
+    const skip = (props.globalOverlays ?? [])
+      .filter((overlay) => activeAt(overlay, bodyShots[0].seconds))
+      .map(areaOf)
+      .filter((area) => area.y1 >= ((band.topPercent / 100) * H) - reachPx && area.y0 <= (((band.topPercent + band.heightPercent) / 100) * H) + reachPx)
+      .map((area) => ({ from: area.x0, to: area.x1 }));
+    const shift = rectShift(await rectFrames(), raster, box, skip);
     findings.push(...compareRect("タイトルの帯", box, shift).filter((f) => band.widthPercent !== undefined || /上|下/.test(f.what)));
     const t = shift.top ?? 0;
     const b = shift.bottom ?? 0;
@@ -1042,7 +1051,7 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
   // ----- 最後の一言 -----
   if (template.cta && material.closing && !template.ctaStages?.length) {
     const lines = material.closing.split("\n");
-    const at = round2(material.duration - Math.min(template.cta.seconds * 0.5, template.cta.seconds - 0.4));
+    const at = closingTestTime(template, material.duration)!;
     const shot: Shot = { ...material.shots[0], seconds: at, caption: "", topic: "" };
     const hints = lines.map((_, i) => (material.closingAt ? { xPercent: material.closingAt.xPercent, yPercent: material.closingAt.yPercent + (i - (lines.length - 1) / 2) * 4 } : undefined));
     const measured = (await measureLines([shot], lines, byText, hints)).map((list) => ({ list, m: combine(list) }));
@@ -1188,6 +1197,10 @@ export const testTimes = (duration: number): number[] => {
   return [...new Set(list.filter((t) => t > 0 && t <= end).map(round1))];
 };
 
+/** 最後の一言を確かめる秒(最後の一言の間の真ん中あたり。型に最後の一言が無ければ null)。最後の一言の比べもこの秒で描く。 */
+export const closingTestTime = (template: ReferenceTemplate, duration: number): number | null =>
+  template.cta && !template.ctaStages?.length ? round2(duration - Math.min(template.cta.seconds * 0.5, template.cta.seconds - 0.4)) : null;
+
 /** 違いを、人が読む1つの文にする。 */
 export const describeFinding = (f: Finding): string =>
   f.part === "型に無い物" ? `${f.what}は手本の${f.reference}のに、${f.drawn}` : `${f.part}の${f.what}(手本 ${f.reference} / 再現 ${f.drawn})`;
@@ -1220,11 +1233,16 @@ const runTests = async (params: { template: ReferenceTemplate; file: StyleRefere
       return raster;
     },
   };
-  const times = testTimes(duration);
+  // 最後の一言が出ている場面も読む(2026-12-15 ランキングの最後の一言は終わりの0.5秒だけで、読む場面に入らず、書体を一度も比べていなかった)
+  const closingTime = closingTestTime(params.template, duration);
+  const times = [...testTimes(duration), ...(closingTime !== null ? [closingTime] : [])];
   const textsFile = path.join(TESTS_DIR, `${referenceId}_文言_v${TEXTS_VERSION}.json`);
   const savedTexts = await readFile(textsFile, "utf8").then((text) => textsParse.parse({ items: JSON.parse(text) }).items).catch(() => null);
-  const texts = savedTexts ?? (await readTexts(file, times));
-  if (!savedTexts) await writeFile(textsFile, JSON.stringify(texts, null, 1));
+  let texts = savedTexts ?? (await readTexts(file, times));
+  // 前に読んだ文言に最後の場面が無ければ、その1枚だけ読み足す
+  if (savedTexts && closingTime !== null && !savedTexts.some((item) => Math.abs(item.seconds - closingTime) < 0.05))
+    texts = [...savedTexts, ...(await readTexts(file, [closingTime]))];
+  if (texts !== savedTexts) await writeFile(textsFile, JSON.stringify(texts, null, 1));
   const material = materialOf(texts, times, duration, params.template);
   const server = await serveFile(file);
   const rounds: ReproRound[] = [];

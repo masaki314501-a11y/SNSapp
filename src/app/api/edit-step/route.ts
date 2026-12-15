@@ -319,22 +319,38 @@ export async function POST(request: Request) {
           if (template) {
             const placed = templateCaption(template);
             const sizeLabel = { small: "小", medium: "中", large: "大", xlarge: "特大" }[placed.fontSize];
+            // 高さは、演者の顎先から1cm下(2026-12-15 内藤さん。どの動画にも使う決め)。横・幅・見た目は型どおり
+            const face = segments.find((segment) => segment.faceBox)?.faceBox;
+            const chinY = face ? chinCaptionY(face, state.framing, { style: captionLook.style, fontSize: placed.fontSize }) : null;
+            const shift = chinY !== null ? chinY - placed.yPercent : 0;
+            const moved = (value: number | undefined) => (value === undefined ? undefined : Math.round((value + shift) * 100) / 100);
+            const layout = {
+              ...placed.layout,
+              ...(placed.layout.bottomPercent !== undefined ? { bottomPercent: moved(placed.layout.bottomPercent) } : {}),
+              ...(placed.layout.centerPercent !== undefined ? { centerPercent: moved(placed.layout.centerPercent) } : {}),
+            };
+            const yPercent = moved(placed.yPercent)!;
             return {
               state: {
                 ...state,
-                captionYPercent: placed.yPercent,
+                captionYPercent: yPercent,
                 captionFontSize: placed.fontSize,
-                captionLayout: placed.layout,
+                captionLayout: layout,
                 segments: segments.map((segment) => ({ ...segment, clipCaptionPosition: undefined })),
               },
-              note: `見た目の手本から読み取った型どおりに、字幕を画面の上から${placed.yPercent}%・横${placed.layout.xPercent}%の所に、大きさ「${sizeLabel}」で固定しました`,
+              note:
+                chinY !== null
+                  ? `字幕を演者の顎先から1cm下(画面の上から${yPercent}%)・横${placed.layout.xPercent}%の所に、大きさ「${sizeLabel}」で固定しました(横・幅・見た目は型どおり。型の高さは${placed.yPercent}%)`
+                  : `顎の下に字幕が収まらない(または顔が見つからない)ため、型どおりに字幕を画面の上から${placed.yPercent}%・横${placed.layout.xPercent}%の所に、大きさ「${sizeLabel}」で固定しました`,
             };
           }
           // 見た目の手本があれば、手本の字幕と同じ高さ・大きさにする
           const reference = (await readReferenceLayout(await resolveReferences()))?.caption;
           if (reference) {
             const fittedLook = { style: captionLook.style, fontSize: reference.fontSize };
-            const y = referenceCaptionY(reference.topPercent, fittedLook);
+            // 高さは演者の顎先から1cm下(2026-12-15 内藤さん。どの動画にも)。収まらない時は手本の字幕の高さ
+            const chinFace = segments.find((segment) => segment.faceBox)?.faceBox;
+            const y = (chinFace ? chinCaptionY(chinFace, state.framing, fittedLook) : null) ?? referenceCaptionY(reference.topPercent, fittedLook);
             const sizeLabel = { small: "小", medium: "中", large: "大", xlarge: "特大" }[reference.fontSize];
             return {
               state: {
@@ -344,7 +360,7 @@ export async function POST(request: Request) {
                 captionLayout: null,
                 segments: segments.map((segment) => ({ ...segment, clipCaptionPosition: undefined })),
               },
-              note: `見た目の手本に合わせて、字幕を画面の上から${y}%の所に、大きさ「${sizeLabel}」で固定しました`,
+              note: `字幕を画面の上から${y}%の所(演者の顎先から1cm下。収まらない時は手本の字幕の高さ)に、手本に合わせた大きさ「${sizeLabel}」で固定しました`,
             };
           }
           const face = segments.find((segment) => segment.faceBox)?.faceBox;
@@ -356,7 +372,7 @@ export async function POST(request: Request) {
               captionLayout: null,
               segments: segments.map((segment) => ({ ...segment, clipCaptionPosition: undefined })),
             },
-            note: y !== null ? `字幕を演者の顎の少し下(画面の上から${y}%)に固定しました` : "顎の下に字幕が収まらないため、画面の下に固定しました",
+            note: y !== null ? `字幕を演者の顎先から1cm下(画面の上から${y}%)に固定しました` : "顎の下に字幕が収まらないため、画面の下に固定しました",
           };
         }
         case 8: {

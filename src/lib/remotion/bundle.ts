@@ -1,4 +1,4 @@
-import { access, cp, mkdtemp } from "node:fs/promises";
+import { access, cp, mkdtemp, readdir, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { bundle } from "@remotion/bundler";
@@ -33,6 +33,21 @@ const exists = (filePath: string): Promise<boolean> =>
  * 開発サーバのプロセス内でキャッシュして使い回す(リクエストごとの再バンドルを避ける)。
  */
 let serveUrlPromise: Promise<string> | null = null;
+/** 今の束ねを作り始めた時の、動画の部品の元(remotion/)のいちばん新しい更新時刻。 */
+let builtFromMtime = 0;
+
+/** 動画の部品の元(remotion/ の中のファイル)の、いちばん新しい更新時刻。 */
+const newestSourceMtime = async (dir = path.join(process.cwd(), "remotion")): Promise<number> => {
+  const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
+  const times = await Promise.all(
+    entries.map(async (entry) => {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) return newestSourceMtime(full);
+      return (await stat(full).catch(() => null))?.mtimeMs ?? 0;
+    })
+  );
+  return Math.max(0, ...times);
+};
 
 export const getServeUrl = async (): Promise<string> => {
   // 作った束ねが一時ファイルの場所にあり、Macの片付けで消えることがある(2026-12-07 書き出しが「index.html does not exist」で止まった)。
@@ -41,7 +56,13 @@ export const getServeUrl = async (): Promise<string> => {
     const cached = await serveUrlPromise.catch(() => null);
     if (cached && !cached.startsWith("http") && !(await exists(path.join(cached, "index.html")))) serveUrlPromise = null;
   }
+  // 開発中は、動画の部品の元が束ねた後に変わっていたら作り直す
+  // (2026-12-15 開発サーバーが朝に束ねた物を使い続け、効果音のフェードアウトの直しが書き出しに入っていなかった)
+  const isProduction = process.env.NODE_ENV === "production";
+  const sourceMtime = isProduction ? 0 : await newestSourceMtime();
+  if (serveUrlPromise && !isProduction && sourceMtime > builtFromMtime) serveUrlPromise = null;
   if (!serveUrlPromise) {
+    builtFromMtime = sourceMtime;
     serveUrlPromise = (async () => {
       // 開発中はテンプレートの変更がすぐ反映されるよう、残っていても組み立て済みバンドルは使わない。
       if (process.env.NODE_ENV === "production" && (await exists(path.join(PREBUILT_BUNDLE_DIR, "index.html")))) {
