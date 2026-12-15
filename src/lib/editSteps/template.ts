@@ -141,7 +141,16 @@ export type ReferenceTemplate = {
     /** 手本の再現テストで測った、タイトル(と帯)が消えてから動画の終わりまでの秒(手本で最後まで出ていれば無し)。 */
     hideBeforeEndSeconds?: number;
     /** 冒頭に、画面の真ん中あたりへ大きく出してから、いつもの位置へ縮みながら動く。 */
-    intro?: { seconds: number; xPercent: number; yPercent: number; fontSizePx: number };
+    intro?: {
+      seconds: number;
+      xPercent: number;
+      yPercent: number;
+      fontSizePx: number;
+      /** 冒頭だけの、行ごとの字の大きさの倍率(手本の冒頭で、行の大きさの比がいつもの所と違う時)。 */
+      lineScales?: number[];
+      /** 冒頭だけの、行ごとの縁の太さの倍率(字と同じ倍率で太くした縁に掛ける)。 */
+      strokeScales?: number[];
+    };
   };
   /** ランキングの枠(kind=ranking)。 */
   frames?: {
@@ -556,9 +565,9 @@ export const buildTemplateObjects = (params: {
     }
     // 冒頭は真ん中に大きく出し、その後いつもの位置へ縮みながら動く
     const introY = introCenters[index] + shift.yPercent * (introFont / Math.max(1, title.fontSizePx));
-    const introLineFont = Math.round(introFont * scaleOf(look));
+    const introLineFont = Math.round(introFont * scaleOf(look) * (intro.lineScales?.[index] ?? 1));
     // 縁の太さは、いつもの所の小さい字で測った物。大きく出す間は、字と同じ倍率で太くする(細いままで、黒い字が暗い服に溶けた。2026-12-13)
-    const grow = Math.max(1, introLineFont / Math.max(1, lineFont));
+    const grow = Math.max(1, introLineFont / Math.max(1, lineFont)) * (intro.strokeScales?.[index] ?? 1);
     const introLook: TemplateTextLook = {
       ...look,
       ...(look.strokeWidthPx ? { strokeWidthPx: Math.round(look.strokeWidthPx * grow * 10) / 10 } : {}),

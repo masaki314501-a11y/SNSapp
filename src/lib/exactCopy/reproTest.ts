@@ -10,7 +10,7 @@ import { z } from "zod";
 import { VIDEO_FPS, VIDEO_HEIGHT, VIDEO_WIDTH } from "@video/shared/constants";
 import { CAPTION_FONT_FAMILY_OPTIONS, type CaptionFontFamily, type TextOverlay } from "@video/shared/schema";
 import type { StandardVideoProps } from "@video/templates/standard/schema";
-import { estimateOverlayBox } from "@video/shared/textWrap";
+import { estimateOverlayBox, estimateTextWidthPx } from "@video/shared/textWrap";
 import { buildStandardVideoProps } from "@/lib/standardVideoProps";
 import { getServeUrl } from "@/lib/remotion/bundle";
 import { getBrowserInstance } from "@/lib/remotion/browser";
@@ -231,6 +231,8 @@ type Shot = {
   caption: string;
   /** AIが強調と答えた字幕(色がふつうの字幕と同じなら、ふつうの字幕として比べる)。 */
   emphasis: string;
+  /** AIが読んだ、手本での字幕(または強調の字幕)の真ん中。型の位置が大きく違う時に、その近くも探す。 */
+  captionAt?: Hint;
   topic: string;
   topicAt?: Hint;
   names: string[];
@@ -279,6 +281,7 @@ export const materialOf = (given: ReferenceTexts, times: number[], duration: num
       // 同じ場面に強調の字幕もある時は、ふつうの字幕だけを比べる
       caption: captions.length === 1 ? captions[0].text : "",
       emphasis: captions.length === 0 && emphasis.length === 1 ? emphasis[0].text : "",
+      ...(captions.length === 1 ? { captionAt: { xPercent: captions[0].xPercent, yPercent: captions[0].yPercent } } : captions.length === 0 && emphasis.length === 1 ? { captionAt: { xPercent: emphasis[0].xPercent, yPercent: emphasis[0].yPercent } } : {}),
       topic: topic?.text ?? "",
       ...(topic ? { topicAt: { xPercent: topic.xPercent, yPercent: topic.yPercent } } : {}),
       names: here
@@ -809,9 +812,17 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     const shot: Shot = { ...material.shots[0], seconds: round2(Math.min(introEnd * 0.6, introEnd - 0.2)), caption: "", topic: "" };
     const measured = (await measureLines([shot], writtenLines, byText)).map((list) => combine(list) ?? null);
     const good = measured.flatMap((m, i) => (m ? [{ m, i }] : []));
+    // 置く文字は、見積もった幅が画面の8割に収まる大きさまで縮めて描く(画面の内側の線の決まり 11/30)。
+    // その上限に当たっている行は、手本の方が大きくても、大きさ・幅は決まりで違う(型を大きくしても描く字は変わらない)
+    const capped = writtenLines.map((line, i) => (measured[i]?.fontPx ?? 0) > 0 && estimateTextWidthPx(line, measured[i]!.fontPx!) >= VIDEO_WIDTH * 0.8 - 1);
     measured.forEach((m, i) => {
       if (!m) findings.push(noMatch(`冒頭のタイトル${i + 1}行目`, 0));
-      else findings.push(...compareText(`冒頭のタイトル${i + 1}行目`, m, { otherColors: titleLook(i).parts?.map((p) => p.color) }).filter((f) => f.result !== "info"));
+      else
+        findings.push(
+          ...compareText(`冒頭のタイトル${i + 1}行目`, m, { otherColors: titleLook(i).parts?.map((p) => p.color) })
+            .filter((f) => f.result !== "info")
+            .map((f) => (capped[i] && sizeOf(m) > 1 && (f.what === "字の大きさ" || f.what === "幅") && f.result === "different" ? { ...f, result: "rule" as const, note: "描く字は画面の内側の線(幅8割)に収まる大きさまで縮める決まり(11/30)" } : f))
+        );
     });
     if (good.length > 0) {
       const intro = next.title.intro!;
@@ -823,6 +834,25 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
         next.title.intro = { ...intro, xPercent: round2(intro.xPercent + dx), yPercent: round2(intro.yPercent + dy), fontSizePx: Math.round(Math.min(220, intro.fontSizePx * s)) };
         change(`冒頭のタイトル ${before} → ${next.title.intro.fontSizePx}px・縦${round1(next.title.intro.yPercent)}%`);
       }
+      // 行ごとの大きさ・縁の太さ(手本の冒頭で、行ごとに違う時)
+      const scales = writtenLines.map((_, i) => intro.lineScales?.[i] ?? 1);
+      const strokes = writtenLines.map((_, i) => intro.strokeScales?.[i] ?? 1);
+      let lineChanged = false;
+      for (const { m, i } of good) {
+        const r = sizeOf(m) / s;
+        if (good.length >= 2 && Math.abs(r - 1) > LIMITS.size && !(capped[i] && r > 1)) {
+          scales[i] = round2(Math.min(2, Math.max(0.5, scales[i] * r)));
+          lineChanged = true;
+        }
+        if (m.edge && m.edgeWidth !== null && m.drawn.edgeWidth > 0 && Math.abs(m.edgeWidth - m.drawn.edgeWidth) > Math.max(LIMITS.edgePx, m.drawn.edgeWidth * LIMITS.edgeRatio)) {
+          strokes[i] = round2(Math.min(4, Math.max(0.05, (strokes[i] * m.edgeWidth) / m.drawn.edgeWidth)));
+          lineChanged = true;
+        }
+      }
+      if (lineChanged) {
+        change(`冒頭のタイトルの行ごとの大きさ ${(intro.lineScales ?? writtenLines.map(() => 1)).join("・")} → ${scales.join("・")}、縁の太さ ${(intro.strokeScales ?? writtenLines.map(() => 1)).join("・")} → ${strokes.join("・")}`);
+        next.title.intro = { ...next.title.intro!, lineScales: scales, strokeScales: strokes };
+      }
     }
   }
 
@@ -831,12 +861,31 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
   const captionFill = plainCaptionLook(template.caption, nearestCaptionColor).textColor;
   const measureCaption = async (t: ReferenceTemplate, shot: Shot) => {
     const drawn = await drawStill(propsFor(t, material, shot, "", "caption"), shot.seconds);
-    const glyphs = glyphsOf(drawn, blank, FULL, plainCaptionLook(t.caption, nearestCaptionColor).textColor);
-    return { m: measureText(await frames.at(shot.seconds), drawn, blank, FULL, captionFill), rows: glyphs ? rowsOf(glyphs.ink) : 0 };
+    const fill = plainCaptionLook(t.caption, nearestCaptionColor).textColor;
+    const glyphs = glyphsOf(drawn, blank, FULL, fill);
+    // 字を見分ける色は、描いた見た目の色(見た目の種類で描いた時は、その種類の色)
+    return { m: measureText(await frames.at(shot.seconds), drawn, blank, FULL, fill, shot.captionAt), rows: glyphs ? rowsOf(glyphs.ink) : 0 };
   };
   const nearType = (m: TextMeasure | null) => !!m && m.score >= MIN_SCORE && colorGapRgb(white(m.ink), white(rgbOf(template.caption.textColor))) <= LIMITS.color;
-  const captions: { shot: Shot; m: TextMeasure | null; rows: number }[] = [];
-  for (const shot of material.shots.filter((x) => x.caption).slice(0, 7)) captions.push({ shot, ...(await measureCaption(template, shot)) });
+  // 型の字幕の見た目の種類(手本が字幕ごとに見た目を変えていた時)。生成では字幕ごとにAIが種類を選ぶので、
+  // いつもの見た目で重ならない場面は、種類のどれかで重なるかも見る(2026-12-16 有名人の手本は字幕の見た目が5種類あり、全部いつもの見た目で比べていた)
+  const variants = template.caption.variants ?? [];
+  const withVariant = (t: ReferenceTemplate, k: number): ReferenceTemplate => {
+    const variant = variants[k];
+    return { ...t, caption: { ...t.caption, textColor: variant.textColor, accentColor: variant.edgeColor ?? t.caption.accentColor, fontFamily: variant.fontFamily, style: t.caption.style === "pill" ? "outline" : t.caption.style } };
+  };
+  const measureBest = async (shot: Shot): Promise<{ m: TextMeasure | null; rows: number; variant?: number }> => {
+    const plain = await measureCaption(template, shot);
+    if ((plain.m?.score ?? 0) >= MIN_SCORE || variants.length === 0) return plain;
+    let best: { m: TextMeasure | null; rows: number; variant?: number } = plain;
+    for (const k of variants.keys()) {
+      const made = await measureCaption(withVariant(template, k), shot);
+      if ((made.m?.score ?? 0) > (best.m?.score ?? 0)) best = { ...made, variant: k };
+    }
+    return (best.m?.score ?? 0) >= MIN_SCORE ? best : plain;
+  };
+  const captions: { shot: Shot; m: TextMeasure | null; rows: number; variant?: number }[] = [];
+  for (const shot of material.shots.filter((x) => x.caption).slice(0, 7)) captions.push({ shot, ...(await measureBest(shot)) });
   // AIが強調と答えた字幕のうち、手本の画面で測った色がふつうの字幕の色と同じ物は、ふつうの字幕(マウスピースの手本で、全部を強調と答えた)
   if (captions.filter(({ m }) => nearType(m)).length < 3)
     for (const shot of material.shots.filter((x) => x.emphasis)) {
@@ -856,27 +905,48 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
       lineCounts.push(`${shot.seconds}秒 手本${wanted}行・描いた${rows}行`);
       if (m) measures.push(m);
     }
-    const m = combine(measures);
+    // 色・書体は、いつもの見た目で重なった場面だけで見る(種類で重なった場面は、その種類の色を見る)
+    const mainMeasures = captions.flatMap(({ m: one, variant }) => (one && variant === undefined ? [one] : []));
+    const mainLook = combine(mainMeasures);
+    const m = mainLook ?? combine(measures);
     const matched = measures.filter((x) => x.score >= MIN_SCORE).length;
+    for (const k of variants.keys()) {
+      const mv = combine(captions.flatMap(({ m: one, variant }) => (one && variant === k ? [one] : [])));
+      if (!mv) continue;
+      const own = withVariant(template, k).caption;
+      const rows = compareText(`字幕(見た目${k + 1})`, mv, {}).filter((row) => row.what === "字の色" || row.what === "縁の色");
+      findings.push(...rows);
+      const variant = next.caption.variants![k];
+      if (colorGapRgb(white(mv.ink), white(rgbOf(own.textColor))) > LIMITS.color) {
+        change(`字幕(見た目${k + 1})の字の色 ${variant.textColor} → ${hexOf(mv.ink)}`);
+        variant.textColor = hexOf(mv.ink);
+      }
+      if (mv.edge && variant.edgeColor && colorGapRgb(white(mv.edge), white(rgbOf(variant.edgeColor))) > LIMITS.color) {
+        change(`字幕(見た目${k + 1})の縁の色 ${variant.edgeColor} → ${hexOf(mv.edge)}`);
+        variant.edgeColor = hexOf(mv.edge);
+      }
+    }
     findings.push({ part: "字幕", what: "行の分け方", reference: lineCounts.join(" / "), drawn: `${lineCounts.length}場面のうち${lineCounts.length - wrapped}場面が同じ行数`, result: wrapped * 2 > lineCounts.length ? "different" : "ok" });
     if (!m || matched * 2 < measures.length) findings.push(noMatch("字幕", measures.length > 0 ? middle(measures.map((x) => x.score)) : 0));
-    const typical = captions.find(({ m: one }) => one?.score === (measures.length > 0 ? middle(measures.map((x) => x.score)) : -1)) ?? captions[0];
-    await swapFont("字幕", measures.length > 0 ? middle(measures.map((x) => x.score)) : 0, template.caption.fontFamily, async (font) => (await measureCaption({ ...template, caption: { ...template.caption, fontFamily: font } }, typical.shot)).m, (font) => void (next.caption.fontFamily = font));
+    const mainCaptions = captions.filter(({ variant }) => variant === undefined);
+    const typical = mainCaptions.find(({ m: one }) => one?.score === (measures.length > 0 ? middle(measures.map((x) => x.score)) : -1)) ?? mainCaptions[0] ?? captions[0];
+    if (mainCaptions.length > 0) await swapFont("字幕", measures.length > 0 ? middle(measures.map((x) => x.score)) : 0, template.caption.fontFamily, async (font) => (await measureCaption({ ...template, caption: { ...template.caption, fontFamily: font } }, typical.shot)).m, (font) => void (next.caption.fontFamily = font));
     if (m) {
-      const rows = compareText("字幕", m, { plate });
+      // いつもの見た目で重なった場面が無い時は、色・縁・字の形は見た目の種類の所で見たので、位置と大きさだけにする
+      const rows = compareText("字幕", m, { plate }).filter((row) => mainLook || !["字の色", "縁の色", "縁の太さ", "字の形(書体)"].includes(row.what));
       // 色は、型の色が手本と合っていて、5色に寄せる決まりで変わっただけなら「決まりで違う」にする
-      const colorRow = rows.find((row) => row.what === "字の色")!;
+      const colorRow = rows.find((row) => row.what === "字の色");
       const typeRight = colorGapRgb(white(m.ink), white(rgbOf(template.caption.textColor))) <= LIMITS.color;
-      if (colorRow.result === "different" && typeRight) Object.assign(colorRow, { result: "rule", note: "型の色は手本と同じ。通常テロップは決めた5色のうち近い色にする決まり(12/7)" });
+      if (colorRow?.result === "different" && typeRight) Object.assign(colorRow, { result: "rule", note: "型の色は手本と同じ。通常テロップは決めた5色のうち近い色にする決まり(12/7)" });
       const edgeRow = rows.find((row) => row.what === "縁の色");
       const edgeRight = m.edge !== null && colorGapRgb(white(m.edge), white(rgbOf(template.caption.accentColor))) <= LIMITS.color;
       if (edgeRow?.result === "different" && edgeRight) Object.assign(edgeRow, { result: "rule", note: "型の縁は手本と同じ。色の付いた通常テロップの縁は白にする決まり(12/7)" });
       findings.push(...rows);
-      if (!typeRight) {
+      if (mainLook && !typeRight) {
         change(`字幕の字の色 ${template.caption.textColor} → ${hexOf(m.ink)}`);
         next.caption.textColor = hexOf(m.ink);
       }
-      if (!plate && m.edge && !edgeRight) {
+      if (mainLook && !plate && m.edge && !edgeRight) {
         change(`字幕の縁の色 ${template.caption.accentColor} → ${hexOf(m.edge)}`);
         next.caption.accentColor = hexOf(m.edge);
       }
