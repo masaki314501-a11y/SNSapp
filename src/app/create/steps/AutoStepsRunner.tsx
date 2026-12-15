@@ -1,0 +1,120 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { saveProject, type VideoProject } from "@/lib/videoProject";
+import { ReproStopError, acceptReproMismatch, nextAutoStepOf, runEditStep } from "@/lib/editSteps/client";
+import { AUTO_STEPS, EDIT_STEPS, FIRST_SHOWN_STEP } from "@/lib/editSteps/steps";
+import { toFriendlyErrorMessage } from "@/lib/friendlyError";
+import { useWakeLock } from "../useWakeLock";
+
+const FIRST_AUTO = AUTO_STEPS[0];
+const LAST_AUTO = AUTO_STEPS[AUTO_STEPS.length - 1];
+
+/**
+ * 設定も選ぶ物も確かめる物も無い工程(工程1〜7)を、画面を出さずに続けて実行する(2026-12-15 内藤さん)。
+ * まだ結果の無い一番前の自動の工程から順に実行し、全部済んだら画面を出す最初の工程(工程8)へ進む。
+ * 止まった時(誤り・手本の再現テストの違い)だけ、ここで理由を出して止める。
+ */
+export const AutoStepsRunner: React.FC<{ project: VideoProject; onProject: (project: VideoProject) => void }> = ({
+  project,
+  onProject,
+}) => {
+  const router = useRouter();
+  const [running, setRunning] = useState<number | null>(null);
+  const [error, setError] = useState<{ message: string; reproReference?: string } | null>(null);
+  const started = useRef(false);
+  useWakeLock(running !== null);
+
+  const run = async (start: VideoProject) => {
+    let current = start;
+    for (let step = nextAutoStepOf(current); step !== null; step = nextAutoStepOf(current)) {
+      setRunning(step);
+      try {
+        current = await runEditStep(current, step);
+      } catch (caught) {
+        setRunning(null);
+        setError(
+          caught instanceof ReproStopError
+            ? { message: caught.message, reproReference: caught.referencePath }
+            : { message: toFriendlyErrorMessage(caught, `工程${step}を実行できませんでした`) }
+        );
+        return;
+      }
+      saveProject(current);
+      onProject(current);
+    }
+    setRunning(null);
+    router.replace(`/create/steps/${FIRST_SHOWN_STEP}`);
+  };
+
+  // 開いたら、すぐに続きの自動の工程から実行する(開発中の二重の呼び出しでも1回だけ)
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void Promise.resolve().then(() => run(project));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 開いた時に1回だけ始める
+  }, []);
+
+  const retry = () => {
+    setError(null);
+    void run(project);
+  };
+  /** 手本の再現テストで残った違いを見たうえで、この型のまま進む。 */
+  const acceptAndRetry = async (referencePath: string) => {
+    try {
+      await acceptReproMismatch(referencePath);
+    } catch (caught) {
+      setError({ message: toFriendlyErrorMessage(caught, "進められませんでした") });
+      return;
+    }
+    retry();
+  };
+
+  const results = project.editSteps?.results ?? {};
+  return (
+    <main className="flow-main flex flex-col gap-4">
+      <div className="step-heading">
+        <span className="step-heading-no">
+          工程 {String(FIRST_AUTO).padStart(2, "0")}〜{String(LAST_AUTO).padStart(2, "0")}
+        </span>
+        <span className="step-heading-title">自動で進めています</span>
+      </div>
+      <p className="text-sm" style={{ color: "var(--muted)" }}>
+        設定も選ぶ物も無い工程は、画面を出さずに続けて実行します。終わると工程{FIRST_SHOWN_STEP}の画面へ進みます。
+        AIの料金と、数分から数十分の待ち時間がかかります。この画面は開いたままにしてください。
+      </p>
+      <ol className="auto-steps" aria-label="自動で進める工程">
+        {EDIT_STEPS.filter((item) => item.auto).map((item) => {
+          const state = results[item.step] ? "done" : running === item.step ? "now" : "wait";
+          return (
+            <li key={item.step} className={`auto-step ${state}`} aria-current={state === "now" ? "step" : undefined}>
+              <span className="auto-step-no">{String(item.step).padStart(2, "0")}</span>
+              <span className="auto-step-title">{item.title}</span>
+              <span className="auto-step-state">{state === "done" ? "済み" : state === "now" ? "実行中…" : ""}</span>
+            </li>
+          );
+        })}
+      </ol>
+      {error ? (
+        <div className="flex flex-col gap-2">
+          <p className="badge-pill danger w-fit">{error.message}</p>
+          <div className="flex flex-wrap gap-2">
+            {error.reproReference ? (
+              <button type="button" className="btn-primary" onClick={() => void acceptAndRetry(error.reproReference!)}>
+                違いを承知で進む
+              </button>
+            ) : (
+              <button type="button" className="btn-primary" onClick={retry}>
+                止まった工程からもう一度
+              </button>
+            )}
+            <a href="/create/auto-edit" className="btn-outline">
+              始める前の画面へ戻る
+            </a>
+          </div>
+        </div>
+      ) : null}
+    </main>
+  );
+};

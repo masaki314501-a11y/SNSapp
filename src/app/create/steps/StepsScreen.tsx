@@ -13,6 +13,8 @@ import {
   RETRY_STEP_BY_CHECK,
   ReproStopError,
   acceptReproMismatch,
+  dropResultsFrom,
+  nextAutoStepOf,
   rewordAndRecheck,
   runEditStep,
   stepToRetry,
@@ -21,10 +23,11 @@ import type { AdRiskFinding } from "@/lib/editSteps/checklist";
 import { toFriendlyErrorMessage } from "@/lib/friendlyError";
 import { ChevronRightIcon } from "@/components/icons";
 import { uploadAudioFile } from "@/components/editor/uploadAudioFile";
-import { EDIT_STEPS, stepOfKind } from "@/lib/editSteps/steps";
+import { AUTO_STEPS, EDIT_STEPS, FIRST_SHOWN_STEP, isAutoStep, stepOfKind } from "@/lib/editSteps/steps";
 import { useWakeLock } from "../useWakeLock";
 import { hasReferenceVideo } from "@/lib/referenceVideo";
 import { ReferenceVideoRequired } from "@/components/ReferenceVideoRequired";
+import { AutoStepsRunner } from "./AutoStepsRunner";
 
 /** 広告で使えないことがある言葉を、その場で言い換える欄。 */
 const RewordField: React.FC<{ finding: AdRiskFinding; disabled: boolean; onApply: (to: string) => void }> = ({
@@ -70,6 +73,7 @@ const RewordField: React.FC<{ finding: AdRiskFinding; disabled: boolean; onApply
  * まとめてAIに任せると工程ごとの誤差が大きかったため、工程ごとに結果(何をしたか・その時点の動画)を見て確かめてから次へ進む。
  * 気に入らない工程は、その工程からやり直せる(後ろの工程の結果は消える)。
  * stepが無い時(/create/steps)は、まだ終わっていない最初の工程のページへ移る。
+ * 設定も選ぶ物も無い工程(工程1〜7)は画面を出さず、AutoStepsRunner が続けて実行する(2026-12-15 内藤さん)。
  */
 export const StepsScreen: React.FC<{ step?: number }> = ({ step: pageStep }) => {
   const router = useRouter();
@@ -93,8 +97,12 @@ export const StepsScreen: React.FC<{ step?: number }> = ({ step: pageStep }) => 
 
   // 工程の番号が無い・まだ前の工程が終わっていない工程を開いた時は、進められる工程のページへ移る
   const reachable = (step: number) => step === 1 || Boolean(record.snapshots[step - 1]);
+  // 自動の工程のページは、自動の工程が全部済んでいれば、次の工程のページへ移る
+  const autoDone = project ? nextAutoStepOf(project) === null : false;
   const redirectTo =
-    hasChecked && project && running === null && (pageStep === undefined || !reachable(pageStep)) ? nextStep : null;
+    hasChecked && project && running === null && (pageStep === undefined || !reachable(pageStep) || (isAutoStep(pageStep) && autoDone))
+      ? nextStep
+      : null;
   useEffect(() => {
     if (redirectTo !== null) router.replace(`/create/steps/${redirectTo}`);
   }, [redirectTo, router]);
@@ -147,6 +155,7 @@ export const StepsScreen: React.FC<{ step?: number }> = ({ step: pageStep }) => 
     );
   }
   if (redirectTo !== null || pageStep === undefined) return null;
+  if (isAutoStep(pageStep)) return <AutoStepsRunner project={project} onProject={setProject} />;
 
   const current = EDIT_STEPS.find((item) => item.step === pageStep) ?? EDIT_STEPS[0];
   const step = current.step;
@@ -235,16 +244,27 @@ export const StepsScreen: React.FC<{ step?: number }> = ({ step: pageStep }) => 
     saveProject(next);
   };
   const goTo = (target: number) => router.push(`/create/steps/${target}`);
+  /** 直す工程からやり直す。自動の工程は画面が無いので、そこから後ろの結果を消して、自動で流し直す。 */
+  const redoFrom = (target: number) => {
+    if (!isAutoStep(target)) return goTo(target);
+    if (!window.confirm(`工程${target}から自動でやり直します。工程${target}から後ろの結果は消えます。よろしいですか?`)) return;
+    const next = dropResultsFrom(project, target);
+    setProject(next);
+    saveProject(next);
+    goTo(target);
+  };
+  const redoLabel = (target: number) => (isAutoStep(target) ? `工程${target}から自動でやり直す` : `工程${target}へ戻ってやり直す`);
+  const shownSteps = EDIT_STEPS.filter((item) => !item.auto);
 
   return (
     <main className="flow-main flex flex-col gap-4">
       {/* 工程の進み具合。終わった工程と今の工程だけ押せる。先の工程は押せない(工程は1つずつ順に進める) */}
       <div className="flex flex-col gap-2">
         <span className="text-xs" style={{ color: "var(--muted)" }}>
-          工程 {step} / {EDIT_STEPS.length}(終わった工程 {doneCount})
+          工程 {step} / {EDIT_STEPS.length}(終わった工程 {doneCount}。工程{AUTO_STEPS[0]}〜{AUTO_STEPS[AUTO_STEPS.length - 1]}は自動で済ませました)
         </span>
         <div className="step-rail" role="list" aria-label="工程の進み具合">
-          {EDIT_STEPS.map((item) => {
+          {shownSteps.map((item) => {
             const done = Boolean(record.results[item.step]);
             const open = reachable(item.step);
             return (
@@ -364,11 +384,33 @@ export const StepsScreen: React.FC<{ step?: number }> = ({ step: pageStep }) => 
             ))}
           </div>
         ) : null}
+        {/* 自動で進めた工程(工程1〜7)には画面が無いので、何をしたかは、画面を出す最初の工程のページでまとめて見られるようにする */}
+        {step === FIRST_SHOWN_STEP && AUTO_STEPS.some((item) => record.results[item]) ? (
+          <details className="auto-results text-sm">
+            <summary>
+              工程{AUTO_STEPS[0]}〜{AUTO_STEPS[AUTO_STEPS.length - 1]}で何をしたか(自動で進めた工程)
+            </summary>
+            <ul className="flex flex-col gap-2">
+              {EDIT_STEPS.filter((item) => item.auto && record.results[item.step]).map((item) => (
+                <li key={item.step} className="flex flex-col gap-1">
+                  <span className="font-semibold">
+                    工程{item.step} {item.title}: {record.results[item.step].note}
+                  </span>
+                  {record.results[item.step].details?.map((line, index) => (
+                    <span key={index} className="text-xs" style={{ color: "var(--muted)" }}>
+                      ・{line}
+                    </span>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
         {/* 自動で満たしている項目(○)は出さず、確かめてほしい物(目で確かめる項目と、直す必要がある項目)だけを出す */}
         {/* 2026-12-15: 後ろの工程を続けて自動で流すボタンは外した。直す工程のページへ戻り、そこから1つずつ進める */}
         {step === CHECK_STEP && fixFrom !== null && running === null ? (
-          <button type="button" className="btn-primary self-start px-4 py-2 text-sm" onClick={() => goTo(fixFrom)}>
-            直す工程へ戻る(工程{fixFrom})
+          <button type="button" className="btn-primary self-start px-4 py-2 text-sm" onClick={() => redoFrom(fixFrom)}>
+            {redoLabel(fixFrom)}
           </button>
         ) : null}
         {step === CHECK_STEP && toConfirm.length > 0 ? (
@@ -411,9 +453,9 @@ export const StepsScreen: React.FC<{ step?: number }> = ({ step: pageStep }) => 
                             type="button"
                             className="btn-outline px-2 py-0.5 text-xs"
                             disabled={running !== null}
-                            onClick={() => goTo(retryStep)}
+                            onClick={() => redoFrom(retryStep)}
                           >
-                            工程{retryStep}へ戻ってやり直す
+                            {redoLabel(retryStep)}
                           </button>
                         ) : null}
                         <span style={{ color: "var(--muted)" }}>見て問題なければ、左にチェック(このままでよい)</span>
@@ -450,7 +492,7 @@ export const StepsScreen: React.FC<{ step?: number }> = ({ step: pageStep }) => 
             <ChevronRightIcon size={18} />
           </button>
         )}
-        {step > 1 ? (
+        {step > 1 && !isAutoStep(step - 1) ? (
           <button type="button" className="btn-outline" disabled={running !== null} onClick={() => goTo(step - 1)}>
             前の工程へ(工程{step - 1})
           </button>

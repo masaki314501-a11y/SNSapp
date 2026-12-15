@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { loadProject, saveProject, type VideoProject } from "@/lib/videoProject";
 import { ChevronRightIcon } from "@/components/icons";
-import { EDIT_STEPS } from "@/lib/editSteps/steps";
+import { AUTO_STEPS, EDIT_STEPS, FIRST_SHOWN_STEP } from "@/lib/editSteps/steps";
 import { resumeStepOf } from "@/lib/editSteps/client";
 import { hasReferenceVideo } from "@/lib/referenceVideo";
 import { ReferenceVideoRequired } from "@/components/ReferenceVideoRequired";
@@ -27,7 +27,8 @@ const MAX_TITLE_LENGTH = 40;
 /**
  * 工程を始める前の設定の画面(/create/auto-edit。URLは前のまま)。
  * 2026-12-15 内藤さん: 工程を続けて自動で流す「AIで自動編集」はやめた(一括で走らせると途中のズレに気づけないため)。
- * ここでは、タイトル・長さの上限・出す場所だけを決め、工程1(または続きの工程)のページへ進む。工程は1つずつ実行して、結果を見てから次へ進む。
+ * ここでは、タイトル・長さの上限・出す場所だけを決め、工程1(または続きの工程)のページへ進む。
+ * 同じ日の内藤さんの決めで、設定も選ぶ物も無い工程(工程1〜7)は画面を出さずに続けて自動で実行し、工程8〜10は1つずつ画面で進める。
  */
 export const AutoEditScreen: React.FC = () => {
   const router = useRouter();
@@ -65,11 +66,11 @@ export const AutoEditScreen: React.FC = () => {
       <main className="flow-main">
         <div className="step-heading">
           <span className="step-heading-no">始める前に</span>
-          <span className="step-heading-title">工程を1つずつ進めます</span>
+          <span className="step-heading-title">工程の進め方</span>
         </div>
         <p className="flow-lead">
-          工程は全部で{EDIT_STEPS.length}つです。1つずつ「実行」を押し、プレビューで結果を確かめてから次の工程へ進みます。
-          途中でずれに気づいたら、その工程だけやり直せます。
+          工程は全部で{EDIT_STEPS.length}つです。設定も選ぶ物も無い工程{AUTO_STEPS[0]}〜{AUTO_STEPS[AUTO_STEPS.length - 1]}は、画面を出さずに続けて自動で進めます。
+          工程{FIRST_SHOWN_STEP}〜{EDIT_STEPS.length}(長さ・BGM・チェック)は1つずつ画面で決めて、プレビューで確かめながら進みます。
         </p>
 
         {videoReady ? null : <ReferenceVideoRequired />}

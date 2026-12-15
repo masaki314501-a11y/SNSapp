@@ -1062,6 +1062,61 @@ input[type="color"]::-webkit-color-swatch {
   font-size: 20px;
   line-height: 1.5;
 }
+/* 画面を出さずに自動で進める工程(工程1〜7)の進み具合 */
+.auto-steps {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border);
+}
+.auto-step {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--muted);
+}
+.auto-step.done {
+  color: var(--foreground);
+}
+.auto-step.now {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.auto-step-no {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.auto-step.now .auto-step-no {
+  color: var(--accent);
+}
+.auto-step-title {
+  flex: 1;
+  min-width: 0;
+}
+.auto-step-state {
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.auto-step.now .auto-step-state {
+  color: var(--accent);
+}
+/* 工程8のページで見る、自動で進めた工程の結果 */
+.auto-results {
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 0;
+}
+.auto-results summary {
+  cursor: pointer;
+  min-height: 32px;
+  font-weight: 600;
+}
+.auto-results ul {
+  margin-top: 8px;
+}
 /* 手本動画が無い時に工程の代わりに出す案内 */
 .notice-block {
   border-left: 3px solid var(--accent);

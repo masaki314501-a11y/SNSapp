@@ -5,7 +5,7 @@
 import type { VideoProject } from "@/lib/videoProject";
 import type { CheckItem } from "./checklist";
 import type { EditStepsRecord, StepState } from "./logic";
-import { EDIT_STEPS, stepOfKind } from "./steps";
+import { AUTO_STEPS, EDIT_STEPS, stepOfKind } from "./steps";
 
 /** チェック項目を確かめる工程。 */
 export const CHECK_STEP = stepOfKind(14);
@@ -135,8 +135,26 @@ export const stepToRetry = (checks: CheckItem[]): number | null => {
   return steps.length > 0 ? Math.min(...steps) : null;
 };
 
-// 2026-12-15 内藤さん: 工程を続けて自動で流す仕組み(runStepsFrom・runAllSteps)は外した。
-// 一括で走らせると途中のズレに気づけないため、工程は必ず1つずつ実行し、結果を確かめてから次へ進む。
+// 2026-12-15 内藤さん: 工程を全部まとめて自動で流す仕組み(runStepsFrom・runAllSteps)は外した。
+// 同じ日に「実行ボタンを押すだけの工程は飛ばしてよい・画面も消してよい」と決まり、設定も選ぶ物も無い工程(AUTO_STEPS)だけは
+// 画面を出さずに続けて実行する(AutoStepsRunner)。決める物・確かめる物がある工程は、今までどおり1つずつ画面で進める。
+
+/** 自動の工程のうち、次に実行する物(まだ結果が無い一番前の物)。全部済んでいれば null。 */
+export const nextAutoStepOf = (project: VideoProject): number | null => {
+  const results = project.editSteps?.results ?? {};
+  return AUTO_STEPS.find((step) => !results[step]) ?? null;
+};
+
+/** 工程 step から後ろの結果を消す(自動の工程をそこからやり直す時。画面の状態は、1つ前の工程の結果に戻す)。 */
+export const dropResultsFrom = (project: VideoProject, step: number): VideoProject => {
+  const record: EditStepsRecord = project.editSteps ?? { results: {}, snapshots: {} };
+  const keep = <T,>(values: Record<number, T>) => Object.fromEntries(Object.entries(values).filter(([key]) => Number(key) < step));
+  const before = record.snapshots[step - 1];
+  return {
+    ...(before ? withState(project, before) : project),
+    editSteps: { results: keep(record.results), snapshots: keep(record.snapshots), reviewed: {} },
+  };
+};
 
 /** 画面に出す文字(字幕・ずっと出す文字・場面ごとの文字)のうち、from と同じ物を to に書き換える(改行は無視して比べる)。 */
 export const replaceShownText = (state: StepState, from: string, to: string): StepState => {

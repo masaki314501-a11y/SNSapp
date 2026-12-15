@@ -1,5 +1,5 @@
 /**
- * 各ジャンルのカット動画に、同じジャンルの「動画食わせた」(手本)を渡し、工程ごとの画面で工程を1から順に1つずつ実行して書き出す(2026-12-04 から工程は10個。2026-12-15 から手本の画面の次へは「この手本で進む」、その次は「工程1から始める」)。
+ * 各ジャンルのカット動画に、同じジャンルの「動画食わせた」(手本)を渡し、工程ごとの画面で工程を1から順に1つずつ実行して書き出す(2026-12-04 から工程は10個。2026-12-15 から手本の画面の次へは「この手本で進む」、その次は「工程1から始める」。工程1〜7は画面が無く、続けて自動で実行されるので、結果ができるのを待つだけ)。
  * 確かめ役の判断は待たない(工程8・10・14と書き出し後の様子は review/ に残すだけ)。
  * 動かす物: localhost:3000 のアプリと、確かめ用のブラウザ(CDP 127.0.0.1:9333)。
  *
@@ -19,7 +19,8 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import sharp from "sharp";
 import { buildStandardVideoProps, type VideoProject } from "@/lib/videoProject";
-import { EDIT_STEPS, stepOfKind } from "@/lib/editSteps/steps";
+import { EDIT_STEPS, isAutoStep, stepOfKind } from "@/lib/editSteps/steps";
+import { dropResultsFrom } from "@/lib/editSteps/client";
 
 const args = process.argv.filter((a) => a !== "--");
 const ROOT = args[args.length - 2];
@@ -93,8 +94,34 @@ const prepare = async (cutVideo: string, references: string[]) => {
   if (!(await waitFor(`location.pathname==='/create/steps/1'`, 60000))) throw new Error(`工程ごとの画面に進めませんでした(${await ev("location.pathname")})`);
 };
 
+const TRANSIENT = /時間がかかりすぎ|時間切れ|timeout|ECONNRESET|fetch failed|40分で終わりません|混み合|UNAVAILABLE|503|チャージ|残高|quota|RESOURCE_EXHAUSTED/i;
+
+/**
+ * 自動の工程(工程1〜7。2026-12-15 から画面が無く、/create/steps/<番号> を開くと続けて自動で実行される)の、step の結果ができるまで待つ。
+ * AIの不調で止まった時は、5分おいてページを開き直す(止まった工程から続きを実行する)。
+ */
+const waitAutoStep = async (step: number) => {
+  const hasResult = `!!JSON.parse(localStorage.getItem('sns-app:video-project:v1')||'{}').editSteps?.results?.[${step}]`;
+  for (let attempt = 0; ; attempt++) {
+    const path = String(await ev("location.pathname"));
+    const onAutoPage = /^\/create\/steps\/(\d+)$/.test(path) && isAutoStep(Number(path.split("/").pop()));
+    if (!(await ev(hasResult)) && !onAutoPage) {
+      await send("Page.navigate", { url: `${BASE}/create/steps/${step}` }); await sleep(5000);
+    }
+    const ok = await waitFor(`${hasResult}||!!document.querySelector('.badge-pill.danger')`, 40 * 60 * 1000);
+    await sleep(1500);
+    if (ok && (await ev(hasResult))) return;
+    const message = String(await ev(`document.querySelector('.badge-pill.danger')?.innerText||''`)) || `工程${step}が40分で終わりませんでした`;
+    if (!TRANSIENT.test(message) || attempt >= 11) throw new Error(`工程${step}で止まりました: ${message}`);
+    console.log(`  工程${step}: ${message.slice(0, 80)} → 5分待って開き直します(${attempt + 1}回目)`);
+    await sleep(5 * 60 * 1000);
+    await send("Page.navigate", { url: `${BASE}/create/steps/${step}` }); await sleep(5000);
+  }
+};
+
 /** 工程 step のページで「実行」(結果がある時は「やり直す」)を押し、終わるまで待つ。AIの不調は5分おいて3回まで押し直す。 */
 const runStep = async (step: number) => {
+  if (isAutoStep(step)) return waitAutoStep(step);
   for (let attempt = 0; ; attempt++) {
     if (String(await ev("location.pathname")) !== `/create/steps/${step}`) {
       await send("Page.navigate", { url: `${BASE}/create/steps/${step}` }); await sleep(5000);
@@ -109,7 +136,7 @@ const runStep = async (step: number) => {
     const error = String(await ev(`document.querySelector('.badge-pill.danger')?.innerText||''`));
     if (ok && !error) return;
     const message = error || `工程${step}が40分で終わりませんでした`;
-    const transient = /時間がかかりすぎ|時間切れ|timeout|ECONNRESET|fetch failed|40分で終わりません|混み合|UNAVAILABLE|503|チャージ|残高|quota|RESOURCE_EXHAUSTED/i.test(message);
+    const transient = TRANSIENT.test(message);
     if (!transient || attempt >= 11) throw new Error(`工程${step}で止まりました: ${message}`);
     console.log(`  工程${step}: ${message.slice(0, 80)} → 5分待って押し直します(${attempt + 1}回目)`);
     await sleep(5 * 60 * 1000);
@@ -207,14 +234,16 @@ const renderOnce = async (project: VideoProject): Promise<string> => {
 };
 
 /** 1本を工程ごとに作り、確かめながら書き出す。 */
-/** 前の回のプロジェクトを、確かめ用のブラウザに入れる(工程 from より後ろの結果は、工程を実行した時にアプリが消す)。 */
+/** 前の回のプロジェクトを、確かめ用のブラウザに入れる(工程 from から後ろの結果は消しておく)。 */
 const loadSavedProject = async (project: VideoProject, from: number) => {
   const snapshots = project.editSteps?.snapshots ?? {};
   for (let step = 1; step < from; step++) if (!snapshots[step]) throw new Error(`前の回のプロジェクトに工程${step}の結果がありません`);
   for (const file of [project.videoPath, ...(project.styleReferences ?? []).map((reference) => reference.path)])
     if (file && !(await stat(path.join(process.cwd(), "public", file)).catch(() => null))) throw new Error(`前の回の素材がアプリにありません: ${file}`);
+  // 工程 from から後ろの結果は消して入れる(自動の工程は、結果の無い工程から実行されるため)
+  const trimmed = from <= LAST ? dropResultsFrom(project, from) : project;
   await send("Page.navigate", { url: `${BASE}/create` }); await sleep(5000);
-  await ev(`localStorage.setItem('sns-app:video-project:v1', ${JSON.stringify(JSON.stringify(project))})`);
+  await ev(`localStorage.setItem('sns-app:video-project:v1', ${JSON.stringify(JSON.stringify(trimmed))})`);
   await send("Page.navigate", { url: `${BASE}/create/steps/${Math.min(from, LAST)}` }); await sleep(5000);
 };
 
