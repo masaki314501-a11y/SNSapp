@@ -19,6 +19,12 @@ import {
 export const runtime = "nodejs";
 
 const DELAY_RENDER_TIMEOUT_IN_MILLISECONDS = 90000;
+/** 同時に描くコマ数。本番(芯が少ない)は1、手元は4。RENDER_CONCURRENCY があればそれ。 */
+const renderConcurrency = (): number => {
+  const fromEnv = Number(process.env.RENDER_CONCURRENCY);
+  if (Number.isInteger(fromEnv) && fromEnv >= 1) return fromEnv;
+  return process.env.NODE_ENV === "production" ? 1 : 4;
+};
 
 /**
  * 構成の解決(selectComposition)を待つ上限。ブラウザが固まると selectComposition 自身の
@@ -172,7 +178,9 @@ export async function POST(request: Request) {
       // 占有し、フォントファイル読み込み(delayRender)が既定の30秒
       // タイムアウト内に完了しないことがあったため延長し、あわせて
       // 並列タブによる競合を避けるため並列度も1に抑える。
-      concurrency: 1,
+      // 手元(開発サーバー)は芯が多いので、同時に4コマ描く(12/15 内藤さん「生成の速度を上げる」。描く絵は同じ)。
+      // RENDER_CONCURRENCY で変えられる。本番は1のまま
+      concurrency: renderConcurrency(),
       timeoutInMilliseconds: DELAY_RENDER_TIMEOUT_IN_MILLISECONDS,
       ...MEMORY_SAVING_OPTIONS,
       onProgress: ({ progress }) => {
