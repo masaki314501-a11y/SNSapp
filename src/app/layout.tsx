@@ -4,8 +4,8 @@ import localFont from "next/font/local";
 import "./globals.css";
 
 /**
- * 画面の文字。本文はNoto Sans JP(本文400・強調700)、大きな見出しは明朝(Noto Serif JP)。
- * 字幕用に同梱している書体(public/fonts)を使い、Googleから別に読み込まない。
+ * 画面の文字は端末の書体(iPhone・Macはヒラギノ・SF。globals.css の --font-sans)。端末に無い時だけ、
+ * 字幕用に同梱している Noto Sans JP(public/fonts)を使う。明朝は使わない(2026-12-15 画面案)。
  */
 const notoSansJp = localFont({
   variable: "--font-noto-sans-jp",
@@ -15,14 +15,6 @@ const notoSansJp = localFont({
   ],
   display: "swap",
   fallback: ["Hiragino Sans", "Hiragino Kaku Gothic ProN", "Meiryo", "sans-serif"],
-});
-
-/** 見出しの明朝(2026-12-15 見た目の作り直し)。字幕用に同梱している物を使う。 */
-const notoSerifJp = localFont({
-  variable: "--font-noto-serif-jp",
-  src: [{ path: "../../public/fonts/noto-serif-jp/noto-serif-jp-japanese-700-normal.woff2", weight: "700", style: "normal" }],
-  display: "swap",
-  fallback: ["Hiragino Mincho ProN", "Yu Mincho", "serif"],
 });
 
 const geistMono = Geist_Mono({
@@ -40,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ja"
-      className={`${notoSansJp.variable} ${notoSerifJp.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${notoSansJp.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">{children}</body>
     </html>

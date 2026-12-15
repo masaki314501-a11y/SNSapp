@@ -1,5 +1,5 @@
 /**
- * 各ジャンルのカット動画に、同じジャンルの「動画食わせた」(手本)を渡し、工程ごとの画面で工程を1から順に1つずつ実行して書き出す(2026-12-04 から工程は10個。2026-12-15 から手本の画面の次へは「この手本で進む」、その次は「工程1から始める」。工程1〜7は画面が無く、続けて自動で実行されるので、結果ができるのを待つだけ)。
+ * 各ジャンルのカット動画に、同じジャンルの「動画食わせた」(手本)を渡し、工程ごとの画面で工程を1から順に1つずつ実行して書き出す(2026-12-04 から工程は10個。2026-12-15 からトップの入れる画面で手本動画とカット動画を入れて「作る」を押す。工程1〜7は画面が無く、続けて自動で実行されるので、結果ができるのを待つだけ)。
  * 確かめ役の判断は待たない(工程8・10・14と書き出し後の様子は review/ に残すだけ)。
  * 動かす物: localhost:3000 のアプリと、確かめ用のブラウザ(CDP 127.0.0.1:9333)。
  *
@@ -55,42 +55,36 @@ const send = (method: string, params: object = {}): Promise<any> =>
   new Promise((r) => { const i = ++id; wait.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const ev = async (e: string): Promise<any> => (await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true })).result?.result?.value;
-const click = (label: string) =>
-  ev(`(()=>{const b=[...document.querySelectorAll('button,a')].find(b=>b.innerText.includes(${JSON.stringify(label)})&&!b.disabled);if(!b)return 'なし';b.click();return 'ok'})()`);
 /** ボタンの文字がちょうど label の物を押す(「実行」と「工程9からやり直す」等を取り違えないように)。 */
 const clickExact = (label: string) =>
   ev(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.innerText.trim()===${JSON.stringify(label)}&&!b.disabled);if(!b)return 'なし';b.click();return 'ok'})()`);
 const waitFor = async (cond: string, ms: number) => { const t = Date.now(); while (Date.now() - t < ms) { if (await ev(cond)) return true; await sleep(2000); } return false; };
-const setFiles = async (files: string[]) => {
-  const doc = await send("DOM.getDocument", { depth: -1, pierce: true });
-  const q = await send("DOM.querySelector", { nodeId: doc.result.root.nodeId, selector: "input[type=file]" });
-  await send("DOM.setFileInputFiles", { nodeId: q.result.nodeId, files });
-};
 await send("Page.enable");
 await send("DOM.enable");
 await send("Emulation.setDeviceMetricsOverride", { width: 416, height: 900, deviceScaleFactor: 1, mobile: true });
 const loadProject = async () => JSON.parse(await ev(`localStorage.getItem('sns-app:video-project:v1')`)) as VideoProject;
 
-/** カット動画と手本を入れ、「工程ごとに編集する」の工程1のページまで進める。 */
-const prepare = async (cutVideo: string, references: string[]) => {
-  await send("Page.navigate", { url: `${BASE}/create` }); await sleep(5000);
+/**
+ * 入れる画面(トップ)の2つの枠に手本動画とカット動画を入れ、「作る」で工程1のページまで進める
+ * (2026-12-15 から、前の「動画を選ぶ」「見た目の手本を選ぶ」「工程を始める前に」の3画面は1画面になった)。
+ */
+const prepare = async (cutVideo: string, reference: string) => {
+  await send("Page.navigate", { url: `${BASE}/` }); await sleep(5000);
   await ev(`localStorage.removeItem('sns-app:video-project:v1')`);
   await send("Page.reload"); await sleep(5000);
-  await setFiles([cutVideo]);
-  if (!(await waitFor(`[...document.querySelectorAll('button')].some(b=>b.innerText.includes('見た目の手本へ進む')&&!b.disabled)`, 600000)))
-    throw new Error("動画を読み込めませんでした");
+  // 枠は 手本動画・作る動画 の順
+  const doc = await send("DOM.getDocument", { depth: -1, pierce: true });
+  const q = await send("DOM.querySelectorAll", { nodeId: doc.result.root.nodeId, selector: "input[type=file]" });
+  const [referenceInput, sourceInput] = q.result.nodeIds;
+  await send("DOM.setFileInputFiles", { nodeId: referenceInput, files: [reference] });
+  await send("DOM.setFileInputFiles", { nodeId: sourceInput, files: [cutVideo] });
+  if (!(await waitFor(`[...document.querySelectorAll('button')].some(b=>b.innerText.trim()==='作る'&&!b.disabled)`, 900000)))
+    throw new Error("動画か手本を読み込めませんでした");
   await sleep(2000);
-  await click("見た目の手本へ進む"); await sleep(6000);
-  await setFiles(references);
-  await sleep(3000);
-  if (!(await waitFor(`[...document.querySelectorAll('button')].some(b=>b.innerText.includes('この手本で進む')&&!b.disabled)`, 900000)))
-    throw new Error("手本を読み込めませんでした");
-  await sleep(3000);
-  await click("この手本で進む"); await sleep(5000);
-  const refCount = await ev(`JSON.parse(localStorage.getItem('sns-app:video-project:v1')).styleReferences?.length ?? 0`);
-  if (refCount !== references.length) throw new Error(`手本の数が合いません(入れた${references.length}・入った${refCount})`);
-  await click("工程1から始める");
+  await clickExact("作る");
   if (!(await waitFor(`location.pathname==='/create/steps/1'`, 60000))) throw new Error(`工程ごとの画面に進めませんでした(${await ev("location.pathname")})`);
+  const refCount = await ev(`JSON.parse(localStorage.getItem('sns-app:video-project:v1')).styleReferences?.length ?? 0`);
+  if (refCount !== 1) throw new Error(`手本の数が合いません(入った${refCount})`);
 };
 
 const TRANSIENT = /時間がかかりすぎ|時間切れ|timeout|ECONNRESET|fetch failed|40分で終わりません|混み合|UNAVAILABLE|503|チャージ|残高|quota|RESOURCE_EXHAUSTED/i;
@@ -241,7 +235,7 @@ const loadSavedProject = async (project: VideoProject, from: number) => {
     if (file && !(await stat(path.join(process.cwd(), "public", file)).catch(() => null))) throw new Error(`前の回の素材がアプリにありません: ${file}`);
   // 工程 from から後ろの結果は消して入れる(自動の工程は、結果の無い工程から実行されるため)
   const trimmed = from <= LAST ? dropResultsFrom(project, from) : project;
-  await send("Page.navigate", { url: `${BASE}/create` }); await sleep(5000);
+  await send("Page.navigate", { url: `${BASE}/` }); await sleep(5000);
   await ev(`localStorage.setItem('sns-app:video-project:v1', ${JSON.stringify(JSON.stringify(trimmed))})`);
   await send("Page.navigate", { url: `${BASE}/create/steps/${Math.min(from, LAST)}` }); await sleep(5000);
 };
@@ -253,10 +247,10 @@ class StepFailure extends Error {
 
 type Start = { kind: "fresh" } | { kind: "saved"; project: VideoProject; step: number } | { kind: "resume"; step: number };
 
-const makeOne = async (name: string, cut: string, references: string[], output: string, start: Start) => {
+const makeOne = async (name: string, cut: string, reference: string, output: string, start: Start) => {
   const history: { stage: string; action: string; step?: number; why?: string }[] = [];
   const redoCount: Record<number, number> = {};
-  if (start.kind === "fresh") await prepare(cut, references);
+  if (start.kind === "fresh") await prepare(cut, reference);
   if (start.kind === "saved") await loadSavedProject(start.project, start.step);
   let step = start.kind === "fresh" ? 1 : start.step;
   let reviewNo = 0;
@@ -363,7 +357,7 @@ for (const genre of genres) {
       console.log(`[${new Date().toLocaleTimeString("ja-JP")}] ${genre} ${label} 開始(工程${from}から)`);
       const fromText = from > LAST ? "書き出しだけ・" : from > 1 ? `工程${from}から・` : "";
       try {
-        const { project, history } = await makeOne(name, cut, [ref], output, start);
+        const { project, history } = await makeOne(name, cut, ref, output, start);
         const seconds = Math.round((Date.now() - t0) / 1000);
         const checks = (project.editSteps?.results[LAST]?.checks ?? []).filter((c) => c.status !== "ok").map((c) => ({ label: c.label, status: c.status, detail: c.detail }));
         log.push({ genre, pattern: label, status: "ok", seconds, output });

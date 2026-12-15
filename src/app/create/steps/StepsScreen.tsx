@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Player } from "@remotion/player";
@@ -139,9 +140,9 @@ export const StepsScreen: React.FC<{ step?: number }> = ({ step: pageStep }) => 
       <main className="flow-main">
         <div className="panel flex flex-col items-center gap-3 p-10 text-center">
           <p className="text-sm font-medium">対象の動画がありません</p>
-          <a href="/create" className="btn-primary px-4 py-1.5 text-sm">
-            動画を選ぶ →
-          </a>
+          <Link href="/" className="btn-primary px-4 py-1.5 text-sm">
+            動画を入れる
+          </Link>
         </div>
       </main>
     );

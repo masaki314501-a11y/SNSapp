@@ -1,11 +1,6 @@
-import { AppTopBar } from "@/components/AppTopBar";
-import { StyleAndTranscribe } from "./StyleAndTranscribe";
+import { redirect } from "next/navigation";
 
+/** 前の「見た目の手本を選ぶ」画面。2026-12-15 からトップの「入れる」画面で、手本動画と作る動画を一緒に入れる。 */
 export default function CreateStylePage() {
-  return (
-    <div className="flow-page">
-      <AppTopBar backHref="/create" title="見た目の手本を選ぶ" step={{ current: 2, total: 5 }} />
-      <StyleAndTranscribe />
-    </div>
-  );
+  redirect("/");
 }

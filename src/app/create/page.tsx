@@ -1,11 +1,6 @@
-import { AppTopBar } from "@/components/AppTopBar";
-import { UploadGenerator } from "./UploadGenerator";
+import { redirect } from "next/navigation";
 
+/** 前の「動画を選ぶ」画面。2026-12-15 からトップの「入れる」画面で、手本動画と作る動画を一緒に入れる。 */
 export default function CreatePage() {
-  return (
-    <div className="flow-page">
-      <AppTopBar backHref="/" backLabel="トップへ戻る" backIcon="home" title="動画を選ぶ" step={{ current: 1, total: 5 }} />
-      <UploadGenerator />
-    </div>
-  );
+  redirect("/");
 }

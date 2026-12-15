@@ -1,30 +1,33 @@
 @import "tailwindcss";
 
 /*
- * 画面の見た目(2026-12-15 内藤さんの希望「AIっぽくない・おしゃれ」)。編集室のような静かな画面にする。
- * - 土台は温かい白(生成り)。文字は墨色、区切りは細い罫線。影・グラデーションで飾らない
- * - 差し色は朱色の1色だけ。押す物・今の工程・選んだ物にだけ使う(ほかの色は、成功・注意・誤りの意味がある所だけ)
- * - 見出しは明朝(Noto Serif JP)、本文はゴシック(Noto Sans JP)
- * 読みやすさの決め(文字と背景の濃さの差4.5:1以上・押せる所は44px以上・キーボードでのフォーカスが見える)は、
- * 前のデジタル庁デザインシステムの時から変えない。
+ * 画面の見た目(2026-12-15 内藤さんが試作を見て「いいと思う。進めて」)。土台は白、文字は黒、差し色は朱の1色。
+ * - 朱は押せる所(ボタン・リンク)・今の所・止まった所の知らせだけに使う。リンクも朱で、下線は付けない
+ * - ダークモード(端末の設定に合わせる)では土台を黒・文字を白にし、朱は黒の上でも読める明るさに少し上げる
+ * - 書体は端末の文字(iPhoneならヒラギノ・SF)。明朝は使わない。カードの影・グラデーションで飾らない
+ * Apple の Human Interface Guidelines(HIG)に合わせた所:
+ * - 押す所は、どれも縦横44pt以上。大きい塗りのボタンは高さ50pt・角の丸み12pt
+ * - 切り欠き・ホームバーに掛からないよう、安全な範囲(safe area)の内側に置く
+ * - 上の帯は iOS のナビゲーションバーの形(左に戻る(朱)、真ん中に画面の名前)
+ * 読みやすさの決め(押せる所は44px以上・キーボードでのフォーカスが見える)は、前から変えない。
  */
 :root {
-  --elevation-1: 0 1px 2px rgba(34, 30, 24, 0.08);
-  --elevation-4: 0 12px 32px rgba(34, 30, 24, 0.16);
+  --elevation-1: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --elevation-4: 0 12px 32px rgba(0, 0, 0, 0.16);
 
-  /* 生成りの土台。elevated は一段明るい紙、elevated-2 は一段沈んだ紙 */
-  --paper: #f6f2ea;
-  --paper-raised: #fbf9f4;
-  --paper-sunk: #ede7dc;
-  --ink: #23201b;
-  --ink-soft: #57514a;
-  --ink-faint: #6b645a;
-  --rule: #ddd5c8;
-  --rule-strong: #8a8175;
-  --vermilion: #b4432a;
-  --vermilion-deep: #963521;
-  --vermilion-deeper: #7a2a1a;
-  --vermilion-wash: #f3e2da;
+  /* 白の土台。elevated は上に重ねる面(白)、elevated-2 は一段沈んだ面(iOS の薄い灰色) */
+  --paper: #ffffff;
+  --paper-raised: #ffffff;
+  --paper-sunk: #f2f2f7;
+  --ink: #111111;
+  --ink-soft: #6b6b6b;
+  --ink-faint: #6e6e73;
+  --rule: #e4e4e4;
+  --rule-strong: #8e8e93;
+  --vermilion: #d9452b;
+  --vermilion-deep: #bf3a22;
+  --vermilion-deeper: #a3311c;
+  --vermilion-wash: #fbe9e5;
 
   --background: var(--paper);
   --background-elevated: var(--paper-raised);
@@ -40,7 +43,7 @@
   --accent: var(--vermilion);
   --accent-hover: var(--vermilion-deep);
   --accent-active: var(--vermilion-deeper);
-  --accent-contrast: #fffdf8;
+  --accent-contrast: #ffffff;
   --accent-soft: var(--vermilion-wash);
   /* 前は2〜4番目の差し色があった。色を1つに絞るため、墨の濃淡にする(名前は参照箇所のため残す) */
   --accent-2: var(--ink-soft);
@@ -71,20 +74,54 @@
   --shadow-pop-active: none;
   --shadow-sheet: var(--elevation-4);
 
-  --stage-background: #1b1916;
+  --stage-background: #000000;
 
   /* 前の色の名前(ほかの画面・編集画面の見た目から参照している)。新しい土台の色に向ける */
   --color-neutral-white: var(--paper-raised);
   --color-neutral-black: var(--ink);
   --color-neutral-solid-gray-50: var(--paper-sunk);
-  --color-neutral-solid-gray-100: #e5ded2;
-  --color-neutral-solid-gray-300: #b9b0a3;
-  --color-neutral-solid-gray-420: #958c7f;
+  --color-neutral-solid-gray-100: #e5e5ea;
+  --color-neutral-solid-gray-300: #c7c7cc;
+  --color-neutral-solid-gray-420: #8e8e93;
   --color-neutral-solid-gray-600: var(--ink-faint);
   --color-neutral-solid-gray-700: var(--ink-soft);
-  --color-neutral-solid-gray-800: #3a352e;
+  --color-neutral-solid-gray-800: #3a3a3c;
   --color-neutral-solid-gray-900: var(--ink);
   --color-primitive-blue-200: var(--accent-soft);
+}
+
+/* ダークモード(端末の設定に合わせる)。土台は黒・文字は白。朱は黒の上でも読める明るさに少しだけ上げる */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --elevation-1: 0 1px 2px rgba(0, 0, 0, 0.6);
+    --elevation-4: 0 12px 32px rgba(0, 0, 0, 0.6);
+    --paper: #000000;
+    --paper-raised: #1c1c1e;
+    --paper-sunk: #2c2c2e;
+    --ink: #f5f5f7;
+    --ink-soft: #a1a1a6;
+    --ink-faint: #8e8e93;
+    --rule: #38383a;
+    --rule-strong: #636366;
+    --vermilion: #ff5a3c;
+    --vermilion-deep: #ff7a60;
+    --vermilion-deeper: #ff9a85;
+    --vermilion-wash: #3a1a14;
+    --success: #4fb37f;
+    --success-soft: #16291f;
+    --success-text: #7fd1a3;
+    --warning: #e0b44a;
+    --warning-soft: #33290f;
+    --warning-text: #e8c46a;
+    --danger: #ff6b5e;
+    --danger-soft: #3b1714;
+    --danger-text: #ff8a80;
+    --stage-background: #000000;
+    --color-neutral-solid-gray-100: #2c2c2e;
+    --color-neutral-solid-gray-300: #48484a;
+    --color-neutral-solid-gray-420: #636366;
+    --color-neutral-solid-gray-800: #d1d1d6;
+  }
 }
 
 @theme inline {
@@ -103,23 +140,25 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
-  /* 文字はデザインシステムの指定どおりNoto Sans JP */
-  --font-sans: var(--font-noto-sans-jp);
+  /* 文字は端末の書体(iPhone・Macはヒラギノ・SF)。無い端末では同梱のNoto Sans JP */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", var(--font-noto-sans-jp), sans-serif;
   --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-noto-serif-jp);
+  /* 見出しも同じゴシック(明朝は使わない) */
+  --font-display: var(--font-sans);
   /* デザインシステムでいちばん小さい文字は14px。補足の文字(text-xs)も14pxにして読みやすくする */
   --text-xs: 0.875rem;
   --text-xs--line-height: 1.5;
 }
 
 html {
-  color-scheme: light;
+  color-scheme: light dark;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans), "Hiragino Sans", "Noto Sans JP", sans-serif;
+  font-family: var(--font-sans);
   /* デザインシステムの本文: 行の高さ1.7、字間0.02em */
   line-height: 1.7;
   letter-spacing: 0.02em;
@@ -217,7 +256,7 @@ textarea {
 .font-display {
   font-family: var(--font-display);
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.01em;
 }
 
 .panel {
@@ -286,14 +325,13 @@ textarea {
     align-items: center;
     justify-content: center;
     gap: 4px;
-    min-height: 48px;
+    min-height: 44px;
     padding: 8px 16px;
-    border-radius: 999px;
-    font-weight: 700;
+    border-radius: 12px;
+    font-weight: 600;
     font-size: 16px;
     line-height: 1;
-    letter-spacing: 0.02em;
-    text-underline-offset: 3px;
+    letter-spacing: 0.01em;
   }
   .btn-primary {
     background: var(--accent);
@@ -303,12 +341,10 @@ textarea {
   @media (hover: hover) {
     .btn-primary:hover:not(:disabled) {
       background: var(--accent-hover);
-      text-decoration: underline;
     }
   }
   .btn-primary:active:not(:disabled) {
     background: var(--accent-active);
-    text-decoration: underline;
   }
   .btn-primary:disabled {
     background: var(--paper-sunk);
@@ -317,7 +353,7 @@ textarea {
   }
 
   .btn-outline {
-    border: 1px solid currentcolor;
+    border: 1px solid var(--border-strong);
     color: var(--accent);
     background: var(--paper-raised);
   }
@@ -325,7 +361,6 @@ textarea {
     .btn-outline:hover:not(:disabled) {
       background: var(--accent-soft);
       color: var(--accent-hover);
-      text-decoration: underline;
     }
   }
   .btn-outline:active:not(:disabled) {
@@ -342,15 +377,12 @@ textarea {
 .btn-ghost {
   color: var(--accent);
   border-radius: 6px;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  font-weight: 600;
 }
 @media (hover: hover) {
   .btn-ghost:hover:not(:disabled) {
     color: var(--danger-text);
     background: var(--danger-soft);
-    text-decoration-thickness: 3px;
   }
 }
 .btn-ghost:disabled {
@@ -598,15 +630,15 @@ input[type="color"]::-webkit-color-swatch {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
-  background: var(--background-elevated);
-  border-top: 1px solid var(--border);
+  padding: 12px max(16px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: var(--background);
+  border-top: 0.5px solid var(--border);
 }
 .bottom-action-bar > .btn-primary,
 .bottom-action-bar > .btn-outline {
-  /* デザインシステムの大きいボタン(高さ56px) */
-  min-height: 56px;
-  font-size: 16px;
+  /* 大きい塗りのボタン(HIG: 高さ50pt・17pt) */
+  min-height: 50px;
+  font-size: 17px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -631,7 +663,7 @@ input[type="color"]::-webkit-color-swatch {
 }
 .bottom-action-row > .btn-primary,
 .bottom-action-row > .btn-outline {
-  min-height: 56px;
+  min-height: 50px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -640,7 +672,7 @@ input[type="color"]::-webkit-color-swatch {
 }
 .bottom-action-row > .btn-primary {
   flex: 1;
-  font-size: 16px;
+  font-size: 17px;
 }
 .bottom-action-row > .btn-outline {
   flex-shrink: 0;
@@ -684,7 +716,7 @@ input[type="color"]::-webkit-color-swatch {
   object-fit: contain;
 }
 
-/* リンク(デザインシステムの「リンクテキスト」): 青い文字に下線 */
+/* リンク: 朱の文字(HIG の色付きの文字。下線は付けない) */
 .text-link {
   min-height: 44px;
   display: inline-flex;
@@ -692,21 +724,20 @@ input[type="color"]::-webkit-color-swatch {
   justify-content: center;
   font-size: 16px;
   color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration: none;
 }
 .text-link:hover {
   color: var(--accent-hover);
-  text-decoration-thickness: 3px;
 }
 
 /* --- 上部バー(AppTopBar.tsx) --- */
 .app-topbar {
-  background: var(--background-elevated);
-  border-bottom: 1px solid var(--border);
+  background: var(--background);
+  border-bottom: 0.5px solid var(--border);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
 .app-topbar-row {
-  height: 52px;
+  min-height: 52px;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -719,7 +750,7 @@ input[type="color"]::-webkit-color-swatch {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--foreground);
+  color: var(--accent);
 }
 .app-topbar-title {
   flex: 1;
@@ -729,37 +760,46 @@ input[type="color"]::-webkit-color-swatch {
 }
 .app-topbar-title h1 {
   margin: 0;
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 600;
   line-height: 1.25;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.app-topbar-step {
+/* 進み具合は番号ではなく言葉で出す(入れる → 作る → 確かめて書き出す)。今の所だけ濃くする */
+.app-topbar-flow {
+  display: flex;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  overflow: hidden;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
   font-size: 12px;
-  color: var(--muted);
+  line-height: 1.4;
+  color: var(--muted-2);
+}
+.app-topbar-flow li + li::before {
+  content: "→";
+  margin-right: 4px;
+}
+.app-topbar-flow .now {
+  color: var(--foreground);
+  font-weight: 600;
+}
+/* 編集画面は上の帯にボタンが並ぶので、狭い画面では流れの言葉を出さない(画面の名前だけ) */
+@media (max-width: 1023px) {
+  .editor-app .app-topbar-flow {
+    display: none;
+  }
 }
 .app-topbar-actions {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
-}
-.app-topbar-progress {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 4px;
-  padding: 0 16px 10px;
-}
-.app-topbar-progress span {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--border);
-}
-.app-topbar-progress span.done {
-  background: var(--accent);
 }
 .topbar-icon-btn {
   width: 44px;
@@ -808,17 +848,15 @@ input[type="color"]::-webkit-color-swatch {
   white-space: nowrap;
 }
 .topbar-text-btn {
-  height: 36px;
+  min-height: 44px;
   padding: 0 8px;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration: none;
   white-space: nowrap;
 }
 .topbar-text-btn:hover {
   color: var(--accent-hover);
-  text-decoration-thickness: 3px;
 }
 
 /* --- 操作ボタン(ToolButtons.tsx) --- */
@@ -878,135 +916,6 @@ input[type="color"]::-webkit-color-swatch {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--muted);
-}
-
-/* --- 最初のページ(2026-12-15 作り直し)。入口は2つだけ。左寄せの紙面のように、文字の大きさの差と罫線で順番を見せる --- */
-.home-page {
-  flex: 1;
-  display: flex;
-  justify-content: center;
-  padding: 56px 20px 40px;
-}
-.home-main {
-  width: 100%;
-  max-width: 560px;
-  display: flex;
-  flex-direction: column;
-}
-.home-kicker {
-  margin: 0 0 20px;
-  font-size: 14px;
-  letter-spacing: 0.12em;
-  color: var(--muted);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.home-kicker::before {
-  content: "";
-  width: 28px;
-  height: 1px;
-  background: var(--accent);
-}
-.home-title {
-  margin: 0;
-  font-size: clamp(30px, 7.4vw, 44px);
-  line-height: 1.45;
-  color: var(--foreground);
-}
-.home-lead {
-  margin: 20px 0 0;
-  font-size: 15px;
-  line-height: 1.9;
-  color: var(--muted);
-}
-.home-entrances {
-  margin-top: 32px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.home-entrance-main {
-  min-height: 56px;
-  padding: 0 36px;
-  font-size: 17px;
-}
-.home-entrance-sub {
-  min-height: 56px;
-  padding: 0 24px;
-  color: var(--foreground);
-  border-color: var(--rule-strong);
-  background: transparent;
-}
-.home-flow {
-  margin-top: 56px;
-  border-top: 1px solid var(--foreground);
-}
-.home-flow-title {
-  margin: 12px 0 4px;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--muted);
-}
-.home-flow ol {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.home-flow li {
-  display: flex;
-  gap: 16px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--border);
-}
-.home-flow-no {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  color: var(--muted-2);
-  padding-top: 3px;
-  flex-shrink: 0;
-}
-.home-flow-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.home-flow-label {
-  font-weight: 700;
-  font-size: 16px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.home-flow-required {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--accent);
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  padding: 0 8px;
-  line-height: 20px;
-}
-.home-flow-detail {
-  font-size: 14px;
-  color: var(--muted);
-  line-height: 1.8;
-}
-.home-footer {
-  margin-top: 32px;
-  font-size: 14px;
-}
-.home-footer a {
-  color: var(--muted);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-}
-.home-footer a:hover {
-  color: var(--foreground);
 }
 
 /* --- 工程の画面(2026-12-15 作り直し)。縦動画のプレビューが主役。今の工程だけを出し、先の工程は押せない --- */

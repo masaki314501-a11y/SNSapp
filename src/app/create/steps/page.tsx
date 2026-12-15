@@ -4,7 +4,7 @@ import { StepsScreen } from "./StepsScreen";
 export default function CreateStepsPage() {
   return (
     <div className="flow-page">
-      <AppTopBar backHref="/create/auto-edit" title="工程ごとに編集" step={{ current: 3, total: 5 }} />
+      <AppTopBar backHref="/" backLabel="入れる画面へ戻る" backIcon="home" title="工程ごとに編集" phase="作る" />
       <StepsScreen />
     </div>
   );

@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ステップ1 動画を選ぶ</title><style>
-:root { --bg:#F6F2EA; --surface:#FBF9F4; --fg:#23201B; --muted:#57514A; --line:#DDD5C8; --accent:#B4432A; --soft:#F3E2DA; --warm:#EDE7DC; --warm-line:#D3C8B6; }
-@media (prefers-color-scheme: dark) { :root { --bg:#1B1916; --surface:#24211D; --fg:#EEE8DE; --muted:#B5AC9F; --line:#3A352E; --accent:#E08A6F; --soft:#3A2620; --warm:#2B2722; --warm-line:#4A4339; color-scheme:dark; } }
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>入れる 手本動画と作る動画を入れる</title><style>
+:root { --bg:#FFFFFF; --surface:#FFFFFF; --fg:#111111; --muted:#6B6B6B; --line:#E4E4E4; --accent:#D9452B; --soft:#FBE9E5; --warm:#F2F2F7; --warm-line:#E4E4E4; color-scheme:light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg:#000000; --surface:#1C1C1E; --fg:#F5F5F7; --muted:#A1A1A6; --line:#38383A; --accent:#FF5A3C; --soft:#3A1A14; --warm:#1C1C1E; --warm-line:#38383A; color-scheme:dark; } }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--fg); font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; font-size:16px; line-height:1.85; }
 .wrap { max-width:760px; margin:0 auto; padding:16px 16px 72px; }
 nav.top { display:flex; flex-wrap:wrap; gap:4px 16px; font-size:14px; padding-bottom:10px; border-bottom:1px solid var(--line); margin-bottom:16px; }
-a { color:var(--accent); }
+a { color:var(--accent); text-decoration:none; }
 h1 { font-size:25px; line-height:1.45; margin:6px 0 14px; }
 h2 { font-size:20px; margin:32px 0 10px; padding-bottom:5px; border-bottom:2px solid var(--accent); }
 h3 { font-size:17px; margin:22px 0 8px; }
@@ -33,11 +33,13 @@ th { background:var(--soft); font-size:14px; white-space:nowrap; } tr:last-child
 .pager a { display:inline-block; padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:var(--surface); text-decoration:none; font-weight:700; }
 </style></head>
 <body><div class="wrap"><nav class="top"><a href="/">← アプリへ戻る</a><a href="/docs/manual/index.html">マニュアルのトップ</a><a href="/docs/manual/trouble.html">困ったとき</a><a href="/docs/manual/glossary.html">用語集</a></nav>
-<div class="dots"><span>ステップ1</span><a href="/docs/manual/screen-2.html">ステップ2</a><a href="/docs/manual/screen-3.html">ステップ3</a><a href="/docs/manual/screen-4.html">ステップ4</a><a href="/docs/manual/screen-5.html">ステップ5</a></div><h1>ステップ1 動画を選ぶ</h1>
-<p><strong>やること:</strong> 編集したい動画を1本選びます。</p>
-<ol class="steps"><li>トップ画面の <strong>「動画を作成する」</strong> を押す。</li><li>点線の枠の <strong>「動画を選ぶ」</strong> を押し、スマホやパソコンの中の動画を選ぶ。</li><li>動画と「長さ 〇秒」が出たら、右下の <strong>「見た目の手本へ進む」</strong> を押す。作る動画はカット済みの前提なので、入れた動画を全部使います(2026年12月15日から、使う範囲を選ぶ画面はありません)。</li></ol>
-<figure><img src="/docs/manual/img/01.png" alt="選ぶ前の画面" loading="lazy"><figcaption>選ぶ前の画面</figcaption></figure>
-<figure><img src="/docs/manual/img/02.png" alt="動画を選んだ後の画面" loading="lazy"><figcaption>動画を選んだ後の画面</figcaption></figure>
+<div class="dots"><span>入れる</span><a href="/docs/manual/screen-2.html">工程</a><a href="/docs/manual/screen-3.html">手直し</a><a href="/docs/manual/screen-4.html">書き出し</a></div><h1>入れる 手本動画と作る動画を入れる</h1>
+<p><strong>やること:</strong> アプリを開いた最初の画面(入れる画面)で、<strong>手本動画</strong>と<strong>作る動画</strong>を1本ずつ入れて、<strong>「作る」</strong>を押します。画面の上には「入れる → 作る → 確かめて書き出す」と、今どこにいるかが言葉で出ます。</p>
+<ol class="steps"><li>左の枠 <strong>「手本動画」</strong>(見た目を真似る動画)を押し、まねしたい投稿の動画ファイルを選ぶ。</li><li>右の枠 <strong>「作る動画」</strong>(カット済みの動画)を押し、編集したい縦長の動画を選ぶ。作る動画はカット済みの前提なので、入れた動画を全部使います。</li><li>2つの枠に動画が出て、読み込みが終わると <strong>「作る」</strong> が押せるようになる。押すと、工程1〜7が自動で始まります(次の「工程を進める」)。</li></ol>
+<figure><img src="/docs/manual/img/01.png" alt="入れる前の画面" loading="lazy"><figcaption>入れる前の画面</figcaption></figure>
+<figure><img src="/docs/manual/img/02.png" alt="2つの動画を入れた後の画面" loading="lazy"><figcaption>2つの動画を入れた後の画面(朱色の「作る」が押せる)</figcaption></figure>
+<div class="note"><p><strong>手本動画は必須です。</strong>AIが手本の動画から「型」(書体・色・字幕やタイトルの位置・人の映り方・出し方)を読み取り、見た目を手本と同じにして、言葉の中身だけ話している内容に合わせます。手本がないと仕上がりの精度が大きく落ちるので、2つの枠の両方に動画が入るまで「作る」は押せません。手本は動画ファイル1本です(スクショやYouTubeのURLでは入れられません)。</p></div>
+<div class="note"><p>TikTokの動画は、TikTokのアプリで <strong>「動画を保存」</strong> を押して保存し、そのファイルを選んでください(投稿者が保存を許していない動画は保存できません)。動画に入るTikTokの透かしは、AIがまねしないようにしてあります。</p></div>
 <p><strong>うまくいかない時</strong></p>
-<ul><li>違う動画を選んだ時は、左下の <strong>「別の動画にする」</strong> で選び直せます。</li><li>iPhoneで撮った動画は、読み込む前に自動で変換するので、少し待つことがあります(1分の動画で30秒ほど)。</li></ul><div class="pager"><a href="/docs/manual/index.html">← マニュアルのトップ</a><a href="/docs/manual/screen-2.html">ステップ2 手本動画を入れる(必須) →</a></div>
+<ul><li>違う動画を入れた時は、枠の下の <strong>「入れ直す」</strong> で選び直せます。</li><li>iPhoneで撮った動画は、読み込む前に自動で変換するので、少し待つことがあります(1分の動画で30秒ほど)。枠の下に進み具合と目安の時間が出ます。</li><li>作りかけの動画がある時は、「作る」の下に <strong>「作りかけを続ける」</strong> が出ます。押すと、まだ終わっていない工程から続けます。新しく「作る」を押すと、作りかけは消えます(押す前に確かめが出ます)。</li></ul><div class="pager"><a href="/docs/manual/index.html">← マニュアルのトップ</a><a href="/docs/manual/screen-2.html">工程を進める →</a></div>
 </div></body></html>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { MIN_CLIPS, MAX_CLIPS } from "@video/templates/standard/schema";
 import { buildStandardVideoProps, loadProject, type VideoProject } from "@/lib/videoProject";
@@ -85,9 +86,9 @@ export const ExportScreen: React.FC = () => {
         <p className="text-xs" style={{ color: "var(--muted-2)" }}>
           まずは動画をアップロードして使う範囲を選んでください
         </p>
-        <a href="/create" className="btn-primary px-4 py-1.5 text-sm">
+        <Link href="/" className="btn-primary px-4 py-1.5 text-sm">
           動画をアップロードする →
-        </a>
+        </Link>
       </div>
     );
   }

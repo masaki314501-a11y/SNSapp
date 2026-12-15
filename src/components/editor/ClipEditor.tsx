@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Player, type PlayerRef } from "@remotion/player";
@@ -148,11 +149,11 @@ const EmptyState: React.FC = () => (
       <div className="panel flex flex-col items-center gap-3 p-10 text-center">
         <p className="text-sm font-medium">編集する動画がありません</p>
         <p className="text-xs" style={{ color: "var(--muted-2)" }}>
-          まずは動画をアップロードして字幕を生成してください
+          まずは手本動画と作る動画を入れてください
         </p>
-        <a href="/create" className="btn-primary px-4 py-2 text-sm">
-          動画をアップロードする →
-        </a>
+        <Link href="/" className="btn-primary px-4 py-2 text-sm">
+          動画を入れる
+        </Link>
       </div>
     </main>
   </div>
@@ -725,7 +726,7 @@ export const ClipEditor: React.FC = () => {
       return;
     }
     clearProject();
-    router.push("/create");
+    router.push("/");
   };
 
   /**
@@ -780,7 +781,7 @@ export const ClipEditor: React.FC = () => {
       sfx: sfxClips,
       bgm,
     });
-    router.push("/create/auto-edit");
+    router.push("/create/steps");
   };
 
   const addSegment = () => {
@@ -1781,13 +1782,12 @@ export const ClipEditor: React.FC = () => {
     >
       <AppTopBar
         className="editor-area-topbar"
-        backHref="/create/auto-edit"
-        backLabel="前の手順(工程を始める前に)へ戻る"
+        backHref="/create/steps"
+        backLabel="前の手順(工程ごとの編集)へ戻る"
         onBack={handleGoToAutoEdit}
         onHome={handleBackToTop}
         title="編集"
-        step={{ current: 4, total: 5 }}
-        hideProgress
+        phase="確かめて書き出す"
         actions={
           <>
             <button type="button" className="btn-outline topbar-outline hidden lg:inline-flex" onClick={handleExportProject}>

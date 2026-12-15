@@ -1,0 +1,222 @@
+/*
+ * 「入れる」画面(トップ)。2026-12-15 内藤さんがOKした試作(/prototype)を本番にした物。
+ * 色は全体の決まり(globals.css の白黒+朱1色・ダークモード)を使う。Apple HIG に合わせた所は globals.css の頭に書いた。
+ */
+.page {
+  --side: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+  min-height: 100dvh;
+  background: var(--background);
+  color: var(--foreground);
+}
+/* iOS のナビゲーションバーの形: 高さ44pt、右に操作 */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: env(safe-area-inset-top) var(--side) 0;
+  border-bottom: 0.5px solid var(--border);
+}
+.brand {
+  font-weight: 600;
+  font-size: 17px;
+}
+.barLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: flex-end;
+  font-size: 17px;
+  color: var(--accent);
+  text-decoration: none;
+}
+.main {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 12px var(--side) calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+/* 進み具合は番号ではなく言葉で出す。今の所だけ濃くする(小さい字 13pt) */
+.flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+  color: var(--muted-2);
+}
+.flow li + li::before {
+  content: "→";
+  margin-right: 6px;
+}
+.flow .now {
+  color: var(--foreground);
+  font-weight: 600;
+}
+/* 大見出し(Large Title 34pt) */
+.title {
+  margin: -8px 0 0;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+}
+/* 縦動画の枠を2つ、横に並べる(スマホでも2つ並ぶ) */
+.slots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.slot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+/* 見出し(Headline 17pt) */
+.slotLabel {
+  font-size: 17px;
+  font-weight: 600;
+}
+.frame {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 9 / 16;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  cursor: pointer;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+.frame:hover,
+.frame.over {
+  border-color: var(--foreground);
+}
+.frame:active {
+  background: var(--background-elevated-2);
+}
+.frame.filled {
+  border: none;
+  background: var(--stage-background);
+}
+.frame video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.frameText {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  font-size: 15px;
+  color: var(--muted);
+  text-align: center;
+}
+.plus {
+  font-size: 32px;
+  font-weight: 300;
+  line-height: 1;
+  color: var(--foreground);
+}
+.slotFoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  margin-top: -8px;
+}
+.fileName {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 押す所は44pt以上 */
+.textButton {
+  flex-shrink: 0;
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+/* 大きい塗りのボタン(高さ50pt・Headline 17pt) */
+.primary {
+  width: 100%;
+  min-height: 50px;
+  border: none;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.primary:active {
+  filter: brightness(0.9);
+}
+.primary:disabled {
+  background: var(--background-elevated-2);
+  color: var(--muted-2);
+  cursor: not-allowed;
+}
+.status,
+.error {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.error {
+  color: var(--danger-text);
+}
+.resume {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 15px;
+  color: var(--accent);
+  text-decoration: none;
+}
+/* パソコンでは、枠の高さを画面の半分ほどまでにして、ボタンまで1画面に収める(スマホ優先。作り込みは後回し) */
+@media (min-width: 720px) {
+  .slots {
+    grid-template-columns: repeat(2, calc(min(50vh, 460px) * 9 / 16));
+    justify-content: center;
+    gap: 24px;
+  }
+  .primary {
+    width: calc(min(50vh, 460px) * 9 / 8 + 24px);
+  }
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { saveProject, type VideoProject } from "@/lib/videoProject";
@@ -109,9 +110,9 @@ export const AutoStepsRunner: React.FC<{ project: VideoProject; onProject: (proj
                 止まった工程からもう一度
               </button>
             )}
-            <a href="/create/auto-edit" className="btn-outline">
-              始める前の画面へ戻る
-            </a>
+            <Link href="/" className="btn-outline">
+              入れる画面へ戻る
+            </Link>
           </div>
         </div>
       ) : null}
