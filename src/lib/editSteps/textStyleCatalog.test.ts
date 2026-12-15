@@ -1,11 +1,44 @@
 import { describe, expect, it } from "vitest";
 import { TEXT_STYLE_PRESETS } from "../../../remotion/shared/textStylePresets";
-import { describeTextStyle, TEXT_STYLE_CHOICES } from "./textStyleCatalog";
+import {
+  describeTextStyle,
+  FREQUENT_TEXT_STYLE_IDS,
+  REMOVED_TEXT_STYLE_NUMBERS,
+  TEXT_STYLE_CHOICES,
+  USABLE_TEXT_STYLE_PRESETS,
+  textStyleNumber,
+} from "./textStyleCatalog";
 
-describe("強調で選ぶ文字スタイルの一覧(2026-12-04)", () => {
-  it("ツールの文字スタイルを全部、id の順に並べる", () => {
-    expect(TEXT_STYLE_CHOICES).toHaveLength(TEXT_STYLE_PRESETS.length);
-    expect(TEXT_STYLE_CHOICES[0].id).toBe("creative-001");
+describe("強調で選ぶ文字スタイルの一覧", () => {
+  it("番号は id の数字と同じ", () => {
+    TEXT_STYLE_PRESETS.forEach((preset, index) => expect(textStyleNumber(preset.id)).toBe(index + 1));
+  });
+
+  it("2026-12-15: 内藤さんの指定した番号を消す(108は残す)", () => {
+    const usable = new Set(USABLE_TEXT_STYLE_PRESETS.map((preset) => textStyleNumber(preset.id)));
+    for (const n of [31, 48, 62, 65, 73, 79, 81, 90, 91, 99, 100, 105, 107, 109, 114, 131, 132, 145, 151, 153, 154, 156, 158, 163, 165, 167, 169, 170])
+      expect(usable.has(n)).toBe(false);
+    for (const n of [1, 30, 49, 61, 66, 72, 74, 78, 82, 108, 115, 152, 155, 157, 164, 166, 168]) expect(usable.has(n)).toBe(true);
+    expect(USABLE_TEXT_STYLE_PRESETS).toHaveLength(170 - REMOVED_TEXT_STYLE_NUMBERS.length);
+    expect(TEXT_STYLE_PRESETS).toHaveLength(170);
+  });
+
+  it("よく使う物は82〜89・92〜98・115〜140(131・132を除く)", () => {
+    const numbers = FREQUENT_TEXT_STYLE_IDS.map(textStyleNumber);
+    expect(numbers).toContain(82);
+    expect(numbers).toContain(140);
+    expect(numbers).not.toContain(90);
+    expect(numbers).not.toContain(131);
+    expect(numbers).not.toContain(132);
+    expect(numbers).toHaveLength(8 + 7 + 13 + 11);
+  });
+
+  it("工程6の候補は、消した物を除き、よく使う物を先に印付きで並べる", () => {
+    expect(TEXT_STYLE_CHOICES).toHaveLength(USABLE_TEXT_STYLE_PRESETS.length);
+    const frequent = TEXT_STYLE_CHOICES.filter((choice) => choice.frequent);
+    expect(frequent).toHaveLength(FREQUENT_TEXT_STYLE_IDS.length);
+    expect(TEXT_STYLE_CHOICES.slice(0, frequent.length).every((choice) => choice.frequent && choice.label.startsWith("【よく使う】"))).toBe(true);
+    expect(TEXT_STYLE_CHOICES[0].id).toBe("creative-082");
   });
 
   it("見た目(文字の色・縁・光)が分かる説明にする", () => {

@@ -982,7 +982,7 @@ export const pickEmphasis = async (input: {
   const textStyles = input.textStyles ?? [];
   const roles = textStyles.length > 0 ? textStyles.map((style) => style.label) : (input.emphasisRoles ?? []);
   const rolesNote = textStyles.length > 0
-    ? `\n\n【強調テロップの見た目は、ツールの文字スタイル${textStyles.length}個から選びます】選んだ字幕ごとに、字幕の文言・意味に合う文字スタイルを styles(picksと同じ順。番号)で答えてください(色の意味が文の意味と逆にならない物。良い話・結論・驚き・注意などで使い分ける。色は意味で決める: 用語・数字・結論は赤(赤い字か赤い縁)、問いへの答えは青(青い字か青い縁)、本音・事実は白い明朝体に黒い縁。2つの物を比べる動画で、片方の物についての言葉(その物の金額など)は、1つ目に比べる物(カードの1枚目・タイトルで先に出る物)は青、2つ目は赤にする)。baseLook・emphasisLook は今までどおり答えてください(強調の見た目には、選んだ文字スタイルを使います)。\n${textStyles
+    ? `\n\n【強調テロップの見た目は、ツールの文字スタイル${textStyles.length}個から選びます】選んだ字幕ごとに、字幕の文言・意味に合う文字スタイルを styles(picksと同じ順。番号)で答えてください(色の意味が文の意味と逆にならない物。良い話・結論・驚き・注意などで使い分ける。色は意味で決める: 用語・数字・結論は赤(赤い字か赤い縁)、問いへの答えは青(青い字か青い縁)、本音・事実は白い明朝体に黒い縁。2つの物を比べる動画で、片方の物についての言葉(その物の金額など)は、1つ目に比べる物(カードの1枚目・タイトルで先に出る物)は青、2つ目は赤にする)。baseLook・emphasisLook は今までどおり答えてください(強調の見た目には、選んだ文字スタイルを使います)。${textStyles.some((style) => style.label.startsWith("【よく使う】")) ? "\n【よく使う】の印が付いた物は、この編集チームがよく使う文字スタイルです。まず【よく使う】の中から選び、字幕の意味に合う物が無い時だけ、ほかの物から選んでください。" : ""}\n${textStyles
         .map((style, index) => `${index + 1}: ${style.label}`)
         .join("\n")}`
     : roles.length >= 2

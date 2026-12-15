@@ -2,30 +2,13 @@
 
 import { useState } from "react";
 import { StyledText } from "@video/shared/StyledText";
-import { TEXT_STYLE_PRESETS, findTextStylePreset } from "@video/shared/textStylePresets";
+import { findTextStylePreset } from "@video/shared/textStylePresets";
+import { FREQUENT_TEXT_STYLE_IDS, USABLE_TEXT_STYLE_PRESETS, textStyleNumber } from "@/lib/editSteps/textStyleCatalog";
 
 /**
- * 字幕のおすすめの文字スタイル。字幕は数秒ずつ次々に出るので、グラデーションや帯の無い、単色の文字+はっきりした縁取りで
- * 読みやすい物を、色の違いがわかるように選んだ(白+黒縁、白+色縁、黄色+色縁、明朝など)。
+ * 字幕のおすすめの文字スタイル。2026-12-15 内藤さん: 「よく使う」に決めた物(前は読みやすい単色の16個を選んでいた)。
  */
-export const RECOMMENDED_CAPTION_STYLE_IDS = [
-  "creative-078",
-  "creative-077",
-  "creative-076",
-  "creative-074",
-  "creative-072",
-  "creative-088",
-  "creative-089",
-  "creative-073",
-  "creative-075",
-  "creative-090",
-  "creative-034",
-  "creative-036",
-  "creative-038",
-  "creative-082",
-  "creative-086",
-  "creative-111",
-];
+export const RECOMMENDED_CAPTION_STYLE_IDS = FREQUENT_TEXT_STYLE_IDS;
 
 type Props = {
   /** 欄の名前。 */
@@ -56,9 +39,10 @@ export const TextStylePicker: React.FC<Props> = ({
 }) => {
   const [open, setOpen] = useState(false);
   const [showAll, setShowAll] = useState(!recommendedIds);
+  // 2026-12-15: 消した文字スタイルは出さない(前に選んだ物は、ボタンの見本にはそのまま出る)
   const shown = showAll
-    ? TEXT_STYLE_PRESETS
-    : TEXT_STYLE_PRESETS.filter((preset) => recommendedIds?.includes(preset.id));
+    ? USABLE_TEXT_STYLE_PRESETS
+    : USABLE_TEXT_STYLE_PRESETS.filter((preset) => recommendedIds?.includes(preset.id));
   const current = findTextStylePreset(value);
 
   return (
@@ -105,7 +89,7 @@ export const TextStylePicker: React.FC<Props> = ({
               type="button"
               role="option"
               aria-selected={preset.id === value}
-              aria-label={`スタイル${TEXT_STYLE_PRESETS.indexOf(preset) + 1}`}
+              aria-label={`スタイル${textStyleNumber(preset.id)}`}
               onClick={() => {
                 onChange(preset.id);
                 setOpen(false);
@@ -132,7 +116,7 @@ export const TextStylePicker: React.FC<Props> = ({
               style={{ gridColumn: "1 / -1" }}
               onClick={() => setShowAll(true)}
             >
-              すべて見る({TEXT_STYLE_PRESETS.length}種類)
+              すべて見る({USABLE_TEXT_STYLE_PRESETS.length}種類)
             </button>
           )}
         </div>
