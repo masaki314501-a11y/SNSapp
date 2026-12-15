@@ -197,7 +197,18 @@ const serveFile = async (file: StyleReferenceFile): Promise<{ url: string; close
   return { url: `http://127.0.0.1:${port}/reference${path.extname(file.absolutePath)}`, close: () => server.close() };
 };
 
+/** 速度の内訳(12/15 内藤さん「工程ごとに何分かかるか」)。描いた回数と秒数を数えて、回ごとに出す。結果には使わない。 */
+export const reproTimings = { draw: 0, drawMs: 0, frame: 0, frameMs: 0 };
 const drawStill = async (props: StandardVideoProps, seconds: number): Promise<Raster> => {
+  const started = Date.now();
+  try {
+    return await drawStillOnce(props, seconds);
+  } finally {
+    reproTimings.draw++;
+    reproTimings.drawMs += Date.now() - started;
+  }
+};
+const drawStillOnce = async (props: StandardVideoProps, seconds: number): Promise<Raster> => {
   const serveUrl = await getServeUrl();
   const puppeteerInstance = await getBrowserInstance();
   const options = { serveUrl, inputProps: props as unknown as Record<string, unknown>, puppeteerInstance, timeoutInMilliseconds: 90_000 };
@@ -1225,7 +1236,10 @@ const runTests = async (params: { template: ReferenceTemplate; file: StyleRefere
       const key = round2(seconds);
       const had = cache.get(key);
       if (had) return had;
+      const frameStarted = Date.now();
       const buffer = await rgbFrameAt(file, key, W, H);
+      reproTimings.frame++;
+      reproTimings.frameMs += Date.now() - frameStarted;
       if (buffer.length < W * H * 3) throw new Error(`手本の${key}秒の場面を取り出せませんでした`);
       const raster = { pixels: new Uint8Array(buffer.buffer, buffer.byteOffset, W * H * 3), width: W, height: H };
       if (cache.size > 60) cache.delete(cache.keys().next().value!);
@@ -1256,6 +1270,7 @@ const runTests = async (params: { template: ReferenceTemplate; file: StyleRefere
       await writeSheet(sheet, result.pairs, frames).catch((error: unknown) => console.warn("[再現テスト] 見比べる絵を残せませんでした", error));
       const different = differencesOf(result.findings);
       rounds.push({ test, findings: result.findings, fixes: [], sheet });
+      console.info(`[再現テスト] 内訳: 描いた絵${reproTimings.draw}枚・${Math.round(reproTimings.drawMs / 1000)}秒、手本のコマ${reproTimings.frame}枚・${Math.round(reproTimings.frameMs / 1000)}秒`);
       console.info(`[再現テスト] ${referenceId} ${test}回目: 比べた所${result.findings.filter((f) => f.result !== "info").length}・違う所${different.length}${different.length > 0 ? ` → ${different.map(describeFinding).join("・")}` : ""}`);
       // 数が同じなら、直した後の型を使う
       if (different.length <= best.different) best = { template, different: different.length, round: different.length < best.different ? test : best.round };

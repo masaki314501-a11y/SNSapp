@@ -150,8 +150,67 @@ const samplesOf = (glyphs: Glyphs, count: number): Sample[] => {
   ];
 };
 
-/** 字の所と縁の所で、手本の色がどれだけはっきり分かれるか(赤・緑・青それぞれの相関の、一番高い値)。 */
-const overlapScore = (reference: Raster, scale: number, samples: Sample[], cx: number, cy: number, p: Omit<Placement, "score">): number => {
+/** 点を、速く読める形にしたもの(xs・ys・on は samples と同じ順)。 */
+type PreparedSamples = { xs: Float64Array; ys: Float64Array; on: Uint8Array; length: number };
+const prepareSamples = (samples: Sample[]): PreparedSamples => ({
+  xs: Float64Array.from(samples, (s) => s.x),
+  ys: Float64Array.from(samples, (s) => s.y),
+  on: Uint8Array.from(samples, (s) => s.on),
+  length: samples.length,
+});
+
+/**
+ * 字の所と縁の所で、手本の色がどれだけはっきり分かれるか(赤・緑・青それぞれの相関の、一番高い値)。
+ * 12/15 速度: 再現テストの時間の7割がここだった。式と計算の順は前と同じまま、配列を作り直さず、
+ * 同じ大きさで何度も重ねる時は (点 - 中心) × 倍率 を先に計算して使う(tx・ty)。答えは前と1ビットも変わらない
+ * (画素の値は整数なので、足し算の結果も同じ。reproMeasure.test.ts で前の作りと比べている)。
+ */
+export const overlapScore = (
+  reference: Raster,
+  scale: number,
+  samples: PreparedSamples,
+  cx: number,
+  cy: number,
+  p: Omit<Placement, "score">,
+  tx?: Float64Array,
+  ty?: Float64Array
+): number => {
+  const { pixels, width, height } = reference;
+  const { xs, ys, on: onOf, length } = samples;
+  const half = 0.5 / scale;
+  let sum0 = 0, sum1 = 0, sum2 = 0, sq0 = 0, sq1 = 0, sq2 = 0, on0 = 0, on1 = 0, on2 = 0;
+  let on = 0;
+  let n = 0;
+  for (let k = 0; k < length; k++) {
+    const ax = tx ? tx[k] : (xs[k] - cx) * p.sx;
+    const ay = ty ? ty[k] : (ys[k] - cy) * p.sy;
+    const x = Math.round((cx + ax + p.dx) / scale - 0.5 + half);
+    const y = Math.round((cy + ay + p.dy) / scale - 0.5 + half);
+    if (x < 0 || y < 0 || x >= width || y >= height) continue;
+    const i = (y * width + x) * 3;
+    n++;
+    const v0 = pixels[i], v1 = pixels[i + 1], v2 = pixels[i + 2];
+    sum0 += v0; sum1 += v1; sum2 += v2;
+    sq0 += v0 * v0; sq1 += v1 * v1; sq2 += v2 * v2;
+    if (onOf[k]) { on++; on0 += v0; on1 += v1; on2 += v2; }
+  }
+  if (n < length * 0.9 || on === 0 || on === n) return 0;
+  const varOn = on * (1 - on / n);
+  let best = 0;
+  const channel = (sum: number, square: number, sumOn: number) => {
+    const variance = square - (sum * sum) / n;
+    // ほとんど同じ色の所(壁など)で、わずかな差を「重なった」としない
+    if (variance / n < 120) return;
+    best = Math.max(best, Math.abs(sumOn - (sum * on) / n) / Math.sqrt(variance * varOn));
+  };
+  channel(sum0, sq0, on0);
+  channel(sum1, sq1, on1);
+  channel(sum2, sq2, on2);
+  return best;
+};
+
+/** 前の作りの overlapScore(試験で、速くした物と答えが同じか比べるために残す)。 */
+export const overlapScoreReference = (reference: Raster, scale: number, samples: Sample[], cx: number, cy: number, p: Omit<Placement, "score">): number => {
   const { pixels, width, height } = reference;
   const sum = [0, 0, 0];
   const sumOn = [0, 0, 0];
@@ -177,12 +236,13 @@ const overlapScore = (reference: Raster, scale: number, samples: Sample[], cx: n
   let best = 0;
   for (let c = 0; c < 3; c++) {
     const variance = square[c] - (sum[c] * sum[c]) / n;
-    // ほとんど同じ色の所(壁など)で、わずかな差を「重なった」としない
     if (variance / n < 120) continue;
     best = Math.max(best, Math.abs(sumOn[c] - (sum[c] * on) / n) / Math.sqrt(variance * varOn));
   }
   return best;
 };
+export { prepareSamples };
+export type { Sample, PreparedSamples };
 
 /** 描いた字を手本の画面に重ねて、一番よく重なる所を探す。 */
 export const alignGlyphs = (
@@ -193,21 +253,25 @@ export const alignGlyphs = (
   const cx = (glyphs.box.x0 + glyphs.box.x1) / 2;
   const cy = (glyphs.box.y0 + glyphs.box.y1) / 2;
   const small = shrink(reference, 4);
-  const few = samplesOf(glyphs, 260);
+  const few = prepareSamples(samplesOf(glyphs, 260));
   const tries: Placement[] = [];
   for (const center of range.centers ?? [{ dx: 0, dy: 0 }])
-  for (let s = range.minScale ?? 0.65; s <= (range.maxScale ?? 1.55); s *= 1.025)
+  for (let s = range.minScale ?? 0.65; s <= (range.maxScale ?? 1.55); s *= 1.025) {
+    // この大きさの間は (点 - 中心) × 倍率 が同じなので、先に計算しておく
+    const tx = few.xs.map((x) => (x - cx) * s);
+    const ty = few.ys.map((y) => (y - cy) * s);
     for (let dy = center.dy - range.y; dy <= center.dy + range.y; dy += 5)
       for (let dx = center.dx - range.x; dx <= center.dx + range.x; dx += 5) {
         const place = { sx: s, sy: s, dx, dy };
-        const score = overlapScore(small, 4, few, cx, cy, place);
+        const score = overlapScore(small, 4, few, cx, cy, place, tx, ty);
         if (tries.length < 12 || score > tries[tries.length - 1].score) {
           tries.push({ ...place, score });
           tries.sort((a, b) => b.score - a.score);
           if (tries.length > 12) tries.pop();
         }
       }
-  const many = samplesOf(glyphs, 1500);
+  }
+  const many = prepareSamples(samplesOf(glyphs, 1500));
   const refine = (start: Placement): Placement => {
     let best = { ...start, score: overlapScore(reference, 1, many, cx, cy, start) };
     for (let step = 1; step >= 0.06; step /= 2) {
