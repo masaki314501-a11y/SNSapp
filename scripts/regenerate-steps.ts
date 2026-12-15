@@ -77,11 +77,10 @@ const prepare = async (cutVideo: string, references: string[]) => {
   await ev(`localStorage.removeItem('sns-app:video-project:v1')`);
   await send("Page.reload"); await sleep(5000);
   await setFiles([cutVideo]);
-  if (!(await waitFor(`[...document.querySelectorAll('button')].some(b=>b.innerText.includes('使う範囲を選ぶへ進む')&&!b.disabled)`, 600000)))
+  if (!(await waitFor(`[...document.querySelectorAll('button')].some(b=>b.innerText.includes('見た目の手本へ進む')&&!b.disabled)`, 600000)))
     throw new Error("動画を読み込めませんでした");
   await sleep(2000);
-  await click("使う範囲を選ぶへ進む"); await sleep(6000);
-  await click("見た目の手本へ進む"); await sleep(5000);
+  await click("見た目の手本へ進む"); await sleep(6000);
   await setFiles(references);
   await sleep(3000);
   if (!(await waitFor(`[...document.querySelectorAll('button')].some(b=>b.innerText.includes('この手本で進む')&&!b.disabled)`, 900000)))

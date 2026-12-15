@@ -12,7 +12,7 @@ export default async function CreateStepPage({ params }: { params: Promise<{ ste
     : `工程ごとに編集(工程${number} / ${EDIT_STEPS.length})`;
   return (
     <div className="flow-page">
-      <AppTopBar backHref="/create/auto-edit" title={title} step={{ current: 4, total: 6 }} />
+      <AppTopBar backHref="/create/auto-edit" title={title} step={{ current: 3, total: 5 }} />
       <StepsScreen step={number} />
     </div>
   );

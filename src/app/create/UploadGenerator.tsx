@@ -24,9 +24,8 @@ import { toFriendlyErrorMessage } from "@/lib/friendlyError";
 
 /**
  * 動画をアップロードする画面(/create)。アップロードが終わると、動画全体を1つの
- * 「使う範囲」としたプロジェクトを保存し、ラフカット画面(/create/cut)へ遷移する。
- * 参考画像からのスタイル抽出・自動編集・字幕の一括生成は、カットが終わった後の
- * 画面(/create/style → /create/auto-edit → /edit)が担当する(カットで捨てた範囲は対象にしないため)。
+ * 「使う範囲」としたプロジェクトを保存し、見た目の手本の画面(/create/style)へ進む。
+ * 2026-12-15 内藤さん: 「使う範囲を選ぶ」画面(/create/cut)は流れから外した。作る動画はカット済みの前提なので、入れた動画を全部使う。
  */
 const readVideoDurationInSeconds = (file: File): Promise<number> =>
   new Promise((resolve, reject) => {
@@ -137,7 +136,7 @@ export const UploadGenerator: React.FC = () => {
     window.location.reload();
   };
 
-  const handleGoToCut = () => {
+  const handleNext = () => {
     if (!canProceed || videoDurationInSeconds === null) return;
     saveProject({
       videoPath,
@@ -149,7 +148,7 @@ export const UploadGenerator: React.FC = () => {
       captionPosition: DEFAULT_CAPTION_POSITION,
       fontSize: DEFAULT_CAPTION_FONT_SIZE,
       fadeInOut: DEFAULT_FADE_IN_OUT,
-      // 最初は動画全体を1つの「使う範囲」として渡す。ラフカット画面で分割・削除して絞り込む。
+      // 動画全体を1つの「使う範囲」として渡す(作る動画はカット済みの前提)
       segments: [
         {
           key: crypto.randomUUID(),
@@ -163,7 +162,7 @@ export const UploadGenerator: React.FC = () => {
       sfx: [],
       bgm: null,
     });
-    router.push("/create/cut");
+    router.push("/create/style");
   };
 
   return (
@@ -295,8 +294,8 @@ export const UploadGenerator: React.FC = () => {
               別の動画にする
             </label>
           ) : null}
-          <button type="button" onClick={handleGoToCut} disabled={!canProceed} className="btn-primary">
-            使う範囲を選ぶへ進む
+          <button type="button" onClick={handleNext} disabled={!canProceed} className="btn-primary">
+            見た目の手本へ進む
           </button>
         </div>
       </div>

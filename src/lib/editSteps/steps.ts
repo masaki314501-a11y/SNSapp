@@ -13,7 +13,7 @@
  * 工程8(長さの上限)・9(BGMの曲)・10(チェック項目)は、決める物・確かめる物があるので画面を残す。
  */
 export const EDIT_STEPS: { step: number; kind: number; title: string; detail: string; usesAi: boolean; auto: boolean }[] = [
-  { step: 1, kind: 1, title: "使う範囲を並べる", detail: "使う範囲を選ぶ画面で残した部分を、順に並べます(素材は人がカット済みの物を入れます)", usesAi: false, auto: true },
+  { step: 1, kind: 1, title: "動画を並べる", detail: "入れた動画を、そのまま並べます(素材は人がカット済みの物を入れます)", usesAi: false, auto: true },
   { step: 2, kind: 6, title: "映像を拡大して、人の位置を整える", detail: "AIが顔の位置を調べ、顔が中央より少し高めに来るよう拡大します", usesAi: true, auto: true },
   { step: 3, kind: 8, title: "左上のタイトルと、ランキングの枠を作る", detail: "左上のタイトルと、動画の型に合わせて画面に置く物をAIが決めて作ります(ランキングなら枠、2つを比べる動画なら下にカード2枚、割合・採点などは中身に合った図。手本も見せます)", usesAi: true, auto: true },
   { step: 4, kind: 7, title: "字幕の位置を決める", detail: "手本の型があれば型どおり、無ければ話す人の顎より少し下に、顔と重ならないよう固定します", usesAi: false, auto: true },

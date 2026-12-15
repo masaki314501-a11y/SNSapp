@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ステップ4 工程を進める</title><style>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ステップ4 編集画面で手直しする(なくてもよい)</title><style>
 :root { --bg:#F6F2EA; --surface:#FBF9F4; --fg:#23201B; --muted:#57514A; --line:#DDD5C8; --accent:#B4432A; --soft:#F3E2DA; --warm:#EDE7DC; --warm-line:#D3C8B6; }
 @media (prefers-color-scheme: dark) { :root { --bg:#1B1916; --surface:#24211D; --fg:#EEE8DE; --muted:#B5AC9F; --line:#3A352E; --accent:#E08A6F; --soft:#3A2620; --warm:#2B2722; --warm-line:#4A4339; color-scheme:dark; } }
 * { box-sizing:border-box; }
@@ -33,24 +33,18 @@ th { background:var(--soft); font-size:14px; white-space:nowrap; } tr:last-child
 .pager a { display:inline-block; padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:var(--surface); text-decoration:none; font-weight:700; }
 </style></head>
 <body><div class="wrap"><nav class="top"><a href="/">← アプリへ戻る</a><a href="/docs/manual/index.html">マニュアルのトップ</a><a href="/docs/manual/trouble.html">困ったとき</a><a href="/docs/manual/glossary.html">用語集</a></nav>
-<div class="dots"><a href="/docs/manual/screen-1.html">ステップ1</a><a href="/docs/manual/screen-2.html">ステップ2</a><a href="/docs/manual/screen-3.html">ステップ3</a><span>ステップ4</span><a href="/docs/manual/screen-5.html">ステップ5</a><a href="/docs/manual/screen-6.html">ステップ6</a></div><h1>ステップ4 工程を進める</h1>
-<p><strong>やること:</strong> 編集マニュアルの工程1〜10を進めます。設定も選ぶ物も無い <strong>工程1〜7は、画面を出さずに続けて自動で進みます</strong>。長さ・BGM・チェックを決める <strong>工程8〜10は、1つずつ</strong>画面で「実行」を押し、上の動画で結果を確かめてから次へ進みます。</p>
-<div class="note"><p><strong>どうして工程1〜7は画面が無い？</strong></p><p>「実行」を押すだけで、決める物も確かめる物も無いためです(2026年12月15日から)。工程1〜7の仕上がりは、工程8のページの動画で確かめます。決める物・確かめる物がある工程8〜10は、今までどおり1つずつ進めます。</p></div>
-<p><strong>始める前に</strong></p>
-<p>最初に「工程を始める前に」の画面が開きます。設定はどれもそのままで大丈夫です。一番下の <strong>「工程1から始める」</strong> を押します。</p>
-<figure><img src="/docs/manual/img/05.png" alt="工程を始める前の画面" loading="lazy"><figcaption>工程を始める前の画面</figcaption></figure>
-<div class="tbl"><table><thead><tr><th>設定</th><th>何を決めるか</th></tr></thead><tbody><tr><td>左上のタイトル</td><td>左上に出す言葉。空なら、AIが話の中身から決めます</td></tr><tr><td>長さの上限(秒)</td><td>短くしたい時だけ入れる。空なら動画の長さのまま。入れた時は、超えた分をAIが前置きや繰り返しの場面から外します(工程8)</td></tr><tr><td>どこに出す動画か</td><td>TikTok投稿か広告か。文字が隠れない範囲のチェックが変わります</td></tr></tbody></table></div>
-<div class="note"><p>手本の動画が入っていない時は、この画面に「手本動画を入れてください。手本がないと仕上がりの精度が大きく落ちます」と出て、工程を始められません。 <strong>「手本動画を入れる」</strong> を押して、ステップ3で手本の動画を入れてください。</p></div>
-<p><strong>工程の進め方</strong></p>
-<ol class="steps"><li>「工程1から始める」を押すと、工程1〜7が自動で進む。画面には、済んだ工程と実行中の工程が出ます。AIの料金と、数分から数十分の待ち時間がかかります。この画面は開いたままにします。</li><li>終わると、工程8のページが開く。上の動画で、工程1〜7の仕上がり(拡大・タイトル・枠・字幕・強調・効果音)を確かめる。何をしたかは <strong>「工程1〜7で何をしたか」</strong> を開くと見られます。</li><li>工程8〜10は、ページで <strong>「実行」</strong> を押し、結果を見て、良ければ <strong>「次の工程へ」</strong> を押す。気に入らなければ <strong>「やり直す」</strong> を押す(その工程だけ作り直します)。</li><li>工程10まで進んで、「確かめてほしいこと」に全部チェックが付くと、 <strong>「生成完了(編集画面へ)」</strong> を押せるようになる。押すとステップ5(編集画面)へ進みます。</li></ol>
-<figure><img src="/docs/manual/img/11.png" alt="工程1〜7を自動で進めている画面" loading="lazy"><figcaption>工程1〜7を自動で進めている画面</figcaption></figure>
-<div class="note"><p>途中で誤りが出た時は、止まった理由が出ます。 <strong>「止まった工程からもう一度」</strong> を押すと、済んだ工程はそのままで、止まった工程から続けます。</p></div>
-<figure><img src="/docs/manual/img/12.png" alt="工程8のページ" loading="lazy"><figcaption>工程8のページ(工程1〜7が終わった後)</figcaption></figure>
-<div class="note"><p>画面の上の細い線が、工程8〜10の進み具合です。朱色が今の工程、黒が終わった工程です。終わった工程の線は押すとそのページが開きます。まだ進んでいない先の工程は押せません。</p></div>
-<div class="note"><p>途中で画面を閉じた時は、もう一度ステップ4を開くと <strong>「続きの工程へ(工程〇)」</strong> が出ます。押すと、まだ終わっていない工程から続けます(工程1〜7の途中なら、そこから自動で進みます)。</p></div>
-<p><strong>工程10で「要修正」が出た時</strong></p>
-<figure><img src="/docs/manual/img/13.png" alt="チェック項目の結果" loading="lazy"><figcaption>チェック項目の結果</figcaption></figure>
-<div class="note"><p>直す工程が工程1〜7の時は、 <strong>「工程〇から自動でやり直す」</strong> を押します。その工程から工程7までが自動でやり直され、工程8のページが開くので、また工程10まで進めます(工程〇から後ろの結果は消えます)。工程8の時は <strong>「工程8へ戻ってやり直す」</strong> を押し、そのページで「やり直す」を押します。やり直しても直らない項目には、「このままでも出せます」かどうかと、編集画面のどこで直せるかが書いてあります。見て問題がなければ、左のチェック(このままでよい)を付けても進めます。</p></div>
-<div class="note"><p>「広告で使えない言葉がないか」が出た時は、引っかかった言葉に赤い線が引かれ、なぜ確かめてほしいかが書いてあります。下の欄で言い換えて <strong>「この言葉に直す」</strong> を押すと、その場で直してチェックし直します。</p></div>
-<p>工程ごとの説明は、<a href="/docs/manual/steps.html">工程の一覧のページ</a>にまとめています。AIを使わずに自分で全部作りたい時は、「工程を始める前に」の画面の <strong>「AIを使わず、自分で編集する」</strong> を押します(くわしくは<a href="/docs/manual/self.html">このページ</a>)。</p><div class="pager"><a href="/docs/manual/screen-3.html">← ステップ3 手本動画を入れる(必須)</a><a href="/docs/manual/screen-5.html">ステップ5 編集画面で手直しする(なくてもよい) →</a></div>
+<div class="dots"><a href="/docs/manual/screen-1.html">ステップ1</a><a href="/docs/manual/screen-2.html">ステップ2</a><a href="/docs/manual/screen-3.html">ステップ3</a><span>ステップ4</span><a href="/docs/manual/screen-5.html">ステップ5</a></div><h1>ステップ4 編集画面で手直しする(なくてもよい)</h1>
+<p><strong>やること:</strong> AIの編集を見て、気になる所だけ直します。直す所がなければ、右下の <strong>「編集完了」</strong> を押して次へ進みます。</p>
+<figure><img src="/docs/manual/img/16.png" alt="編集画面" loading="lazy"><figcaption>編集画面</figcaption></figure>
+<p><strong>画面の見方</strong></p>
+<ul><li>上: できあがりの見本。▶で再生できます。</li><li>真ん中: タイムライン。動画が場面(切れ目ごとの一切れ)に分かれて並んでいます。赤い縦線が今見ている位置です。</li><li>下: 「カット」「字幕・音声」「演出」「効果音」「BGM」「編集完了」のボタン。押すと、それを直す画面が下から出ます。</li></ul>
+<div class="note"><p>字幕や演出を直す時は、先にタイムラインで、直したい場面をタップして選びます。選んだ場面だけが直ります。</p></div>
+<p><strong>やりたいこと別の直し方</strong></p>
+<div class="tbl"><table><thead><tr><th>やりたいこと</th><th>やり方</th></tr></thead><tbody><tr><td>字幕の言葉を直す</td><td>直したい場面を選ぶ → <strong>「字幕・音声」</strong> → 「場面の字幕」の欄の文字を直す</td></tr><tr><td>字幕の見た目(色・書体・位置・大きさ)を変える</td><td>場面を選ぶ → <strong>「字幕・音声」</strong> → 「字幕の見た目」で選ぶ。全部の字幕をそろえる時は「この字幕の見た目を全場面に使う」</td></tr><tr><td>いらない場面を切る</td><td><strong>「カット」</strong> → 場面を選んで切る・捨てる</td></tr><tr><td>人に寄る(ズーム)</td><td>場面を選ぶ → <strong>「演出」</strong> → 「寄り(ズーム)を入れる」にチェック</td></tr><tr><td>文字や画像を足す</td><td>場面を選ぶ → <strong>「演出」</strong> → 「文字を追加」か「画像を追加」</td></tr><tr><td>目立たせる字幕を変える</td><td>場面を選ぶ → <strong>「字幕・音声」</strong> → 「この場面の字幕の強調」</td></tr><tr><td>左上のタイトルや、映像の明るさを直す</td><td><strong>「演出」</strong> → 「動画全体」</td></tr><tr><td>効果音を足す・消す</td><td><strong>「効果音」</strong> → 「効果音を追加」。緑の帯が効果音です</td></tr><tr><td>BGMを付ける</td><td><strong>「BGM」</strong></td></tr><tr><td>文章でAIに直してもらう</td><td>右上の <strong>「AIに頼む」</strong> → 「3つ目の画面に出す文字をもっと大きく赤に」のように書いて <strong>「頼む」</strong></td></tr><tr><td>間違えた操作を戻す</td><td>再生ボタンの右の <strong>↶</strong></td></tr></tbody></table></div>
+<figure><img src="/docs/manual/img/17.png" alt="字幕・音声のタブ" loading="lazy"><figcaption>字幕・音声のタブ</figcaption></figure>
+<figure><img src="/docs/manual/img/18.png" alt="演出のタブ" loading="lazy"><figcaption>演出のタブ</figcaption></figure>
+<figure><img src="/docs/manual/img/19.png" alt="効果音のタブ(緑の帯が効果音)" loading="lazy"><figcaption>効果音のタブ(緑の帯が効果音)</figcaption></figure>
+<figure><img src="/docs/manual/img/20.png" alt="AIに頼む" loading="lazy"><figcaption>AIに頼む</figcaption></figure>
+<div class="note"><p>「全場面に使う」を押すと、AIが顔をよけるために動かした字幕の位置も全部そろいます。押した後は、字幕が顔にかかっていないか確かめてください。</p></div>
+<div class="note"><p>編集の中身は、このブラウザに自動で保存されます。途中で閉じても、同じスマホ・パソコンで開けば続きからできます(別のスマホ・パソコンからは開けません)。</p></div><div class="pager"><a href="/docs/manual/screen-3.html">← ステップ3 工程を進める</a><a href="/docs/manual/screen-5.html">ステップ5 書き出して保存する →</a></div>
 </div></body></html>

@@ -21,7 +21,7 @@ import { PlusIcon, UploadIcon } from "@/components/icons";
 import { REFERENCE_VIDEO_REQUIRED_MESSAGE, hasReferenceVideo } from "@/lib/referenceVideo";
 
 /**
- * ラフカット(/create/cut)で絞り込んだ「使う範囲」に対して、参考画像/参考動画からスタイルを
+ * 入れた動画(使う範囲は動画全体。2026-12-15 から範囲を選ぶ画面は無い)に対して、参考画像/参考動画からスタイルを
  * 抽出する画面(/create/style)。参考は複数枚渡せ、画像は全部をまとめて見せて共通する癖を抽出する
  * (1枚だけだと、その1枚にたまたま映っていた色や配置まで真似てしまうため)。参考が動画の場合は字幕の出現演出も読み取れるため、
  * captionAnimationにも反映する。渡した参考はサーバーに残し、工程ごとの編集(/create/auto-edit → /create/steps)が
