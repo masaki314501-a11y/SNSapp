@@ -112,13 +112,13 @@ describe("工程ごとの編集(機械でやる工程)", () => {
     expect(framing.scale).toBeGreaterThan(1);
   });
 
-  it("7. テロップは顎先から1cm(画面の高さの8%)下に固定する(収まらなければnull)", () => {
+  it("7. テロップは顎先から0.5cm(画面の高さの4%)下に固定する(収まらなければnull)", () => {
     const look = { style: "outline" as const, fontSize: "medium" as const };
     const y = chinCaptionY({ xPercent: 50, yPercent: 35, widthPercent: 30, heightPercent: 20 }, null, look)!;
-    // 顎先は顔の範囲の下の端 35 + 10 = 45%。その8%下
-    expect(y).toBeCloseTo(53, 1);
-    // 1.2倍に拡大(中心の高さ30%)した時は、顎先も拡大した後の所 30 + (45 - 30)×1.2 = 48% から8%下
-    expect(chinCaptionY({ xPercent: 50, yPercent: 35, widthPercent: 30, heightPercent: 20 }, { scale: 1.2, focusXPercent: 50, focusYPercent: 30 }, look)).toBeCloseTo(56, 1);
+    // 顎先は顔の範囲の下の端 35 + 10 = 45%。その4%下
+    expect(y).toBeCloseTo(49, 1);
+    // 1.2倍に拡大(中心の高さ30%)した時は、顎先も拡大した後の所 30 + (45 - 30)×1.2 = 48% から4%下
+    expect(chinCaptionY({ xPercent: 50, yPercent: 35, widthPercent: 30, heightPercent: 20 }, { scale: 1.2, focusXPercent: 50, focusYPercent: 30 }, look)).toBeCloseTo(52, 1);
     expect(chinCaptionY({ xPercent: 50, yPercent: 85, widthPercent: 30, heightPercent: 20 }, null, look)).toBeNull();
   });
 
@@ -188,6 +188,17 @@ describe("工程ごとの編集(機械でやる工程)", () => {
     expect(segments[1].captionEmphasis?.band).toBe(true);
     expect(segments[1].emphasisSfxPresetId).toBe("pop");
     expect(segments[1].zoom?.scale).toBe(1.1);
+  });
+
+  it("11. 寄りはネガティブ/ポジティブのテロップの時だけ(カメラマンの字幕・強調でない場面の寄りは外す)", () => {
+    const plain = { ...seg(0, 2, "a"), zoom: { scale: 1.2, style: "punch" as const, focusXPercent: 50, focusYPercent: 40 } };
+    const camera = { ...seg(2, 4, "b"), captionSpeakerRole: "camera" as const };
+    const host = seg(4, 6, "c");
+    const emphasized = applyEmphasis([plain, camera, host], new Set(["b", "c"]));
+    const { segments } = emphasisEffects(emphasized);
+    expect(segments[0].zoom).toBeUndefined();
+    expect(segments[1].zoom).toBeUndefined();
+    expect(segments[2].zoom?.scale).toBe(1.1);
   });
 });
 

@@ -337,14 +337,14 @@ export const framingToMatch = (
 
 /**
  * 字幕を顎からどれだけ下げるか(%)と、字幕の下端の限界(%。下の決まった位置と同じ)。
- * 2026-12-15 内藤さん「テロップの初期位置は、演者の顎先から下に1cm下げたところ。どの動画にも使う決め」。
- * 1cmは、縦の動画をスマホの幅いっぱいに見た時(画面の高さがおよそ12〜13cm)の1cmで、画面の高さの8%(約150px)。
+ * 2026-12-15 内藤さん「テロップの初期位置は、演者の顎先から下に0.5cm下げたところ。どの動画にも使う決め」(同じ日に1cmから0.5cmに変更)。
+ * 0.5cmは、縦の動画をスマホの幅いっぱいに見た時(画面の高さがおよそ12〜13cm)の0.5cmで、画面の高さの4%(約77px)。
  */
-export const CHIN_GAP_PERCENT = 8;
+export const CHIN_GAP_PERCENT = 4;
 const CAPTION_LOWEST_BOTTOM_PERCENT = 100 - (160 / 1920) * 100;
 
 /**
- * 7. テロップの位置を決める: 演者の顎先から1cm下に、動画全体で固定する(演者とテロップが被らない)。
+ * 7. テロップの位置を決める: 演者の顎先から0.5cm下に、動画全体で固定する(演者とテロップが被らない)。
  * 顎の下に字幕が収まらない時はnull(下の決まった位置を使う)。
  */
 export const chinCaptionY = (
@@ -722,20 +722,27 @@ export const applyEmphasis = (
   );
 };
 
-/** 11. 強調テロップに効果音を付け、少し人物を拡大する。 */
+/**
+ * 11. 強調テロップに効果音を付け、少し人物を拡大する。
+ * 2026-12-15 内藤さん「カメラの拡大(寄り)は、ネガティブテロップとポジティブテロップの時だけ。それ以外の所では拡大しない」。
+ * ネガティブ/ポジティブのテロップ = 強調にした字幕(カメラマン・司会進行の字幕は除く)。それ以外の場面の寄りは外す。
+ */
 export const emphasisEffects = (segments: ProjectSegment[]): { segments: ProjectSegment[]; count: number } => {
   let count = 0;
   const result = segments.map((segment) => {
-    if (!segment.captionEmphasis) return segment;
-    // 同じ字幕の続き(カットの切れ目の後)は、もう一度効果音を鳴らさない
-    if (segment.captionAnimation === "none") return { ...segment, emphasisSfxPresetId: undefined };
-    count++;
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { zoom: _unused, ...plain } = segment;
+    const toned = Boolean(segment.captionEmphasis) && segment.captionSpeakerRole !== "camera" && segment.captionSpeakerRole !== "host";
+    if (!toned) return plain as ProjectSegment;
     const zoom: ClipZoom = {
       scale: STEP_EMPHASIS_ZOOM,
       style: "punch",
       focusXPercent: segment.faceBox?.xPercent ?? 50,
       focusYPercent: segment.faceBox?.yPercent ?? 40,
     };
+    // 同じ字幕の続き(カットの切れ目の後)は、もう一度効果音を鳴らさない(寄りは字幕が出ている間続ける)
+    if (segment.captionAnimation === "none") return { ...segment, emphasisSfxPresetId: undefined, zoom };
+    count++;
     return { ...segment, emphasisSfxPresetId: STEP_EMPHASIS_SFX, zoom };
   });
   return { segments: result, count };

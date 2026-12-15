@@ -1,9 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { REFERENCE_VIDEO_REQUIRED_MESSAGE, hasReferenceVideoPath } from "@/lib/referenceVideo";
 import { buildColorStandard, checkColorStandard, colorRolesOf } from "@/lib/editSteps/colorStandard";
-import { measureReferenceZooms } from "@/lib/exactCopy/zoomMeasure";
 import { stableFace } from "@/lib/editSteps/stableFace";
-import { applyReferenceZooms } from "@/lib/editSteps/referenceZoom";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { MAX_CLIPS, MIN_CLIPS } from "@video/templates/standard/schema";
@@ -319,7 +317,7 @@ export async function POST(request: Request) {
           if (template) {
             const placed = templateCaption(template);
             const sizeLabel = { small: "小", medium: "中", large: "大", xlarge: "特大" }[placed.fontSize];
-            // 高さは、演者の顎先から1cm下(2026-12-15 内藤さん。どの動画にも使う決め)。横・幅・見た目は型どおり
+            // 高さは、演者の顎先から0.5cm下(2026-12-15 内藤さん。どの動画にも使う決め)。横・幅・見た目は型どおり
             const face = segments.find((segment) => segment.faceBox)?.faceBox;
             const chinY = face ? chinCaptionY(face, state.framing, { style: captionLook.style, fontSize: placed.fontSize }) : null;
             const shift = chinY !== null ? chinY - placed.yPercent : 0;
@@ -340,7 +338,7 @@ export async function POST(request: Request) {
               },
               note:
                 chinY !== null
-                  ? `字幕を演者の顎先から1cm下(画面の上から${yPercent}%)・横${placed.layout.xPercent}%の所に、大きさ「${sizeLabel}」で固定しました(横・幅・見た目は型どおり。型の高さは${placed.yPercent}%)`
+                  ? `字幕を演者の顎先から0.5cm下(画面の上から${yPercent}%)・横${placed.layout.xPercent}%の所に、大きさ「${sizeLabel}」で固定しました(横・幅・見た目は型どおり。型の高さは${placed.yPercent}%)`
                   : `顎の下に字幕が収まらない(または顔が見つからない)ため、型どおりに字幕を画面の上から${placed.yPercent}%・横${placed.layout.xPercent}%の所に、大きさ「${sizeLabel}」で固定しました`,
             };
           }
@@ -348,7 +346,7 @@ export async function POST(request: Request) {
           const reference = (await readReferenceLayout(await resolveReferences()))?.caption;
           if (reference) {
             const fittedLook = { style: captionLook.style, fontSize: reference.fontSize };
-            // 高さは演者の顎先から1cm下(2026-12-15 内藤さん。どの動画にも)。収まらない時は手本の字幕の高さ
+            // 高さは演者の顎先から0.5cm下(2026-12-15 内藤さん。どの動画にも)。収まらない時は手本の字幕の高さ
             const chinFace = segments.find((segment) => segment.faceBox)?.faceBox;
             const y = (chinFace ? chinCaptionY(chinFace, state.framing, fittedLook) : null) ?? referenceCaptionY(reference.topPercent, fittedLook);
             const sizeLabel = { small: "小", medium: "中", large: "大", xlarge: "特大" }[reference.fontSize];
@@ -360,7 +358,7 @@ export async function POST(request: Request) {
                 captionLayout: null,
                 segments: segments.map((segment) => ({ ...segment, clipCaptionPosition: undefined })),
               },
-              note: `字幕を画面の上から${y}%の所(演者の顎先から1cm下。収まらない時は手本の字幕の高さ)に、手本に合わせた大きさ「${sizeLabel}」で固定しました`,
+              note: `字幕を画面の上から${y}%の所(演者の顎先から0.5cm下。収まらない時は手本の字幕の高さ)に、手本に合わせた大きさ「${sizeLabel}」で固定しました`,
             };
           }
           const face = segments.find((segment) => segment.faceBox)?.faceBox;
@@ -372,7 +370,7 @@ export async function POST(request: Request) {
               captionLayout: null,
               segments: segments.map((segment) => ({ ...segment, clipCaptionPosition: undefined })),
             },
-            note: y !== null ? `字幕を演者の顎先から1cm下(画面の上から${y}%)に固定しました` : "顎の下に字幕が収まらないため、画面の下に固定しました",
+            note: y !== null ? `字幕を演者の顎先から0.5cm下(画面の上から${y}%)に固定しました` : "顎の下に字幕が収まらないため、画面の下に固定しました",
           };
         }
         case 8: {
@@ -582,7 +580,7 @@ export async function POST(request: Request) {
           const paletteFill = nearestCaptionColor(template?.caption.textColor ?? measuredColors?.fill ?? FALLBACK_CAPTION_COLORS[0]);
           // 2026-12-13: 手本の字が白・黒・灰色の時と、板の上の字の時は、5色に寄せず手本のまま(plainCaptionLook)
           const plainLook = template ? plainCaptionLook(template.caption, nearestCaptionColor) : null;
-          // 工程4で決めた字幕の高さ(顎先から1cm下。下の端・真ん中をそろえる型ではその値)は、見た目を型から入れ直しても残す
+          // 工程4で決めた字幕の高さ(顎先から0.5cm下。下の端・真ん中をそろえる型ではその値)は、見た目を型から入れ直しても残す
           // (2026-12-15 ここで型の並べ方を入れ直し、下の端が型の高さに戻って、字幕が動いていなかった)
           const keptCaptionPlace = {
             ...(state.captionLayout?.bottomPercent !== undefined ? { bottomPercent: state.captionLayout.bottomPercent } : {}),
@@ -920,14 +918,12 @@ export async function POST(request: Request) {
           };
         }
         case 11: {
-          // 寄りは今まで通り強調の字幕に付け、効果音は内藤さんの分類(2026-12-15)から選んで置く(sfxPlan.ts)
+          // 効果音は内藤さんの分類(2026-12-15)から選んで置く(sfxPlan.ts)
           // 寄りは、手本があれば手本の寄り方に合わせる(上司の感想「寄りがえぐい」11/30。手本はほとんど寄らず、
           // 締めなどで1〜2回だけ。強調の字幕のたびに寄ると、半分近くの時間が寄っていた)。手本が無ければ今まで通り強調の字幕に付ける
-          const effected = emphasisEffects(segments).segments;
-          const referenceVideo = template ? (await resolveReferences()).find((file) => file.kind === "video") : undefined;
-          const referenceZooms = referenceVideo ? await measureReferenceZooms(referenceVideo.absolutePath) : null;
-          const zoomFit = template ? applyReferenceZooms(effected, referenceZooms) : null;
-          const zoomed = zoomFit ? zoomFit.segments : effected;
+          // 2026-12-15 内藤さん: 寄りはネガティブ/ポジティブのテロップの時だけ。それ以外の所では寄らない(手本の寄りに合わせて寄せるのはやめた)
+          const zoomed = emphasisEffects(segments).segments;
+          const zoomCount = zoomed.filter((segment) => segment.zoom).length;
           const events = collectSfxEvents({ ...state, segments: zoomed }, template);
           const { picks, structure, byAi } = await pickEmphasisSfx(
             events,
@@ -953,7 +949,7 @@ export async function POST(request: Request) {
           const emphasisTotal = events.filter((event) => event.kind === "強調").length;
           return {
             state: { ...state, segments: sounded },
-            note: `効果音を${total}か所に置きました(強調の字幕${emphasisTotal}個のうち${count("強調")}個${byAi ? "をAIが選び" : "を1つおきに選び"}、見出し・項目・写真・印・締めなど画面の出来事にも鳴らします)。${zoomFit ? (zoomFit.count > 0 ? `人物の寄りは手本に合わせ、手本で寄っていた所(${referenceZooms?.runs.map((run) => `${run.from}〜${run.to}秒 ${run.scale}倍`).join("・")})と同じ所の${zoomFit.count}場面だけ寄せました` : "手本では人物に寄っていないので、寄りは付けませんでした") : "強調の字幕には少し人物の拡大を付けました"}`,
+            note: `効果音を${total}か所に置きました(強調の字幕${emphasisTotal}個のうち${count("強調")}個${byAi ? "をAIが選び" : "を1つおきに選び"}、見出し・項目・写真・印・締めなど画面の出来事にも鳴らします)。${zoomCount > 0 ? `人物の寄りは、ネガティブ/ポジティブのテロップの${zoomCount}場面だけに付けました(ほかの場面では寄りません)` : "ネガティブ/ポジティブのテロップが無いので、寄りは付けませんでした"}`,
             details: events
               .filter((event, i, all) => sounded[event.segmentIndex]?.emphasisSfxPresetId && all.findIndex((other) => other.segmentIndex === event.segmentIndex) === i)
               .map((event) => `${fmt(event.seconds)} ${event.kind}${event.text ? `「${event.text.slice(0, 20)}」` : ""}`),
