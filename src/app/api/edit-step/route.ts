@@ -42,7 +42,7 @@ import {
   type StepState,
 } from "@/lib/editSteps/logic";
 import { captionBandHeight } from "@/lib/editSteps/logic";
-import { buildTemplateObjects, plainCaptionLook, plainTitle, effectiveKind, pileCardName, pilesPictures, placeTemplateFills, templateCaption, templateSounds, TOPIC_FRAME, type ReferenceTemplate } from "@/lib/editSteps/template";
+import { buildTemplateObjects, isColorless, plainCaptionLook, plainTitle, effectiveKind, pileCardName, pilesPictures, placeTemplateFills, templateCaption, templateSounds, TOPIC_FRAME, type ReferenceTemplate } from "@/lib/editSteps/template";
 import { findReferenceTemplate } from "@/lib/editSteps/templateStore";
 import { gridStillsOf } from "@/lib/exactCopy/extract";
 import { collectSfxEvents, isEmphasisSe, pickEmphasisSfx, placeSfx } from "@/lib/editSteps/sfxPlan";
@@ -53,6 +53,7 @@ import {
   detectFace,
   detectFaceOnStills,
   findMistakes,
+  identifySpeakers,
   pickEmphasis,
   pickNormalCaptionLooks,
   pickLibraryImages,
@@ -68,7 +69,7 @@ import { isSmallTypoFix, isWhiteOrBlack, runChecklist, type CheckItem } from "@/
 import { CAPTION_FONT_FAMILY_OPTIONS, type CaptionFontFamily } from "@video/shared/schema";
 import { EDIT_STEPS, kindOfStep, stepOfKind } from "@/lib/editSteps/steps";
 import { TEXT_STYLE_CHOICES } from "@/lib/editSteps/textStyleCatalog";
-import { FALLBACK_CAPTION_COLORS, FALLBACK_CAPTION_EDGE, nearestCaptionColor } from "@/lib/editSteps/captionPalette";
+import { FALLBACK_CAPTION_COLORS, FALLBACK_CAPTION_EDGE, SPEAKER_CAPTION_EDGE, captionRunsOf, nearestCaptionColor, speakerColorName, speakerColorsOf } from "@/lib/editSteps/captionPalette";
 import { ReproMismatchError, reproNoteOf } from "@/lib/exactCopy/reproGate";
 import { measureCaptionColorsOf } from "@/lib/exactCopy/extract";
 import { usesCaptionRgb, usesFullTextStyle } from "@/lib/exactCopy/experimentSwitch";
@@ -564,7 +565,44 @@ export async function POST(request: Request) {
           const paletteFill = nearestCaptionColor(template?.caption.textColor ?? measuredColors?.fill ?? FALLBACK_CAPTION_COLORS[0]);
           // 2026-12-13: 手本の字が白・黒・灰色の時と、板の上の字の時は、5色に寄せず手本のまま(plainCaptionLook)
           const plainLook = template ? plainCaptionLook(template.caption, nearestCaptionColor) : null;
-          const baseLook = template && plainLook
+          // 2026-12-15 内藤さん(ピースさん経由): ふつうの字幕の色は、話す人ごとに固定する(同じ人は動画の中でずっと同じ色。縁は白)。
+          // 女性はピンクかオレンジ、男性は緑か水色、カメラマン・司会進行は黒い字。前の「型の色に一番近い5色のうちの1色」の代わり。
+          // 話す人は、AIが動画の声と画面の人物の両方を見て見分ける。手本の字幕が板の上の字の時だけ、板ごと手本のまま
+          const bySpeaker = (template || hasReference) && plainLook?.style !== "pill" ? await (async () => {
+            const runs = captionRunsOf(captioned);
+            if (runs.length === 0) return null;
+            const answer = await identifySpeakers({
+              absolutePath: video.absolutePath,
+              mimeType: video.mimeType,
+              lines: runs.map((run, index) => ({ index, start: run.start, end: run.end, text: run.text })),
+            }).catch((error) => {
+              console.warn("[edit-step 5] 話す人を見分けられなかったので、1人として色を付けます", error);
+              return null;
+            });
+            // 同じ性別の2色のうち、1人目は手本の字幕の色に近い方(手本の字が白・黒・灰色の時は決めた順)
+            const referenceFill = template?.caption.textColor ?? measuredColors?.fill ?? null;
+            const result = speakerColorsOf(
+              answer ?? { speakers: [{ id: "A", gender: "unknown", role: "performer", how: "見分けられなかったので1人として扱った" }], lines: [] },
+              runs.length,
+              referenceFill && !isColorless(referenceFill) ? referenceFill : null
+            );
+            const next = [...captioned];
+            runs.forEach((run, index) => {
+              for (const i of run.indexes) next[i] = { ...next[i], captionTextColor: result.runColors[index] };
+            });
+            return { segments: next, ...result, failed: !answer };
+          })() : null;
+          const baseLook = bySpeaker
+            ? {
+                captionLook: {
+                  fontFamily: template?.caption.fontFamily ?? state.captionLook?.fontFamily ?? ("Noto Sans JP" as const),
+                  captionStyle: "outline" as const,
+                  primaryColor: SPEAKER_CAPTION_EDGE,
+                },
+                ...(template ? { captionFontSize: templateCaption(template).fontSize } : {}),
+                captionLayout: { ...(template ? templateCaption(template).layout : (state.captionLayout ?? {})), textColor: bySpeaker.mainColor },
+              }
+            : template && plainLook
             ? {
                 captionLook: { fontFamily: template.caption.fontFamily, captionStyle: plainLook.style, primaryColor: plainLook.accentColor },
                 captionFontSize: templateCaption(template).fontSize,
@@ -625,9 +663,16 @@ export async function POST(request: Request) {
             };
           })() : null;
           return {
-            state: { ...state, ...baseLook, segments: styled?.segments ?? captioned },
-            note: `字幕を${captioned.filter((segment) => segment.caption.trim()).length}個入れました(位置は工程${stepOfKind(7)}で固定${template || hasReference ? `。${plainLook && plainLook.textColor !== paletteFill ? `字は手本のまま ${plainLook.textColor}、${plainLook.style === "pill" ? "板" : "縁"}は ${plainLook.accentColor}` : `色は白い縁と決めた5色から ${paletteFill}`}(手本の字幕の色 ${template?.caption.textColor ?? measuredColors?.fill ?? "測れず"} )` : ""}${styled?.note ?? ""})${replacements.size > 0 ? `。話すのが速い所の${replacements.size}個は、読める長さに短くしました` : ""}${hidden > 0 ? `。冒頭の${introSeconds}秒は、見た目の手本の型どおりタイトルだけを大きく出すので、その間の字幕${hidden}個は出しません` : ""}`,
-            details: [...[...replacements].map(([before, after]) => `「${before.replace(/\n/g, "")}」→「${after.replace(/\n/g, "")}」`), ...(styled?.details ?? [])],
+            state: { ...state, ...baseLook, segments: styled?.segments ?? bySpeaker?.segments ?? captioned },
+            note: `字幕を${captioned.filter((segment) => segment.caption.trim()).length}個入れました(位置は工程${stepOfKind(7)}で固定${bySpeaker ? `。字の色は話す人ごと(縁は白): ${bySpeaker.speakers.map((speaker) => `${speaker.id}=${speakerColorName(speaker.color)}`).join("・")}${bySpeaker.failed ? "(話す人を見分けられず、1人として扱いました)" : ""}` : template || hasReference ? `。${plainLook && plainLook.textColor !== paletteFill ? `字は手本のまま ${plainLook.textColor}、${plainLook.style === "pill" ? "板" : "縁"}は ${plainLook.accentColor}` : `色は白い縁と決めた5色から ${paletteFill}`}(手本の字幕の色 ${template?.caption.textColor ?? measuredColors?.fill ?? "測れず"} )` : ""}${styled?.note ?? ""})${replacements.size > 0 ? `。話すのが速い所の${replacements.size}個は、読める長さに短くしました` : ""}${hidden > 0 ? `。冒頭の${introSeconds}秒は、見た目の手本の型どおりタイトルだけを大きく出すので、その間の字幕${hidden}個は出しません` : ""}`,
+            details: [
+              ...(bySpeaker?.speakers ?? []).map(
+                (speaker) =>
+                  `話す人 ${speaker.id}(${{ female: "女性", male: "男性", unknown: "性別不明" }[speaker.gender]}・${{ performer: "出演者", camera: "カメラマン", host: "司会進行" }[speaker.role]}): ${speakerColorName(speaker.color)} ${speaker.color}、字幕${speaker.count}個。見分け方: ${speaker.how || "なし"}`
+              ),
+              ...[...replacements].map(([before, after]) => `「${before.replace(/\n/g, "")}」→「${after.replace(/\n/g, "")}」`),
+              ...(styled?.details ?? []),
+            ],
           };
         }
         case 10: {
@@ -697,7 +742,10 @@ export async function POST(request: Request) {
           // ふつうの字幕の見た目は字幕の工程(kind 9)で決めた物のまま。強調の見た目はAIが選んだ物
           const chosen = template
             ? {
+                // 2026-12-15: 工程5で話す人ごとの色にした時は、その縁(白)のまま
                 base: (() => {
+                  if (state.captionLook?.captionStyle === "outline" && state.captionLook.primaryColor === SPEAKER_CAPTION_EDGE && !(template.caption.style === "pill" && template.caption.box))
+                    return { fontFamily: state.captionLook.fontFamily, style: state.captionLook.captionStyle, accentColor: state.captionLook.primaryColor };
                   const plain = plainCaptionLook(template.caption, nearestCaptionColor);
                   return { fontFamily: template.caption.fontFamily, style: plain.style, accentColor: plain.accentColor };
                 })(),

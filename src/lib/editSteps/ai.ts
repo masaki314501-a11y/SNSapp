@@ -1371,3 +1371,74 @@ export const pickNormalCaptionLooks = async (input: {
       }),
   };
 };
+
+/** 工程5の、話す人を見分ける指示文。 */
+export const SPEAKERS_PROMPT = (lines: { index: number; start: number; end: number; text: string }[]) => `
+添付した動画は、人が話しているショート動画の素材です。次は、この動画の字幕の一覧です(元の動画の秒数):
+${lines.map((line) => `[${line.index}] ${seconds(line.start)}〜${seconds(line.end)}「${line.text}」`).join("\n")}
+
+それぞれの字幕を、誰が話しているかを見分けてください。声(声の高さ・話し方)と、画面の人物(口が動いている人)の両方を見て決めます。
+- 話す人には、動画で初めて話す順に "A" "B" "C" … と名前を付ける。同じ人には動画の最後まで同じ名前を使う。
+- gender: その人の性別。female(女性)か male(男性)。声でも見た目でも分からない時だけ unknown。
+- role:
+  - performer: 画面に映って話す出演者。
+  - camera: カメラマン。画面に映らず、カメラの後ろから聞こえる声。
+  - host: 司会進行。質問したり、話を回したりしている人(画面に映っていても host)。
+- how: その人をどう見分けたか(例:「画面の左の女性。口が動いている」「画面に映らない男性の声」)。短く書く。
+- lines には、一覧のすべての字幕について、番号(index)と話す人の名前(speaker)を書く。
+`.trim();
+
+/** 5. 字幕ごとに、誰が話しているかを見分ける(声と画面の人物の両方を見る)。 */
+export const identifySpeakers = async (input: {
+  absolutePath: string;
+  mimeType: string;
+  lines: { index: number; start: number; end: number; text: string }[];
+}): Promise<{
+  speakers: { id: string; gender: "female" | "male" | "unknown"; role: "performer" | "camera" | "host"; how: string }[];
+  lines: { index: number; speaker: string }[];
+}> => {
+  const part = await videoPart(client(), input.absolutePath, input.mimeType);
+  return askJson({
+    model: STEP_MODEL,
+    label: "話す人の見分け",
+    parts: [part, { text: SPEAKERS_PROMPT(input.lines) }],
+    schema: {
+      type: Type.OBJECT,
+      properties: {
+        speakers: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              id: { type: Type.STRING },
+              gender: { type: Type.STRING, enum: ["female", "male", "unknown"] },
+              role: { type: Type.STRING, enum: ["performer", "camera", "host"] },
+              how: { type: Type.STRING },
+            },
+            required: ["id", "gender", "role", "how"],
+          },
+        },
+        lines: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: { index: { type: Type.INTEGER }, speaker: { type: Type.STRING } },
+            required: ["index", "speaker"],
+          },
+        },
+      },
+      required: ["speakers", "lines"],
+    },
+    parse: z.object({
+      speakers: z.array(
+        z.object({
+          id: z.string(),
+          gender: z.enum(["female", "male", "unknown"]),
+          role: z.enum(["performer", "camera", "host"]),
+          how: z.string(),
+        })
+      ),
+      lines: z.array(z.object({ index: z.number().int(), speaker: z.string() })),
+    }),
+  });
+};
