@@ -20,7 +20,7 @@
 | 手本の型の測り方・型の版(`EXTRACT_VERSION`)・色の段階 | exactCopy/extract.ts・palette.ts・colorStandard.ts | 6 |
 | 動画全体の拡大・人の位置 | editSteps/logic.ts(framingToMatch)・stableFace.ts | 6 |
 | 字幕の位置 | route.ts の工程7 | 7 |
-| タイトル・枠・カードの見た目、Geminiへのタイトル・枠の指示文 | route.ts の工程8・exactCopy/ai.ts | 8 |
+| タイトル・枠・カードの見た目、Geminiへのタイトル・枠の指示文 | route.ts の工程8・editSteps/ai.ts | 8 |
 | 字幕の書き起こし・字幕の分け方 | route.ts の工程9・gemini/transcribeCaptions.ts | 9 |
 | 強調の選び方・強調の見た目・カードの中身 | route.ts の工程10 | 10 |
 | 効果音・強調の寄り・お辞儀の寄り | route.ts の工程11・referenceZoom.ts・zoomMeasure.ts | 11 |

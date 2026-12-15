@@ -11,7 +11,7 @@ import { estimateTextWidthPx } from "@video/shared/textWrap";
 import type { FrameFill, StepState } from "./logic";
 
 /**
- * 見た目の手本の「型」。お客様が添付した手本動画から、アプリが自動で読み取る(templateExtract.ts)。
+ * 見た目の手本の「型」。お客様が添付した手本動画から、アプリが自動で読み取る(src/lib/exactCopy/extract.ts)。
  * 型には、手本の見た目と「並べ方・出し方の決まり」だけを入れる。動画ごとに変わる物(タイトルの文言・項目の数と名前・
  * 枠に入れる画像・強調する字幕・丸を付けるカード・最後の一言の文言)は、型には入れず、今回の動画の話からAIが決める。
  * 手本と話の内容が合わない時(手本はランキングなのに話は比べる内容など)は、話の内容を優先する(route.ts の工程8)。

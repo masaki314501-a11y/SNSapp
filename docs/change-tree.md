@@ -2898,3 +2898,14 @@ AD-1 を見本の画面(同じ種類の文字を置いた1枚)で確かめた結
 - テスト1回分の時間: 167秒・120秒。Geminiは、手本の文言の読み取りが手本1本につき1回(約32円・約24円)
 - 型の置き場所: 一時フォルダー → `data/reference-templates/`
 - 指示文: 変えていない。動画は作っていない
+
+### 12/15 使っていない古い写しの2ファイルを削除した(ピース/MASAKIさん了承)
+`src/lib/exactCopy/ai.ts`(1123行)と `src/lib/editSteps/templateExtract.ts`(1354行)を削除した。2つとも読み込まれていたため、先に読み込む先を付け替えた。
+
+- `exactCopy/ai.ts` から読んでいた部品(Geminiへの接続・書体の一覧など): `extract.ts`・`reproGate.ts`・`reproTest.ts` → `editSteps/ai.ts` から読む(同じ部品)
+- `templateExtract.ts` から読んでいた `referenceIdOf`: `templateStore.ts` → `exactCopy/extract.ts` から読む
+- テスト `template.test.ts`: 読む先を `exactCopy/extract.ts` に変えた。消した部品(`countCaptionLooks`)だけを試す1件を外した。型にする1件は、今の答えの形(縦書き・色を変える言葉の欄)を足した
+- テスト `exactCopy.test.ts`(指示文に試しの動画の言葉を入れない): 消した写しの指示文2つを外し、型作りの指示文3つだけを試す。本番の `editSteps/ai.ts` の同じ名前の指示文2つには、11/23から「表側と裏側」「国旗」「口元」がある。指示文は変えていない
+- npm test: 280件中280件成功(46ファイル)。前は281件(外した1件の分)
+- 型チェック(tsc): 誤り0件
+- Gemini 0回。動画は作っていない

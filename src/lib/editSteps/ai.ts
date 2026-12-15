@@ -1314,7 +1314,7 @@ export const pickRemovals = async (input: {
   });
 };
 
-/** 見た目の手本から型を読み取る処理(templateExtract.ts)でも使う部品。 */
+/** 見た目の手本から型を読み取る処理(src/lib/exactCopy/extract.ts)でも使う部品。 */
 export { STEP_MODEL, askJson, client as geminiClient, referenceMedia, FONT_VALUES, FONT_HINTS, color as colorParse, nullableColor as nullableColorParse, colorSchema, nullableColorSchema };
 
 /** 2026-12-08 MASAKIさん: ふつうの字幕の見た目の使い分けと、色を変える大事な言葉を選ぶ指示文。 */

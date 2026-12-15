@@ -1,14 +1,13 @@
 import type { StyleReferenceFile } from "./ai";
 import type { ReferenceTemplate } from "./template";
-import { extractReferenceTemplate } from "@/lib/exactCopy/extract";
-import { referenceIdOf } from "./templateExtract";
+import { extractReferenceTemplate, referenceIdOf } from "@/lib/exactCopy/extract";
 import { passReproduction } from "@/lib/exactCopy/reproGate";
 import { noTemplate } from "@/lib/exactCopy/experimentSwitch";
 
 export { referenceIdOf };
 
 /**
- * 選んだ見た目の手本の型。手本から自動で読み取る(templateExtract.ts。同じ手本なら2回目からは覚えた物)。
+ * 選んだ見た目の手本の型。手本から自動で読み取る(src/lib/exactCopy/extract.ts。同じ手本なら2回目からは覚えた物)。
  * 手本が無い・読み取れない時は null(今まで通り、AIが手本を見て決める)。
  * 以前は手本ごとに人が測って書いた型(data/reference-templates)を使っていたが、それではお客様が添付した
  * 新しい手本に使えないため、自動で読み取る形にした(2026-11)。

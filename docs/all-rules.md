@@ -276,7 +276,7 @@
 | クセ帳 | `data/edit-examples/step-guide.md` | 型なしの時だけ | ⚠19 |
 | クセ帳を作る | `src/lib/editSteps/guidePrompt.ts` | 道具で作り直す時だけ | |
 | 言い間違いを探す | `MISTAKES_PROMPT` | 今の流れでは使わない | |
-| 前の完全模倣の指示文 | `src/lib/exactCopy/ai.ts`・`src/lib/editSteps/templateExtract.ts` | 使っていない写し。同じ名前の指示文を直す時は、`editSteps/ai.ts` と `exactCopy/extract.ts` の方を直す | |
+| 前の完全模倣の指示文 | (`src/lib/exactCopy/ai.ts`・`src/lib/editSteps/templateExtract.ts`) | 12/15に2ファイルとも削除。使われていた部品は `editSteps/ai.ts` と `exactCopy/extract.ts` から読む。本番の `TEMPLATE_OBJECTS_NOTE`・`LIBRARY_PICK_PROMPT`(`editSteps/ai.ts`)には、11/23から指示文の例に「表側と裏側」「国旗」「口元」がある(直すかは未決) | |
 
 ---
 

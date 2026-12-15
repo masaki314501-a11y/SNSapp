@@ -30,7 +30,7 @@ import {
   type ReferenceTemplate,
   type TemplateBox,
 } from "@/lib/editSteps/template";
-import { STEP_MODEL, askJson, type StyleReferenceFile } from "./ai";
+import { STEP_MODEL, askJson, type StyleReferenceFile } from "@/lib/editSteps/ai";
 import { durationOf, referenceIdOf, rgbFrameAt, measureBand, measureBandByBackground } from "./extract";
 import { alignGlyphs, colorGapRgb, edgeProfile, edgeShift, glyphsOf, hexOf, lookAt, rgbOf, splitGlyphs, type Placement, type PxBox, type Raster, type Rgb } from "./reproMeasure";
 import { withUsageTag } from "@/lib/gemini/usageLog";

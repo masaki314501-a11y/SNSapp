@@ -1,7 +1,7 @@
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { ReferenceTemplate } from "@/lib/editSteps/template";
-import type { StyleReferenceFile } from "./ai";
+import type { StyleReferenceFile } from "@/lib/editSteps/ai";
 import { referenceIdOf } from "./extract";
 import { REPRO_VERSION, TESTS_DIR, describeFinding, hashOf, runReproductionTest, type Finding, type ReproResult } from "./reproTest";
 

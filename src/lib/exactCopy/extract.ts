@@ -1,6 +1,6 @@
 /**
  * 工程順の生成で使う、見た目の手本の型の読み取り(手本の画面から測る)。
- * 古い作り方(src/lib/editSteps/templateExtract.ts)の写しから始め、直しはこちらに入れてきた。
+ * 古い作り方(src/lib/editSteps/templateExtract.ts。2026-12-15に削除)の写しから始め、直しはこちらに入れてきた。
  */
 import { REFERENCE_STORE_DIR } from "@/lib/referenceStore";
 import { Type, type Part, type Schema } from "@google/genai";
@@ -24,7 +24,7 @@ import {
   nullableColorSchema,
   referenceMedia,
   type StyleReferenceFile,
-} from "./ai";
+} from "@/lib/editSteps/ai";
 import { drawGrid, encodePng } from "@/lib/editSteps/gridImage";
 import { toPccs } from "@/lib/editSteps/pccs";
 import { colorsNotInPalette, missedLooks, ReferencePalette, RGB_RULE, snapToReference } from "./palette";

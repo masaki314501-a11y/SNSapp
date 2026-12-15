@@ -3,7 +3,7 @@ import type { ProjectSegment } from "@/lib/videoProject";
 import { EMPHASIS_PROMPT } from "./ai";
 import { framingToMatch, type StepState } from "./logic";
 import { buildTemplateObjects, CTA_STAGE_TAG, linesOf, pileCardName, pilesPictures, pileTiles, placeTemplateFills, plainCaptionLook, TEMPLATE_FILL_TAG, TOPIC_FRAME, type ReferenceTemplate } from "./template";
-import { countCaptionLooks, dominantColors, keepGlow, measureNameCenter, referenceIdOf, snapColor, strokeLooksSwapped, toReferenceTemplate, type ExtractedTemplate } from "./templateExtract";
+import { dominantColors, keepGlow, measureNameCenter, referenceIdOf, snapColor, strokeLooksSwapped, toReferenceTemplate, type ExtractedTemplate } from "@/lib/exactCopy/extract";
 
 /** テスト用の型(ランキング)。手本から読み取った形と同じ。 */
 const ranking: ReferenceTemplate = {
@@ -251,47 +251,6 @@ describe("手本から型を読み取る", () => {
     expect(snapColor("#FF0000", measured)).toBe("#FF0000");
   });
 
-  it("字幕の見た目ごとの数を画素から数える(縁の色にすぎない見た目・入れ替わっただけの見た目は数えない)", () => {
-    const width = 80;
-    const height = 30;
-    // 灰色の背景に、文字の色の太い横線を、縁の色(太さ3)で囲み、その外に影の色(太さ2)を付けた切り抜き
-    const crop = (fill: number[], edge: number[], shadow: number[] | null) => {
-      const pixels = new Uint8Array(width * height * 3);
-      for (let y = 0; y < height; y++) {
-        for (let x = 0; x < width; x++) {
-          const inside = (grow: number) => x >= 10 - grow && x < 70 + grow && y >= 12 - grow && y < 18 + grow;
-          const rgb = inside(0) ? fill : inside(3) ? edge : shadow && inside(5) ? shadow : [100, 100, 100];
-          pixels.set(rgb, (y * width + x) * 3);
-        }
-      }
-      return pixels;
-    };
-    const CYAN = [55, 180, 195];
-    const WHITE = [250, 250, 250];
-    const BLACK = [5, 5, 5];
-    const crops = new Map<string, Uint8Array>([
-      ["0.5", crop(CYAN, WHITE, BLACK)],
-      ["1.5", crop(CYAN, WHITE, BLACK)],
-      ["2.5", crop(CYAN, WHITE, BLACK)],
-      ["3.5", crop(WHITE, BLACK, null)],
-      ["4.5", new Uint8Array(width * height * 3).fill(100)],
-    ]);
-    const counted = countCaptionLooks(
-      [
-        // AIは白い字幕を多く挙げたが、実際は水色の字幕の方が多い
-        { color: "#FFFFFF", edge: "#000000", seconds: 3.5, appearsAt: [0.5, 1.5, 3.5] },
-        { color: "#30B0C0", edge: "#FFFFFF", seconds: 0.5, appearsAt: [0.5, 2.5] },
-        // 水色の字幕の、文字と縁を入れ替えて答えた物(同じ見た目)
-        { color: "#FFFFFF", edge: "#30B0C0", seconds: 1.5, appearsAt: [1.5] },
-      ],
-      crops,
-      width,
-      height
-    );
-    expect(counted.map((entry) => entry.count)).toEqual([1, 3, 0]);
-    expect(counted[1].color).toBe("#37B4C3");
-  });
-
   it("カードの中の名前の高さを、カードの下半分の文字の画素から測る", () => {
     // 白いカード(縦20〜80)の縁は灰色。下の方(縦70〜74)に黒い名前の文字、上の方に絵(赤)
     const width = 50;
@@ -358,9 +317,9 @@ describe("手本から型を読み取る", () => {
     const raw: ExtractedTemplate = {
       kind: "compare",
       face: { xPercent: 50, yPercent: 33, heightPercent: 15 },
-      caption: { topPercent: 45, xPercent: 50, maxWidthPercent: 90, charHeightPercent: 3.2, style: "outline", look, lines: 1 },
+      caption: { topPercent: 45, xPercent: 50, maxWidthPercent: 90, charHeightPercent: 3.2, style: "outline", look, lines: 1, vertical: false, accentWords: null },
       emphasisStyles: [],
-      title: { align: "center", xPercent: 31, yPercent: 12, charHeightPercent: 2.6, maxWidthPercent: 50, lines: [look, look], wording: "1行目に話題、2行目に問いかけ", band: null, intro: null },
+      title: { align: "center", xPercent: 31, yPercent: 12, charHeightPercent: 2.6, maxWidthPercent: 50, lines: [look, look], wording: "1行目に話題、2行目に問いかけ", band: null, intro: null, wordColors: [], vertical: false },
       frames: null,
       compare: {
         yPercent: 71,
