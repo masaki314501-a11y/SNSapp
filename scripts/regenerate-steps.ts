@@ -250,13 +250,23 @@ type Start = { kind: "fresh" } | { kind: "saved"; project: VideoProject; step: n
 const makeOne = async (name: string, cut: string, reference: string, output: string, start: Start) => {
   const history: { stage: string; action: string; step?: number; why?: string }[] = [];
   const redoCount: Record<number, number> = {};
-  if (start.kind === "fresh") await prepare(cut, reference);
+  // 工程ごとにかかった秒数(速くする手の前後を比べるため。12/15 内藤さん「工程ごとに何分かかるか内訳を測る」)
+  const timings: { stage: string; seconds: number }[] = [];
+  const timed = async <T>(stage: string, work: () => Promise<T>): Promise<T> => {
+    const t = Date.now();
+    try { return await work(); } finally {
+      const seconds = Math.round((Date.now() - t) / 100) / 10;
+      timings.push({ stage, seconds });
+      console.log(`  ${stage}: ${seconds}秒`);
+    }
+  };
+  if (start.kind === "fresh") await timed("準備(素材と手本を入れる)", () => prepare(cut, reference));
   if (start.kind === "saved") await loadSavedProject(start.project, start.step);
   let step = start.kind === "fresh" ? 1 : start.step;
   let reviewNo = 0;
   for (;;) {
     while (step <= LAST) {
-      try { await runStep(step); } catch (error) { throw new StepFailure(step, error instanceof Error ? error.message : String(error)); }
+      try { await timed(`工程${step}`, () => runStep(step)); } catch (error) { throw new StepFailure(step, error instanceof Error ? error.message : String(error)); }
       if (REVIEW_STEPS.includes(step)) {
         const rid = `${name}_${++reviewNo}_工程${step}`;
         const decision = await askReview(name, `工程${step}`, rid, await summarize(await loadProject(), step, rid));
@@ -271,7 +281,7 @@ const makeOne = async (name: string, cut: string, reference: string, output: str
       step++;
     }
     const project = await loadProject();
-    const rendered = await render(project);
+    const rendered = await timed("書き出し", () => render(project));
     const rid = `${name}_${++reviewNo}_書き出し`;
     const decision = await askReview(name, "書き出し後", rid, { ...(await finalSheet(rendered, rid)), 動画: rendered });
     history.push({ stage: "書き出し後", ...decision });
@@ -283,7 +293,7 @@ const makeOne = async (name: string, cut: string, reference: string, output: str
     }
     await copyFile(rendered, output);
     await writeFile(path.join(DIR, path.basename(output).replace(/\.mp4$/, ".json")), JSON.stringify(project, null, 1));
-    return { project, history };
+    return { project, history, timings };
   }
 };
 
@@ -357,11 +367,11 @@ for (const genre of genres) {
       console.log(`[${new Date().toLocaleTimeString("ja-JP")}] ${genre} ${label} 開始(工程${from}から)`);
       const fromText = from > LAST ? "書き出しだけ・" : from > 1 ? `工程${from}から・` : "";
       try {
-        const { project, history } = await makeOne(name, cut, ref, output, start);
+        const { project, history, timings } = await makeOne(name, cut, ref, output, start);
         const seconds = Math.round((Date.now() - t0) / 1000);
         const checks = (project.editSteps?.results[LAST]?.checks ?? []).filter((c) => c.status !== "ok").map((c) => ({ label: c.label, status: c.status, detail: c.detail }));
         log.push({ genre, pattern: label, status: "ok", seconds, output });
-        await writeFile(path.join(DIR, `rec1122_${name}.json`), JSON.stringify({ genre, pattern: label, seconds, output, history, checks }, null, 2));
+        await writeFile(path.join(DIR, `rec1122_${name}.json`), JSON.stringify({ genre, pattern: label, seconds, output, history, timings, checks }, null, 2));
         console.log(`  → できました(${seconds}秒) ${output}`);
         // 手本の再現テストの結果(工程3の説明の先頭)も、生成の記録に書く(2026-12-14)
         const repro = (project.editSteps?.results[stepOfKind(8)]?.details ?? []).find((d) => d.startsWith("手本の再現テスト"))?.replace(/\|/g, "/").slice(0, 160);
