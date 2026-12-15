@@ -45,7 +45,7 @@ import { captionBandHeight } from "@/lib/editSteps/logic";
 import { buildTemplateObjects, plainCaptionLook, plainTitle, effectiveKind, pileCardName, pilesPictures, placeTemplateFills, templateCaption, templateSounds, TOPIC_FRAME, type ReferenceTemplate } from "@/lib/editSteps/template";
 import { findReferenceTemplate } from "@/lib/editSteps/templateStore";
 import { gridStillsOf } from "@/lib/exactCopy/extract";
-import { collectSfxEvents, EMPHASIS_SFX, pickEmphasisSfx, placeSfx, TEAM_SFX } from "@/lib/editSteps/sfxPlan";
+import { collectSfxEvents, isEmphasisSe, pickEmphasisSfx, placeSfx } from "@/lib/editSteps/sfxPlan";
 import { figureArea, figureImageColors, figureViewBoxHeight, placeFigure, type FigureDraft, type FigureLayer } from "@/lib/editSteps/figure";
 import { faceOnScreen } from "@/lib/editSteps/screenBoxes";
 import {
@@ -843,7 +843,7 @@ export async function POST(request: Request) {
           };
         }
         case 11: {
-          // 寄りは今まで通り強調の字幕に付け、効果音は編集チームの完成動画のクセどおりに置く(sfxPlan.ts)
+          // 寄りは今まで通り強調の字幕に付け、効果音は内藤さんの分類(2026-12-15)から選んで置く(sfxPlan.ts)
           // 寄りは、手本があれば手本の寄り方に合わせる(上司の感想「寄りがえぐい」11/30。手本はほとんど寄らず、
           // 締めなどで1〜2回だけ。強調の字幕のたびに寄ると、半分近くの時間が寄っていた)。手本が無ければ今まで通り強調の字幕に付ける
           const effected = emphasisEffects(segments).segments;
@@ -852,17 +852,19 @@ export async function POST(request: Request) {
           const zoomFit = template ? applyReferenceZooms(effected, referenceZooms) : null;
           const zoomed = zoomFit ? zoomFit.segments : effected;
           const events = collectSfxEvents({ ...state, segments: zoomed }, template);
-          const { picks, byAi } = await pickEmphasisSfx(
+          const { picks, structure, byAi } = await pickEmphasisSfx(
             events,
             template?.sfxPerTenSeconds !== undefined ? { perTenSeconds: template.sfxPerTenSeconds, totalSeconds: totalSeconds(zoomed) } : undefined
           );
-          const placed = placeSfx(zoomed, events, picks);
-          // 型に手本の効果音があれば、手本と同じ音にする(手本で鳴っていない強調の種類は鳴らさない・締めと見出しの音も手本の音)
+          const placed = placeSfx(zoomed, events, picks, structure);
+          // 型に手本の効果音があれば、手本と同じ音にする(手本が全て。締めと見出しの音も手本の音)。
+          // 強調の字幕は、手本の音が見た目と結び付いた時だけ手本の音にし、結び付かない時は分類から選んだ音のまま(2026-12-15)
           const sounded = template
             ? templateSounds({ ...state, segments: placed }, template, {
-                isEmphasisSound: (id) => EMPHASIS_SFX.some((sound) => sound.id === id),
-                stepSound: TEAM_SFX.step,
-                endingSound: TEAM_SFX.ending,
+                isEmphasisSound: isEmphasisSe,
+                stepSound: structure.object,
+                endingSound: structure.closing,
+                keepUnmatched: true,
               })
             : placed;
           // 強調の字幕でも、同じ所に見出し・項目などがあればその音が鳴る(強調の音としては数えない)

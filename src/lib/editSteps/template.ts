@@ -1043,7 +1043,13 @@ const clearUnderCta = (state: StepState, template: ReferenceTemplate, from?: num
 export const templateSounds = (
   state: StepState,
   template: ReferenceTemplate,
-  sounds: { isEmphasisSound: (id: string) => boolean; stepSound: string; endingSound: string }
+  sounds: {
+    isEmphasisSound: (id: string) => boolean;
+    stepSound: string;
+    endingSound: string;
+    /** 手本の音が見た目と結び付かなかった強調を、選んだ音のままにする(2026-12-15 内藤さんの効果音の分類。前は手本の強調の音の最初の物にしていた)。 */
+    keepUnmatched?: boolean;
+  }
 ): StepState["segments"] => {
   const segments = state.segments;
   const hasStyleSounds = template.emphasisStyles.some((style) => style.sound);
@@ -1060,7 +1066,7 @@ export const templateSounds = (
     // 手本の音が結び付かなかった見た目は、手本の強調で鳴っていた音(型の強調の音のうち最初の物)を鳴らす
     // (2026-12-03 鈴木さん「SEが進歩していない」。結び付かない見た目を黙らせていて、日韓の生成が10秒あたり1.3個と、手本の2.3個より少なかった。
     // 結び付きは1秒ごとに読んだ字幕で決めていて、手本で鳴っていた強調でも結び付かないことが多い)
-    return { ...segment, emphasisSfxPresetId: style?.sound ?? fallbackSound };
+    return { ...segment, emphasisSfxPresetId: style?.sound ?? (sounds.keepUnmatched ? id : fallbackSound) };
   });
 };
 
