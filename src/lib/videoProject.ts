@@ -68,6 +68,8 @@ export type ProjectSegment = {
   captionTextColor?: string;
   /** この字幕を話している人の役(工程5が書く)。camera・host の字幕は強調せず、ネガティブ/ポジティブの振り分けにも使わない(2026-12-15 内藤さん)。 */
   captionSpeakerRole?: "performer" | "camera" | "host";
+  /** 字幕の文言は持ったまま、画面には出さない(手本が、箱を出している間は字幕を出さない時。template.ts の hideCaptionsUnderBoxes が書く)。 */
+  captionHidden?: boolean;
   zoom?: ClipZoom;
   overlays?: TextOverlay[];
   /** 利用者が差し込んだ画像(ロゴ・商品写真等)。 */

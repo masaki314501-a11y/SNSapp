@@ -175,8 +175,10 @@ export type ReferenceTemplate = {
     boxes?: TemplateBox[];
     /** 手本の札の言葉(上の箱から順。例「一般用語」「医療用語」)。札の役目をAIに伝えるためだけに使い、動画には持ち込まない。 */
     tagWords?: string[];
-    /** 手本の最後の場面(締め)には、縦に積んだ箱・札・番号が出ていない(締めの間は消す)。 */
+    /** 手本の最後の場面(締め)には、縦に積んだ箱・札・番号が出ていない。最後の話題が終わったら箱と札を消す(番号は締めまで残す)。 */
     leaveBeforeEnd?: boolean;
+    /** 手本は、箱を出している間はふつうの字幕を出さない(言葉は箱の中だけ)。箱が消えた後は字幕を出す。 */
+    hideCaptions?: boolean;
     shape: TemplateShape;
     /** カードの中身: image=比べる物の絵(名前の上)、text=話題ごとの中身の文字、none=名前だけ。 */
     content: "image" | "text" | "none";
@@ -973,7 +975,68 @@ export const placeTemplateFills = (given: StepState, template: ReferenceTemplate
   }
 
   const filled = { ...state, globalOverlays: [...base, ...texts], templateImages: images, templateShapes: marks };
-  return template.ctaStages?.length ? clearUnderCta(filled, template) : plainCtaStart !== undefined ? clearUnderCta(filled, template, plainCtaStart) : filled;
+  const cleared = template.ctaStages?.length ? clearUnderCta(filled, template) : plainCtaStart !== undefined ? clearUnderCta(filled, template, plainCtaStart) : filled;
+  return hideCaptionsUnderBoxes(cleared, template, plainCtaStart ?? ctaStageStart(cleared));
+};
+
+/**
+ * 縦に積んだ箱の手本(看護師): 最後の話題が終わったら箱と札を消し、箱が出ている間はふつうの字幕を出さない(手本どおり。2026-12-16 内藤さん
+ * 「基本字幕なしで、必要そうなところはオブジェクトを消して字幕」)。字幕の文言は消さず、描かない印(captionHidden)を付ける。
+ * 最後の話題の終わり: 最後の番号が出てから、前の話題の間隔の真ん中の長さが過ぎた後の、最初の字幕の切れ目(締めより後にはしない)。
+ */
+export const hideCaptionsUnderBoxes = (state: StepState, template: ReferenceTemplate, ctaFrom?: number): StepState => {
+  const compare = template.compare;
+  const boxes = compare?.boxes ?? [];
+  if (boxes.length === 0 || (!compare?.leaveBeforeEnd && !compare?.hideCaptions)) return state;
+  const end = totalSeconds(state);
+  const edges: number[] = [];
+  let at = 0;
+  for (const segment of state.segments) edges.push(round2((at += segment.durationInSeconds)));
+  const topicY = compare.topic?.yPercent;
+  const inBoxes = (item: { yPercent: number }) => boxes.some((box) => item.yPercent >= box.yPercent - box.heightPercent / 2 - 5 && item.yPercent <= box.yPercent + box.heightPercent / 2);
+  const isTopic = (overlay: TextOverlay) => overlay.tag === TEMPLATE_FILL_TAG && topicY !== undefined && Math.abs(overlay.yPercent - topicY) < 2;
+  const starts = [...new Set(state.globalOverlays.filter((overlay) => isTopic(overlay) || (overlay.tag === TEMPLATE_FILL_TAG && inBoxes(overlay))).map((overlay) => overlay.startOffsetSeconds ?? 0))]
+    .filter((value) => value > 0)
+    .sort((a, b) => a - b);
+  const ctaStart = ctaFrom ?? end;
+  let boxesEnd = end;
+  if (compare.leaveBeforeEnd && starts.length > 0) {
+    const topicStarts = state.globalOverlays.filter(isTopic).map((overlay) => overlay.startOffsetSeconds ?? 0).sort((a, b) => a - b);
+    const gaps = topicStarts.slice(1).map((value, i) => value - topicStarts[i]).sort((a, b) => a - b);
+    const last = topicStarts.at(-1) ?? starts.at(-1)!;
+    const target = last + (gaps.length > 0 ? gaps[Math.floor((gaps.length - 1) / 2)] : 3) - 0.3;
+    const edge = edges.find((value) => value >= target && value > starts.at(-1)!) ?? end;
+    boxesEnd = Math.min(edge, ctaStart);
+  }
+  const trim = <T extends { startOffsetSeconds?: number; durationInSeconds?: number; yPercent: number }>(item: T): T[] => {
+    const from = item.startOffsetSeconds ?? 0;
+    if (!inBoxes(item) || from >= boxesEnd - 0.01) return [item];
+    const to = item.durationInSeconds !== undefined ? from + item.durationInSeconds : Infinity;
+    return to > boxesEnd ? [{ ...item, durationInSeconds: round2(boxesEnd - from) }] : [item];
+  };
+  const boxed = boxesEnd < end - 0.01;
+  // 字幕: 箱が出ている間(箱が消える切れ目まで)の区切りは描かない
+  let edge = 0;
+  const segments = compare.hideCaptions
+    ? state.segments.map((segment) => {
+        const from = edge;
+        edge += segment.durationInSeconds;
+        const hidden = from < boxesEnd - 0.05;
+        return hidden ? { ...segment, captionHidden: true } : segment.captionHidden ? { ...segment, captionHidden: false } : segment;
+      })
+    : state.segments;
+  return {
+    ...state,
+    segments,
+    ...(boxed
+      ? {
+          globalOverlays: state.globalOverlays.flatMap((overlay) => (isTopic(overlay) ? [overlay] : trim(overlay))),
+          globalShapes: state.globalShapes.flatMap((shape) => (shape.decorative ? [shape] : trim(shape))),
+          templateShapes: state.templateShapes?.flatMap(trim),
+          templateImages: state.templateImages?.flatMap(trim),
+        }
+      : {}),
+  };
 };
 
 /**

@@ -26,6 +26,14 @@ describe("stackedLayoutOf", () => {
     expect(layout?.counter?.format).toBe("{n}/{total}問");
     // 最後の場面(締め)に札が無いので、締めの前に箱が消える
     expect(layout?.leaveBeforeEnd).toBe(true);
+    // 札が出ている場面に字幕が無いので、箱が出ている間は字幕を出さない
+    expect(layout?.hideCaptions).toBe(true);
+  });
+
+  it("札が出ている場面に字幕があれば、字幕は出す", () => {
+    const texts = nurseLike();
+    texts.push({ seconds: 5.4, part: "caption", text: "むくみは浮腫", xPercent: 50, yPercent: 40 });
+    expect(stackedLayoutOf(texts)?.hideCaptions).toBe(false);
   });
 
   it("最後の場面にも札があれば、締めの間も箱を残す", () => {

@@ -35,8 +35,10 @@ export type StackedLayout = {
   /** 名前ごとの、箱の中の言葉のおよその所(名前と同じ順)。 */
   contents: { xPercent: number; yPercent: number; seconds: number[] }[];
   counter: (Found & { format: string }) | null;
-  /** 札が手本の最後の場面に出ていない(締めの前に箱が消える)。 */
+  /** 札が手本の最後の場面に出ていない(最後の話題の後に箱が消える)。 */
   leaveBeforeEnd: boolean;
+  /** 札が出ている場面に、ふつうの字幕が1つも無い(箱が出ている間は字幕を出さない)。 */
+  hideCaptions: boolean;
 };
 
 /**
@@ -69,7 +71,9 @@ export const stackedLayoutOf = (texts: ReferenceTexts): StackedLayout | null => 
       : null;
   const lastShot = Math.max(...texts.map((item) => item.seconds));
   const leaveBeforeEnd = names.every((name) => !name.seconds.includes(lastShot));
-  return { names, contents: contents as StackedLayout["contents"], counter, leaveBeforeEnd };
+  const boxShots = new Set(names.flatMap((name) => name.seconds));
+  const hideCaptions = !texts.some((item) => item.part === "caption" && item.text && boxShots.has(item.seconds));
+  return { names, contents: contents as StackedLayout["contents"], counter, leaveBeforeEnd, hideCaptions };
 };
 
 /** 箱の中で、その色に近い画素がある行の、上の端から下の端までの高さ(px)と、左の端(px)。 */
@@ -235,6 +239,7 @@ export const measureStackedCards = async (
     boxes,
     tagWords: layout.names.map((name) => name.label),
     ...(layout.leaveBeforeEnd ? { leaveBeforeEnd: true } : {}),
+    ...(layout.hideCaptions ? { hideCaptions: true } : {}),
     shape: { fillColor: hex(plateColor), fillOpacity: 1, borderWidthPx: 0, cornerRadiusPx: 0 },
     content: "text",
     name: { fontSizePx: nameSize, look: { fontFamily: "Noto Sans JP", color: hex(nameColor) }, fromBottomPercent: 0, at: { dxPercent: median(at.map((a) => a.dxPercent)), dyPercent: median(at.map((a) => a.dyPercent)) } },

@@ -122,7 +122,8 @@ export const buildStandardVideoProps = (params: {
     // 元動画上の時刻順とは独立しているため、ここでは絶対にソートし直さない。
     clips: params.segments.map((segment) => ({
       src: params.videoPath,
-      caption: segment.caption,
+      // 字幕を出さない区切り(手本が箱を出している間など)は、文言を持ったまま描かない
+      caption: segment.captionHidden ? "" : segment.caption,
       // スキーマ側の下限(clip.durationInSeconds >= 0.3)を下回るクリップが
       // (文字起こし結果をkeepRangeで切り詰めた際の細切れ等で)保存されていると、
       // ここで弾かれないまま送信され書き出し時に検証エラーになるため、念のため底上げする。
@@ -142,7 +143,7 @@ export const buildStandardVideoProps = (params: {
       images: segment.images,
       faceBox: segment.faceBox,
       clipCaptionPosition: segment.clipCaptionPosition,
-      captionEmphasis: segment.captionEmphasis,
+      captionEmphasis: segment.captionHidden ? undefined : segment.captionEmphasis,
       clipTextStyleId: segment.clipTextStyleId,
       clipCaptionStyle: segment.clipCaptionStyle,
       clipFontSize: segment.clipFontSize,
