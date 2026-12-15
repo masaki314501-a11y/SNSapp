@@ -23,9 +23,21 @@ export const medianFace = (faces: FaceBox[]): FaceBox | null => {
   };
 };
 
+/**
+ * 保存の鍵。アプリに入れた動画は中身から名前を付けている(videos/<32桁>.mp4)ので、名前と大きさが同じなら同じ動画とみなす。
+ * 前は更新時刻も鍵に入れていて、生成のたびに素材を入れ直すと更新時刻が変わり、同じ動画を毎回3回ずつ測り直していた
+ * (12/15 速度: 1本ごとに顔の問い合わせ6回・20〜75秒)。名前が中身から付いていないファイルは、今までどおり更新時刻も見る。
+ */
+export const faceCacheKey = (absolutePath: string, info: { size: number; mtimeMs: number } | null): string => {
+  const name = path.basename(absolutePath);
+  return /^[0-9a-f]{32}\.[a-z0-9]+$/i.test(name)
+    ? `${VERSION}:${name}:${info?.size}`
+    : `${VERSION}:${absolutePath}:${info?.size}:${info?.mtimeMs}`;
+};
+
 export const stableFace = async <F extends { absolutePath: string }>(file: F, measure: (file: F) => Promise<FaceBox | null>): Promise<FaceBox | null> => {
   const info = await stat(file.absolutePath).catch(() => null);
-  const key = createHash("sha1").update(`${VERSION}:${file.absolutePath}:${info?.size}:${info?.mtimeMs}`).digest("hex");
+  const key = createHash("sha1").update(faceCacheKey(file.absolutePath, info)).digest("hex");
   const cachePath = path.join(CACHE_DIR, `${key}.json`);
   const saved = await readFile(cachePath, "utf8").then((text) => JSON.parse(text) as { face: FaceBox; measured: FaceBox[] }).catch(() => null);
   if (saved?.face) return saved.face;
