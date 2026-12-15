@@ -11,7 +11,7 @@ import { VIDEO_FPS, VIDEO_HEIGHT, VIDEO_WIDTH } from "@video/shared/constants";
 import { CAPTION_FONT_FAMILY_OPTIONS, type CaptionFontFamily, type TextOverlay } from "@video/shared/schema";
 import type { StandardVideoProps } from "@video/templates/standard/schema";
 import { estimateOverlayBox } from "@video/shared/textWrap";
-import { buildStandardVideoProps } from "@/lib/videoProject";
+import { buildStandardVideoProps } from "@/lib/standardVideoProps";
 import { getServeUrl } from "@/lib/remotion/bundle";
 import { getBrowserInstance } from "@/lib/remotion/browser";
 import { REFERENCE_STORE_DIR } from "@/lib/referenceStore";
