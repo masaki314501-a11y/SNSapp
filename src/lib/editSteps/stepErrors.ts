@@ -110,4 +110,4 @@ export const explainHttpFailure = (status: number): StepErrorInfo => {
 
 /** 画面に出す1つの文(工程の番号・名前・原因・どうすればよいか)。 */
 export const stepStopMessage = (step: number, title: string | undefined, info: StepErrorInfo): string =>
-  `工程${step}${title ? `「${title}」` : ""}で止まりました。原因: ${info.cause}。${info.advice ? `${info.advice}。` : ""}`.replace(/。。/g, "。");
+  `${step > 0 ? `工程${step}` : ""}${title ? `「${title}」` : ""}で止まりました。原因: ${info.cause}。${info.advice ? `${info.advice}。` : ""}`.replace(/。。/g, "。");

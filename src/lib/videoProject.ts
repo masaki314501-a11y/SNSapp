@@ -66,6 +66,8 @@ export type ProjectSegment = {
   captionGlowColor?: string;
   /** このクリップだけ、ふつうの字幕の字の色を変える(手本の通常テロップの2つ目の見た目など。2026-12-08 MASAKIさん)。 */
   captionTextColor?: string;
+  /** この字幕を話している人の役(工程5が書く)。camera・host の字幕は強調せず、ネガティブ/ポジティブの振り分けにも使わない(2026-12-15 内藤さん)。 */
+  captionSpeakerRole?: "performer" | "camera" | "host";
   zoom?: ClipZoom;
   overlays?: TextOverlay[];
   /** 利用者が差し込んだ画像(ロゴ・商品写真等)。 */

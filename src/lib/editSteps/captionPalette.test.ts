@@ -58,6 +58,7 @@ describe("話す人ごとの字幕の色", () => {
       4
     );
     expect(result.runColors).toEqual(["#D65C91", "#000000", "#000000", "#D65C91"]);
+    expect(result.runRoles).toEqual(["performer", "camera", "camera", "performer"]);
     expect(result.speakers.map((speaker) => [speaker.id, speaker.count])).toEqual([["Y", 2], ["X", 2]]);
     expect(speakerColorName(result.mainColor)).toBe("ピンク");
   });

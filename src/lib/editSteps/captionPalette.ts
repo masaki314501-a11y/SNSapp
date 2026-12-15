@@ -101,6 +101,8 @@ export const speakerColorsOf = (
   referenceColor?: string | null
 ): {
   runColors: string[];
+  /** 字幕のかたまりごとの、話す人の役。 */
+  runRoles: SpeakerRole[];
   speakers: (Speaker & { how: string; color: string; count: number })[];
   mainColor: string;
 } => {
@@ -120,5 +122,7 @@ export const speakerColorsOf = (
   for (const id of runSpeakers) counts.set(id, (counts.get(id) ?? 0) + 1);
   const speakers = ordered.map((speaker) => ({ ...speaker, color: colors.get(speaker.id) ?? "#33B3C7", count: counts.get(speaker.id) ?? 0 }));
   const main = [...speakers].sort((a, b) => b.count - a.count)[0];
-  return { runColors, speakers, mainColor: main?.color ?? "#33B3C7" };
+  const roleOfId = new Map(ordered.map((speaker) => [speaker.id, speaker.role]));
+  const runRoles = runSpeakers.map((id) => roleOfId.get(id) ?? "performer");
+  return { runColors, runRoles, speakers, mainColor: main?.color ?? "#33B3C7" };
 };

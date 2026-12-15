@@ -123,6 +123,14 @@ describe("強調の字幕のネガティブ/ポジティブ(12/15)", () => {
       ["安いです", "positive"],
     ]);
   });
+
+  it("カメラマン・司会進行の字幕は、強調になっていても振り分けの音を付けない", async () => {
+    const { collectSfxEvents } = await import("./sfxPlan");
+    const seg = (key: string, captionSpeakerRole: string) =>
+      ({ key, durationInSeconds: 2, caption: key, startFromSeconds: 0, captionAnimation: "pop", captionSpeakerRole, captionEmphasis: { band: false, textStyleId: "creative-057" } }) as never;
+    const state = { segments: [seg("痛いですか", "camera"), seg("司会です", "host"), seg("悪化します", "performer")], globalOverlays: [], globalShapes: [], frameFills: [] } as never;
+    expect(collectSfxEvents(state, null).map((event) => event.text)).toEqual(["悪化します"]);
+  });
 });
 
 describe("締めの段の間の効果音", () => {

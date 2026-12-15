@@ -69,6 +69,37 @@ export class StepStopError extends Error {
   }
 }
 
+/** 工程の前に型を用意する所の名前(止まった時の画面に出す)。 */
+export const TEMPLATE_PREP_TITLE = "手本から型を用意する";
+
+/**
+ * 工程1〜7を始める前に、見た目の手本の型を用意する(2026-12-15 内藤さん)。
+ * 保存があれば読み直し、作り方が変わっていたら測り直し、無ければ新しく測って、再現テストまで済ませる。
+ * 合わない時は ReproStopError(画面に「違いを承知で進む」を出す)、ほかの誤りは StepStopError(工程の番号は0)。
+ */
+export const prepareTemplate = async (project: VideoProject, signal?: AbortSignal): Promise<string> => {
+  const response = await fetch("/api/prepare-template", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal,
+    body: JSON.stringify({ styleReferences: (project.styleReferences ?? []).map((reference) => reference.path) }),
+  }).catch((error: unknown) => {
+    if (signal?.aborted) throw error;
+    throw new StepStopError(0, TEMPLATE_PREP_TITLE, explainHttpFailure(0));
+  });
+  const json = (await response.json().catch(() => null)) as ({ ok?: boolean; note?: string; error?: string; code?: string; referencePath?: string } & Partial<StepErrorInfo>) | null;
+  if (json?.code === "repro-mismatch" && json.referencePath) throw new ReproStopError(json.error ?? "手本の再現テストが合いませんでした", json.referencePath);
+  if (!response.ok || !json?.ok) {
+    const info: StepErrorInfo = json?.cause
+      ? { cause: json.cause, advice: json.advice ?? "", detail: json.detail }
+      : json?.error
+        ? { cause: json.error.replace(/[。\s]+$/, ""), advice: "", detail: `返事の番号 ${response.status}` }
+        : explainHttpFailure(response.status);
+    throw new StepStopError(0, TEMPLATE_PREP_TITLE, info);
+  }
+  return json.note ?? "";
+};
+
 /** 再現テストで残った違いを承知で進む印を付ける。 */
 export const acceptReproMismatch = async (referencePath: string): Promise<void> => {
   const response = await fetch("/api/reference-test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ referencePath }) });

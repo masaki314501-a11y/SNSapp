@@ -198,13 +198,9 @@ export async function POST(request: Request) {
     ).flatMap((pair) => (pair.file ? [{ referencePath: pair.referencePath, file: pair.file }] : []));
   const resolveReferences = async () => (await resolvePairs()).map((pair) => pair.file);
 
-  // 型は先に作っておく: 工程1の時に読み始めておき(待たない)、型を使う工程(6〜)ではその型を使う。
+  // 型は、工程1〜7を始める前に用意しておく(2026-12-15 内藤さん。/api/prepare-template。前は工程1で読み始め、工程2で待っていた)。
+  // 型を使う工程(6〜)では、用意した型を使う(アプリの中で覚えている物。無ければ保存から読む)。
   // 同じ手本・同じ型の版なら、前に自動で測った型を保存から読む(2026-12-02 内藤さん。費用を下げるため)。手で直した凍結の型は使わない(2026-11-30)
-  if (step === 1) {
-    void resolvePairs()
-      .then((pairs) => findReferenceTemplate(pairs.map((pair) => pair.file), pairs.map((pair) => pair.referencePath), { fresh: true }))
-      .catch(() => null);
-  }
   // 見た目の手本の型(手本から自動で読み取った見た目・並べ方・出し方)。あれば工程6〜10は型どおりにし、AIには中身だけを決めてもらう。
   // 読み取りには時間がかかるので、型を使う工程(6〜14)の時だけ読む(同じ手本なら2回目からは覚えた物)
   let template: ReferenceTemplate | null = null;
@@ -593,7 +589,9 @@ export async function POST(request: Request) {
             );
             const next = [...captioned];
             runs.forEach((run, index) => {
-              for (const i of run.indexes) next[i] = { ...next[i], captionTextColor: result.runColors[index] };
+              // 話す人の役も残す(工程6で、カメラマン・司会進行の字幕を強調しないため)。同じ色の人は同じ役
+              const role = result.runRoles[index] ?? "performer";
+              for (const i of run.indexes) next[i] = { ...next[i], captionTextColor: result.runColors[index], captionSpeakerRole: role };
             });
             return { segments: next, ...result, failed: !answer };
           })() : null;
@@ -741,6 +739,8 @@ export async function POST(request: Request) {
             textStyles: TEXT_STYLE_CHOICES,
             // 2026-12-13 ピースさん: 手本のふつうの字幕が板の上の字なら、用語なども手本と同じ板の中に出す(強調にしない)
             plateCaptions: template?.caption.style === "pill" && Boolean(template.caption.box),
+            // 2026-12-15 内藤さん: カメラマン・司会進行の字幕は強調しない(黒い字+白い縁のまま。ネガティブ/ポジティブの振り分けも演者の字幕だけ)
+            staffIndexes: withCaption.flatMap((segment, index) => (segment.captionSpeakerRole === "camera" || segment.captionSpeakerRole === "host" ? [index] : [])),
           });
           // 2026-12-08 MASAKIさん: 強調の数に上限は決めない(12/7 の「字幕の1割まで」は外した)。不要な強調を付けないことは指示文のまま
           const picks = allPicks;

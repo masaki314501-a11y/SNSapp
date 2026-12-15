@@ -257,6 +257,8 @@ export const collectSfxEvents = (state: StepState, template: ReferenceTemplate |
   });
   // 強調の字幕(同じ字幕の続きは除く)
   state.segments.forEach((segment, i) => {
+    // カメラマン・司会進行の字幕は強調しないが、強調になっていても、ネガティブ/ポジティブの音は付けない(2026-12-15 内藤さん)
+    if (segment.captionSpeakerRole === "camera" || segment.captionSpeakerRole === "host") return;
     if (segment.captionEmphasis && segment.captionAnimation !== "none" && segment.caption.trim()) push(starts[i], "強調", segment.caption.replace(/\n/g, ""), textStyleTone(segment.captionEmphasis.textStyleId));
   });
   // 締めの段が出ている間は、見出し・項目などは画面に出ないので鳴らさない(締めの音だけ)
