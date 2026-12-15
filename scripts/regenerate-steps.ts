@@ -342,18 +342,27 @@ const savedProjectFor = async (genre: string): Promise<VideoProject | null> => {
 };
 
 const genres = (await readdir(ROOT, { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name).filter((n) => !process.env.ONLY || n.normalize("NFC").includes(process.env.ONLY.normalize("NFC"))).sort();
-const finished = (dir: string) => listMedia(path.join(ROOT, dir, "動画食わせた")).then((l) => l.filter((f) => /\.(mp4|mov)$/i.test(f))[0]);
+// 手本・カットのフォルダー名は、タイトルによって違う(2026-12-16 「手本動画が違う動画」の新しい2タイトルは「手本動画」「手本」「カット」)
+const firstVideoIn = async (dir: string, names: string[]) => {
+  for (const name of names) {
+    const found = (await listMedia(path.join(dir, name))).filter((f) => /\.(mp4|mov)$/i.test(f))[0];
+    if (found) return found;
+  }
+  return undefined;
+};
+const finished = (dir: string) => firstVideoIn(path.join(ROOT, dir), ["動画食わせた", "手本動画", "手本"]);
 for (const genre of genres) {
   const dir = path.join(ROOT, genre);
-  const cut = (await listMedia(path.join(dir, "カット動画")))[0];
+  const cut = await firstVideoIn(dir, ["カット動画", "カット"]);
   if (!cut) { console.log(`[${genre}] カット動画がありません`); continue; }
-  if (!(await finished(genre))) { console.log(`[${genre}] 動画食わせたが無いのでとばします`); continue; }
+  if (!(await finished(genre))) { console.log(`[${genre}] 手本(動画食わせた・手本動画・手本)が無いのでとばします`); continue; }
   for (const other of [genre]) {
     const ref = await finished(other);
     if (!ref) continue;
     const label = `手本＝${path.basename(ref).replace(/\.[^.]+$/, "")}`;
     const name = `${genre}_${label}`;
     const output = path.join(dir, "生成動画", `${name}_工程順${process.env.EC_TAG ?? ""}.mp4`);
+    await mkdir(path.dirname(output), { recursive: true });
     if (await stat(output).catch(() => null)) { log.push({ genre, pattern: label, status: "skip", output }); await save(); continue; }
     let start: Start = { kind: "fresh" };
     if (FROM_STEP > 1) {
