@@ -233,6 +233,7 @@ export const measureStackedCards = async (
   return {
     row: { yPercent: round2((boxes[0].yPercent + boxes[boxes.length - 1].yPercent) / 2), heightPercent: boxes[0].heightPercent, leftPercent: round1(left), rightPercent: round1(right), gapPercent: 0 },
     boxes,
+    tagWords: layout.names.map((name) => name.label),
     ...(layout.leaveBeforeEnd ? { leaveBeforeEnd: true } : {}),
     shape: { fillColor: hex(plateColor), fillOpacity: 1, borderWidthPx: 0, cornerRadiusPx: 0 },
     content: "text",

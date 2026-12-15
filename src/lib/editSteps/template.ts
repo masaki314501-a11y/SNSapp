@@ -173,6 +173,8 @@ export type ReferenceTemplate = {
      * 名前(札)は箱の左上の外、中身の文字は箱の真ん中に出す。
      */
     boxes?: TemplateBox[];
+    /** 手本の札の言葉(上の箱から順。例「一般用語」「医療用語」)。札の役目をAIに伝えるためだけに使い、動画には持ち込まない。 */
+    tagWords?: string[];
     /** 手本の最後の場面(締め)には、縦に積んだ箱・札・番号が出ていない(締めの間は消す)。 */
     leaveBeforeEnd?: boolean;
     shape: TemplateShape;

@@ -602,7 +602,12 @@ type TemplateObjectsInput = {
   hasCta: boolean;
   /** 行ごとの、色を変える言葉の役目(手本の行の中で、一部の言葉だけ色が違う時)。 */
   titleParts?: string[][];
+  /** 手本のカードが、上下に積んだ箱の時の札の言葉(上から)。 */
+  stackedTags?: string[];
 };
+
+/** 札の言葉の並び(「一般用語」「医療用語」)。 */
+const tagList = (tags: string[]) => (tags.length > 0 ? tags.map((tag) => `「${tag}」`).join("・") : "(読めていない)");
 
 /** タイトルの行の中で色を変える言葉の、印の付け方(手本に色を変える言葉がある時だけ)。 */
 const titlePartsNote = (parts: string[][] | undefined): string => {
@@ -619,7 +624,8 @@ export const TEMPLATE_OBJECTS_NOTE = (template: TemplateObjectsInput) => `
 - title: 手本と同じ${template.titleLines}行で書く(行の切れ目に改行\\nを入れる。言葉の途中で切らない)。各行は言葉として完結させ、最後の行も「歯の」のように助詞(の・は・を・に・が・と)で終わらせない(タイトル全体で何の話かが分かる文にする。例「矯正した方がいい\\n歯の症状」)。${template.wording ? `言い回しの形も手本に合わせる(手本の形: ${template.wording})。手本の文言・題材は持ち込まず、今回の動画で話している内容で書く。` : ""}${titlePartsNote(template.titleParts)}
 - layout: 今回の動画の話の内容から選ぶ。手本の出し方は「${{ ranking: "ranking(ランキングの枠)", compare: "compare(比べるカード)", none: "none(枠なし)" }[template.kind]}」。
   話の内容が手本の出し方に合う時はそれを選ぶ。合わない時(手本はランキングなのに、話は2つを比べている等)は、話の内容に合う物を選ぶ(話の内容を優先する)。${template.kind === "compare" ? `
-  手本の compare は「2つの組のカードに、話に出てくる物を分けて見せる」形も含む(例: 向いている人/向いていない人、すぐ受診/早めに受診)。今回の話に出てくる物を2つの組に分けられるなら compare を選び、titleでもその2つの組が分かるようにする。` : ""}
+  手本の compare は「2つの組のカードに、話に出てくる物を分けて見せる」形も含む(例: 向いている人/向いていない人、すぐ受診/早めに受診)。今回の話に出てくる物を2つの組に分けられるなら compare を選び、titleでもその2つの組が分かるようにする。` : ""}${template.kind === "compare" && template.stackedTags ? `
+  この手本のカードは左右ではなく、上下に積んだ箱です(手本の札: 上から${tagList(template.stackedTags)})。話題(言葉・物)ごとに、同じ物の2つの言い方・見方を上下の箱に並べて見せます(例: 一般用語/医療用語、略語/意味)。今回の話が、話題ごとに2つの言い方・見方を並べられる内容なら compare を選び、frameCount は箱の数(${template.stackedTags.length || 2})にする。` : ""}
 - frameCount: ranking なら挙げる項目の数(順位の数)。compare なら比べている物の数(2〜4。表側と裏側なら2)。
 ${template.hasCta
   ? `- cta: 動画の最後に出す一言(手本と同じ役目の、見ている人への案内。例: 予約・相談・フォローへの誘い)。全角24文字以内、改行\\nを1つまで。
@@ -797,6 +803,8 @@ export type PlacedObjects =
       marker?: boolean;
       /** 画面の上に出しているタイトルの文字(カードの並びをタイトルの順に合わせるため)。 */
       title?: string;
+      /** カードが左右ではなく上下に積んだ箱(看護師の手本)。tags は手本の札の言葉(上から)。 */
+      stacked?: { tags: string[] };
     }
   | { kind: "figure"; idea: string; viewBoxHeight: number; base: FigureLayer }
   | { kind: "none" };
@@ -805,6 +813,27 @@ export type PlacedObjects =
 const COMPARE_TOPIC_FRAME = 9;
 
 const objectsSection = (objects: PlacedObjects): string => {
+  if (objects.kind === "frames" && objects.layout === "compare" && objects.stacked) {
+    const n = objects.frameCount;
+    return `
+画面の中ほどに、箱が${n}つ上下に積まれています(上から1〜${n})。それぞれの箱の左上には札(短い言葉)が付き、箱の中には話題ごとの言葉が入れ替わって出ます。
+手本の札は上から${tagList(objects.stacked.tags)}で、1つの話題(言葉・物)の、${n}つの言い方・見方を上下に並べていました。
+- まず箱ごとに札を答えてください(frame: 箱の番号、index: 1(札は動画の始めから出ます)、label: 札の言葉を全角6文字以内で)。
+  札は、今回の話の中身で上下に並べる物の種類にする(例: 略語の話なら「略語」「意味」)。手本の札の言葉がそのまま合う時だけ、手本の言葉にする。
+- 続けて話題ごとに、箱ごとの言葉を答えてください(frame: 箱の番号、index: その言葉を言う字幕の番号、label: その言葉だけを全角8文字以内で)。
+  上の箱と下の箱は、同じ話題の言葉にする。話の中で言っていない言葉は入れない。
+  ある箱の言葉を話の中で言っていない話題(例: 略語だけ言って「分かる方は」と見ている人に問いかけて終わる話題)は、その箱は答えない(空のまま出します)。問いかけや案内の言葉を箱に入れない。${
+      objects.topicHeading
+        ? `
+また、画面の上には今が何番目の話題かの番号が出ます。話題が変わるごとに、
+- frame: ${COMPARE_TOPIC_FRAME}(番号)
+- index: その話題を話し始める字幕の番号
+- label: 話題の名前を全角8文字以内で(番号の文字はこちらで手本の形にします)
+も frameItems に答えてください。`
+        : ""
+    }
+正解の印(丸)は付けません。figureItems は空の配列で答えてください。`;
+  }
   if (objects.kind === "frames" && objects.layout === "compare") {
     const n = objects.frameCount;
     const sides = n === 2 ? "左(1)・右(2)" : `左から1〜${n}`;
@@ -1124,7 +1153,9 @@ export const pickEmphasis = async (input: {
   const frameItems = result.frameItems.flatMap((item) => {
     const index = item.index - 1;
     const label = [...item.label.replace(/\s+/g, "")].slice(0, 8).join("");
-    const usedKey = isCompare ? `${item.frame}:${index}` : String(item.frame);
+    // 上下に積んだ箱は、札(箱の1つ目)と1つ目の話題の言葉が同じ字幕の番号になってもよい
+    const stackedName = isCompare && input.objects.kind === "frames" && Boolean(input.objects.stacked) && !perFrame.get(item.frame);
+    const usedKey = isCompare ? `${item.frame}:${index}${stackedName ? ":札" : ""}` : String(item.frame);
     const isTopic = topicAllowed && item.frame === COMPARE_TOPIC_FRAME;
     if (!isTopic && (item.frame < 1 || item.frame > frameCount)) return [];
     if (used.has(usedKey)) return [];

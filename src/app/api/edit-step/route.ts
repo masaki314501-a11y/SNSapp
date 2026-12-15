@@ -404,6 +404,7 @@ export async function POST(request: Request) {
                   wording: template.title.wording,
                   hasCta: Boolean(template.cta),
                   titleParts: template.title.lines.map((line) => (line.parts ?? []).map((part) => part.role)),
+                  ...(template.compare?.boxes?.length ? { stackedTags: template.compare.tagWords ?? [] } : {}),
                 }
               : undefined,
           });
@@ -727,6 +728,7 @@ export async function POST(request: Request) {
                 cardContent: template.compare.content,
                 pile: pilesPictures(template.compare),
                 marker: Boolean(template.compare.marker),
+                ...(template.compare.boxes?.length ? { stacked: { tags: template.compare.tagWords ?? [] } } : {}),
                 // 画面の上にずっと出ている文字(タイトル)
                 title: state.globalOverlays
                   .filter((overlay) => overlay.yPercent < 30 && !overlay.tag && !overlay.durationInSeconds)
