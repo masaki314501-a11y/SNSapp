@@ -42,6 +42,8 @@ const OBJECT_SHADOW = "0 4px 12px rgba(0,0,0,0.5)";
 
 // 全体フェードイン/アウトの長さ(フレーム数)。
 const FADE_FRAMES = 15;
+/** 効果音を、次のテロップに切り替わるまでに小さくしていく長さ(秒)。 */
+const SFX_FADE_OUT_SECONDS = 0.3;
 
 export const StandardVideo: React.FC<StandardVideoProps> = ({
   hook,
@@ -195,11 +197,21 @@ export const StandardVideo: React.FC<StandardVideoProps> = ({
         />
       ) : null}
 
-      {sfx?.map((clip, index) => (
-        <Sequence key={index} from={Math.round(clip.startFromSeconds * VIDEO_FPS)} layout="none">
-          <Audio src={resolveClipSrc(clip.src)} volume={clip.volume} />
-        </Sequence>
-      ))}
+      {sfx?.map((clip, index) => {
+        const from = Math.round(clip.startFromSeconds * VIDEO_FPS);
+        // 次のテロップに切り替わるまでに、音を消しきる(最後の0.3秒で小さくする)
+        const until = clip.fadeOutEndSeconds !== undefined ? Math.round(clip.fadeOutEndSeconds * VIDEO_FPS) - from : undefined;
+        if (until !== undefined && until <= 0) return null;
+        const fadeFrames = until !== undefined ? Math.max(1, Math.min(Math.round(SFX_FADE_OUT_SECONDS * VIDEO_FPS), until)) : 0;
+        return (
+          <Sequence key={index} from={from} durationInFrames={until} layout="none">
+            <Audio
+              src={resolveClipSrc(clip.src)}
+              volume={(frame) => (until === undefined ? clip.volume : clip.volume * Math.min(Math.max((until - frame) / fadeFrames, 0), 1))}
+            />
+          </Sequence>
+        );
+      })}
     </AbsoluteFill>
   );
 };

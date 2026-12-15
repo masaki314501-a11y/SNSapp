@@ -473,6 +473,11 @@ export const sfxClipSchema = z.object({
     .min(0)
     .describe("書き出し後の動画上でこの効果音を鳴らし始める秒数"),
   volume: z.number().min(0).max(2).default(1),
+  /**
+   * この秒(書き出し後の動画上)までに音を消しきる。次のテロップに切り替わる時。省略時は最後まで鳴らす。
+   * 2026-12-15 内藤さん: 効果音は、次のテロップに切り替わるまでにフェードアウトさせる。
+   */
+  fadeOutEndSeconds: z.number().min(0).optional(),
 });
 
 export type SfxClip = z.infer<typeof sfxClipSchema>;

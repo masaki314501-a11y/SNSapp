@@ -33,6 +33,33 @@ const emphasisSfx = (segments: ProjectSegment[]) => {
 };
 
 /**
+ * テロップが切り替わる秒(完成動画の上)。前のクリップと字幕の文が違うクリップの頭。
+ * 字幕が消える所(空の字幕のクリップの頭)も切り替わりに数える。
+ */
+export const captionSwitchSeconds = (segments: ProjectSegment[]): number[] => {
+  const switches: number[] = [];
+  let start = 0;
+  let previous: string | undefined;
+  for (const segment of segments) {
+    const text = segment.caption.trim();
+    if (previous !== undefined && text !== previous) switches.push(start);
+    previous = text;
+    start += Math.max(segment.durationInSeconds, 0.3);
+  }
+  switches.push(start);
+  return switches;
+};
+
+/**
+ * 効果音を、鳴り始めた後の最初のテロップの切り替わりまでに消しきる(2026-12-15 内藤さん)。
+ * 切り替わりの直前(0.05秒以内)に鳴り始めた音は、その次の切り替わりまで鳴らす。AIナレーションは切らない。
+ */
+export const withCaptionFadeOut = <T extends { startFromSeconds: number }>(clip: T, switches: number[]): T & { fadeOutEndSeconds?: number } => {
+  const end = switches.find((seconds) => seconds > clip.startFromSeconds + 0.05);
+  return end === undefined ? clip : { ...clip, fadeOutEndSeconds: end };
+};
+
+/**
  * 編集状態(クリップ・スタイル・SE/BGM)からレンダー用のStandardVideoPropsを組み立てる。
  * 編集画面(未保存の最新state)と書き出し画面(localStorageから読み込んだVideoProject)の
  * 両方から同じ形で呼べるよう、個別フィールドを受け取る形にしている。
@@ -81,6 +108,7 @@ export const buildStandardVideoProps = (params: {
   const narratedSegmentKeys = params.muteOriginalUnderNarration
     ? new Set(params.sfxClips.flatMap((clip) => (clip.narrationSegmentKey ? [clip.narrationSegmentKey] : [])))
     : new Set<string>();
+  const switches = captionSwitchSeconds(params.segments);
   // 字幕以外の置く物は、編集画面のガイドの内側の線(四方10%)からはみ出さないよう、まとめて寄せてから描く
   return fitIntoGuide({
     globalImages: params.globalImages && params.globalImages.length > 0 ? params.globalImages : undefined,
@@ -136,14 +164,12 @@ export const buildStandardVideoProps = (params: {
       captionWordHighlightColor: params.captionWordHighlightColor,
     },
     sfx: [
-      ...params.sfxClips.map((clip) => ({
-        src: clip.src,
-        label: clip.label,
-        startFromSeconds: clip.startFromSeconds,
-        volume: clip.volume,
-      })),
+      ...params.sfxClips.map((clip) => {
+        const sound = { src: clip.src, label: clip.label, startFromSeconds: clip.startFromSeconds, volume: clip.volume };
+        return clip.narrationSegmentKey ? sound : withCaptionFadeOut(sound, switches);
+      }),
       // 字幕を強調したクリップの効果音は、クリップの頭で鳴らす(クリップを並べ替えても付いていくよう、ここで秒数を出す)
-      ...emphasisSfx(params.segments),
+      ...emphasisSfx(params.segments).map((sound) => withCaptionFadeOut(sound, switches)),
     ].slice(0, MAX_SFX_CLIPS),
     bgm: params.bgm
       ? {

@@ -43,15 +43,23 @@ import { usageBetween, type Usage } from "./reproUsage";
  * 3. 手本の画面と重ねて、色・位置・大きさ・縁・影・消える時・字幕の幅と位置を数字で比べる。
  * 4. 違った分だけ型の数字を自動で直し、もう一度試す(MAX_TESTS回まで)。合わなければ本番に進ませない(reproGate.ts)。
  */
-export const REPRO_VERSION = 1;
+export const REPRO_VERSION = 2;
+/** 手本の文言を読んだ答えの版(合格ラインを変えても、文言は読み直さない)。 */
+const TEXTS_VERSION = 1;
 /** テストの回数の上限。 */
 const MAX_TESTS = 6;
 /** 手本と同じとみなす差。 */
-export const LIMITS = { xPercent: 1, yPercent: 0.6, size: 0.05, color: 60, edgeRatio: 0.4, edgePx: 3, rectPercent: 0.8, seconds: 0.6 } as const;
+// 2026-12-15 内藤さん「合格ラインを上げる。精度がかなり高くないと合格にしない」で狭くした(前は 横1・縦0.6・大きさ0.05・色60・縁の比0.4・縁3px・四角0.8・秒0.6)
+export const LIMITS = { xPercent: 0.7, yPercent: 0.4, size: 0.03, color: 40, edgeRatio: 0.25, edgePx: 2, rectPercent: 0.5, seconds: 0.4 } as const;
 /** 重なりの良さがこれより低い時は、字の形・文言・場所のどれかが違っていて、数字を比べられない。 */
 const MIN_SCORE = 0.5;
-/** 重なりの良さがこれより低い時は、書体を描き比べる。 */
+/** 重なりの良さがこれより低い時は、字を分けて置き直してみる。 */
 const FONT_RETRY_SCORE = 0.72;
+/**
+ * 字の形(書体)が手本と同じとみなす重なりの良さ。これより低いと「違う」にする(2026-12-15 内藤さん。
+ * 前は書体を合否に入れておらず、この症状の手本でタイトルが丸い書体のまま「違い0」で通っていた)。
+ */
+export const SHAPE_PASS = 0.8;
 
 const round1 = (v: number) => Math.round(v * 10) / 10;
 const round2 = (v: number) => Math.round(v * 100) / 100;
@@ -430,6 +438,7 @@ const compareText = (part: string, m: TextMeasure, options: { otherColors?: stri
     row("字の大きさ", `描いた字の${Math.round(sizeOf(m) * 100)}%`, "100%", Math.abs(sizeOf(m) - 1) <= LIMITS.size),
     row("幅", `${round1(width * m.span)}%`, `${round1(width)}%`, Math.abs(m.span - 1) * width <= 3),
     row("字の色", hexOf(m.ink), hexOf(m.drawn.ink), inkGap <= LIMITS.color),
+    row("字の形(書体)", `重なりの良さ${SHAPE_PASS}以上`, `${round2(m.score)}`, m.score >= SHAPE_PASS),
   ];
   if (!options.plate) {
     const bothEdges = m.edge && m.drawn.edge;
@@ -599,14 +608,18 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
   };
   /** 字の形が手本とよく重ならない所は、使える書体を全部で描き比べ、はっきり良く重なる書体があれば型をそれにする。 */
   const swapFont = async (part: string, score: number, current: string | undefined, draw: (font: CaptionFontFamily) => Promise<TextMeasure | null>, apply: (font: CaptionFontFamily) => void) => {
-    if (score >= FONT_RETRY_SCORE || params.fontsTried.has(part)) return;
+    // 2026-12-15: 重なりが良く見えても、毎回すべての書体で描き比べる(丸い書体でも0.72を超えて、試さないまま残っていた)
+    if (params.fontsTried.has(part)) return;
     params.fontsTried.add(part);
     let best = { font: current as CaptionFontFamily, score };
+    const tried: string[] = [`${current ?? "決まっていない"} ${round2(score)}`];
     for (const { value } of CAPTION_FONT_FAMILY_OPTIONS) {
       if (value === current) continue;
       const m = await draw(value).catch(() => null);
+      tried.push(`${value} ${m ? m.score : "測れない"}`);
       if (m && m.score > best.score) best = { font: value, score: m.score };
     }
+    console.info(`[再現テスト] ${part}の書体の描き比べ: ${tried.join("・")}`);
     if (best.font === current || best.score < score + 0.04) return;
     apply(best.font);
     change(`${part}の書体 ${current ?? "決まっていない"} → ${best.font}(重なりの良さ ${round2(score)} → ${best.score})`);
@@ -1208,7 +1221,7 @@ const runTests = async (params: { template: ReferenceTemplate; file: StyleRefere
     },
   };
   const times = testTimes(duration);
-  const textsFile = path.join(TESTS_DIR, `${referenceId}_文言_v${REPRO_VERSION}.json`);
+  const textsFile = path.join(TESTS_DIR, `${referenceId}_文言_v${TEXTS_VERSION}.json`);
   const savedTexts = await readFile(textsFile, "utf8").then((text) => textsParse.parse({ items: JSON.parse(text) }).items).catch(() => null);
   const texts = savedTexts ?? (await readTexts(file, times));
   if (!savedTexts) await writeFile(textsFile, JSON.stringify(texts, null, 1));
