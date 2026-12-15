@@ -57,7 +57,7 @@ the browser」になって書き出せなかった。サーバーで変換する
 - 2026-12-15(内藤さん): 工程を続けて自動で流す「AIで自動編集する」(`runAllSteps`・`runStepsFrom`)は消した。一括で走らせると途中のズレに気づけず精度が落ちるため。
   工程10の「要修正」も、自動ではやり直さず、直す工程のページへ戻るボタン(`RETRY_STEP_BY_CHECK` で選ぶ)だけを出す。
   開発用の道具 `scripts/regenerate-steps.ts` は、画面のボタンを1工程ずつ押す作りなので残している。
-- 工程の中身・AIへの指示文の全文は、アプリ内の「工程ごとの指示文」(`public/docs/edit-steps-summary.html`・`edit-steps-full.html`)にまとめてある。
+- 工程の中身・AIへの指示文の全文は、アプリ内の「工程ごとの指示文」(`public/docs/edit-steps-summary.html`・`edit-steps-full.html`)にまとめてある。指示文を変えたら `node_modules/.bin/vite-node --config vitest.config.ts scripts/build-prompt-pages.ts` で作り直す(本物の処理を動かして送る直前の文を写し取る。Geminiは呼ばず、通信は全部その場で受け止める)。
 - 設定: 長さの上限(工程8のページ。空なら動画の長さのまま)・どこに出す動画か(工程10のページ。TikTok/広告)。左上のタイトルはAIが決める(編集画面で直せる)。
 
 **工程14(チェック項目)**: 自動で満たした項目は出さず、直す必要がある項目(要修正)と目で確かめる項目だけを出す。

@@ -1,317 +1,266 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AIへの指示文とルールの全文</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=BIZ+UDGothic&display=swap">
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AIへの指示文の全文</title>
 <style>
-/* layout: 1段組の点検用リスト。目次 → AIへの指示文(AI-番号) → 共通の決まり(C-番号) → ルール(R-番号) */
-:root {
-  --bg: #F6F2EA; --surface: #FBF9F4; --fg: #23201B; --muted: #57514A; --line: #DDD5C8;
-  --accent: #B4432A; --accent-soft: #F3E2DA; --ai: #8A4B0C; --ai-soft: #F5ECD5;
-  --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Noto Sans JP", sans-serif;
-  --font-mono: "BIZ UDGothic", "Osaka-Mono", monospace;
-}
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #141917; --surface: #1C2220; --fg: #E6ECE9; --muted: #A2ADA8; --line: #2F3835;
-  --accent: #6CC9B5; --accent-soft: #1E3A33; --ai: #F0B676; --ai-soft: #3A2A18; color-scheme: dark; } }
-:root[data-theme="dark"] {
-  --bg: #141917; --surface: #1C2220; --fg: #E6ECE9; --muted: #A2ADA8; --line: #2F3835;
-  --accent: #6CC9B5; --accent-soft: #1E3A33; --ai: #F0B676; --ai-soft: #3A2A18; color-scheme: dark; }
-body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.75; }
-.wrap { max-width: 820px; margin: 0 auto; padding-block: 40px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 28px; }
-h1 { font-size: 26px; font-weight: 900; margin: 0; text-wrap: balance; }
-h2 { font-size: 19px; font-weight: 900; margin: 0 0 10px; padding-bottom: 6px; border-bottom: 2px solid var(--accent); }
-h3 { font-size: 16px; font-weight: 700; margin: 4px 0 8px; }
-p { margin: 0 0 8px; }
-a { color: var(--accent); }
-.lead, .note { color: var(--muted); }
-.note { font-size: 13px; margin-top: 8px; }
-.toc { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 20px; font-size: 14px; padding-left: 18px; margin: 0; }
-.item { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 14px; }
-.item-head { display: flex; gap: 10px; align-items: center; }
-.id { font-weight: 900; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tag { font-size: 12px; font-weight: 700; background: var(--ai-soft); color: var(--ai); padding: 1px 8px; border-radius: 999px; }
-dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 13px; margin: 0 0 10px; }
-dt { color: var(--muted); font-weight: 700; } dd { margin: 0; }
-pre.prompt { font-family: var(--font-mono); font-size: 13px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; background: var(--bg); border: 1px solid var(--line); border-left: 4px solid var(--ai); border-radius: 6px; padding: 12px 14px; margin: 0; }
-.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
-table { border-collapse: collapse; width: 100%; font-size: 14px; }
-td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
-tr:last-child td { border-bottom: 0; }
-.rules { margin-bottom: 16px; }
-.chg{color:#b45309}</style></head>
-<body>
-<div class="wrap">
-<p style="margin:0 0 10px;font-size:13px"><a href="/" style="color:#0F6B5C">← アプリのトップへ</a>　<a href="/docs/edit-steps-summary.html" style="color:#0F6B5C">要点版</a>　<a href="/docs/edit-steps-full.html" style="color:#0F6B5C">全文版</a></p>
-<header>
-<h1>AIへの指示文とルールの全文</h1>
-<div style="border-left:3px solid #B4432A;background:#FBF9F4;padding:10px 14px;margin:0 0 14px;font-size:14px;line-height:1.8"><b>2026年12月15日の変更(内藤さんの決め)</b><br>・<b>手本動画は必須</b>になりました。見た目の手本(動画ファイル)が無いと、工程を始められません。このため、下の「見た目の手本がある時は」の決まりが、いつも使われます。手本が無い時の決まり(手本16本・クセ帳から決める等)は、今は使われません。<br>・<b>まとめて自動で流す「AIで自動編集する」は無くしました。</b>工程は必ず1つずつ実行し、結果を確かめてから次へ進みます。工程10(チェック項目)で直す所が出た時も、自動ではやり直さず、直す工程のページへ戻って1つずつ進め直します。<br>・このページの工程の番号は、2026年11月24日の時点(工程1〜14)の物です。今は工程1〜10に組み替えています(今の工程の並びは、アプリの使い方マニュアルの「工程の一覧」にあります)。</div>
-<p class="lead">【変更】【新規】の印は、前の版から変わった所です。「工程ごとに編集」で使っている、AIへの指示文(AI-番号)・AIへの頼み方の共通の決まり(C-番号)・AIを使わない決まり(R-番号)のすべてです。指示文は、ツールが実際にAIへ送っている文をそのまま載せています。直したい所は番号で伝えてください(例: 「R4-1の0.5秒を0.3秒に」「AI-6の2行目を消して」)。</p>
-</header>
-<section><h2>目次</h2>
-<p><b>AIへの指示文</b></p><ul class="toc"><li><a href="#AI-1">AI-1 手本を選ぶ(工程8・10の前(1回だけ))</a></li><li><a href="#AI-2">AI-2 言い間違い・詰まりを探す(工程3)</a></li><li><a href="#AI-3">AI-3 顔の位置を調べる(工程6)</a></li><li><a href="#AI-4">AI-4 タイトルと枠の文言・数・見た目を決める(工程8【変更】)</a></li><li><a href="#AI-5">AI-5 話している言葉を書き起こす(工程9)</a></li><li><a href="#AI-6">AI-6 強調するテロップと、字幕の見た目を決める(工程10【変更】)</a></li><li><a href="#AI-7">AI-7 長さを収めるために外す場面を選ぶ(工程12)</a></li><li><a href="#AI-8">AI-8 誤字・脱字を探す(工程14)</a></li><li><a href="#AI-11">AI-11 読み切れない字幕を短くする(工程9【新規】)</a></li><li><a href="#AI-9">AI-9 見た目の手本から、工程ごとのクセを読み取る(工程8・10の前(見た目の手本がある時だけ、1回)【新規】【変更】)</a></li><li><a href="#AI-12">AI-12 見た目の手本の配置を数字で読み取る(工程6・7・8の前【新規】)</a></li><li><a href="#AI-13">AI-13 見た目の手本から「型」を読み取る・全体(工程6〜14の前【新規】)</a></li><li><a href="#AI-14">AI-14 見た目の手本から「型」を読み取る・字幕を数える(【新規】【変更】)</a></li><li><a href="#AI-15">AI-15 見た目の手本から「型」を読み取る・文字を拡大して見直す(【新規】)</a></li><li><a href="#AI-17">AI-17 見た目の手本から「型」を読み取る・冒頭のタイトルを確かめる(【新規】)</a></li><li><a href="#AI-16">AI-16 枠・カードに入れる絵を画像の棚から選ぶ(工程10【新規】)</a></li><li><a href="#AI-10">AI-10 工程別のクセ帳を作る(手本を足した時だけ(ツールの外で作る)【新規】)</a></li></ul>
-<p style="margin-top:10px"><b>ルール</b></p><ul class="toc"><li><a href="#r-0">工程1</a></li><li><a href="#r-1">音声の解析(工程2・4・5・14で使う)</a></li><li><a href="#r-2">工程2</a></li><li><a href="#r-3">工程3</a></li><li><a href="#r-4">工程4</a></li><li><a href="#r-5">工程5</a></li><li><a href="#r-6">工程6</a></li><li><a href="#r-7">工程7</a></li><li><a href="#r-8">工程8</a></li><li><a href="#r-9">工程9</a></li><li><a href="#r-10">工程10</a></li><li><a href="#r-11">工程11</a></li><li><a href="#r-12">工程12</a></li><li><a href="#r-13">工程13</a></li><li><a href="#r-14">工程14 自動で直すこと</a></li><li><a href="#r-15">工程14 チェックの基準</a></li></ul></section>
-<section><h2>AIへの指示文</h2><section class="item" id="AI-1">
-<div class="item-head"><span class="id">AI-1</span><span class="tag">工程8・10の前(1回だけ)</span></div>
-<h3>手本を選ぶ</h3>
-<dl><dt>使うAI</dt><dd>Gemini Flash(軽いモデル)</dd><dt>一緒に送る物</dt><dd>今回の動画(低い画質)と、手本16本の説明文</dd></dl>
-<pre class="prompt">【これから編集する動画(編集前の素材)】
-(今回の動画を低い画質で添付)
+:root { color-scheme: light dark; --fg:#111; --muted:#666; --line:#e2e2e2; --bg:#fff; --soft:#f5f5f5; --accent:#d9452b; }
+@media (prefers-color-scheme: dark) { :root { --fg:#f2f2f2; --muted:#a0a0a0; --line:#333; --bg:#000; --soft:#161616; --accent:#ff5a3c; } }
+@page { size: A4; margin: 14mm 13mm; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif; font-size:15px; line-height:1.7; }
+main { max-width:860px; margin:0 auto; padding:16px 16px 48px; }
+a { color:var(--accent); text-decoration:none; }
+nav.top { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:14px; padding:4px 0 12px; }
+nav.top a { min-height:44px; display:inline-flex; align-items:center; }
+h1 { font-size:24px; margin:4px 0 8px; }
+h2 { font-size:19px; margin:32px 0 8px; padding-top:8px; border-top:2px solid var(--accent); }
+h3 { font-size:16px; margin:20px 0 4px; }
+p { margin:6px 0; }
+.muted { color:var(--muted); font-size:14px; }
+.tag { display:inline-block; font-size:12px; font-weight:700; padding:0 8px; border-radius:10px; margin-left:6px; vertical-align:2px; }
+.ai { background:var(--accent); color:#fff; }
+.mc { background:var(--soft); color:var(--muted); border:1px solid var(--line); }
+table { width:100%; border-collapse:collapse; margin:8px 0; }
+th, td { text-align:left; vertical-align:top; padding:8px 6px; border-bottom:1px solid var(--line); }
+th { font-size:13px; color:var(--muted); }
+td.n { width:2.5em; font-weight:800; color:var(--accent); }
+pre { white-space:pre-wrap; word-break:break-word; background:var(--soft); border:1px solid var(--line); border-radius:12px; padding:12px; font-size:13px; line-height:1.65; margin:6px 0; font-family:ui-monospace,"SF Mono",Menlo,monospace; }
+.media { display:inline-block; margin:4px 0; padding:2px 10px; border-radius:10px; border:1px dashed var(--muted); color:var(--muted); font-size:13px; }
+ul { margin:6px 0; padding-left:1.3em; }
+@media print { nav.top { display:none; } pre { break-inside:auto; } h2, h3 { break-after:avoid; } }
+</style></head>
+<body><main>
+<nav class="top"><a href="/">← アプリのトップへ</a><a href="/docs/manual/index.html">使い方マニュアル</a><a href="/docs/edit-steps-summary.html">要点</a><a href="/docs/edit-steps-full.html">全文</a></nav>
 
-この動画を縦型ショート動画に編集します。編集の手本として見せるのに向いたものを、次の手本の一覧から
-近い順に最大3個選び、番号で答えてください。
-「近い」は、題材・ジャンルよりも、動画の型(ランキング・比較・解説など)と話し手の映り方・話し方が似ていて、
-同じような編集がそのまま当てはまりそうかどうかを重視してください。
-動画の型が違い、同じような編集が当てはまらない手本は選ばないでください(1つも当てはまらなければ空の配列で答える)。
+<h1>AIへの指示文の全文</h1>
+<p class="muted">工程ごとに、AIへ送る物を送る順に並べています。文は、本物の処理を動かして送る直前に写し取った物です。灰色の点線の札は、文のほかに見せる物(動画・絵・音)です。字幕の文言・秒数・数は見本の値で、実際にはその動画の物が入ります。</p>
+<h2>目次</h2>
+<ul>
+<li>見た目の手本から型を作る(工程2を始める前に1回): <a href="#t1">型を読み取る(全体)</a>・<a href="#t2">字幕を数える</a>・<a href="#t3">文字を拡大して見直す</a>・<a href="#t4">冒頭の大きなタイトルを確かめる</a>・<a href="#t5">最後の一言を確かめる</a>・<a href="#t6">手本の再現テスト: 手本の文言を読み取る</a></li>
+<li>工程2 映像を拡大して、人の位置を整える: <a href="#s2a">顔の位置を読む</a>・<a href="#s2b">顔の位置を読む(予備)</a></li>
+<li>工程3 左上のタイトルと、ランキングの枠を作る: <a href="#s3">タイトルと枠の文言・数を決める</a></li>
+<li>工程5 字幕を入れる: <a href="#s5a">話している言葉を書き起こす</a>・<a href="#s5b">読み切れない字幕を短くする</a>・<a href="#s5c">話す人を見分ける</a></li>
+<li>工程6 大事な言葉を、目立つ字幕に変える: <a href="#s6a">強調する字幕と、その文字スタイルを決める</a>・<a href="#s6b">枠・カードに入れる絵を選ぶ</a></li>
+<li>工程7 効果音と、少しの寄りを付ける: <a href="#s7">強調した字幕の効果音を選ぶ</a></li>
+<li>工程8 決めた長さに収める(長い時だけ): <a href="#s8">外す場面を選ぶ</a></li>
+<li>工程10 チェック項目を確かめる: <a href="#s10">誤字・脱字を探す</a></li>
+</ul>
 
-1. 「(手本の名前)」: (手本の説明。例:【題材・ジャンル】歯科矯正・医療美容(日本と韓国の比較)【動画の型】2者比較・解説型 …)
-2. …(手本16本ぶん)</pre>
-<p class="note">選ばれた手本は、同じ動画の間は工程8・10で使い回します。</p></section><section class="item" id="AI-2">
-<div class="item-head"><span class="id">AI-2</span><span class="tag">工程3</span></div>
-<h3>言い間違い・詰まりを探す</h3>
-<dl><dt>使うAI</dt><dd>Gemini Pro</dd><dt>一緒に送る物</dt><dd>今回の動画</dd></dl>
-<pre class="prompt">添付した動画は、人が話しているショート動画の素材です。
-次の範囲(元の動画の秒数)が、今使っている部分です:
-1. 0.0秒〜21.4秒
+<h2>見た目の手本から型を作る(工程2を始める前に1回)</h2>
+<p>手本の動画から、字幕・タイトル・枠などの見た目と位置を読み取り、型として保存します。同じ手本なら、保存した型を使い回します。</p>
+<h3 id="t1">型を読み取る(全体)</h3>
+<p class="muted">手本の動画と、何枚かの場面の絵を見せる</p>
 
-この範囲の中から、編集で切るべき「言い間違い」と「言葉に詰まった部分」だけを探してください。
-- 言い間違い: 言い直している所の、間違えた方(言い直す前)の言葉。言い直した後の正しい言葉は残す。
-- 言葉に詰まった部分: 「えーと」「あのー」「えー」などの言葉にならない声、同じ言葉を繰り返してつかえている所。
-- 話の内容として必要な言葉、言い直していない普通の言葉、間(無音)は切らない(無音は別の工程で切る)。
-- 切る範囲は、その言葉の頭から終わりまでをできるだけ正確に、0.1秒単位で書く。迷う所は切らない。
-- 見つからなければ空の配列で答える。
+<p class="muted">使うAI: gemini-pro-latest</p>
+<pre>【前提条件】テロップ(字幕・強調・タイトル・項目名)の色はRGBで作成する。色は必ず #RRGGBB の6桁で書き、手本の画面に実際にある色を使う。手本に無い色を新しく作らない。</pre>
+<pre>【見た目の手本1(動画)】</pre>
+<div><span class="media">動画ファイルを見せる</span></div>
+<pre>【1.0秒の場面】</pre>
+<div><span class="media">絵を見せる</span></div>
+<pre>【4.5秒の場面】</pre>
+<div><span class="media">絵を見せる</span></div>
+<pre>【8.0秒の場面】</pre>
+<div><span class="media">絵を見せる</span></div>
+<pre>【11.5秒の場面】</pre>
+<div><span class="media">絵を見せる</span></div>
+<pre>【15.0秒の場面】</pre>
+<div><span class="media">絵を見せる</span></div>
+<pre>上は、お客様が「この見た目にしたい」と選んだ見た目の手本です(動画と、そこから取り出した場面の絵。絵の秒数: 1.0秒・4.5秒・8.0秒・11.5秒・15.0秒)。
+場面の絵には、位置を読むための目盛りを描いてあります(赤紫の線。濃い線と数字が10%ごと、薄い線が5%ごと。左上が0)。位置・大きさは、この目盛りで測って答えてください(目盛りは手本の一部ではありません)。
+このツールは、別の素材動画(人が話している動画)を、この手本と「並べたら同じ作りで、話している中身だけ違う」動画に編集します。
+そのために、手本の見た目と、並べ方・出し方の決まりを、数字で細かく読み取ってください。
 
-各項目に、切る理由(reason: 「言い間違い」か「詰まり」)と、その部分で言っている言葉(text)を書いてください。</pre>
-<p class="note">AIが答えた範囲のうち、5秒以上の物は切りません(ルールR3-2)。切れ目はR3-3で静かな所へ寄せます。</p></section><section class="item" id="AI-3">
-<div class="item-head"><span class="id">AI-3</span><span class="tag">工程6</span></div>
-<h3>顔の位置を調べる</h3>
-<dl><dt>使うAI</dt><dd>Gemini Flash</dd><dt>一緒に送る物</dt><dd>今回の動画</dd></dl>
-<pre class="prompt">添付した動画で話している人の顔が、画面のどこに映っているかを答えてください。動画の大半で映っている位置にします。
+## 手本から読み取るもの(見た目と決まり)
+- 人物の顔の位置と大きさ。字幕・タイトル・枠・カード・見出し・最後の一言の位置・大きさ・書体・色・縁取り・帯・光。
+- ランキングの枠・比べるカードの形、並べ方(どの範囲に、どう並ぶか)、番号の書き方と順位ごとの色。
+- 項目の出し方(言った時に、まず大きく出してから枠へ入るか等)、枠・カードの中身が絵・写真か文字か。
+- 強調した字幕の見た目。手本に何種類かあれば、種類ごとに、どんな字幕に使っているか(役割)。
+- 選ばれた方に丸などの印を付けているか、その見た目。最後の一言(予約への案内など)があるか、その見た目と出ている秒数。
+- タイトルの言い回しの形。手本の文言そのものではなく、形だけを書く(例「1行目に問いかけ、2行目に答えの予告」「1行目に数、2行目に〇〇の方法」)。
+
+## 読み取らないもの(動画ごとに変わるので、型に入れない)
+- 手本に写っている文言・題材・人の名前・項目の名前・数字。項目・カード・見出しの数。
+- TikTokなどのロゴ・投稿者名の透かしと、最後に出るTikTokの画面(保存した時に付いた物なので、まねしない)。
+
+## 答え方
+- 位置・大きさは、縦長の画面の幅・高さに対する%(0〜100。左上が0)。箱は中心の位置(xPercent・yPercent)と幅・高さ。
+- 文字の大きさは charHeightPercent(1文字の高さ。画面の高さに対する%)で答える。
+- 文字の見た目(look)は、fontFamily(書体)・color(文字の色)・strokeColor(縁取りの色。無ければnull)・bandColor(文字の後ろの帯・板の色。無ければnull)・
+  glowColor(文字の周りの光・にじみの色。無ければnull)。あわせて、その見た目がはっきり見える場面の秒数(seconds)と、その文字の箱(box)を答える(ツールがその場面の色を測って確かめる)。
+- 色は #RRGGBB。文字の色と縁取りの色を取り違えない。color は字の線の内側(真ん中)の色、strokeColor はその外側を囲む縁の色。
+  例: 黄色い字を黒い太い縁が囲んでいれば color=黄・strokeColor=黒。黒い字を白い縁が囲んでいれば color=黒・strokeColor=白。よく見て区別する。
+- 書体は次から一番近い物: Noto Sans JP(標準ゴシック) / M PLUS Rounded 1c(丸ゴシック(やわらか)) / Zen Maru Gothic(まる字(やさしい)) / Kosugi Maru(丸ゴシック(カジュアル)) / Zen Kaku Gothic New(モダンゴシック) / Dela Gothic One(極太インパクト) / Yusei Magic(マーカー太字) / Potta One(ポップな極太) / Reggae One(アウトライン・ポップ) / RocknRoll One(スタイリッシュ太字) / Mochiy Pop One(キュート・ポップ) / Noto Serif JP(上品な明朝体) / Shippori Mincho(繊細な明朝体) / Yomogi(手書き風) / Kaisei Decol(装飾的な明朝(エレガント))
+  明朝体(Noto Serif JP など)は、縦の線が太く横の線が細く、線の終わりに「うろこ」(三角の飾り)がある。ゴシック体は線の太さが一定。丸ゴシック(M PLUS Rounded 1c)は線の端が丸い。
+  飾りや崩しの無い、ふつうの太いゴシックは Noto Sans JP(標準ゴシック)。ポップな書体(Mochiy Pop One・Reggae One・Potta One・Dela Gothic One など)は、
+  字の形が丸く崩してある・極端に太い・飾りがある、とはっきり分かる時だけ選ぶ(太い縁取りが付いているだけなら、ふつうのゴシック)。
+  ふつうの字幕・タイトル・強調した字幕・枠の文字で、書体が違うことがよくあるので、それぞれ別に見分ける。
+- 枠・カードの中が透けて、後ろの人や部屋が見えるなら fillColor は null(塗りつぶしにしない)。
+- 文字の大きさ(charHeightPercent)は、漢字1文字の上の端から下の端までの高さを、目盛りで測る(縁取りは含めない)。
+- 手本に無い物は null。
+
+## 項目
+- kind: ranking=番号付きの枠を縦に並べて項目を順に入れる / compare=カードを横に並べて比べる / none=どちらでもない。
+- face: 話している人の顔(中心と、髪の生え際からあごまでの高さ)。
+- caption: 話した言葉のふつうの字幕。動画の中で一番多く・長く出ている字幕の見た目がふつうの字幕(場面の絵を全部見比べて決める)。
+  それより少ない回数だけ出る、目立つ見た目の字幕は emphasisStyles に入れる。caption の look.seconds には、ふつうの字幕が出ている場面の秒数を答える。
+  topPercent=1行目の上端、xPercent=字幕の横の中心、maxWidthPercent=字幕1行の幅の上限、charHeightPercent、
+  style(outline=縁取り文字 / pill=色の帯の上の文字)、look、lines(よく出る行数。1か2)、vertical(字が上から下へ並ぶ縦書きなら true、横書きなら false)、
+  accentWords(ふつうの字幕の中で、一部の言葉だけ色を変えている時(「日本で【全体矯正】」の【】だけ赤い等)の、その言葉の色(color)と、どんな言葉に使っているか(when。例「数字・治療の名前・結論の言葉」)。
+  字幕まるごとの色が違う物は emphasisStyles に入れ、ここには入れない。無ければnull)。
+- emphasisStyles: 強調した字幕(ふつうの字幕より目立つ見た目の字幕)。種類ごとに、role(どんな字幕に使っているか。例「数字・金額」「話の要点・強い言葉」「問いかけ」)、
+  look、scale(ふつうの字幕に対する文字の大きさの倍)。よく使う物から順に。強調が無ければ空。
+- title: 動画のあいだずっと出ているタイトル。align、xPercent(中央寄せなら中心・左寄せなら左端)、yPercent(全体の縦の中心)、charHeightPercent、maxWidthPercent(1行の幅)、
+  lines(行ごとの look。行の数=タイトルの行数。行の中で色の違う言葉がある時は、色を変えていない言葉の見た目)、
+  wordColors(行の中で一部の言葉だけ色が違う時、その言葉ごとに、line(何行目か。1から)・role(その言葉の役目。例「比べる物の1つ目」「テーマの言葉」。手本の文言は書かない)・color・strokeColor。
+  「日本(赤い字)vs韓国(青い字)」なら、1行目に「比べる物の1つ目=赤」「比べる物の2つ目=青」の2つ。行の言葉がすべて同じ色なら空)、wording(言い回しの形)、vertical(縦書きなら true、横書きなら false。縦書きの時は、1列を1行として lines に1つずつ入れ、box は列ごとに答える)、band(タイトルの後ろの、画面の端から端までの帯。color・topPercent・heightPercent。無ければnull)、
+  intro(冒頭に、別の所に大きく出してから、いつもの所へ動くなら、その秒数と、大きく出した時の中心と文字の高さ。無ければnull)。
+- frames(kind=rankingの時): 枠を並べる範囲(xPercent・widthPercent・topPercent=1つ目の上端・bottomPercent=最後の下端・gapPercent=枠の間)、count(手本の枠の数)、
+  枠の形(borderColor・borderWidthPx(横1080pxでの太さ)・fillColor・cornerRadiusPx)、numberFormat(番号の書き方。数字を{n}に。例「{n}位」)、numberCharHeightPercent、
+  numberLooks(上の順位から順に、番号の見た目。順位で色が違えば順位ごとに。4位以降が同じなら4つ目まででよい)、numberPosition(枠の中のどこに番号があるか)、
+  content(枠の中身: image=絵・写真 / text=文字)、label(content=textの時の文字。look と charHeightPercent)、
+  popup(項目を言った時に、まず別の所に大きく出してから枠へ入るなら、その箱と秒数と、一緒に出る名前の文字(look・charHeightPercent・yPercent)。無ければnull)。
+- compare(kind=compareの時): カードを並べる範囲(yPercent=カードの縦の中心・heightPercent・leftPercent=左端のカードの左端・rightPercent=右端のカードの右端・gapPercent=カードの間)、
+  カードの形(borderColor・borderWidthPx・fillColor・cornerRadiusPx)、content(カードの中身: image=比べる物の絵 / text=話題ごとに変わる文字 / none=名前だけ)、
+  name(比べる物の名前の文字。look・charHeightPercent・fromBottomPercent=カードの下端から名前の文字の中心までの高さ)、contentText(content=textの時。無ければnull)、
+  topic(カードの上に出る「今の話題」の見出し。xPercent・yPercent・charHeightPercent・look。無ければnull)、
+  marker(選ばれた方のカードに付ける丸などの印。color・strokeWidthPx(線の太さ)・when(どんな時に付けているか)。無ければnull)。
+- cta: 最後の一言(予約への案内など)。xPercent・yPercent・charHeightPercent・maxWidthPercent・look・seconds(動画の終わりの何秒前から出ているか)。無ければnull。
+- note: 読み取りで迷った所(1〜3文)。</pre>
+<h3 id="t2">字幕を数える</h3>
+<p class="muted">場面の絵を何枚かずつ見せる</p>
+
+<p class="muted">使うAI: gemini-pro-latest</p>
+<pre>【前提条件】テロップ(字幕・強調・タイトル・項目名)の色はRGBで作成する。色は必ず #RRGGBB の6桁で書き、手本の画面に実際にある色を使う。手本に無い色を新しく作らない。</pre>
+<div><span class="media">絵(何枚か)を見せる</span></div>
+<pre>上は、見た目の手本の動画から、字幕が出る所を1秒ごとに切り抜いた絵です(【秒数】の次の絵。5枚)。
+絵を1枚ずつ順に見て、写っている字幕(話した言葉の文字)を、絵ごとに1つずつ答えてください。グループに分けなくてよい(見た目が同じかどうかは、ツールが画面から測って分ける)。
+- 字幕が写っていない絵、TikTokのロゴ・投稿者名だけの絵は答えに入れない。タイトル・枠の中の文字・見出しの帯も字幕ではない(話した言葉の字幕だけ)。
+- 1枚の絵に見た目の違う字幕が2つあれば、文字の大きい方を1つだけ答える。
+- text は、2行の字幕なら2行とも、改行(
+)でつないで全部書く(1行目だけにしない)。
+- 絵ごとに: seconds(その絵の秒数)、text(写っている文字のまま)、role(どんな言葉か。次のジャンルから1つだけ、そのまま書く: 「ふつうの字幕」「人物名・固有名詞」「項目の名前」「数字・金額・期間」「強み・おすすめ」「問いかけ・疑問」「否定・注意」「驚き・感情」「結論・決め台詞」「呼びかけ・案内」「その他」)、
+  look(fontFamily・color・strokeColor・bandColor・glowColor)、box(その絵の中での字幕の箱。絵の幅・高さに対する%)。
+- color は字の線の内側(真ん中)の色、strokeColor はその外側を囲む縁の色(取り違えない)。縁が二重なら、内側の縁を strokeColor、外側を glowColor。
+  字のまわりにぼんやり広がる光・影があれば、その色を glowColor(無ければ null)。字の色が濃淡(グラデーション)なら、一番多い色を color。
+- role の「ふつうの字幕」は、話した言葉をそのまま流している字幕(色・縁が場面によって違っても、目立たせるためではなく、文字の大きさがいつもの字幕と同じ物)。
+  いつもの字幕より大きい・目立つ色や光で、言葉を目立たせている物は、ほかのジャンル(強調)にする。
+- 書体は次から一番近い物: Noto Sans JP(標準ゴシック) / M PLUS Rounded 1c(丸ゴシック(やわらか)) / Zen Maru Gothic(まる字(やさしい)) / Kosugi Maru(丸ゴシック(カジュアル)) / Zen Kaku Gothic New(モダンゴシック) / Dela Gothic One(極太インパクト) / Yusei Magic(マーカー太字) / Potta One(ポップな極太) / Reggae One(アウトライン・ポップ) / RocknRoll One(スタイリッシュ太字) / Mochiy Pop One(キュート・ポップ) / Noto Serif JP(上品な明朝体) / Shippori Mincho(繊細な明朝体) / Yomogi(手書き風) / Kaisei Decol(装飾的な明朝(エレガント))
+  飾りや崩しの無い、ふつうの太いゴシックは Noto Sans JP。明朝体は縦の線が太く横の線が細く、線の終わりに三角の飾りがある。丸ゴシックは線の端が丸い。</pre>
+<h3 id="t3">文字を拡大して見直す</h3>
+<p class="muted">字幕・タイトルなどの所を切り抜いた絵を見せる</p>
+
+<p class="muted">使うAI: gemini-pro-latest</p>
+<pre>【前提条件】テロップ(字幕・強調・タイトル・項目名)の色はRGBで作成する。色は必ず #RRGGBB の6桁で書き、手本の画面に実際にある色を使う。手本に無い色を新しく作らない。</pre>
+<div><span class="media">切り抜いた絵(何枚か)を見せる</span></div>
+<pre>上は、見た目の手本の文字を、1つずつ拡大して切り抜いた絵です(【名前】の次の絵)。それぞれの文字の見た目を、よく見て答えてください。
+- caption: ふつうの字幕
+- title: 左上のタイトル
+
+- color: 字の線の内側(真ん中)の色。strokeColor: その外側を囲む縁の色(無ければnull)。2つを取り違えない。
+  例: 黄色い字を黒い太い縁が囲んでいれば color=黄・strokeColor=黒。黒い字を白い縁が囲んでいれば color=黒・strokeColor=白。
+  縁が二重(内側の縁と外側の縁)の時は、内側の縁を strokeColor、外側を glowColor にする。
+- bandColor: 文字の後ろの帯・板の色(無ければnull)。glowColor: 文字の周りの光・にじみ・影の色(無ければnull)。
+- fontFamily: 次から一番近い書体: Noto Sans JP(標準ゴシック) / M PLUS Rounded 1c(丸ゴシック(やわらか)) / Zen Maru Gothic(まる字(やさしい)) / Kosugi Maru(丸ゴシック(カジュアル)) / Zen Kaku Gothic New(モダンゴシック) / Dela Gothic One(極太インパクト) / Yusei Magic(マーカー太字) / Potta One(ポップな極太) / Reggae One(アウトライン・ポップ) / RocknRoll One(スタイリッシュ太字) / Mochiy Pop One(キュート・ポップ) / Noto Serif JP(上品な明朝体) / Shippori Mincho(繊細な明朝体) / Yomogi(手書き風) / Kaisei Decol(装飾的な明朝(エレガント))
+  明朝体(Noto Serif JP など)は縦の線が太く横の線が細く、線の終わりに三角の飾りがある。丸ゴシック(M PLUS Rounded 1c)は線の端が丸い。
+  飾りや崩しの無い、ふつうの太いゴシックは Noto Sans JP(標準ゴシック)。ポップな書体(Mochiy Pop One・Reggae One・Potta One・Dela Gothic One など)は、
+  字の形が丸く崩してある・極端に太い・飾りがある、とはっきり分かる時だけ選ぶ(太い縁取りが付いているだけなら、ふつうのゴシック)。
+- found: 切り抜きに、その文字がはっきり写っていれば true(写っていない・別の物が写っている時は false)。
+- text: 切り抜きに写っている文字(写っているまま。改行・空白は入れない。読めなければ空)。
+色は #RRGGBB。切り抜きごとに、id を付けて答えてください。</pre>
+<h3 id="t4">冒頭の大きなタイトルを確かめる</h3>
+<p class="muted">冒頭の場面の絵を見せる</p>
+
+<p class="muted">使うAI: gemini-pro-latest</p>
+<pre>【前提条件】テロップ(字幕・強調・タイトル・項目名)の色はRGBで作成する。色は必ず #RRGGBB の6桁で書き、手本の画面に実際にある色を使う。手本に無い色を新しく作らない。</pre>
+<div><span class="media">絵(何枚か)を見せる</span></div>
+<pre>上は、見た目の手本の動画の、冒頭の場面の絵です(0.3秒・0.8秒・1.5秒)。赤紫の線は5%ごとの目盛り(数字は%)。
+この動画のタイトルは、ふだんは横50%・縦40%あたりに出ています。
+冒頭だけ、タイトル(同じ文言)を、ふだんの所とは別の所(画面の真ん中あたり等)に大きく出していますか。
+- 出していれば found=true。seconds=大きく出すのをやめて、ふだんの所に収まる秒数。xPercent・yPercent=大きく出していた時の文字の固まりの中心。charHeightPercent=その時の漢字1文字の高さ(画面の高さに対する%)。
+- 冒頭からふだんの所に小さく出ているだけ、または話した言葉の字幕しか出ていなければ found=false(その時の数字は0)。</pre>
+<h3 id="t5">最後の一言を確かめる</h3>
+<p class="muted">終わりの場面の絵を見せる</p>
+
+<p class="muted">使うAI: gemini-pro-latest</p>
+<pre>【前提条件】テロップ(字幕・強調・タイトル・項目名)の色はRGBで作成する。色は必ず #RRGGBB の6桁で書き、手本の画面に実際にある色を使う。手本に無い色を新しく作らない。</pre>
+<div><span class="media">絵(何枚か)を見せる</span></div>
+<pre>上は、見た目の手本の動画の、終わりの場面の絵です(20.0秒・21.5秒・23.0秒)。赤紫の線は5%ごとの目盛り(数字は%)。
+この中に、見ている人への最後の案内の文字(「気になる方はプロフィールのリンクから」「お問い合わせください」「ご予約ください」「公式LINEから」など)が出ていますか。
+- 出ていれば found=true。seconds=その文字が初めて写っている絵の秒数、endSeconds=最後に写っている絵の秒数。
+  look=その文字の見た目(look.seconds は、その文字がはっきり写っている絵の秒数。look.box は文字の固まりの箱)。
+  xPercent・yPercent=文字の固まりの中心。charHeightPercent=漢字1文字の高さ(画面の高さに対する%)。maxWidthPercent=一番長い行の横幅(%)。
+- 動画のタイトル、問題や順位の番号、話した言葉をそのまま流しているだけの字幕、TikTokのロゴ・投稿者名・検索の枠は、最後の案内ではない。
+- 最後の案内の文字が無ければ found=false(数字は0、文字は空、色はnull)。</pre>
+<h3 id="t6">手本の再現テスト: 手本の文言を読み取る</h3>
+<p class="muted">型どおりに描いた物と手本を見比べる前に、手本の場面の文字を書き出してもらう</p>
+
+<p class="muted">使うAI: gemini-pro-latest</p>
+<pre>【1.0秒】</pre>
+<div><span class="media">絵を見せる</span></div>
+<pre>【4.5秒】</pre>
+<div><span class="media">絵を見せる</span></div>
+<pre>【8.0秒】</pre>
+<div><span class="media">絵を見せる</span></div>
+<pre>【11.5秒】</pre>
+<div><span class="media">絵を見せる</span></div>
+<pre>【15.0秒】</pre>
+<div><span class="media">絵を見せる</span></div>
+<pre>上は、1本のショート動画から取り出した5枚の場面です(目盛りは位置を読むための物で、動画には入っていません)。
+それぞれの場面に、編集で重ねて置いてある物を全部書き出してください。
+
+part は次のどれかです。
+- title: 動画の題名。上の方などに、ほぼずっと出ている文字(冒頭だけ大きく出る題名も title)
+- caption: 話した言葉をそのまま出す、ふつうの見た目の字幕
+- emphasis: 話した言葉の字幕のうち、色・書体・大きさがふつうの字幕と違う物
+- cardName: 横に並べた箱(カード)に付いている名前
+- topic: カードの近くに出る、今の話題の見出し
+- frameNumber: 縦に並べた枠の番号(1位・2位など)
+- closing: 最後の案内の一言(予約・フォローの案内など)
+- other: 上のどれでもない、重ねて置いてある物(写真・絵・丸や矢印の印・QRコード・医院名・別の箱など)
+
+決まり:
+- text は、画面に出ている文字を、改行の場所も含めて見えるとおりに書く(改行は \n)。文字でない物(other)は、何が置いてあるかを短く書く。
+- 1つのまとまりは1つの項目にする(2行の題名は1項目)。横に並んだ名前は別々の項目にする。
+- xPercent・yPercent は、そのまとまりの真ん中の位置(画面の左上が0、右下が100)。
+- seconds は、その場面の秒数(1.0・4.5・8.0・11.5・15.0のどれか)。
+- 撮影した部屋にもともとある物、TikTokなどのロゴと投稿者名の透かしは書かない。</pre>
+
+<h2>工程2 映像を拡大して、人の位置を整える</h2>
+
+<h3 id="s2a">顔の位置を読む</h3>
+<p class="muted">今回の動画と手本の動画のそれぞれで、目盛り付きの場面5枚を見せる(3回測った真ん中の値を使う)</p>
+
+<p class="muted">使うAI: gemini-flash-latest</p>
+<pre>【絵1】</pre>
+<div><span class="media">絵を見せる</span></div>
+<pre>【絵2】</pre>
+<div><span class="media">絵を見せる</span></div>
+<pre>【絵3】</pre>
+<div><span class="media">絵を見せる</span></div>
+<pre>【絵4】</pre>
+<div><span class="media">絵を見せる</span></div>
+<pre>【絵5】</pre>
+<div><span class="media">絵を見せる</span></div>
+<pre>上の5枚の絵は、同じ動画の別の場面です。赤紫の線と数字は画面の10%ごとの目盛り、薄い線は5%ごとです。
+絵ごとに、話している人の顔(髪の生え際からあごまで・左右の耳の間)の中心 xPercent/yPercent と、幅 widthPercent・高さ heightPercent を、
+目盛りを読んで1%の細かさで答えてください(画面の幅・高さに対する割合)。顔が映っていない絵は found を false にします。faces は絵の順に5個。</pre>
+<h3 id="s2b">顔の位置を読む(予備)</h3>
+<p class="muted">上で読めなかった時だけ、動画をそのまま見せる</p>
+
+<p class="muted">使うAI: gemini-flash-latest</p>
+<div><span class="media">動画ファイルを見せる</span></div>
+<pre>添付した動画で話している人の顔が、画面のどこに映っているかを答えてください。動画の大半で映っている位置にします。
 xPercent/yPercentは顔の中心、widthPercent/heightPercentは顔(髪の生え際からあごまで)の幅・高さで、
 どれも画面の幅・高さに対する割合(0〜100)です。顔が映っていなければfoundをfalseにしてください。</pre>
-<p class="note">拡大の量は、この答えからR6-1〜R6-3で計算します。</p></section><section class="item" id="AI-4">
-<div class="item-head"><span class="id">AI-4</span><span class="tag">工程8【変更】</span></div>
-<h3>タイトルと枠の文言・数・見た目を決める</h3>
-<dl><dt>使うAI</dt><dd>Gemini Pro</dd><dt>一緒に送る物</dt><dd>手本(AI-1で選んだ物)・工程別のクセ帳(K-2)・見た目の手本とそのメモ(AI-9。ある時だけ)・今回の動画</dd></dl>
-<pre class="prompt">次は、この投稿者の編集チームが過去に作ったショート動画(手本)です。今回の動画に近い物を選んであります。
-手本を見て、何をどう参考にするか(参考にしないことも含めて)は、あなたが判断してください。
-ただし、手本に出てくる文言・題材・項目名は、今回の動画に持ち込まないでください。
 
-(手本1〜3の完成動画を、低い画質で添付。近い手本が無い時は、この部分ごと送らない)
+<h2>工程3 左上のタイトルと、ランキングの枠を作る</h2>
 
-【ここから、今回編集する動画の話】
+<h3 id="s3">タイトルと枠の文言・数を決める</h3>
+<p class="muted">手本の動画と、そこから読み取ったメモ、今回の動画を見せる。見た目と位置は型どおりなので、文言と数を決めてもらう</p>
 
-次は、この編集チームの編集のクセを、編集マニュアルの工程ごとにまとめた「工程別のクセ帳」です。手本と合わせて判断に使ってください。
-ただし、位置・大きさ・並べ方はツールの側で決めるので、ここでは見た目(書体・色・帯・形・出方)と、何を強調するかの参考にしてください。
-
-(工程別のクセ帳 K-2 の全文)
-
-(見た目の手本がある時: AI-9 の前置きと、手本のスクショ・動画、読み取ったメモ)
-
-【ここから、今回編集する動画】
-(今回の動画を添付)
-
-添付した動画は、ショート動画の素材です。編集で画面に置く物(左上のタイトルと、話の中身を見せる枠・カード・図)を決めてください。
-見た目と出方は、手本とクセ帳の編集チームの物に近づけてください。
-<span class="chg">【変更】見た目の手本がある時は、上の1行の代わりに:
-見た目と出方は、見た目の手本と同じにしてください(手本と同じ書体・色・縁取り・帯・線・塗り・角の丸み・出方)。
-タイトルの文言・項目の数・図の中身は、手本ではなく、今回の動画で話している内容から決めてください。</span>
-
-1. title: 動画の最初から最後まで、画面の左上に出すタイトル。何の話かが一目でわかる短い言葉(全角16文字以内)。
-   話の中に出てくる、動画のテーマになる言葉(商品・サービス・症状・用語などの名前)を、話したとおりに1つ入れる。12文字を超える時だけ、意味の切れ目に「\n」を1つ入れて2行にする。
-   「絶対」「最強」「No.1」「〇〇初」「大人気」のような誇大・比較の言葉は使わない。言っていない数字は入れない。
-2. titleLook: タイトルの見た目。fontFamily(書体)・textColor(文字の色)・strokeColor(縁取りの色。付けないならnull)・
-   bandColor(文字の後ろに敷く帯の色。敷かないならnull)・animation(出方)。
-3. layout: 動画の型に合わせて、画面に置く物を1つ選ぶ。まず動画の型(ランキング・比較・採点・割合・手順・Q&amp;Aなど)を見極めてから選ぶ。
-   - ranking: ランキング・「〇選」のように、3つ以上の項目を順に挙げていく動画。画面の左に、番号付きの枠を縦に並べ、項目名を順に入れていく。
-   - compare: 2つの物(AとB)を比べる動画。画面の下に、比べる2つを入れるカードを左右に2枚並べる。
-   - figure: それ以外で、話の中身を図にすると分かりやすい動画。割合なら円グラフや帯グラフ、採点なら採点表、手順なら流れの図、
-     数の比べなら棒グラフのように、動画に合った図をあなたが自由に描く(下の6)。
-   - none: 枠や図が無くても伝わる動画(Q&amp;A・雑談・感想など)。
-4. frameCount: layoutがrankingの時だけ、挙げていく項目の数(3〜10)。それ以外は0。
-5. frameLook: 枠・カードの見た目(layoutがranking・compareの時に使う。それ以外は何でもよい)。borderColor(線の色)・borderWidthPx(線の太さ。2〜12)・
-   fillColor(中の塗り。塗らないならnull)・cornerRadiusPx(角の丸み。0〜40)・numberColor(枠に付ける番号・カードの文字の色)・animation(出方)。
-6. figure: layoutがfigureの時だけ描く(それ以外は、idea・svgを空の文字、textsを空の配列で答える)。
-   図を描く場所は、画面の中の 横1000 × 縦380 の箱(この大きさの座標で描く)。人と字幕に重ならない所をツールが選んであるので、箱の外には描かない。
-   - idea: 何を表す図か、この後、話に合わせて何を足していくか(1〜2文)。
-   - 土台(svg・texts)は、最初の部品と一緒に出る「中身がまだ入っていない状態」にする(空の円グラフの外枠、項目名と「/20」だけの採点表など)。
-     数字・答え・結果は、字幕ができた後の工程で、話に合わせて足していく。
-   - svg: SVGの要素だけで書く(&lt;svg&gt;タグは書かない)。使える要素: g・rect・circle・ellipse・line・polyline・polygon・path。
-     文字(text要素)・画像・グラデーション・フィルター・styleは使えない(書いても消える)。色は fill・stroke の属性に #RRGGBB で書く。
-   - texts: 図に書く文字。text(文字)・x・y(文字の中心の座標)・size(文字の高さ。座標の単位で40以上)・color・strokeColor(縁取りの色。無ければnull)。
-     文字は短く(1つ全角10文字以内)。文字同士・文字と線が重ならないように置く。
-   - 部品の色は、土台の塗りと違う色にする(土台と同じ色で塗ると見えない。黒い円の上に黒い切れを描いて、何も見えない円グラフになったことがある)。
-   - 動画の中で実際に話している内容だけを図にする。言っていない項目・数字は入れない。
-   - 読みやすいよう、文字と背景の色をはっきり分ける(動画の上に直接描くので、必要なら白か黒の板を敷く)。
-
-- 書体は次から選ぶ: Noto Sans JP(標準ゴシック) / M PLUS Rounded 1c(丸ゴシック(やわらか)) / Zen Maru Gothic(まる字(やさしい)) / Kosugi Maru(丸ゴシック(カジュアル)) / Zen Kaku Gothic New(モダンゴシック) / Dela Gothic One(極太インパクト) / Yusei Magic(マーカー太字) / Potta One(ポップな極太) / Reggae One(アウトライン・ポップ) / RocknRoll One(スタイリッシュ太字) / Mochiy Pop One(キュート・ポップ) / Noto Serif JP(上品な明朝体) / Shippori Mincho(繊細な明朝体) / Yomogi(手書き風) / Kaisei Decol(装飾的な明朝(エレガント))
-- 出方は次から選ぶ: slide-up(下からスライドイン) / fade(フェードイン) / pop(ポップイン(拡大)) / zoom-in(ズームイン(縮小)) / highlight-sweep(マーカーで塗る) / shake-in(揺れて強調) / blur-in(ぼかしからくっきり) / slide-side(横からスライドイン) / flip-in(回転してめくれる) / none(動きなし(前の字幕の続き))
-- 色は #RRGGBB で書く。タイトル・枠・図・テロップを合わせた動画全体の色は、白・黒を除いて3色以内にする(チェック項目。白・黒は数えない)。
-- タイトル・枠・カードの位置・大きさ・並べ方はツールの側で決めるので書かない。
-<span class="chg">【変更】見た目の手本がある時は、色の行を「色の数は、見た目の手本どおりでよい。」に、位置の行を「…ツールの側で決める(見た目の手本と同じ所に置く)ので書かない。」にする。</span>
-
-reasonに、そう決めた理由(動画の型と、どの手本・クセ帳のどこを参考にしたか)を1〜2文で書いてください。</pre>
-<p class="note">【変更】動画の型(ranking=ランキング・〇選/compare=2つを比べる/figure=図にすると分かりやすい/none=何も置かない)をAIが答えるようにしました。figureの時は、話の中身に合った図(円グラフ・採点表・流れの図など)の土台を、AIが自由に描きます。図を描く箱の大きさ(上の例では横1000×縦380)は、R8-7で人と字幕を避けて決め、置ける所が無い時は「figureは選ばない」と書き足します。タイトル・枠の見た目(書体・色・縁取り・帯・形・出方)もAIが決めます。位置・大きさ・並べ方はR8-1〜R8-8で計算します。タイトルは20文字で切ります。rankingの枠の数は2〜10、線の太さは2〜12px、角の丸みは0〜40pxに収めます。図のSVGは、R8-9で絵を描く要素だけ残します。</p><p class="note chg">【変更】見た目の手本の型(AI-13〜15)がある時は、最後に次の指示を足します(R8-11)。</p><pre class="prompt">【見た目の手本から読み取った型があります】書体・色・帯・位置・大きさ・出方は、こちらで手本どおりにします。あなたは中身(文言と数)だけを決めてください。
-- title: 手本と同じ2行で書く(行の切れ目に改行\nを入れる。言葉の途中で切らない)。言い回しの形も手本に合わせる(手本の形: 1行目に話題、2行目に問いかけ)。手本の文言・題材は持ち込まず、今回の動画で話している内容で書く。
-- layout: 今回の動画の話の内容から選ぶ。手本の出し方は「compare(比べるカード)」。
-  話の内容が手本の出し方に合う時はそれを選ぶ。合わない時(手本はランキングなのに、話は2つを比べている等)は、話の内容に合う物を選ぶ(話の内容を優先する)。
-- frameCount: ranking なら挙げる項目の数(順位の数)。compare なら比べている物の数(2〜4。表側と裏側なら2)。
-- cta: 動画の最後に出す一言(手本と同じ役目の、見ている人への案内。例: 予約・相談・フォローへの誘い)。全角24文字以内、改行\nを1つまで。
-  今回の動画の最後で話している案内があれば、それに合わせる。言っていない約束(「無料」「今だけ」など)は入れない。</pre></section><section class="item" id="AI-5">
-<div class="item-head"><span class="id">AI-5</span><span class="tag">工程9</span></div>
-<h3>話している言葉を書き起こす</h3>
-<dl><dt>使うAI</dt><dd>Gemini Flash</dd><dt>一緒に送る物</dt><dd>今回の動画(元の動画まるごと)</dd></dl>
-<pre class="prompt">添付した動画(全体の長さ: 00:21)の音声を、実際に話している
-YouTube/TikTokの自動字幕のように、一文または意味のまとまりごとに区切って文字起こししてください。
-話されている内容を漏れなく、すべて字幕にすることが最優先です。1つのクリップに複数の文を
-詰め込んで要約したり、一部を省略したりしないでください。
-
-# 出力ルール
-- segmentsは動画の先頭(00:00)から末尾(00:21)までを
-  隙間なく連続してカバーする配列。時系列順に並べる。個数の上限は120個(目安であり、
-  実際に話されている文の数だけ作ってよい。最低1個)。
-- 各要素のstartFromSecondsはそのクリップの開始秒(先頭は0)、durationInSecondsはその
-  クリップの長さ(秒)。次のクリップのstartFromSecondsは前のクリップの終了時刻と一致させる。
-- 1クリップは実際の字幕と同じくらいのテンポ(目安1〜6秒)にする。長い発話は複数クリップに
-  分割してでも、全ての発話内容が字幕として画面に表示されるようにする。
-- captionは各クリップの時間帯で実際に話されている内容をそのまま短くしたもの。
-  全角18文字以内に収まるよう、意味を保ったまま簡潔にする(要約による
-  内容の欠落は避け、文が長い場合はクリップを分割する)。内容を創作せず、実際に話されている
-  言葉をもとにする。言い淀み(「えー」「あの」等)は取り除き、読みやすい書き言葉に整える。
-- 発話が無い、または聞き取れない区間はcaptionを空文字列にする(その場合もクリップ自体は
-  時間軸を埋めるために残す)。
-- JSON以外の文字列は出力しない。</pre>
-<p class="note">書き起こしをクリップに分ける決まりはR9-1〜R9-4です。動画の長さは、その動画の長さが入ります(上は21秒の例)。</p></section><section class="item" id="AI-6">
-<div class="item-head"><span class="id">AI-6</span><span class="tag">工程10【変更】</span></div>
-<h3>強調するテロップと、字幕の見た目を決める</h3>
-<dl><dt>使うAI</dt><dd>Gemini Pro</dd><dt>一緒に送る物</dt><dd>手本(AI-1で選んだ物)・工程別のクセ帳(K-2)・見た目の手本とそのメモ(AI-9。ある時だけ)・字幕の一覧(文字だけ。今回の動画は送らない)</dd></dl>
-<pre class="prompt">次は、この投稿者の編集チームが過去に作ったショート動画(手本)です。今回の動画に近い物を選んであります。
-手本を見て、何をどう参考にするか(参考にしないことも含めて)は、あなたが判断してください。
-ただし、手本に出てくる文言・題材・項目名は、今回の動画に持ち込まないでください。
-
-(手本1〜3の完成動画を、低い画質で添付。近い手本が無い時は、この部分ごと送らない)
-
-【ここから、今回編集する動画の話】
-
-次は、この編集チームの編集のクセを、編集マニュアルの工程ごとにまとめた「工程別のクセ帳」です。手本と合わせて判断に使ってください。
-ただし、位置・大きさ・並べ方はツールの側で決めるので、ここでは見た目(書体・色・帯・形・出方)と、何を強調するかの参考にしてください。
-
-(工程別のクセ帳 K-2 の全文)
-
-(見た目の手本がある時: AI-9 の前置きと、手本のスクショ・動画、読み取ったメモ)
-
-【ここから、今回編集する動画】
-
-次は、ショート動画の字幕を順に並べたものです(番号: 字幕)。
-1: (字幕1)
-2: (字幕2)
-3: (字幕3)
-
-この中から、強調テロップ(基本の字幕とは違う、目立つ見た目の字幕)にしたい字幕を選んでください。
-- ランキングや「〇選」のように項目を順に挙げていく動画では、項目名(順位・用語・商品名など、挙げていく物の名前)の
-  字幕を、1つ目から最後まで全部選ぶ。項目の説明・答えの字幕は選ばない。
-- それ以外の動画では、見ている人に一番残したい言葉が入った字幕(答え・数字・結論・本音やオチの一言)を、全体の3割までで選ぶ。
-- 説明・つなぎ・前置き・締めのあいさつの字幕は選ばない。
-- 効果を言い切る言葉(「絶対治る」「痛くない」など)を含む字幕は選ばない。
-
-あわせて、字幕の見た目を、手本とクセ帳の編集チームの物に近づけて決めてください。
-<span class="chg">【変更】見た目の手本がある時は「見た目の手本と同じにしてください(手本の基本の字幕・強調した字幕と同じ書体・色・縁取り・帯)。選ぶ字幕(中身)は、今回の動画で話している内容から選んでください。」</span>
-- baseLook: 基本テロップ(強調しない字幕)の見た目。fontFamily(書体)・style(outline=縁取り文字 / pill=色付きの帯の上に白い文字)・
-  accentColor(outlineなら縁取りの色、pillなら帯の色)。
-- emphasisLook: 強調テロップの見た目。fontFamily(書体)・textColor(文字の色)・bandColor(文字の後ろに敷く帯の色。敷かないならnull)。
-- 書体は次から選ぶ: Noto Sans JP(標準ゴシック) / M PLUS Rounded 1c(丸ゴシック(やわらか)) / Zen Maru Gothic(まる字(やさしい)) / Kosugi Maru(丸ゴシック(カジュアル)) / Zen Kaku Gothic New(モダンゴシック) / Dela Gothic One(極太インパクト) / Yusei Magic(マーカー太字) / Potta One(ポップな極太) / Reggae One(アウトライン・ポップ) / RocknRoll One(スタイリッシュ太字) / Mochiy Pop One(キュート・ポップ) / Noto Serif JP(上品な明朝体) / Shippori Mincho(繊細な明朝体) / Yomogi(手書き風) / Kaisei Decol(装飾的な明朝(エレガント))
-- 色は #RRGGBB で書く。動画全体の色は、白・黒を除いて3色以内にする(チェック項目。白・黒は数えない)。書体は基本と強調で2つまで(チェック項目)。
-<span class="chg">【変更】(見た目の手本がある時は「色の数・書体の数は、見た目の手本どおりでよい。」。工程8の色を伝える行も付けない)
-【新規】- 強調テロップは、基本テロップと見て違いが分かる見た目にする(基本と同じ色・同じ書体にしない。灰色など、目立たない色にしない)。</span>
-- タイトル・枠・図ですでに白・黒のほかに (工程8で使った色) を使っているので、字幕(と図に足す部品)もこの色(か白・黒)から選ぶと3色以内に収まる。
-
-画面の左には、項目を順に埋めていく枠が5個、上から1〜5の番号付きで並んでいます。挙げていく項目ごとに、
-- frame: 入れる枠の番号(1〜5)。ランキングを下の順位から発表する時は、順位と同じ番号の枠に入れる(5位なら5)。それ以外は挙げた順に1から。
-- index: その項目を言い始める字幕の番号(上の一覧の番号)。項目名が出てくる字幕。
-- label: 枠に入れる短い言葉。項目名を、そのまま全角8文字以内で(説明や答えは入れない)。
-を frameItems で答えてください。項目が枠より少なければ、ある分だけ答える。figureItems は空の配列で答えてください。
-
-選んだ字幕の番号(picks)と、それぞれを選んだ理由(reasons。picksと同じ順)、見た目をそう決めた理由(lookReason)を答えてください。</pre>
-<p class="note">【変更】枠がある動画では、枠に入れる項目名(どの番号の枠に、どの字幕から、何と入れるか)もAIが決めるようにしました(上は枠が5個の時の例)。
-
-【新規】比べる動画(compare)では、枠の段落が次の文になります。
-
-
-画面の下には、比べる2つを入れるカードが、左(1)・右(2)に並んでいます。比べる2つそれぞれについて、
-- frame: 入れるカード(1=左、2=右)。話に出てくる順に1から。
-- index: その物の名前が初めて出てくる字幕の番号(上の一覧の番号)。
-- label: カードに入れる短い言葉。比べる物の名前を、そのまま全角8文字以内で。
-を frameItems で答えてください。
-話が進んで、比べる中身(費用・期間・方法など)を話題ごとに言う時は、同じカードに続けて答えてください
-(index: その物のその中身を言う字幕の番号、label: その中身だけを全角8文字以内で。例「約100万円」)。
-カードの上の行には名前が残り、下の行の中身が話題ごとに入れ替わります。言っていない中身は入れない。
-figureItems は空の配列で答えてください。
-
-【変更】比べるカードは、名前だけでなく、話題ごとの中身(費用・期間など)も入れていくようにしました。
-
-【新規】図がある動画(figure)では、枠の段落が次の文になり、話に合わせて図に足す部品(グラフの1切れ・点数・〇印など)と、それを出す字幕をAIが決めます。
-
-話に合わせて図に足していく部品を、話す順に figureItems で答えてください(2〜12個)。部品ごとに、
-- index: その部品を出し始める字幕の番号(上の一覧の番号)。その中身(数字・点数・答えなど)を言う字幕。
-- label: 何を足すかの短い説明(確認用。全角20文字以内)。
-- svg・texts: 足す絵と文字。土台と同じ座標で、土台に重ねて描く。前に出した部品は消えずに残るので、足す分だけ書く。
-  ただし、前の文字と同じ位置に新しい文字を置くと、前の文字はその時に消える(採点表で次の物の点数に変わる時は、同じ枠の同じ位置に新しい点数を書けばよい。白い四角などで隠さなくてよい)。
-   - svg: SVGの要素だけで書く(&lt;svg&gt;タグは書かない)。使える要素: g・rect・circle・ellipse・line・polyline・polygon・path。
-     文字(text要素)・画像・グラデーション・フィルター・styleは使えない(書いても消える)。色は fill・stroke の属性に #RRGGBB で書く。
-   - texts: 図に書く文字。text(文字)・x・y(文字の中心の座標)・size(文字の高さ。座標の単位で40以上)・color・strokeColor(縁取りの色。無ければnull)。
-     文字は短く(1つ全角10文字以内)。文字同士・文字と線が重ならないように置く。
-   - 部品の色は、土台の塗りと違う色にする(土台と同じ色で塗ると見えない。黒い円の上に黒い切れを描いて、何も見えない円グラフになったことがある)。
-   - 言っていない数字・項目は入れない。円グラフの切れは、土台の円と同じ中心・半径で、言った割合どおりの角度で描く。
-frameItems は空の配列で答えてください。
-
-基本テロップの見た目(書体・縁取りか帯か・色)と、強調テロップの見た目(書体・文字の色・帯)もAIが決めます。最後から2行目の「タイトル・枠ですでに…」は、工程8で使った色が入ります。字幕の一覧には、工程9で入れたテロップが番号付きで入ります。</p><p class="note chg">【変更】型がある時は、見た目の答えは使いません(R10-5)。比べる動画では、カードの数(2〜4枚)に合わせて書き、「話題が変わるごとに、番号9(見出し)に話題の名前を答える」と足します。カードの中身が絵の型では、話題ごとの中身は答えさせず名前だけにします。丸の付く型では「話題ごとに、どちらが良いと言い切った所を marks で答える(その字幕は強調にも選ぶ)」と足します。強調字幕の見た目が型に2種類以上ある時は「選んだ字幕ごとに、どの見た目(役割)にするかを styles で答える」と、見た目の種類と役割の一覧を足します。</p></section><section class="item" id="AI-7">
-<div class="item-head"><span class="id">AI-7</span><span class="tag">工程12</span></div>
-<h3>長さを収めるために外す場面を選ぶ</h3>
-<dl><dt>使うAI</dt><dd>Gemini Pro</dd><dt>一緒に送る物</dt><dd>字幕の一覧と秒数(文字だけ)</dd></dl>
-<pre class="prompt">次は、ショート動画の字幕を順に並べたものです(番号: 字幕 [その字幕の秒数])。今の長さは42.5秒です。
-1: (字幕1) [2.4秒]
-2: (字幕2) [3.1秒]
-
-この動画を30秒以内に収めるため、外す字幕(その字幕の場面ごと外す)を選んでください。
-- 外してよいのは、前置き・繰り返し・言い換え・話の本筋に関係ない脱線・締めのあいさつの重複。
-- 外さないのは、動画のテーマを言う最初の一言・挙げていく項目(順位・用語・商品名など)とその答え・結論。
-- 外す字幕の秒数の合計が、12.5秒以上になるように選ぶ。外すと話がつながらなくなる所は外さない。
-
-外す字幕の番号(removes)と、それぞれの理由(reasons。removesと同じ順)を答えてください。</pre>
-<p class="note">【変更】長さの上限を入れていない時と、完成の長さが上限以内の時は、AIには頼みません。上は42.5秒を30秒に収める時の例です。</p></section><section class="item" id="AI-8">
-<div class="item-head"><span class="id">AI-8</span><span class="tag">工程14</span></div>
-<h3>誤字・脱字を探す</h3>
-<dl><dt>使うAI</dt><dd>Gemini Pro</dd><dt>一緒に送る物</dt><dd>今回の動画・画面に出す文字の一覧(場面の切れ目をまたいで続けて出す同じ字幕は1つにまとめ、比べるカードは名前と中身を分けて送る)</dd></dl>
-<pre class="prompt">添付した動画の音声と、次の画面に出す文字を見比べて、誤字・脱字を探してください(番号: [種類] 文字)。
-1: [タイトル・枠の文字] (タイトル)
-2: [字幕] (字幕1)
-
-- [字幕]は話した言葉の書き起こし。聞き間違い(話している言葉と違う)・漢字の間違い・送り仮名の間違い・抜けている字・余計な字を探す。
-  字幕は話した言葉を短くしてよいので、言い回しが違うだけ・言葉を省いているだけの物は誤りにしない。
-- [タイトル・枠の文字]は話をまとめた言葉なので、話した言葉と違っていてよい。漢字・送り仮名の間違い、抜けている字・余計な字だけを探す。
-- 専門用語・略語(DM・IVなど)は、話している言葉のとおりなら誤りにしない。
-- 見つからなければ空の配列で答える。
-
-誤りごとに、文字の番号(index)、誤りの部分(wrong)、正しい書き方(correct)、理由(reason)を書いてください。</pre>
-<p class="note">【変更】枠の番号(1〜5などの数字だけの文字)は、一覧に入れません。図の中の文字も一覧に入れます。見つかった誤字は、AIが出した正しい書き方に自動で直します(R14-7)。</p></section><section class="item" id="AI-11">
-<div class="item-head"><span class="id">AI-11</span><span class="tag">工程9【新規】</span></div>
-<h3>読み切れない字幕を短くする</h3>
-<dl><dt>使うAI</dt><dd>Gemini Pro</dd><dt>一緒に送る物</dt><dd>字幕と、その字幕で読める文字数(文字だけ)</dd></dl>
-<pre class="prompt">次は、ショート動画の字幕です(番号: 字幕 [この字幕を出しておける時間で読める文字数])。
-話すのが速い所なので、このままでは読み切れません。それぞれを、読める文字数以内に短くしてください。
-1: (字幕1) [7文字まで]
-2: (字幕2) [12文字まで]
-
-- 話している言葉の意味は変えない。言っていないことは足さない。
-- 「〜と思います」「〜ですね」などの言い回しや、なくても意味が通じる言葉から削る。
-- 物や事の名前・用語・数字・固有名詞(LINEなど)は残す。
-- 効果を言い切る言葉(「絶対治る」など)にはしない。
-
-番号の順に、短くした字幕(texts)を答えてください。</pre>
-<p class="note">1秒に8文字で読み切れない字幕(R9-4)がある時だけ頼みます。短くならなかった物は元のままにします。</p></section><section class="item" id="AI-9">
-<div class="item-head"><span class="id">AI-9</span><span class="tag">工程8・10の前(見た目の手本がある時だけ、1回)【新規】【変更】</span></div>
-<h3>見た目の手本から、工程ごとのクセを読み取る</h3>
-<dl><dt>使うAI</dt><dd>Gemini Pro</dd><dt>一緒に送る物</dt><dd>見た目の手本(ステップ3で選んだスクショ・動画・YouTubeのURL。URLはダウンロードせず、そのままAIに見せる)</dd></dl>
-<pre class="prompt">上は、これから編集する動画のために選ばれた「見た目の手本」(まねしたい投稿のスクリーンショット・動画)です。
+<p class="muted"><b>頼み方 1: 手本から工程ごとのメモを読み取る(同じ手本なら1回だけ。答えは文のまま、次の頼み方に入れる)</b></p><p class="muted">使うAI: gemini-pro-latest</p>
+<pre>【見た目の手本1(動画)】</pre>
+<div><span class="media">動画ファイルを見せる</span></div>
+<pre>上は、これから編集する動画のために選ばれた「見た目の手本」(まねしたい投稿のスクリーンショット・動画)です。
 この手本と同じ見た目・配置で、別の動画をAIが工程ごとに編集します(中身は、その動画で話している内容に合わせます)。そのAIに渡すメモを、次の見出しの順に書いてください。
 スクリーンショット(静止画)からは動きが分からないので、動きは動画の手本がある時だけ書き、分からない所は「分からない」と書いてください。
 TikTokなどのロゴ・投稿者名の透かしは、保存した時に付いた物なので、テロップやクセとして書かないでください。
@@ -328,254 +277,423 @@ TikTokなどのロゴ・投稿者名の透かしは、保存した時に付い�
 - 書体は、次の候補のうち一番近い物の名前で書く: 標準ゴシック(Noto Sans JP)・丸ゴシック(やわらか)(M PLUS Rounded 1c)・まる字(やさしい)(Zen Maru Gothic)・丸ゴシック(カジュアル)(Kosugi Maru)・モダンゴシック(Zen Kaku Gothic New)・極太インパクト(Dela Gothic One)・マーカー太字(Yusei Magic)・ポップな極太(Potta One)・アウトライン・ポップ(Reggae One)・スタイリッシュ太字(RocknRoll One)・キュート・ポップ(Mochiy Pop One)・上品な明朝体(Noto Serif JP)・繊細な明朝体(Shippori Mincho)・手書き風(Yomogi)・装飾的な明朝(エレガント)(Kaisei Decol)
 - 色は #RRGGBB で書く。位置・大きさは画面に対する%で書く。
 - 手本に写っている文言は例に出さない。全体で2000字以内。</pre>
-<p class="note">読み取ったメモは、次の前置きと手本のスクショ・動画と一緒に、工程8・10へ渡します(一番優先する手本として)。
 
-次は、この動画のために選ばれた「見た目の手本」(まねしたい投稿のスクリーンショット・動画)です。一番優先して参考にしてください。
+<p class="muted"><b>頼み方 2</b></p><p class="muted">使うAI: gemini-pro-latest</p>
+<pre>【前提条件】テロップ(字幕・強調・タイトル・項目名)の色はRGBで作成する。色は必ず #RRGGBB の6桁で書き、手本の画面に実際にある色を使う。手本に無い色を新しく作らない。</pre>
+<pre>次は、この動画のために選ばれた「見た目の手本」(まねしたい投稿のスクリーンショット・動画)です。一番優先して参考にしてください。
 見た目(書体・色・縁取り・帯・大きさ・枠やカードの形・出方)は、手本と同じにしてください。手本(編集チームの過去の動画)やクセ帳と食い違う所も、こちらに合わせます。
 色の数・書体の数も、手本どおりでかまいません(チェック項目の上限より手本を優先します)。
 中身(タイトルの文言・枠やカードに入れる言葉・強調する言葉・図の中身)だけは、手本ではなく、今回の動画で話している内容に合わせてください。見た目の手本に写っている文言・題材は、今回の動画に持ち込まないでください。
-TikTokなどのロゴ・投稿者名の透かしは、保存した時に付いた物なので、編集のクセとしてまねしないでください。
-(【変更】前置きを、見た目・配置は手本と同じ、中身だけ話に合わせる形に変えました)</p></section><section class="item" id="AI-12">
-<div class="item-head"><span class="id">AI-12</span><span class="tag">工程6・7・8の前(見た目の手本がある時だけ、1回)【新規】</span></div>
-<h3>見た目の手本の配置を数字で読み取る</h3>
-<dl><dt>使うAI</dt><dd>Gemini Pro</dd><dt>一緒に送る物</dt><dd>見た目の手本(AI-9と同じ物)</dd></dl>
-<pre class="prompt">上は、これから編集する動画のために選ばれた「見た目の手本」です。今回の動画を手本と同じ配置にするため、手本の画面の配置を数字で読み取ってください。
-位置・大きさは、縦長の画面の幅・高さに対する%(0〜100。左上が0)で答えます。手本に無い物はnullにしてください。
-- face: 話している人の顔。xPercent・yPercent=顔の中心、heightPercent=顔(髪の生え際からあごまで)の高さ。人が映っていなければnull。
-- caption: 話した言葉を出す基本の字幕(強調した字幕ではない、ふつうの字幕)。topPercent=字幕の1行目の上端の高さ、charHeightPercent=1文字の高さ。字幕が無ければnull。
-- title: 動画のあいだずっと出ているタイトル。align(left=左寄せ・center=中央寄せ)、xPercent=左寄せなら文字の左端・中央寄せなら文字の中心、
-  yPercent=タイトル全体の縦の中心、charHeightPercent=1文字の高さ。無ければnull。
-- frames: ランキングの枠のように、項目を入れる枠を縦に並べている時の、枠の横の中心(xPercent)と枠の幅(widthPercent)。無ければnull。
-動画の手本では、動画の大半での位置を答えてください。手本が複数ある時は、手本1を優先してください。
-TikTokなどのロゴ・投稿者名の透かしは、タイトルや字幕として数えないでください。</pre>
-<p class="note">答えはR6-4・R7-4・R8-10で使います。読み取れない時は、今までの決まった配置のままにします。</p></section><section class="item" id="AI-13">
-<div class="item-head"><span class="id">AI-13</span><span class="tag">工程6〜14の前(見た目の手本がある時だけ、手本ごとに1回)【新規】</span></div>
-<h3>見た目の手本から「型」を読み取る(1/3: 全体)</h3>
-<dl><dt>使うAI</dt><dd>Gemini Pro</dd><dt>一緒に送る物</dt><dd>見た目の手本の動画と、そこから取り出した場面の絵16枚(位置を読むための目盛り付き。赤紫の線が5%ごと・数字が10%ごと)</dd></dl>
-<pre class="prompt">上は、お客様が「この見た目にしたい」と選んだ見た目の手本です(動画と、そこから取り出した場面の絵。絵の秒数: 0.5秒・2.5秒・5.2秒)。
-場面の絵には、位置を読むための目盛りを描いてあります(赤紫の線。濃い線と数字が10%ごと、薄い線が5%ごと。左上が0)。位置・大きさは、この目盛りで測って答えてください(目盛りは手本の一部ではありません)。
-このツールは、別の素材動画(人が話している動画)を、この手本と「並べたら同じ作りで、話している中身だけ違う」動画に編集します。
-そのために、手本の見た目と、並べ方・出し方の決まりを、数字で細かく読み取ってください。
+TikTokなどのロゴ・投稿者名の透かしは、保存した時に付いた物なので、編集のクセとしてまねしないでください。</pre>
+<pre>【見た目の手本1(動画)】</pre>
+<div><span class="media">動画ファイルを見せる</span></div>
+<pre>【見た目の手本から読み取った、工程ごとのメモ】
+(ここに、見た目の手本から読み取ったメモが入ります)</pre>
+<pre>【ここから、今回編集する動画】</pre>
+<div><span class="media">動画ファイルを見せる</span></div>
+<pre>添付した動画は、ショート動画の素材です。編集で画面に置く物(左上のタイトルと、話の中身を見せる枠・カード・図)を決めてください。
+見た目と出方は、見た目の手本と同じにしてください(手本と同じ書体・色・縁取り・帯・線・塗り・角の丸み・出方)。
+タイトルの文言・項目の数・図の中身は、手本ではなく、今回の動画で話している内容から決めてください。
 
-## 手本から読み取るもの(見た目と決まり)
-- 人物の顔の位置と大きさ。字幕・タイトル・枠・カード・見出し・最後の一言の位置・大きさ・書体・色・縁取り・帯・光。
-- ランキングの枠・比べるカードの形、並べ方(どの範囲に、どう並ぶか)、番号の書き方と順位ごとの色。
-- 項目の出し方(言った時に、まず大きく出してから枠へ入るか等)、枠・カードの中身が絵・写真か文字か。
-- 強調した字幕の見た目。手本に何種類かあれば、種類ごとに、どんな字幕に使っているか(役割)。
-- 選ばれた方に丸などの印を付けているか、その見た目。最後の一言(予約への案内など)があるか、その見た目と出ている秒数。
-- タイトルの言い回しの形。手本の文言そのものではなく、形だけを書く(例「1行目に話題、2行目に問いかけ」「1行目に誰の話か、2行目に『〜』〇〇ランキング」)。
+1. title: 動画の最初から最後まで、画面の左上に出すタイトル。何の話かが一目でわかる短い言葉(全角16文字以内)。
+   話の中に出てくる、動画のテーマになる言葉(商品・サービス・症状・用語などの名前)を、話したとおりに1つ入れる。12文字を超える時だけ、意味の切れ目に「\n」を1つ入れて2行にする。
+   「絶対」「最強」「No.1」「〇〇初」「大人気」のような誇大・比較の言葉は使わない。言っていない数字は入れない。
+2. titleLook: タイトルの見た目。fontFamily(書体)・textColor(文字の色)・strokeColor(縁取りの色。付けないならnull)・
+   bandColor(文字の後ろに敷く帯の色。敷かないならnull)・animation(出方)。
+3. layout: 動画の型に合わせて、画面に置く物を1つ選ぶ。まず動画の型(ランキング・比較・採点・割合・手順・Q&amp;Aなど)を見極めてから選ぶ。
+   - ranking: ランキング・「〇選」のように、3つ以上の項目を順に挙げていく動画。画面の左に、番号付きの枠を縦に並べ、項目名を順に入れていく。
+   - compare: 2つの物(AとB)を比べる動画。画面の下に、比べる2つを入れるカードを左右に2枚並べる。
+   - figure: それ以外で、話の中身を図にすると分かりやすい動画。割合なら円グラフや帯グラフ、採点なら採点表、手順なら流れの図、
+     数の比べなら棒グラフのように、動画に合った図をあなたが自由に描く(下の6)。
+   - none: 枠や図が無くても伝わる動画(Q&amp;A・雑談・感想など)。
+4. frameCount: layoutがrankingの時だけ、挙げていく項目の数(3〜10)。それ以外は0。
+5. frameLook: 枠・カードの見た目(layoutがranking・compareの時に使う。それ以外は何でもよい)。borderColor(線の色)・borderWidthPx(線の太さ。2〜12)・
+   fillColor(中の塗り。塗らないならnull)・cornerRadiusPx(角の丸み。0〜40)・numberColor(枠に付ける番号・カードの文字の色)・animation(出方)。
+6. figure: layoutがfigureの時だけ描く(それ以外は、idea・svgを空の文字、textsを空の配列で答える)。
+   図を描く場所は、画面の中の 横1000 × 縦600 の箱(この大きさの座標で描く)。人と字幕に重ならない所をツールが選んであるので、箱の外には描かない。
+   - idea: 何を表す図か、この後、話に合わせて何を足していくか(1〜2文)。
+   - 土台(svg・texts)は、最初の部品と一緒に出る「中身がまだ入っていない状態」にする(空の円グラフの外枠、項目名と「/20」だけの採点表など)。
+     数字・答え・結果は、字幕ができた後の工程で、話に合わせて足していく。
+   - svg: SVGの要素だけで書く(&lt;svg&gt;タグは書かない)。使える要素: g・rect・circle・ellipse・line・polyline・polygon・path。
+     文字(text要素)・画像・グラデーション・フィルター・styleは使えない(書いても消える)。色は fill・stroke の属性に #RRGGBB で書く。
+   - texts: 図に書く文字。text(文字)・x・y(文字の中心の座標)・size(文字の高さ。座標の単位で40以上)・color・strokeColor(縁取りの色。無ければnull)。
+     文字は短く(1つ全角10文字以内)。文字同士・文字と線が重ならないように置く。
+   - 部品の色は、土台の塗りと違う色にする(土台と同じ色で塗ると見えない。黒い円の上に黒い切れを描いて、何も見えない円グラフになったことがある)。
+   - 動画の中で実際に話している内容だけを図にする。言っていない項目・数字は入れない。
+   - 読みやすいよう、文字と背景の色をはっきり分ける(動画の上に直接描くので、必要なら白か黒の板を敷く)。
 
-## 読み取らないもの(動画ごとに変わるので、型に入れない)
-- 手本に写っている文言・題材・人の名前・項目の名前・数字。項目・カード・見出しの数。
-- TikTokなどのロゴ・投稿者名の透かしと、最後に出るTikTokの画面(保存した時に付いた物なので、まねしない)。
+- 書体は次から選ぶ: Noto Sans JP(標準ゴシック) / M PLUS Rounded 1c(丸ゴシック(やわらか)) / Zen Maru Gothic(まる字(やさしい)) / Kosugi Maru(丸ゴシック(カジュアル)) / Zen Kaku Gothic New(モダンゴシック) / Dela Gothic One(極太インパクト) / Yusei Magic(マーカー太字) / Potta One(ポップな極太) / Reggae One(アウトライン・ポップ) / RocknRoll One(スタイリッシュ太字) / Mochiy Pop One(キュート・ポップ) / Noto Serif JP(上品な明朝体) / Shippori Mincho(繊細な明朝体) / Yomogi(手書き風) / Kaisei Decol(装飾的な明朝(エレガント))
+- 出方は次から選ぶ: slide-up(下からスライドイン) / fade(フェードイン) / pop(ポップイン(拡大)) / zoom-in(ズームイン(縮小)) / highlight-sweep(マーカーで塗る) / shake-in(揺れて強調) / blur-in(ぼかしからくっきり) / slide-side(横からスライドイン) / flip-in(回転してめくれる) / none(動きなし(前の字幕の続き))
+- 色は #RRGGBB で書く。色の数は、見た目の手本どおりでよい。
+- タイトル・枠・カードの位置・大きさ・並べ方はツールの側で決める(見た目の手本と同じ所に置く)ので書かない。
 
-## 答え方
-- 位置・大きさは、縦長の画面の幅・高さに対する%(0〜100。左上が0)。箱は中心の位置(xPercent・yPercent)と幅・高さ。
-- 文字の大きさは charHeightPercent(1文字の高さ。画面の高さに対する%)で答える。
-- 文字の見た目(look)は、fontFamily(書体)・color(文字の色)・strokeColor(縁取りの色。無ければnull)・bandColor(文字の後ろの帯・板の色。無ければnull)・
-  glowColor(文字の周りの光・にじみの色。無ければnull)。あわせて、その見た目がはっきり見える場面の秒数(seconds)と、その文字の箱(box)を答える(ツールがその場面の色を測って確かめる)。
-- 色は #RRGGBB。文字の色と縁取りの色を取り違えない。color は字の線の内側(真ん中)の色、strokeColor はその外側を囲む縁の色。
-  例: 白い字を青い太い縁が囲んでいれば color=白・strokeColor=青。青い字を白い縁が囲んでいれば color=青・strokeColor=白。よく見て区別する。
-- 書体は次から一番近い物: Noto Sans JP(標準ゴシック) / M PLUS Rounded 1c(丸ゴシック(やわらか)) / Zen Maru Gothic(まる字(やさしい)) / Kosugi Maru(丸ゴシック(カジュアル)) / Zen Kaku Gothic New(モダンゴシック) / Dela Gothic One(極太インパクト) / Yusei Magic(マーカー太字) / Potta One(ポップな極太) / Reggae One(アウトライン・ポップ) / RocknRoll One(スタイリッシュ太字) / Mochiy Pop One(キュート・ポップ) / Noto Serif JP(上品な明朝体) / Shippori Mincho(繊細な明朝体) / Yomogi(手書き風) / Kaisei Decol(装飾的な明朝(エレガント))
-  明朝体(Noto Serif JP など)は、縦の線が太く横の線が細く、線の終わりに「うろこ」(三角の飾り)がある。ゴシック体は線の太さが一定。丸ゴシック(M PLUS Rounded 1c)は線の端が丸い。
-  飾りや崩しの無い、ふつうの太いゴシックは Noto Sans JP(標準ゴシック)。ポップな書体(Mochiy Pop One・Reggae One・Potta One・Dela Gothic One など)は、
-  字の形が丸く崩してある・極端に太い・飾りがある、とはっきり分かる時だけ選ぶ(太い縁取りが付いているだけなら、ふつうのゴシック)。
-  ふつうの字幕・タイトル・強調した字幕・枠の文字で、書体が違うことがよくあるので、それぞれ別に見分ける。
-- 枠・カードの中が透けて、後ろの人や部屋が見えるなら fillColor は null(塗りつぶしにしない)。
-- 文字の大きさ(charHeightPercent)は、漢字1文字の上の端から下の端までの高さを、目盛りで測る(縁取りは含めない)。
-- 手本に無い物は null。
+reasonに、そう決めた理由(動画の型と、どの手本・クセ帳のどこを参考にしたか)を1〜2文で書いてください。</pre>
+<pre>【見た目の手本から読み取った型があります】書体・色・帯・位置・大きさ・出方は、こちらで手本どおりにします。あなたは中身(文言と数)だけを決めてください。
+- title: 手本と同じ2行で書く(行の切れ目に改行\nを入れる。言葉の途中で切らない)。各行は言葉として完結させ、最後の行も「歯の」のように助詞(の・は・を・に・が・と)で終わらせない(タイトル全体で何の話かが分かる文にする。例「矯正した方がいい\n歯の症状」)。言い回しの形も手本に合わせる(手本の形: (手本のタイトルの言い回しの形))。手本の文言・題材は持ち込まず、今回の動画で話している内容で書く。
+- layout: 今回の動画の話の内容から選ぶ。手本の出し方は「ranking(ランキングの枠)」。
+  話の内容が手本の出し方に合う時はそれを選ぶ。合わない時(手本はランキングなのに、話は2つを比べている等)は、話の内容に合う物を選ぶ(話の内容を優先する)。
+- frameCount: ranking なら挙げる項目の数(順位の数)。compare なら比べている物の数(2〜4。表側と裏側なら2)。
+- cta: 動画の最後に出す一言(手本と同じ役目の、見ている人への案内。例: 予約・相談・フォローへの誘い)。全角24文字以内、改行\nを1つまで。
+  今回の動画の最後で話している案内があれば、それに合わせる。言っていない約束(「無料」「今だけ」など)は入れない。</pre>
 
-## 項目
-- kind: ranking=番号付きの枠を縦に並べて項目を順に入れる / compare=カードを横に並べて比べる / none=どちらでもない。
-- face: 話している人の顔(中心と、髪の生え際からあごまでの高さ)。
-- caption: 話した言葉のふつうの字幕。動画の中で一番多く・長く出ている字幕の見た目がふつうの字幕(場面の絵を全部見比べて決める)。
-  それより少ない回数だけ出る、目立つ見た目の字幕は emphasisStyles に入れる。caption の look.seconds には、ふつうの字幕が出ている場面の秒数を答える。
-  topPercent=1行目の上端、xPercent=字幕の横の中心、maxWidthPercent=字幕1行の幅の上限、charHeightPercent、
-  style(outline=縁取り文字 / pill=色の帯の上の文字)、look、lines(よく出る行数。1か2)。
-- emphasisStyles: 強調した字幕(ふつうの字幕より目立つ見た目の字幕)。種類ごとに、role(どんな字幕に使っているか。例「比べた結果、選ばれた方の名前」「話の要点・強い言葉」「締めの案内」)、
-  look、scale(ふつうの字幕に対する文字の大きさの倍)。よく使う物から順に。強調が無ければ空。
-- title: 動画のあいだずっと出ているタイトル。align、xPercent(中央寄せなら中心・左寄せなら左端)、yPercent(全体の縦の中心)、charHeightPercent、maxWidthPercent(1行の幅)、
-  lines(行ごとの look。行の数=タイトルの行数)、wording(言い回しの形)、band(タイトルの後ろの、画面の端から端までの帯。color・topPercent・heightPercent。無ければnull)、
-  intro(冒頭に、別の所に大きく出してから、いつもの所へ動くなら、その秒数と、大きく出した時の中心と文字の高さ。無ければnull)。
-- frames(kind=rankingの時): 枠を並べる範囲(xPercent・widthPercent・topPercent=1つ目の上端・bottomPercent=最後の下端・gapPercent=枠の間)、count(手本の枠の数)、
-  枠の形(borderColor・borderWidthPx(横1080pxでの太さ)・fillColor・cornerRadiusPx)、numberFormat(番号の書き方。数字を{n}に。例「{n}位」)、numberCharHeightPercent、
-  numberLooks(上の順位から順に、番号の見た目。順位で色が違えば順位ごとに。4位以降が同じなら4つ目まででよい)、numberPosition(枠の中のどこに番号があるか)、
-  content(枠の中身: image=絵・写真 / text=文字)、label(content=textの時の文字。look と charHeightPercent)、
-  popup(項目を言った時に、まず別の所に大きく出してから枠へ入るなら、その箱と秒数と、一緒に出る名前の文字(look・charHeightPercent・yPercent)。無ければnull)。
-- compare(kind=compareの時): カードを並べる範囲(yPercent=カードの縦の中心・heightPercent・leftPercent=左端のカードの左端・rightPercent=右端のカードの右端・gapPercent=カードの間)、
-  カードの形(borderColor・borderWidthPx・fillColor・cornerRadiusPx)、content(カードの中身: image=比べる物の絵 / text=話題ごとに変わる文字 / none=名前だけ)、
-  name(比べる物の名前の文字。look・charHeightPercent・fromBottomPercent=カードの下端から名前の文字の中心までの高さ)、contentText(content=textの時。無ければnull)、
-  topic(カードの上に出る「今の話題」の見出し。xPercent・yPercent・charHeightPercent・look。無ければnull)、
-  marker(選ばれた方のカードに付ける丸などの印。color・strokeWidthPx(線の太さ)・when(どんな時に付けているか)。無ければnull)。
-- cta: 最後の一言(予約への案内など)。xPercent・yPercent・charHeightPercent・maxWidthPercent・look・seconds(動画の終わりの何秒前から出ているか)。無ければnull。
-- note: 読み取りで迷った所(1〜3文)。</pre>
-<p class="note">答えは「型」(人物・字幕・強調字幕・タイトル・ランキングの枠・比べるカード・見出し・丸・最後の一言の見た目と並べ方・出し方)になります。色はAIの答えのまま使わず、AI-14・R6-6で確かめ直します。同じ手本なら2回目からは覚えた型を使います。読み取れない時は、今まで通りAI-12で配置だけ合わせます。</p></section><section class="item" id="AI-14">
-<div class="item-head"><span class="id">AI-14</span><span class="tag">AI-13の後(見た目の手本がある時だけ、手本ごとに1回)【新規】</span></div>
-<h3>見た目の手本から「型」を読み取る(2/3: 字幕を数える)</h3>
-<dl><dt>使うAI</dt><dd>Gemini Pro</dd><dt>一緒に送る物</dt><dd>手本の動画の、字幕が出る帯を1秒ごとに切り抜いた絵(最大70枚)</dd></dl>
-<pre class="prompt">上は、見た目の手本の動画から、字幕が出る所を1秒ごとに切り抜いた絵です(【秒数】の次の絵。3枚)。
-字幕(話した言葉の文字)の見た目を、見た目ごとのグループに分けて、どの絵に出ているかを全部挙げてください。
-- 見た目が同じ(文字の色・縁取りの色・帯・光・書体が同じ)字幕は、同じグループ。文言は違ってよい。
-- 字幕が写っていない絵、TikTokのロゴ・投稿者名だけの絵は数えない。タイトル・枠の中の文字・見出しの帯も数えない(話した言葉の字幕だけ)。
-- 絵を1枚ずつ順に見て、字幕が写っていれば、その見た目のグループの appearsAt にその絵の秒数を入れる(1枚の絵は1つのグループだけ)。
-  数を答えるのではなく、写っていた絵の秒数を全部挙げる(ツールが数える。一番多いグループが、ふつうの字幕になる)。
-- グループごとに: appearsAt(写っていた絵の秒数を全部)、seconds(そのグループの字幕がはっきり写っている絵の秒数を1つ)、
-  examples(写っていた文言を2〜4個)、role(どんな言葉に使われているか。例「ふつうに話している言葉」「比べた結果、選ばれた方の名前」「問いかけ・否定」「締めの案内」)、
-  look(fontFamily・color・strokeColor・bandColor・glowColor)、box(その秒の絵の中での字幕の箱。絵の幅・高さに対する%)。
-- color は字の線の内側(真ん中)の色、strokeColor はその外側を囲む縁の色(取り違えない)。縁が二重なら、内側の縁を strokeColor、外側を glowColor。
-- 書体は次から一番近い物: Noto Sans JP(標準ゴシック) / M PLUS Rounded 1c(丸ゴシック(やわらか)) / Zen Maru Gothic(まる字(やさしい)) / Kosugi Maru(丸ゴシック(カジュアル)) / Zen Kaku Gothic New(モダンゴシック) / Dela Gothic One(極太インパクト) / Yusei Magic(マーカー太字) / Potta One(ポップな極太) / Reggae One(アウトライン・ポップ) / RocknRoll One(スタイリッシュ太字) / Mochiy Pop One(キュート・ポップ) / Noto Serif JP(上品な明朝体) / Shippori Mincho(繊細な明朝体) / Yomogi(手書き風) / Kaisei Decol(装飾的な明朝(エレガント))
-  飾りや崩しの無い、ふつうの太いゴシックは Noto Sans JP。明朝体は縦の線が太く横の線が細く、線の終わりに三角の飾りがある。丸ゴシックは線の端が丸い。
-写っていた絵が多い順に答えてください。</pre>
-<p class="note">【変更】写っていた数は、AIに数えさせず、ツールが画素から数えます(AIに数えさせると、答えるたびに一番多い見た目が変わったため)。①グループごとに、その見本の切り抜きの字幕の箱の中で実際に多い色に、文字の色と縁(か帯)の色を合わせる。②色の近いグループどうし、文字の色と縁の色が入れ替わっただけのグループどうしは1つにまとめる。③切り抜きごとに「文字の色のすぐ横(2画素以内)に縁の色がある画素」が一番多いグループに1つ数える。ある見た目の文字の色が、同時に写っている別の見た目の縁の色にすぎない時(水色の字の白い縁と、その外の黒い影を、白い字に黒い縁と数える等)は、別の見た目の方を採る。見本の切り抜きの4分の1より弱い一致は数えない。色を合わせられなかったグループだけ、AIが挙げた秒数で数える。一番多い見た目をふつうの字幕、それ以外を強調した字幕(最大4種類。役割と手本での言葉の例つき)にします。字幕を切り抜く帯は、字幕の上端の3%上から、ふだんの行数ぶん下まで(下の見出しの帯を字幕と取り違えないように狭くしています)。AIの答えの形が違った時は、もう一度だけ聞き直します。</p></section><section class="item" id="AI-15">
-<div class="item-head"><span class="id">AI-15</span><span class="tag">AI-14の後(見た目の手本がある時だけ、手本ごとに1回)【新規】</span></div>
-<h3>見た目の手本から「型」を読み取る(3/3: 文字を拡大して見直す)</h3>
-<dl><dt>使うAI</dt><dd>Gemini Pro</dd><dt>一緒に送る物</dt><dd>型の文字(字幕・強調字幕・タイトルの行・番号・名前・見出し・最後の一言)を1つずつ拡大して切り抜いた絵</dd></dl>
-<pre class="prompt">上は、見た目の手本の文字を、1つずつ拡大して切り抜いた絵です(【名前】の次の絵)。それぞれの文字の見た目を、よく見て答えてください。
-- caption: ふつうの字幕
-- title1: タイトルの1行目
+<h2>工程5 字幕を入れる</h2>
 
-- color: 字の線の内側(真ん中)の色。strokeColor: その外側を囲む縁の色(無ければnull)。2つを取り違えない。
-  例: 白い字を青い太い縁が囲んでいれば color=白・strokeColor=青。水色の字を白い縁が囲んでいれば color=水色・strokeColor=白。
-  縁が二重(内側の縁と外側の縁)の時は、内側の縁を strokeColor、外側を glowColor にする。
-- bandColor: 文字の後ろの帯・板の色(無ければnull)。glowColor: 文字の周りの光・にじみ・影の色(無ければnull)。
-- fontFamily: 次から一番近い書体: Noto Sans JP(標準ゴシック) / M PLUS Rounded 1c(丸ゴシック(やわらか)) / Zen Maru Gothic(まる字(やさしい)) / Kosugi Maru(丸ゴシック(カジュアル)) / Zen Kaku Gothic New(モダンゴシック) / Dela Gothic One(極太インパクト) / Yusei Magic(マーカー太字) / Potta One(ポップな極太) / Reggae One(アウトライン・ポップ) / RocknRoll One(スタイリッシュ太字) / Mochiy Pop One(キュート・ポップ) / Noto Serif JP(上品な明朝体) / Shippori Mincho(繊細な明朝体) / Yomogi(手書き風) / Kaisei Decol(装飾的な明朝(エレガント))
-  明朝体(Noto Serif JP など)は縦の線が太く横の線が細く、線の終わりに三角の飾りがある。丸ゴシック(M PLUS Rounded 1c)は線の端が丸い。
-  飾りや崩しの無い、ふつうの太いゴシックは Noto Sans JP(標準ゴシック)。ポップな書体(Mochiy Pop One・Reggae One・Potta One・Dela Gothic One など)は、
-  字の形が丸く崩してある・極端に太い・飾りがある、とはっきり分かる時だけ選ぶ(太い縁取りが付いているだけなら、ふつうのゴシック)。
-- found: 切り抜きに、その文字がはっきり写っていれば true(写っていない・別の物が写っている時は false)。
-色は #RRGGBB。切り抜きごとに、id を付けて答えてください。</pre>
-<p class="note">答えた色は、R6-6で、その所に実際に多い色に合わせ、文字の色と縁取りの色の入れ替わりを画素の並びで確かめます。文字の大きさはAIの答えを使わず、画素から測ります。</p></section><section class="item" id="AI-17">
-<div class="item-head"><span class="id">AI-17</span><span class="tag">AI-13の後(見た目の手本が動画で、AI-13が冒頭の大きなタイトルを答えなかった時だけ)【新規】</span></div>
-<h3>見た目の手本から「型」を読み取る(冒頭のタイトルを確かめる)</h3>
-<dl><dt>使うAI</dt><dd>Gemini Pro</dd><dt>一緒に送る物</dt><dd>手本の動画の、0.3・1・1.8・2.6・3.5・5秒の場面の絵(5%ごとの目盛り入り)</dd></dl>
-<pre class="prompt">上は、見た目の手本の動画の、冒頭の場面の絵です(0.3秒・1.0秒・1.8秒・2.6秒・3.5秒・5.0秒)。赤紫の線は5%ごとの目盛り(数字は%)。
-この動画のタイトルは、ふだんは横28%・縦14%あたりに出ています。
-冒頭だけ、タイトル(同じ文言)を、ふだんの所とは別の所(画面の真ん中あたり等)に大きく出していますか。
-- 出していれば found=true。seconds=大きく出すのをやめて、ふだんの所に収まる秒数。xPercent・yPercent=大きく出していた時の文字の固まりの中心。charHeightPercent=その時の漢字1文字の高さ(画面の高さに対する%)。
-- 冒頭からふだんの所に小さく出ているだけ、または話した言葉の字幕しか出ていなければ found=false(その時の数字は0)。</pre>
-<p class="note">全体の型を読む時(AI-13)は見る物が多く、冒頭だけ大きく出すタイトルを見落とすことがあったため、見落とした時だけ聞き直します(上の例の数字は、AI-13が答えたいつものタイトルの位置)。答えた位置が、いつもの位置と縦に8%以上離れている時だけ、冒頭の出し方として使います。</p></section><section class="item" id="AI-16">
-<div class="item-head"><span class="id">AI-16</span><span class="tag">工程10(枠・カードの中身が絵の型の時だけ)【新規】</span></div>
-<h3>枠・カードに入れる絵を、画像の棚から選ぶ</h3>
-<dl><dt>使うAI</dt><dd>Gemini Pro</dd><dt>一緒に送る物</dt><dd>なし(文字だけ)</dd></dl>
-<pre class="prompt">ショート動画のランキングの枠・比べるカードに、項目の絵を入れます。次の画像の棚から、それぞれの項目に一番合う画像を選んでください。
+<h3 id="s5a">話している言葉を書き起こす</h3>
+<p class="muted">声を息継ぎで短いかたまりに分け、かたまりごとの音を見せる(何個かずつ)</p>
+
+<p class="muted">使うAI: gemini-pro-latest</p>
+<pre>【音1(2.1秒)】</pre>
+<div><span class="media">音を見せる</span></div>
+<pre>【音2(1.8秒)】</pre>
+<div><span class="media">音を見せる</span></div>
+<pre>【音3(2.4秒)】</pre>
+<div><span class="media">音を見せる</span></div>
+<pre>上の【音1】〜【音3】は、1本の動画の話し声を、息継ぎの所で順に短く切った物です(続けて聞くと1つの話になります)。
+音ごとに、その音の中で話している言葉だけを、ショート動画の字幕にしてください。
+- 聞こえた言葉をもとにし、内容を足したり変えたりしない。前後の音の言葉を入れない。
+- 音の長さ(秒)を書き添えています。字幕の量は、その長さで話せる量にしてください(日本語はふつう1秒に5〜8文字ほど)。
+- 音の頭が、前の音の言葉の続き(「けど」「て」「かなと」のような語尾だけ)の時は、その語尾は前の音の最後の字幕に付け、この音には書かない。
+- 「えー」「あの」などの言い淀みは外し、読みやすい書き言葉に整える(言い直しは、言い直した後の言葉だけ)。字幕の終わりに「。」は付けない。
+- 1つの字幕は全角14文字以内。長い時は、話した順に2つ以上の字幕に分ける(意味の切れ目で。「奥歯で/しか噛んでない」のように、言葉の続きの途中では分けない)。
+- 話していない音・聞き取れない音は、字幕を空の配列にする。</pre>
+<h3 id="s5b">読み切れない字幕を短くする</h3>
+<p class="muted">話すのが速くて読み切れない字幕がある時だけ</p>
+
+<p class="muted">使うAI: gemini-pro-latest</p>
+<pre>次は、ショート動画の字幕です(番号: 字幕 [この字幕を出しておける時間で読める文字数])。
+話すのが速い所なので、このままでは読み切れません。それぞれを、読める文字数以内に短くしてください。
+1: 外はサクサクで中はふわふわなんですよ [12文字まで]
+
+- 話している言葉の意味は変えない。言っていないことは足さない。
+- 字幕は話している所に合わせて出すので、話している言葉をなるべくそのまま、話した順に残す。言葉を別の言い方に替えない。
+- 「〜と思います」「〜ですね」などの語尾や、「まあ」「やっぱ」などの、なくても意味が通じる言葉から削る。
+- 物や事の名前・用語・数字・固有名詞(LINEなど)は残す。
+- 効果を言い切る言葉(「絶対治る」など)にはしない。
+
+番号の順に、短くした字幕(texts)を答えてください。</pre>
+<h3 id="s5c">話す人を見分ける</h3>
+<p class="muted">今回の動画と字幕の一覧を見せる。答えから、話す人ごとの字の色を決める</p>
+
+<p class="muted">使うAI: gemini-pro-latest</p>
+<div><span class="media">動画ファイルを見せる</span></div>
+<pre>添付した動画は、人が話しているショート動画の素材です。次は、この動画の字幕の一覧です(元の動画の秒数):
+[0] 0.0秒〜2.3秒「今日は春に食べたい」
+[1] 2.5秒〜4.8秒「おすすめのパンを3つ紹介します」
+[2] 5.0秒〜7.3秒「1つ目はメロンパン」
+[3] 7.5秒〜9.8秒「外はサクサクで中はふわふわ」
+[4] 10.0秒〜12.3秒「2つ目はクロワッサン」
+[5] 12.5秒〜14.8秒「最後は塩パンです」
+[6] 15.0秒〜17.3秒「ぜひ試してみてください」
+
+それぞれの字幕を、誰が話しているかを見分けてください。声(声の高さ・話し方)と、画面の人物(口が動いている人)の両方を見て決めます。
+- 話す人には、動画で初めて話す順に "A" "B" "C" … と名前を付ける。同じ人には動画の最後まで同じ名前を使う。
+- gender: その人の性別。female(女性)か male(男性)。声でも見た目でも分からない時だけ unknown。
+- role:
+  - performer: 画面に映って話す出演者。
+  - camera: カメラマン。画面に映らず、カメラの後ろから聞こえる声。
+  - host: 司会進行。質問したり、話を回したりしている人(画面に映っていても host)。
+- how: その人をどう見分けたか(例:「画面の左の女性。口が動いている」「画面に映らない男性の声」)。短く書く。
+- lines には、一覧のすべての字幕について、番号(index)と話す人の名前(speaker)を書く。</pre>
+
+<h2>工程6 大事な言葉を、目立つ字幕に変える</h2>
+
+<h3 id="s6a">強調する字幕と、その文字スタイルを決める</h3>
+<p class="muted">字幕の一覧と、工程3で置いた物を伝える(手本は見せない)</p>
+
+<p class="muted">使うAI: gemini-pro-latest</p>
+<pre>【前提条件】テロップ(字幕・強調・タイトル・項目名)の色はRGBで作成する。色は必ず #RRGGBB の6桁で書き、手本の画面に実際にある色を使う。手本に無い色を新しく作らない。</pre>
+<pre>【ここから、今回編集する動画】</pre>
+<pre>次は、ショート動画の字幕を順に並べたものです(番号: 字幕)。
+1: 今日は春に食べたい
+2: おすすめのパンを3つ紹介します
+3: 1つ目はメロンパン
+4: 外はサクサクで中はふわふわ
+5: 2つ目はクロワッサン
+6: 最後は塩パンです
+7: ぜひ試してみてください
+
+この中から、強調テロップ(基本の字幕とは違う、目立つ見た目の字幕)にしたい字幕を選んでください。
+- ランキングや「〇選」のように項目を順に挙げていく動画では、項目名(順位・用語・商品名など、挙げていく物の名前)の
+  字幕を、1つ目から最後まで全部選ぶ。項目の説明・答えの字幕は選ばない。
+- それ以外の動画では、見ている人に一番残したい言葉が入った字幕(答え・数字・結論・本音やオチの一言)を、数は決めずに、中身で選ぶ(手本の割合には合わせない。強調するべき言葉が多ければ多く、少なければ少なくてよい)。
+- 説明・つなぎ・前置き・締めのあいさつの字幕は選ばない。
+- 効果を言い切る言葉(「絶対治る」「痛くない」など)を含む字幕は選ばない。
+
+あわせて、字幕の見た目を、手本とクセ帳の編集チームの物に近づけて決めてください。
+- baseLook: 基本テロップ(強調しない字幕)の見た目。fontFamily(書体)・style(outline=縁取り文字 / pill=色付きの帯の上に白い文字)・
+  accentColor(outlineなら縁取りの色、pillなら帯の色)。
+- emphasisLook: 強調テロップの見た目。fontFamily(書体)・textColor(文字の色)・bandColor(文字の後ろに敷く帯の色。敷かないならnull)。
+- 書体は次から選ぶ: Noto Sans JP(標準ゴシック) / M PLUS Rounded 1c(丸ゴシック(やわらか)) / Zen Maru Gothic(まる字(やさしい)) / Kosugi Maru(丸ゴシック(カジュアル)) / Zen Kaku Gothic New(モダンゴシック) / Dela Gothic One(極太インパクト) / Yusei Magic(マーカー太字) / Potta One(ポップな極太) / Reggae One(アウトライン・ポップ) / RocknRoll One(スタイリッシュ太字) / Mochiy Pop One(キュート・ポップ) / Noto Serif JP(上品な明朝体) / Shippori Mincho(繊細な明朝体) / Yomogi(手書き風) / Kaisei Decol(装飾的な明朝(エレガント))
+- 色は #RRGGBB で書く。動画全体の色は、白・黒を除いて3色以内にする(チェック項目。白・黒は数えない)。書体は基本と強調で2つまで(チェック項目)。
+- 強調テロップは、基本テロップと見て違いが分かる見た目にする(基本と同じ色・同じ書体にしない。灰色など、目立たない色にしない)。
+
+
+画面の左には、項目を順に埋めていく枠が3個、上から1〜3の番号付きで並んでいます。挙げていく項目ごとに、
+- frame: 入れる枠の番号(1〜3)。話の中でその項目の順位を言っている時(「〇〇は2位です」「5位にしますか」「圧倒的1位」など。項目を挙げた後で言う時も)は、発表した順ではなく、その順位と同じ番号の枠に入れる(2位なら2)。順位は、項目の話の締めに言うことも多いので、その項目名が出てから次の項目名が出るまでの間に言った順位を、その項目の順位にする(1つの字幕に「3位 バニーティース」のように前の項目の順位と次の項目名が並ぶ時、その「3位」は前の項目の順位)。順位を言っていない時だけ、挙げた順に1から。
+- index: その項目を言い始める字幕の番号(上の一覧の番号)。項目名が出てくる字幕。
+- label: 枠に入れる短い言葉。項目名を、そのまま全角8文字以内で(説明や答えは入れない)。
+を frameItems で答えてください。項目が枠より少なければ、ある分だけ答える。figureItems は空の配列で答えてください。
+
+選んだ字幕の番号(picks)と、それぞれを選んだ理由(reasons。picksと同じ順)、見た目をそう決めた理由(lookReason)を答えてください。
+
+【強調テロップの見た目は、ツールの文字スタイル109個から選びます】選んだ字幕ごとに、字幕の文言・意味に合う文字スタイルを styles(picksと同じ順。番号)で答えてください(色の意味が文の意味と逆にならない物。良い話・結論・驚き・注意などで使い分ける。色は意味で決める: 用語・数字・結論は赤(赤い字か赤い縁)、問いへの答えは青(青い字か青い縁)、本音・事実は白い明朝体に黒い縁。2つの物を比べる動画で、片方の物についての言葉(その物の金額など)は、1つ目に比べる物(カードの1枚目・タイトルで先に出る物)は青、2つ目は赤にする)。baseLook・emphasisLook は今までどおり答えてください(強調の見た目には、選んだ文字スタイルを使います)。
+【よく使う】の印が付いた物は、この編集チームがよく使う文字スタイルです。まず【よく使う】の中から選び、字幕の意味に合う物が無い時だけ、ほかの物から選んでください。
+1: 【よく使う】creative-082 文字#FFFFFF・縁#2BAFB6(内から外)・影#2E2E2E・書体Noto Serif JP
+2: 【よく使う】creative-083 文字#FFFFFF・縁#CE4BA9(内から外)・影#2E2E2E・書体Noto Serif JP
+3: 【よく使う】creative-084 文字#FFFFFF・縁#3D8827(内から外)・影#2E2E2E・書体Noto Serif JP
+4: 【よく使う】creative-085 文字#FFFFFF・縁#2159C2(内から外)・影#2E2E2E・書体Noto Serif JP
+5: 【よく使う】creative-086 文字#FFFFFF・縁#CC3912(内から外)・影#2E2E2E・書体Noto Serif JP
+6: 【よく使う】creative-087 文字#FDECBA・縁#12CBD0→#FFFFFF(内から外)・影#2E2E2E
+7: 【よく使う】creative-088 文字#FFFFFF・縁#12CBD0→#FFFFFF(内から外)・影#2E2E2E
+8: 【よく使う】creative-089 文字#FFFFFF・縁#E145B0→#FFFFFF(内から外)・影#2E2E2E
+9: 【よく使う】creative-092 文字は#15B5BC→#95E6F0→#046E8Bのグラデーション・縁#FFFFFF→#E4D294→#FFFFFF(内から外)・光#EFDD40・影#4C4C4C
+10: 【よく使う】creative-093 文字は#1ABC15→#98F095→#078B04のグラデーション・縁#FFFFFF→#E4D294→#FFFFFF(内から外)・光#EFDD40・影#4C4C4C
+11: 【よく使う】creative-094 文字は#EB5DF3→#FAB9FE→#E536F1のグラデーション・縁#FFFFFF→#E4D294→#FFFFFF(内から外)・光#EFDD40・影#4C4C4C
+12: 【よく使う】creative-095 文字は#C94E0F→#FED5B6→#C94E0Eのグラデーション・縁#FFFFFF→#E4D294→#FFFFFF(内から外)・光#EFDD40・影#4C4C4C
+13: 【よく使う】creative-096 文字は#0819EF→#6D93E4→#0414B9のグラデーション・縁#FFFFFF→#E4D294→#FFFFFF(内から外)・光#EFDD40・影#4C4C4C
+14: 【よく使う】creative-097 文字は#EF0808→#E46D6D→#B90404のグラデーション・縁#FFFFFF→#E4D294→#FFFFFF(内から外)・光#EFDD40・影#4C4C4C
+15: 【よく使う】creative-098 文字は#02730C→#8AC186→#005407のグラデーション・縁#FFFFFF→#E4D294→#FFFFFF(内から外)・光#EFDD40・影#4C4C4C
+16: 【よく使う】creative-115 文字は#FFFFFF→#EAE362のグラデーション・縁なし・光#FD64C5・書体Noto Serif JP
+17: 【よく使う】creative-116 文字は#FFFFFF→#EAE362のグラデーション・縁なし・光#64CFFD・書体Noto Serif JP
+18: 【よく使う】creative-117 文字は#FFFFFF→#EAE362のグラデーション・縁なし・光#25C31A・書体Noto Serif JP
+19: 【よく使う】creative-118 文字は#FFFFFF→#EAE362のグラデーション・縁なし・光#FF9F2D・書体Noto Serif JP
+20: 【よく使う】creative-119 文字#FFFFFF・縁なし・光#FF75B7・書体Noto Serif JP
+21: 【よく使う】creative-120 文字#FFFFFF・縁なし・光#47C5FB・書体Noto Serif JP
+22: 【よく使う】creative-121 文字#FFFFFF・縁なし・光#25C31A・書体Noto Serif JP
+23: 【よく使う】creative-122 文字#FFFFFF・縁なし・光#FF9F2D・書体Noto Serif JP
+24: 【よく使う】creative-123 文字#FFFFFF・縁なし・光#E51F16・書体Noto Serif JP
+25: 【よく使う】creative-124 文字#FF75B7・縁なし・光#FFFFFF・#FFF41A・書体Noto Serif JP
+26: 【よく使う】creative-125 文字#41BAF8・縁なし・光#FFFFFF・#FFF41A・書体Noto Serif JP
+27: 【よく使う】creative-126 文字#25C31A・縁なし・光#FFFFFF・#FFF41A・書体Noto Serif JP
+28: 【よく使う】creative-127 文字#FF9F2D・縁なし・光#FFFFFF・#FFF41A・書体Noto Serif JP
+29: 【よく使う】creative-128 文字#FF4A2D・縁なし・光#FFFFFF・#FFF41A・書体Noto Serif JP
+30: 【よく使う】creative-129 文字#2D53FF・縁なし・光#FFFFFF・#FFF41A・書体Noto Serif JP
+31: 【よく使う】creative-130 文字#03A329・縁なし・光#FFFFFF・#FFF41A・書体Noto Serif JP
+32: 【よく使う】creative-133 文字は#092BC2→#61A1FF→#2D53FFのグラデーション・縁#403F16(内から外)・光#FFEA59・書体Noto Serif JP
+33: 【よく使う】creative-134 文字は#CA0000→#FF3636→#910000のグラデーション・縁#FFFFFF→#FEFABF(内から外)・光#B58942・#FEFABF・#BEA033・影#7D6C2F・#FFFFFF・書体Noto Serif JP
+34: 【よく使う】creative-135 文字は#032298→#4981EF→#0538DBのグラデーション・縁#FFFFFF→#FEFABF(内から外)・光#B58942・#FEFABF・#BEA033・影#7D6C2F・#FFFFFF・書体Noto Serif JP
+35: 【よく使う】creative-136 文字は#145329→#43B147→#1C723Cのグラデーション・縁#FFFFFF→#FEFABF(内から外)・光#B58942・#FEFABF・#BEA033・影#7D6C2F・#FFFFFF・書体Noto Serif JP
+36: 【よく使う】creative-137 文字は#F20075→#FE73B7→#FF1B8Aのグラデーション・縁#FFFFFF→#FEFABF(内から外)・光#B58942・#FEFABF・#BEA033・影#7D6C2F・#FFFFFF・書体Noto Serif JP
+37: 【よく使う】creative-138 文字は#FF5D00→#FF9D5E→#EC5500のグラデーション・縁#FFFFFF→#FEFABF(内から外)・光#B58942・#FEFABF・#BEA033・影#7D6C2F・#FFFFFF・書体Noto Serif JP
+38: 【よく使う】creative-139 文字は#FFA801→#FFFFDA→#513100→#C37600→#FFC900のグラデーション・縁#330903(内から外)・光#FFF8D9・書体Noto Serif JP
+39: 【よく使う】creative-140 文字は#FFBF45→#FFFFDA→#513100→#E28900→#FFD300のグラデーション・縁#160300(内から外)・光#FFFBEE・影#130301・書体Noto Serif JP
+40: creative-001 文字は#07A963→#ADF2BDのグラデーション・縁#FFFFFF(内から外)・光#F6FAA3
+41: creative-002 文字は#1FB470→#99E9B3のグラデーション・縁#FFFFFF→#27B875(内から外)・光#EFDD40
+42: creative-003 文字は#07A963→#ADF2BDのグラデーション・縁#FFFFFF(内から外)
+43: creative-004 文字は#1FB470→#99E9B3のグラデーション・縁#FFFFFF→#27B875(内から外)
+44: creative-005 文字は#26915F→#6FD79Dのグラデーション・縁#F0F0F0→#232324(内から外)
+45: creative-006 文字は#31BC7B→#A0EAB9のグラデーション・縁#232324→#F0F0F0→#5A9876(内から外)
+46: creative-007 文字は#EE47F0→#FCCFF8のグラデーション・縁#FFFFFF(内から外)・光#C1C90E
+47: creative-008 文字は#EE47F0→#FCCFF8のグラデーション・縁#FFFFFF→#F379F4(内から外)・光#EFDD40
+48: creative-009 文字は#EE47F0→#FCCFF8のグラデーション・縁#FFFFFF(内から外)
+49: creative-010 文字は#EE47F0→#FCCFF8のグラデーション・縁#FFFFFF→#F379F4(内から外)
+50: creative-011 文字は#F05EF2→#F9D0F7のグラデーション・縁#F0F0F0→#232324(内から外)
+51: creative-012 文字は#F05EF2→#F9D0F7のグラデーション・縁#D256D3→#F0F0F0→#C360CE(内から外)
+52: creative-013 文字は#0CBCC9→#CFFCF8のグラデーション・縁#FFFFFF(内から外)・光#F6FAA3
+53: creative-014 文字は#28C5D0→#C0F7F5のグラデーション・縁#FFFFFF→#3ECCD6(内から外)・光#EFDD40
+54: creative-015 文字は#0CBCC9→#CFFCF8のグラデーション・縁#FFFFFF(内から外)
+55: creative-016 文字は#28C5D0→#C0F7F5のグラデーション・縁#FFFFFF→#3ECCD6(内から外)
+56: creative-017 文字は#17B2BB→#B3F3F2のグラデーション・縁#F0F0F0→#232324(内から外)・影#4A7BB0
+57: creative-018 文字は#32C9D2→#B3F3F2のグラデーション・縁#232324→#F0F0F0(内から外)
+58: creative-019 文字は#F57209→#FCEBCFのグラデーション・縁#FFFFFF(内から外)・光#F6FAA3
+59: creative-020 文字は#F68426→#FBD9B3のグラデーション・縁#FFFFFF→#F6872D(内から外)・光#EFDD40
+60: creative-021 文字は#F68426→#FBD9B3のグラデーション・縁#FFFFFF→#F6872D(内から外)
+61: creative-022 文字は#F57209→#FCEBCFのグラデーション・縁#FFFFFF(内から外)
+62: creative-023 文字は#F6862B→#FBDCB8のグラデーション・縁#DA721B→#F0F0F0→#232324(内から外)・影#CD7634
+63: creative-024 文字は#F6862B→#FBDCB8のグラデーション・縁#DA721B→#F0F0F0→#232324(内から外)
+64: creative-025 文字は#F15F67→#F3A7C6のグラデーション・縁#FFFFFF(内から外)・光#F6FAA3
+65: creative-026 文字は#F15F67→#F3A7C6のグラデーション・縁#FFFFFF→#F15F67(内から外)・光#EFDD40
+66: creative-027 文字は#F15F67→#F3A7C6のグラデーション・縁#FFFFFF(内から外)
+67: creative-028 文字は#F15F67→#F3A7C6のグラデーション・縁#FFFFFF→#F15F67(内から外)
+68: creative-029 文字は#F15F67→#F3A7C6のグラデーション・縁#F0F0F0→#232324(内から外)・影#94393E
+69: creative-030 文字は#F15F67→#F3A7C6のグラデーション・縁#F0F0F0→#232324(内から外)
+70: creative-049 文字は#B3F2F3→#68D1F0のグラデーション・縁#3B83B4→#F0F0F0→#4D82B0(内から外)・影#4D82B0
+71: creative-050 文字は#B3F3CA→#20C461のグラデーション・縁#3BB45F→#F0F0F0→#60B168(内から外)・影#60B168
+72: creative-051 文字は#EEB3F3→#F068EBのグラデーション・縁#DA55D8→#F0F0F0→#CA60D2(内から外)・影#CA60D2
+73: creative-052 文字#FFFFFF・縁なし・光#E8310F・影#CC432C・書体Noto Serif JP
+74: creative-053 文字#FFFFFF・縁なし・光#499D2E・#499D2E・書体Noto Serif JP
+75: creative-054 文字#FFFFFF・縁なし・光#3E7BD9・#3E7BD9・書体Noto Serif JP
+76: creative-055 文字#FFFFFF・縁なし・光#EB59C5・#EB59C5・書体Noto Serif JP
+77: creative-056 文字は#FF1800→#841206→#2A0101のグラデーション・縁#E9E9E9→#720000(内から外)・光#212200・書体Noto Serif JP
+78: creative-057 文字は#FF1800→#841206→#2A0101のグラデーション・縁#E9E9E9→#5C0A05(内から外)・光#212200・#32057D
+79: creative-058 文字は#FF1800→#841206→#2A0101のグラデーション・縁#E9E9E9→#5C0A05(内から外)・光#212200・#32057D・書体Noto Serif JP
+80: creative-059 文字は#7010A3→#380684→#21012Aのグラデーション・縁#E9E9E9→#320072(内から外)・光#212200・書体Noto Serif JP
+81: creative-060 文字は#6D0FA1→#2D0459のグラデーション・縁#E9E9E9→#2F055C(内から外)・光#212200・#32057D
+82: creative-061 文字は#6D0FA1→#2D0459のグラデーション・縁#E9E9E9→#2F055C(内から外)・光#212200・#32057D・書体Noto Serif JP
+83: creative-066 文字は#E418BF→#F5CEEE→#EA59E4のグラデーション・縁#330903→#FFFFFF(内から外)・光#FFEF5B
+84: creative-067 文字は#E418BF→#F5CEEE→#EA59E4のグラデーション・縁#330903→#FFFFFF(内から外)・光#FFEF5B
+85: creative-068 文字は#FFFFFF→#EAF0A0のグラデーション・縁#F975E0→#FFFFFF(内から外)
+86: creative-069 文字は#67DDEE→#EAF0A0のグラデーション・縁#169ADD→#FFFFFF(内から外)
+87: creative-070 文字は#83ECB0→#F5F7E0のグラデーション・縁#0EB859→#FFFFFF(内から外)
+88: creative-071 文字は#F5C16A→#F7EEE0のグラデーション・縁#F89834→#FFFFFF(内から外)
+89: creative-072 文字#FFFFFF・縁#0A9110→#FFFFFF(内から外)・影#2E2E2E
+90: creative-074 文字#FFFFFF・縁#1260CC→#FFFFFF(内から外)・影#2E2E2E
+91: creative-075 文字#F1D273・縁#CC3912→#FFFFFF(内から外)・影#2E2E2E
+92: creative-076 文字#FFFFFF・縁#CC3912→#FFFFFF(内から外)・影#2E2E2E
+93: creative-077 文字#FFFFFF・縁#232324(内から外)・光#232324
+94: creative-078 文字#FFFFFF・縁#232324(内から外)・光#FFFFFF
+95: creative-101 文字は#EEF9FF→#F3E567のグラデーション・縁#CC47BA(内から外)・光#CA4CB8・書体Noto Serif JP
+96: creative-102 文字は#DD2D27→#291919のグラデーション・縁#F0B1BC→#B25153(内から外)・影#E6B3BD・書体M PLUS Rounded 1c
+97: creative-103 文字は#2639F1→#180974のグラデーション・縁#403F16→#191718(内から外)・光#FEC548・#F7662F・影#191718・書体Yusei Magic
+98: creative-104 文字#1C1229・縁#403F16→#191718(内から外)・光#FEC548・#F7662F・影#191718・書体Yusei Magic
+99: creative-108 文字は#FFFFFF→#F3FB88→#CBBE65のグラデーション・縁#3C3C37→#F7F5FB(内から外)・光#EFF584・書体Noto Serif JP
+100: creative-141 文字は#FFBF45→#FFFFDA→#513100→#E28900→#FFD300のグラデーション・縁#160300→#FFFAD0→#160302(内から外)・光#FFFBEE・書体Noto Serif JP
+101: creative-142 文字は#FFBF45→#FFFFDA→#513100→#E28900→#FFD300のグラデーション・縁#160300→#FFFAD0→#160302(内から外)・光#FFFBEE・影#130301・書体Noto Serif JP
+102: creative-143 文字は#FFA801→#FFFFDA→#513100→#C37600→#FFC900のグラデーション・縁なし・光#2E0C06・書体Noto Serif JP
+103: creative-144 文字は#FFA801→#FFFFDA→#513100→#C37600→#FFC900のグラデーション・縁#330903(内から外)・書体Noto Serif JP
+104: creative-152 文字は#B29745→#FDFBEE→#F5E59F→#EDC238→#CBBC67のグラデーション・縁#C1AB59→#463909→#DBDBDB→#232324(内から外)・影#232324・#ECECEC
+105: creative-155 文字は#DFC31C→#FFFFFF→#F9DC5C→#F1F0AF→#E5C407のグラデーション・縁#232324(内から外)・光#F4E4B8・#FFFFFF・影#232324
+106: creative-157 文字は#B49433→#F8E699→#FCFBE6→#A8882Eのグラデーション・縁#E0CF68→#24221F(内から外)・影#232324・#F4E4B8・#FFFFFF・書体Noto Serif JP
+107: creative-164 文字は#F4FF00→#FFAF00→#F6FD54のグラデーション・縁#373737→#FFF868(内から外)・影#2E2E2E
+108: creative-166 文字は#F4FF00→#FFAF00→#F6FD54のグラデーション・縁#373737→#FFF868(内から外)・影#2E2E2E
+109: creative-168 文字は#FFAF00→#FCFFC1のグラデーション・縁なし・光#FFBD2E・#232324・影#8E6A07</pre>
+<h3 id="s6b">枠・カードに入れる絵を選ぶ</h3>
+<p class="muted">枠に入れた項目があり、画像の棚に絵がある時</p>
+
+<p class="muted">使うAI: gemini-pro-latest</p>
+<pre>ショート動画のランキングの枠・比べるカードに、項目の絵を入れます。次の画像の棚から、それぞれの項目に一番合う画像を選んでください。
 【項目】
-1: 八重歯
-2: 出っ歯
+1: メロンパン
+2: クロワッサン
+3: 塩パン
 【画像の棚】(番号: 名前 - 何が描いてあるか)
-1: 八重歯 - 上の犬歯が歯並びの外側に飛び出している八重歯の口元
-2: 出っ歯 - 上の前歯が前に出ている口元
+1: パン - パンの写真
+2: コーヒー - コーヒーの写真
 
 - その項目そのものが描いてある画像を選ぶ(症状なら、その症状の口元の絵。国・地域なら、その国旗)。
 - 同じ画像を2つの項目に使わない。合う画像が無い項目は 0 にする(違う物を無理に選ばない)。
 項目の順に、選んだ画像の番号(picks)を答えてください。</pre>
-<p class="note">項目ごとに、画像の棚(data/image-library。歯の症状・国旗など)から1枚選びます。合う絵が無い項目は、型の項目名の文字にします。</p></section><section class="item" id="AI-10">
-<div class="item-head"><span class="id">AI-10</span><span class="tag">手本を足した時だけ(ツールの外で作る)【新規】</span></div>
-<h3>工程別のクセ帳を作る</h3>
-<dl><dt>使うAI</dt><dd>Gemini Pro</dd><dt>一緒に送る物</dt><dd>手本16本の完成動画と書き起こし</dd></dl>
-<pre class="prompt">上の動画はすべて、同じ編集チームが歯科医院・医療関係のショート動画を編集した完成版です。
-それぞれの動画の後に、その動画で画面に出している物の書き起こし(JSON。clipsの秒数ごとに、文字・画像・図形・寄り・効果音)を付けています。
 
-これから、この編集チームの編集に近づけて、別の新しい動画をAIが工程ごとに編集します。そのAIに渡す「工程別のクセ帳」を書いてください。
-編集チームの編集マニュアルの工程は次のとおりです。
-1. 撮影したメイン映像をタイムラインに配置する
-2. 話し始める前の不要な部分を削除する
-3. 言い間違いや言葉に詰まった部分をカットする
-4. 説明の間にある長い無音部分を削除する
-5. 話の流れが自然になるように前後の映像をつなぐ
-6. 必要に応じて映像を拡大し、画面内の人物の位置を整える(人物の顔は中央より少し高めに)
-7. テロップの位置を決める(演者の顎より少し下・演者とテロップが被らない)
-8. 必要オブジェクトの作成(ランキングの枠・左上タイトルテロップ)
-9. テロップを入力(基本テロップの位置は常に固定)
-10. 強調したい言葉は違うテロップに変換する
-11. 強調変換したテロップに効果音をつける(少し人物を拡大する)
+<h2>工程7 効果音と、少しの寄りを付ける</h2>
 
-## 一番大事なこと
-手本に近づけるために大事なのは、効果音よりも次の3つです。ここを一番詳しく、具体的に書いてください。
-- ジャンル・動画の型ごとの違い(ランキング・〇選・2択・比較・採点・手順・Q&amp;A解説など。型によって画面の組み立てがどう変わるか)
-- オブジェクト(左上のタイトル・ランキングの枠・一覧・カード)の見た目と動き: 位置・大きさ・形・線の太さ・角の丸み・塗り・色・
-  文字の色・帯・書体、出てくる時の動き(いつ・どう出るか)、中身が埋まる時の動き、ずっと出しているか消えるか
-- 書体と強調のクセ: 基本テロップの書体・色・縁取り・帯・大きさ、強調テロップ(基本と違う見た目の字幕)の書体・色・帯・大きさ・出方、
-  どんな言葉を強調しているか(項目名・数字・答えなど)、1本の中でいくつくらい強調しているか
+<h3 id="s7">強調した字幕の効果音を選ぶ</h3>
+<p class="muted">強調した字幕と、見出し・枠などの出来事の一覧を伝える</p>
 
-## 書くこと(日本語・Markdown。見出しはこの順で)
-### ジャンル・動画の型ごとの組み立て
-### 工程6 人物の位置
-### 工程7・9 基本テロップ
-### 工程8 左上のタイトル
-### 工程8 ランキングの枠・一覧
-### 工程10 強調テロップ
-### 工程11 効果音と寄り
-### 色と書体の数(チェック項目)
-この動画全体で使っている色の数・書体の数。チェック項目に「4色以上色が混在していないか」「フォントは3つ以上混在していないか」がある。
+<p class="muted">使うAI: gemini-pro-latest</p>
+<pre>次は、ショート動画の強調した字幕の一覧です。効果音を鳴らす字幕を選び、音を決めてください。音は、分類ごとに分けた次の一覧から選びます。
+- 強調の字幕は全部には鳴らさない。今回は1個前後を選ぶ。驚き・否定・称賛・ツッコミ・結論・数字の言い切りなど、感情や意味の強い言葉を優先する。
+- 「近くで別の音が鳴る」と書いた字幕は、見出し・項目・印の音と重なるので、なるべく選ばない。
+- 強調の字幕の音は、まず言葉の意味に合う分類を決め、その分類の中から音を選ぶ。どの分類にも当たらない時は【部分強調使用】にする。
+  同じ分類の中でも音を使い分ける(同じ音が3回以上続かないように)。
+強調の字幕に使う音:
+【ポジティブ】良さ・称賛・うれしい・うまくいった・おすすめ・前向きな言い切り
+  1. きらきら輝く1
+  2. きらきら輝く2
+  3. きらきら輝く3
+  4. きらーん
+  5. キラッ1
+  6. キラッ2
+  7. 和太鼓でカカッ
+  8. 和太鼓でドドン
+  9. 和太鼓でドン
+  10. 小鼓（こつづみ）
+  11. 拍子木1
+  12. 拍子木2
+【ネガティブ】残念・不安・失敗・損・悪い知らせ・気をつけてほしいこと
+  13. ピアノの単音
+  14. 不安（ピアノ演奏）
+  15. 鈴を鳴らす
+【ツッコミ】ツッコミ・打ち消し・「いやいや」「ダメ」と言い切る所
+  16. ビシッとツッコミ2
+  17. ビシッとツッコミ3
+  18. 小パンチ
+  19. 打撃6
+【クイズ】問いかけ(出題)・正解・不正解・答え合わせ
+  20. クイズ出題1
+  21. クイズ正解1
+  22. クイズ正解2
+  23. クイズ正解3
+  24. クイズ不正解1
+【おちゃめ】とぼけた・間抜け・ちょっとした失敗・笑える所
+  25. ポカンとげんこつ
+  26. 間抜け1
+  27. 間抜け3
+  28. 間抜け4
+  29. 間抜け5
+【かわいい】かわいい・やわらかい・ほっこりする所
+  30. ぷにん
+  31. ぷよっ
+  32. ぷよん
+【焦る】焦り・ドキッとする・ひやっとする・まずいと気づく所
+  33. ニュッ1
+  34. ニュッ2
+  35. ニュッ3
+【ガヤ、盛り上げ】盛り上がり・拍手したくなる成果や発表
+  36. 大勢で拍手
+【部分強調使用】上のどれにも当たらない、ふつうの強調(大事な言葉・名前・数字の念押し)
+  37. 決定、ボタン押下28
 
-## 書き方の決まり
-- 書体は、次の候補のうち一番近い物の名前で書く: 標準ゴシック(Noto Sans JP)・丸ゴシック(やわらか)(M PLUS Rounded 1c)・まる字(やさしい)(Zen Maru Gothic)・丸ゴシック(カジュアル)(Kosugi Maru)・モダンゴシック(Zen Kaku Gothic New)・極太インパクト(Dela Gothic One)・マーカー太字(Yusei Magic)・ポップな極太(Potta One)・アウトライン・ポップ(Reggae One)・スタイリッシュ太字(RocknRoll One)・キュート・ポップ(Mochiy Pop One)・上品な明朝体(Noto Serif JP)・繊細な明朝体(Shippori Mincho)・手書き風(Yomogi)・装飾的な明朝(エレガント)(Kaisei Decol)
-- 出方は、次の候補のうち一番近い物の名前で書く: 下からスライドイン(slide-up)・フェードイン(fade)・ポップイン(拡大)(pop)・ズームイン(縮小)(zoom-in)・マーカーで塗る(highlight-sweep)・揺れて強調(shake-in)・ぼかしからくっきり(blur-in)・横からスライドイン(slide-side)・回転してめくれる(flip-in)・動きなし(前の字幕の続き)(none)
-- 色は #RRGGBB で書く。位置・大きさは画面に対する%で書く。
-- 型によって違う所は、型ごとに書き分ける。どの型にも共通するクセを先に書く。
-- 書き起こしの文言(項目名・題材など)を例に出す時は「(例: 〇〇の動画では『…』)」とし、新しい動画に持ち込ませない。
-- 白黒化など、このツールでできない演出は書かない。医療広告として問題になる演出(ビフォーアフター写真・有名人の写真・
-  「圧倒的」「〇分で終わる」のような言い切り)は書かない。
-- 全体で5000字以内。</pre>
-<p class="note">作ったクセ帳(K-2)は、工程8・10で手本と一緒に渡します。手本を足した時・入れ替えた時に作り直します。</p></section></section>
-<section><h2>工程別のクセ帳【新規】</h2>
-<p class="note">手本16本から作った物(AI-10)です。工程8・10で、次の前置き(K-1)を付けて渡します。</p>
-<div class="item"><div class="item-head"><span class="id">K-1</span><span class="tag">前置き</span></div><pre class="prompt">次は、この編集チームの編集のクセを、編集マニュアルの工程ごとにまとめた「工程別のクセ帳」です。手本と合わせて判断に使ってください。
-ただし、位置・大きさ・並べ方はツールの側で決めるので、ここでは見た目(書体・色・帯・形・出方)と、何を強調するかの参考にしてください。</pre></div>
-<div class="item"><div class="item-head"><span class="id">K-2</span><span class="tag">クセ帳の全文</span></div><pre class="prompt">### ジャンル・動画の型ごとの組み立て
-動画の目的や内容（型）に合わせて、画面構成を大きく以下のパターンに分類して組み立てます。
+画面に物が出る時の音(1本の中で毎回同じ音にする):
+【オブジェクト表示】タイトル・見出し・次の項目・写真・図が画面に出る時
+  38. カーソル移動1
+  39. パッ
+  40. パパッ
+  41. 決定ボタンを押す1
+  42. 決定ボタンを押す13
+【[オブジェクト表示]重要、まとめ、ポイント】大事な所・まとめ・ポイントが出る時(選ばれた方の印・点数・締めの一言)
+  43. 決定、ボタン押下17
+  44. 決定、ボタン押下3
+  45. 決定、ボタン押下41
+  46. 決定ボタンを押す26
+  47. 決定ボタンを押す4
+  48. 決定ボタンを押す5
+- objectSound: タイトル・見出し・次の項目が出る時の音。【オブジェクト表示】から1つ。
+- photoSound: 写真・図の部品が出る時の音。【オブジェクト表示】から1つ。
+- pointSound: 選ばれた方の印・点数が出る時の音。【[オブジェクト表示]重要、まとめ、ポイント】から1つ。
+- closingSound: 最後の締めの一言が出る時の音。【[オブジェクト表示]重要、まとめ、ポイント】から、pointSound と別の物を1つ。
+字幕:
+[0] 5.2秒「メロンパン」
+[1] 7.6秒「外はサクサクで中はふわふわ」
+選んだ字幕ごとに、index(字幕の番号)と sound(音の番号)を、言葉の強い順に並べて picks に入れてください。1個より多く選ばないでください。
+objectSound・photoSound・pointSound・closingSound には、音の番号を入れてください。</pre>
 
-- **比較・2択型（例：AとBどちらが良いか）**
-  画面下半分の左右（x:25%, x:75%付近）に、比較対象となる2つの「枠」または「カード」を配置します。解説の進行に合わせて、それぞれの枠内に文字や画像を出し、結論（勝敗や判定など）を枠の中や画面中央に表示します。
-- **一覧・ランキング・手順・段階型（例：〇つの手順、〇選）**
-  画面左側（x:15%〜25%付近）に、縦に複数の「枠」を並べます（項目数に応じて3〜10個）。進行に合わせて下から上、または上から下へ順番に枠の中に文字や画像を埋めていきます。現在解説している項目をハイライトする演出を多用します。
-- **採点型**
-  画面下半分に、複数の「枠」をグリッド状（例：上段3つ、下段3つなど）に配置します。進行に合わせて各枠に点数を埋めていきます。
-- **グラフ型**
-  画面下半分の中央（y:75%付近）に大きな「円グラフ」を配置します。話の進行に合わせて、グラフの各領域に対応する項目名と数値を表示していきます。
-- **Q&amp;A・シンプル解説型**
-  専用の枠やグラフは置かず、人物とテロップを中心に構成します。必要に応じて画面中央（y:60%〜70%付近）に画像をポップイン（pop）で表示したり、解説用の全画面インサートを挟んで視覚的な変化をつけます。
+<h2>工程8 決めた長さに収める(長い時だけ)</h2>
 
-※**注意点**：ビフォーアフター写真の比較、有名人の写真の使用、「圧倒的」「必ず治る」「〇分で終わる」などの誇大表現や絶対的表現は、医療広告ガイドラインに抵触する恐れがあるため、新しい動画の演出には持ち込まないでください。
+<h3 id="s8">外す場面を選ぶ</h3>
+<p class="muted">長さの上限を入れて、それを超えた時だけ</p>
 
-### 工程6 人物の位置
-基本のズーム倍率（scale）は1.0〜1.4程度に設定します。
-人物の顔が画面中央より少し高め（y:40%〜50%付近）になるようにフォーカス位置（focusYPercent）を整えてください。
-「一覧・ランキング・手順型」のように画面左側に枠を配置する型の場合は、人物が枠と被らないようにフォーカスを右寄り（focusXPercent: 70%〜80%程度）にずらして配置します。
+<p class="muted">使うAI: gemini-pro-latest</p>
+<pre>次は、ショート動画の字幕を順に並べたものです(番号: 字幕 [その字幕の秒数])。今の長さは17.5秒です。
+1: 今日は春に食べたい [2.5秒]
+2: おすすめのパンを3つ紹介します [2.5秒]
+3: 1つ目はメロンパン [2.5秒]
+4: 外はサクサクで中はふわふわ [2.5秒]
+5: 2つ目はクロワッサン [2.5秒]
+6: 最後は塩パンです [2.5秒]
+7: ぜひ試してみてください [2.5秒]
 
-### 工程7・9 基本テロップ
-- **位置**: 画面下部、演者の顎より少し下から胸のあたり（y:60%〜90%付近）に配置します。画面下部に枠やカードがある場合は、それらを避けて上部（y:20%〜40%付近）や、最下部（y:80%〜90%）に配置します。
-- **デザイン**: 書体は「極太インパクト」または「モダンゴシック」を使用します。文字色は白（#FFFFFF）または黒（#000000）を基本とし、背景に溶け込まないよう、文字色と反対の色の太い縁取り（stroke）を必ずつけます（例：白文字には黒縁、黒文字には白縁。太さは4〜8px程度）。帯（背景色）は基本的には敷きません。
-- **動き**: 「ポップイン（pop）」または「下からスライドイン（slide-up）」で表示します。基本テロップは常に話し言葉に合わせてテンポよく切り替えていきます。
+この動画を15秒以内に収めるため、外す字幕(その字幕の場面ごと外す)を選んでください。
+- 外してよいのは、前置き・繰り返し・言い換え・話の本筋に関係ない脱線・締めのあいさつの重複。
+- 外さないのは、動画のテーマを言う最初の一言・挙げていく項目(順位・用語・商品名など)とその答え・結論。
+- 外す字幕の秒数の合計が、2.5秒以上になるように選ぶ。外すと話がつながらなくなる所は外さない。
 
-### 工程8 左上のタイトル
-- **位置**: 画面上部の中央、または左寄り（x:25%〜50%、y:5%〜15%付近）に配置します。
-- **デザイン**: 文字色は白（#FFFFFF）や黒（#000000）。視認性を高めるために、テーマカラー（例：#00BFFF、#20B2AA、#111111など）の帯（座布団）を敷くか、太い縁取りをつけます。書体は「極太インパクト」または「モダンゴシック」を使用します。
-- **動き**: アニメーションは無し、または「フェードイン（fade）」で表示し、動画の最初から最後まで常に表示（keepUntilEnd: true）させ続けます。
+外す字幕の番号(removes)と、それぞれの理由(reasons。removesと同じ順)を答えてください。</pre>
 
-### 工程8 ランキングの枠・一覧
-- **位置と大きさ**: 左側に並べる場合は x:15%〜25%付近、幅（widthPercent）は20%〜35%程度。高さ（heightPercent）は項目数に合わせて10%〜15%程度に調整します。
-- **形とデザイン**: 角丸の長方形（cornerRadiusPx: 10〜20程度）の図形（rect）を使用します。背景色は白（#FFFFFF）で不透明（fillOpacity: 1）にし、黒やグレーの枠線（borderColor、borderWidthPx: 4〜6）をつけます。
-- **動き**: 空の枠は動画の最初から最後まで常に表示（keepUntilEnd: true）させておきます。
-- **中身の動き**: 解説の進行に合わせて、該当する枠の位置にテキストや画像を「ポップイン（pop）」で重ねて表示します。
-- **ハイライト演出**: 一覧や手順の解説では、現在話している項目を強調するため、対象の枠の上に「赤い太枠のみの図形（fillColor: null, borderColor: #FF0000, borderWidthPx: 8）」を「ポップイン（pop）」で一時的に重ねる演出を多用します。
+<h2>工程10 チェック項目を確かめる</h2>
 
-### 工程10 強調テロップ
-- **位置**: 基本テロップと同じ位置か、少し高めの目立つ位置。または、配置した枠やグラフのすぐ近くに出します。
-- **デザイン**: 書体は「極太インパクト」や「ポップな極太」を使用し、基本テロップよりフォントサイズを大きく（fontSizePxを1.2〜1.5倍程度に）します。文字色は赤（#FF0000）、青（#0000FF）、黄色（#FFFF00）など、パッと目を引く色を使い、白や黒の太い縁取りをつけます。
-- **動き**: 勢いをつけるため、必ず「ポップイン（pop）」で表示します。
-- **強調する言葉**: 「ランキングの順位や点数」「割合（%）」「解説の結論（向いている/向いていない等）」「重要な項目名」を強調します。
-- **頻度**: 1分程度のショート動画の中で、場面が切り替わるタイミングや結論を提示するタイミングで、5〜10回程度強調テロップを使用します。
+<h3 id="s10">誤字・脱字を探す</h3>
+<p class="muted">今回の動画と、字幕・タイトル・枠の文字を見せる</p>
 
-### 工程11 効果音と寄り
-- 効果音（sfx）は、強調テロップや画像がポップインするタイミングに合わせて付与します。
-- **寄り（ズーム）**: 重要な結論を言う場面、自虐的なコメントやツッコミの場面など、感情が動くタイミングで一瞬だけ人物を少し拡大（scale: 1.2〜1.3）させて画面にメリハリをつけます。
+<p class="muted">使うAI: gemini-pro-latest</p>
+<div><span class="media">動画ファイルを見せる</span></div>
+<pre>添付した動画の音声と、次の画面に出す文字を見比べて、誤字・脱字を探してください(番号: [種類] 文字)。
+1: [字幕] 今日は春に食べたい
+2: [字幕] おすすめのパンを3つ紹介します
+3: [字幕] 1つ目はメロンパン
+4: [字幕] 外はサクサクで中はふわふわ
+5: [字幕] 2つ目はクロワッサン
+6: [字幕] 最後は塩パンです
+7: [字幕] ぜひ試してみてください
+8: [タイトル・枠の文字] 春に食べたいパン3選
 
-### 色と書体の数(チェック項目)
-- **色の数**: 動画全体で使用する色（テロップの文字色・縁取り・枠線・塗り・帯の色）は、白・黒を除いて **3色以内** に統一し、4色以上が混在しないようにしてください(白・黒は数えません)。
-- **書体の数**: 動画全体で使用するフォントは、基本テロップ用と強調テロップ用の **最大2種類** までとし、3つ以上のフォントが混在しないようにしてください。</pre></div>
-</section>
-<section><h2>AIへの頼み方の共通の決まり</h2><div class="table-wrap"><table><tbody><tr><td class="id">C-1</td><td>答えの形</td><td>どのAIにも、答えをJSON(決まった項目の表)で返すよう指定しています。答えが壊れている・混んでいて断られた時は、同じ依頼を頼み直します(3回まで)。項目が足りない答えは、頼み直さずにエラーにします。</td></tr><tr><td class="id">C-2</td><td>待ち時間</td><td>1回の答えを90秒まで待ちます(AI-5は180秒)。返ってこなければ頼み直します。</td></tr><tr><td class="id">C-3</td><td>動画のアップロード</td><td>今回の動画と手本の動画は、1回アップロードしたら40時間使い回します。</td></tr></tbody></table></div></section>
-<section><h2>ルール(AIを使わない決まり)</h2><section class="rules" id="r-0"><h3>工程1</h3><div class="table-wrap"><table><tbody><tr><td class="id">R1-1</td><td>ステップ2(使う範囲を選ぶ)で残した範囲を、そのまま順に並べる。長さ0の範囲は外す。</td></tr></tbody></table></div></section><section class="rules" id="r-1"><h3>音声の解析(工程2・4・5・14で使う)</h3><div class="table-wrap"><table><tbody><tr><td class="id">R0-1</td><td>音声を8kHz・モノラルにして、0.01秒ごとに音の大きさを測る。</td></tr><tr><td class="id">R0-2</td><td>背景の雑音より12dB以上大きい所を「話している」とみなす。</td></tr><tr><td class="id">R0-3</td><td>話している所の間が0.15秒未満なら、息継ぎとしてつなげる。</td></tr><tr><td class="id">R0-4</td><td>0.08秒未満の音は、話ではない物音として捨てる。</td></tr></tbody></table></div></section><section class="rules" id="r-2"><h3>工程2</h3><div class="table-wrap"><table><tbody><tr><td class="id">R2-1</td><td>最初に話し始める0.15秒前より前を切る。</td></tr><tr><td class="id">R2-2</td><td>話し声が1つも無いクリップが先頭に続く時は、そのクリップごと外す。</td></tr></tbody></table></div></section><section class="rules" id="r-3"><h3>工程3</h3><div class="table-wrap"><table><tbody><tr><td class="id">R3-1</td><td>AI-2が答えた範囲を切る。範囲にかかるクリップは前後に分け、0.2秒未満になった切れ端は外す。</td></tr><tr><td class="id">R3-2</td><td>5秒以上の範囲は、言い間違いとみなさず切らない。</td></tr><tr><td class="id">R3-3</td><td>切れ目は、前後0.35秒以内で一番静かな所(背景の雑音から6dB以内)へ寄せる。静かな所が無ければ動かさない。</td></tr></tbody></table></div></section><section class="rules" id="r-4"><h3>工程4</h3><div class="table-wrap"><table><tbody><tr><td class="id">R4-1</td><td>話している所の間が0.5秒以上空いている所を切る。0.5秒未満の間は話の間として残す。</td></tr><tr><td class="id">R4-2</td><td>切る時は、前後の言葉に0.12秒ずつ余白を残す。</td></tr><tr><td class="id">R4-3</td><td>クリップの最後で、話し終えてから0.5秒以上ある時は、話し終えた0.12秒後から後ろを切る。</td></tr></tbody></table></div></section><section class="rules" id="r-5"><h3>工程5</h3><div class="table-wrap"><table><tbody><tr><td class="id">R5-1</td><td>クリップの入り(先頭のクリップ以外)と終わりを、R3-3と同じ決まりで静かな所へ寄せる。</td></tr><tr><td class="id">R5-2</td><td>ただし、話し終えてから切れるまでは0.15秒以内にする。</td></tr><tr><td class="id">R5-3</td><td>0.3秒未満になったクリップは、ちらつくので外す。</td></tr><tr><td class="id">R5-4</td><td>元の動画で続いている(前の終わりと次の入りの差が0.05秒未満)クリップは、1つにまとめる。</td></tr></tbody></table></div></section><section class="rules" id="r-6"><h3>工程6</h3><div class="table-wrap"><table><tbody><tr><td class="id">R6-1</td><td>顔の中心が画面の縦45%より上にあれば、拡大しない。</td></tr><tr><td class="id">R6-2</td><td>45%より下なら、顔の中心が縦40%に来るように拡大する。倍率は1.15倍から0.05倍ずつ上げ、拡大の中心が画面内に収まる最小の倍率にする(最大1.4倍)。</td></tr><tr><td class="id">R6-3</td><td>拡大の中心の横の位置は、顔の中心に合わせる。</td></tr><tr><td class="id">R6-4</td><td>【新規】見た目の手本がある時は、R6-1〜R6-3の代わりに、顔が手本の人物と同じ位置・同じ大きさに映るよう拡大する(AI-12)。倍率は「手本の顔の高さ÷今回の顔の高さ」(1〜2倍)。手本より大きく映っている時は位置だけ合わせる(1.15倍)。位置・大きさの差が4%以内なら拡大しない。</td></tr><tr><td class="id">R6-5</td><td>【新規】見た目の手本から「型」(AI-13〜15で、手本から自動で読み取った見た目・並べ方・出し方)を読み取れた時は、AI-12の代わりに、型の顔の位置・大きさに合わせてR6-4と同じく拡大する。顔の大きさが手本と同じでも、顔を手本の位置まで動かせる倍率(拡大の中心を画面の端に置いて届く倍率。位置のための拡大は1.5倍まで)にする。</td></tr><tr><td class="id">R6-6</td><td>【新規】型の読み取り(工程6〜14で型を使う時、手本ごとに1回): 色は、AIが答えた箱の中で実際に多い色(全体の3%以上)のうち、答えに一番近い色に合わせる(近い色が無ければ答えのまま)。測る前に、AIが答えた箱が上下にずれていたら、上下4%の中で文字の色と縁の色が一番多く隣り合う所へ動かす(1.3倍以上多い時だけ)。文字の色と縁取りの色は、本当の文字の色の画素が縁取りに囲まれている(4方向のうち3方向以上で、背景より先に縁取りに当たる)ことを使って確かめ、縁取りの方が2倍以上囲まれていれば入れ替える。【変更】どちらも同じくらい囲まれている時(縁の外に文字と同じ色の細い縁がある等)は、箱の各行・各列を両端から内側へたどり、背景のすぐ内側に来る色を縁とみなして多数決する(すぐ内側の色が細く、次の色が太く、その先にまた最初の色が来る時は、次の色を縁とする)。文字の周りの光は、その所に実際にあり、文字・縁・帯の色とはっきり違う時だけ残す(無い白い光で文字がぼやけたため)。文字の大きさは、文字の色の画素(縁取り・帯のすぐそばの物だけ)が縦に続く高さを測り、その高さ÷0.88を文字の大きさにする。タイトルは冒頭の大きく出る間を避け、5秒より後(冒頭の大きなタイトルが終わって2.5秒より後)で測る。比べるカードの中の名前の高さは、AIの答えを使わず、カードの下半分で名前の文字の色の画素がある行の、一番下の固まりの真ん中を測って決める(AIは大きめに読み、絵を入れる所が狭くなったため)。タイトルの後ろに端から端までの帯がある時は、行ごとの帯は描かない。読み取った型はサーバーに覚えておく。</td></tr></tbody></table></div></section><section class="rules" id="r-7"><h3>工程7</h3><div class="table-wrap"><table><tbody><tr><td class="id">R7-1</td><td>顔の範囲の下端(顎)を、顔の高さに上下15%ずつの余白を足して見積もる。</td></tr><tr><td class="id">R7-2</td><td>テロップの上端を、顎から画面の高さの1%下に置き、動画全体で固定する。</td></tr><tr><td class="id">R7-3</td><td>2行のテロップの下端が、画面の下から160px(8.3%)より下に出る時は、顎の下には置かず、画面の下に固定する。</td></tr><tr><td class="id">R7-4</td><td>【新規】見た目の手本がある時は、R7-1〜R7-3の代わりに、テロップの上端を手本の字幕と同じ高さに置き、文字の大きさを手本に一番近い段階(小・中・大・特大)にする(AI-12)。2行のテロップの下端が画面の下から160pxより下に出る時は、収まる所まで上げる。</td></tr><tr><td class="id">R7-5</td><td>【新規】型がある時は、テロップの上端の高さ・大きさ・横の位置・1行の幅・文字の色を、型どおりにする(ランキングの枠を避けて右寄りに出す等)。型が字幕の下端を決めている時は、下端を固定し、2行になると上へ伸ばす(下の見出し・カードに重ならないように)。</td></tr></tbody></table></div></section><section class="rules" id="r-8"><h3>工程8</h3><div class="table-wrap"><table><tbody><tr><td class="id">R8-1</td><td>タイトルは左上に置く。左端は画面の左から7%、中心の高さは上から12%(上の端が上から9%より下に来るように下げる)。</td></tr><tr><td class="id">R8-2</td><td>【変更】タイトルの文字の大きさは64px。右端が画面の右86%を超える時は、収まるまで小さくする(最小36px)。幅は、帯の左右の余白(帯がある時は0.8文字ぶん、無い時は縁取りの0.3文字ぶん)も入れて測り、R14-8のチェックと同じ見積もりにする。改行はAIが入れた所だけ。</td></tr><tr><td class="id">R8-3</td><td>【変更】タイトルの書体・文字の色・縁取り・帯・出方は、AI-4の答えのとおり。縁取りの見える太さは、文字の大きさの6%(最小3px)。</td></tr><tr><td class="id">R8-4</td><td>【変更】枠(AI-4の型がrankingの時)は、画面の左側(中心が左から20%、幅30%)に縦に並べる。間は1.5%。</td></tr><tr><td class="id">R8-5</td><td>【変更】枠は、タイトルの下からテロップの帯の上端の2%上までと、テロップの帯の下端の2%下から画面の上から77%までに並べる(テロップの帯には置かない)。テロップが画面の下の時は、上から82%までに収める。</td></tr><tr><td class="id">R8-6</td><td>【変更】枠の高さは、全部の枠が入る一番大きい高さ(最大11%)。枠の線の色と太さ・塗り(不透明度85%)・角の丸み・番号の色・出方は、AI-4の答えのとおり。番号(1, 2, …)は枠の左に、タイトルと同じ書体で出す。</td></tr><tr><td class="id">R8-7</td><td>【新規】比べるカード(AI-4の型がcompareの時)は、番号を付けずに2枚(中心が左から27%と66%、幅36%、高さ最大14%)を同じ高さで横に並べる。テロップが顎の下にあり、その下に8%以上空いていればテロップの下(上から77%まで)、無ければテロップの帯の上端の2%上に下端をそろえる。</td></tr><tr><td class="id">R8-8</td><td>【新規】図(AI-4の型がfigureの時)を描く箱は、横は左から7%〜86%。縦は、テロップが顎の下にあればテロップの帯の下端の2%下から上から77%まで、または、顔の下端の1%下(上から20%より下)からテロップの帯の上端の2%上(上から77%まで)のうち、高く取れる方(高さは最大30%)。10%未満しか取れなければ図は置かない。</td></tr><tr><td class="id">R8-10</td><td>【新規】見た目の手本がある時は、タイトルを手本と同じ寄せ方(左寄せ・中央寄せ)・位置・大きさ(36〜110px)にし、ランキングの枠を手本と同じ横の位置・幅(20〜60%)にする(AI-12)。画面の右86%・上9%を超えないこと、長い時に小さくすることはR8-1・R8-2と同じ。枠の縦の並べ方はR8-5・R8-6のまま。</td></tr><tr><td class="id">R8-11</td><td>【新規】型がある時は、R8-1〜R8-10の代わりに型どおりに置く。タイトルは型の行数・位置・大きさ・行ごとの色・書体(画面の端から端までの帯、冒頭に大きく出してから縮みながら上へ動く出し方も型どおり。長い時だけ小さくする)。ランキングは、型の範囲・幅・角の丸み・線の色で、AI-4が答えた項目の数だけ枠を並べ、枠の左下に型の書き方の番号(例「1位」)を、順位ごとの色(1〜3位など)で出す。比べる動画は、型の並べ方の範囲に、AI-4が答えた比べる物の数(2〜4枚)のカードを等しい幅で並べる。最後の一言がある型では、AI-4が書いた一言を覚えておく(R10-5で置く)。AI-4が答えた動画の型が、手本の出し方と違う時(手本はランキングなのに話は比べる内容など)は、話の内容を優先し、枠・カードはR8-4〜R8-9で話に合う物を置く(タイトル・字幕の見た目は型のまま)。セーフティゾーンや色の数のチェックで要修正が出ても、型(手本)どおりを優先する。</td></tr><tr><td class="id">R8-9</td><td>【新規】図のSVGは、g・rect・circle・ellipse・line・polyline・polygon・path の要素と、形・色・線の属性だけ残す(文字・画像・スクリプト・外のファイルの読み込みは消す)。図の線・塗りは画像として、図の中の文字は画面に出す文字として、タイトルと同じ書体で置く(文字は24〜160px)。【変更】土台は最初の部品と一緒に、ふわっと出す(部品が無ければ最初から)。</td></tr></tbody></table></div></section><section class="rules" id="r-9"><h3>工程9</h3><div class="table-wrap"><table><tbody><tr><td class="id">R9-1</td><td>書き起こし(AI-5)の言葉は、その言葉の大半が入っているクリップにだけ入れる(重なりが0.3秒以上か、言葉の長さの6割以上)。</td></tr><tr><td class="id">R9-2</td><td>クリップを言葉のまとまりごとに分ける。0.3秒未満になるまとまりは、前のまとまりにつなげる。</td></tr><tr><td class="id">R9-3</td><td>【新規】カットの切れ目が言葉の途中にあり、同じ字幕が2つのクリップに続く時は、1つの字幕として扱う(2つ目は出し直しの動きをせず、強調・効果音もそろえる。チェックも1つとして数える)。</td></tr><tr><td class="id">R9-4</td><td>【新規】字幕を出しておける時間で、1秒に8文字を超える字幕(話すのが速い所)は、AI-11で意味を変えずに短くする。</td></tr><tr><td class="id">R9-5</td><td>【新規】型が、冒頭に真ん中へ大きくタイトルを出す時は、その秒数の間に始まる字幕は出さない(手本と同じく、タイトルだけを見せる)。</td></tr></tbody></table></div></section><section class="rules" id="r-10"><h3>工程10</h3><div class="table-wrap"><table><tbody><tr><td class="id">R10-1</td><td>【変更】AI-6が選んだテロップを、AI-6が決めた見た目(書体・文字の色・帯)の強調テロップにする。それ以外のテロップの強調は外す。</td></tr><tr><td class="id">R10-2</td><td>基本テロップの書体・縁取りか帯か・色を、AI-6が決めた見た目にする(動画全体で1つ)。</td></tr><tr><td class="id">R10-3</td><td>【新規】ランキング・「〇選」の枠に、AI-6が決めた項目名(全角8文字まで)を入れる。その項目を言い始めた字幕の時刻から、最後まで出したままにする。位置は枠の番号の右(横23%)、文字の色・書体は枠の番号と同じ、大きさは枠に入る大きさ(24〜56px)。【変更】比べるカードでは、カードの真ん中に、枠の線の色・タイトルの書体で、カードに入る大きさ(24〜80px)で入れる。</td></tr><tr><td class="id">R10-4</td><td>【新規】図には、AI-6が決めた部品(最大12個)を、その中身を言う字幕の時刻から、ポンと出して残す。【変更】同じ位置(横2%・縦1.2%以内)に後から別の文字が出る時は、前の文字をその時刻で消す。</td></tr><tr><td class="id">R10-5</td><td>【新規】型がある時は、基本テロップの見た目を型どおりにし、強調テロップは、AI-6が字幕ごとに選んだ種類(役割)の型の見た目にする(光の色も型どおり)。ランキングは、項目を言った時に、型の所へ絵を大きく出し(名前の文字も一緒に)、型の秒数の後に縮みながら枠へ動かして入れる。絵はAI-16で画像の棚から選び、合う絵が無い項目は枠の真ん中に項目名の文字を入れる。比べるカードは、カードの下に名前、その上に比べる物の絵を、手本と同じくカードが出た時から入れておき(話題ごとの中身の文字は、言った時に出す)、カードの上に「今の話題」の見出しを入れ替えて出す。丸の付く型では、AI-6が答えた所で、選ばれた方のカードの絵に丸を、その字幕を出している間だけ重ねる。最後の一言は、動画の終わりの型の秒数前から、型の所・見た目で出す。工程12・14で入れ直す時も同じ。型のランキングで、項目が入った枠が工程8で並べた数より少ない時は、項目の数に合わせて枠を並べ直す(空の枠を残さない)。</td></tr></tbody></table></div></section><section class="rules" id="r-11"><h3>工程11</h3><div class="table-wrap"><table><tbody><tr><td class="id">R11-1</td><td>強調テロップのクリップの頭で、効果音「ポップ」を鳴らす(R9-3の続きのクリップでは鳴らさない)。</td></tr><tr><td class="id">R11-2</td><td>強調テロップのクリップだけ、顔を中心に1.1倍に寄る(パッと寄る)。</td></tr></tbody></table></div></section><section class="rules" id="r-12"><h3>工程12</h3><div class="table-wrap"><table><tbody><tr><td class="id">R12-1</td><td>【変更】長さの上限は、短くしたい時だけ画面で入れる。空(はじめの状態)なら、何も外さず動画の長さのまま。</td></tr><tr><td class="id">R12-2</td><td>完成の長さが上限以内なら、何もしない。超えていれば、AI-7が選んだ場面(クリップ)を外す。</td></tr><tr><td class="id">R12-3</td><td>【変更】場面を外した後、枠の項目名と図の部品が出る時刻を合わせ直す(言い始めの場面が外れた時は、その後の最初の場面から出す)。</td></tr></tbody></table></div></section><section class="rules" id="r-13"><h3>工程13</h3><div class="table-wrap"><table><tbody><tr><td class="id">R13-1</td><td>画面で曲を選んだ時だけ入れる。音量は15%。</td></tr><tr><td class="id">R13-2</td><td>入りの0.3秒で音量を上げ、最後の1.5秒で音量を下げて、動画の終わりと一緒に終わらせる。</td></tr></tbody></table></div></section><section class="rules" id="r-14"><h3>工程14 自動で直すこと</h3><div class="table-wrap"><table><tbody><tr><td class="id">R14-1</td><td>同じ画角(寄りの倍率)が5秒を超えて続く所は、そのクリップに1.08倍の寄りを足す(寄っているクリップなら寄りを外す)。0.5秒未満のクリップは変えない。</td></tr><tr><td class="id">R14-2</td><td>光の補正: 使う範囲を5等分した場面から、顔の部分の明るさの平均とばらつきを測る(顔が分からなければ画面全体)。</td></tr><tr><td class="id">R14-3</td><td>明るさは、平均が目標(顔なら150、画面全体なら125。255が真っ白)に近づくよう0.95〜1.35倍にする。目標との差が6%以内なら変えない。</td></tr><tr><td class="id">R14-4</td><td>明るさのばらつきが小さい(45未満)映像は、コントラストを1.08倍にする。彩度はいつも1.05倍。</td></tr></tbody></table></div></section><section class="rules" id="r-15"><h3>工程14 チェックの基準</h3><div class="table-wrap"><table><tbody><tr><td class="id">R14-5</td><td>話す言葉とタイミング: どの字幕も、出ている間に声が0.2秒以上(短い字幕は長さの半分以上)出ていれば○。</td></tr><tr><td class="id">R14-6</td><td>テロップの表示時間: 1秒に8文字までで読める長さ、かつ0.6秒以上出ていれば○。</td></tr><tr><td class="id">R14-7</td><td>【変更】誤字・脱字: AI-8が出した候補は、正しい書き方に自動で直して○(直した所は結果に出す)。文字の中に見つからず直せない候補だけ、要修正にする。</td></tr><tr><td class="id">R14-8</td><td>セーフティゾーン: TikTok投稿は画面の上8%・下22%・左5%・右13%、広告は上10%・下30%・左7%・右16%に、字幕・文字・枠がかかっていなければ○。</td></tr><tr><td class="id">R14-9</td><td>【変更】著作権: 画像を使っていない、または画像の棚(AIが作った画像)の物とAIが描いた図だけなら○。お客様から受け取った画像があれば、人が確かめる。</td></tr><tr><td class="id">R14-10</td><td>冒頭空白: 最初のクリップで話し始めるまで0.3秒以内なら○。</td></tr><tr><td class="id">R14-11</td><td>冒頭5秒の変化: 最初の5秒に3カット以上あれば○。</td></tr><tr><td class="id">R14-12</td><td>同じ画角: 同じ画角の続く長さが5秒以内なら○(R14-1で直した後に確かめる)。</td></tr><tr><td class="id">R14-13</td><td>カットの遅れ: 切れ目(元の動画で続いていない所)で、話し終えてから切れるまで0.32秒(0.2秒+R4-2の余白0.12秒)以内なら○。</td></tr><tr><td class="id">R14-14</td><td>BGM: 入っていない、または最後に0.2秒以上かけて音量を下げて終わるなら○。</td></tr><tr><td class="id">R14-15</td><td>【変更】色: 文字・枠・図・強調テロップの色が、白・黒(とそれに近い色)を除いて3色以内なら○(文字スタイルの色は数えない)。</td></tr><tr><td class="id">R14-16</td><td>フォント: 使っているフォントが2つ以内なら○。</td></tr><tr><td class="id">R14-17</td><td>光の補正: R14-2〜R14-4で補正していれば○。</td></tr><tr><td class="id">R14-18</td><td>効果音: 強調テロップがあり、すべてに効果音が入っていれば○。</td></tr><tr><td class="id">R14-19</td><td>【変更】長さ: 上限を入れた時は、その秒数(+0.5秒)以内なら○、超えていれば要修正。入れていない時は、30秒以内なら○、超えていれば人が確かめる。</td></tr><tr><td class="id">R14-20</td><td>広告の表現: 字幕・タイトル・枠の文字に、効果あり・効果がある・若返・治る・完治(薬機法)、最高・最強・最安・最大・最新・最上・業界初・日本初・世界初・地域初・No.1・ナンバーワン・大人気・一番人気(景品表示法)、〇倍・〇%・〇分の〇(比較広告)が無ければ○。あれば人が確かめる。</td></tr><tr><td class="id">R14-21</td><td>企業イメージ: いつも人が確かめる。</td></tr><tr><td class="id">R14-22</td><td>自動の項目がすべて○になり、人が確かめる項目すべてにチェックが付くと、生成完了にできる。</td></tr></tbody></table></div></section></section>
-</div>
-</body></html>
+- [字幕]は話した言葉の書き起こし。聞き間違い(話している言葉と違う)・漢字の間違い・送り仮名の間違い・抜けている字・余計な字を探す。
+  字幕は話した言葉を短くしてよいので、言い回しが違うだけ・言葉を省いているだけの物は誤りにしない。
+- [タイトル・枠の文字]は話をまとめた言葉なので、話した言葉と違っていてよい。漢字・送り仮名の間違い、抜けている字・余計な字だけを探す。
+- 専門用語・略語(DM・IVなど)は、話している言葉のとおりなら誤りにしない。
+- 見つからなければ空の配列で答える。
+
+誤りごとに、文字の番号(index)、誤りの部分(wrong)、正しい書き方(correct)、理由(reason)を書いてください。</pre>
+<h2>AIを使わない工程</h2>
+<p>工程1・4・9はAIを使いません。中身は<a href="/docs/edit-steps-summary.html">要点のページ</a>と、使い方マニュアルの各工程のページにあります。</p>
+
+</main></body></html>

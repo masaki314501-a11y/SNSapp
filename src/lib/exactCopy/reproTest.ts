@@ -99,7 +99,7 @@ const textsParse = z.object({
 });
 export type ReferenceTexts = z.infer<typeof textsParse>["items"];
 
-const TEXTS_PROMPT = (times: number[]) => `
+export const TEXTS_PROMPT = (times: number[]) => `
 上は、1本のショート動画から取り出した${times.length}枚の場面です(目盛りは位置を読むための物で、動画には入っていません)。
 それぞれの場面に、編集で重ねて置いてある物を全部書き出してください。
 

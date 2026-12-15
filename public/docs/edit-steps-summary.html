@@ -1,89 +1,65 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>工程ごとの編集 要点</title>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>工程ごとの編集 要点</title>
 <style>
+:root { color-scheme: light dark; --fg:#111; --muted:#666; --line:#e2e2e2; --bg:#fff; --soft:#f5f5f5; --accent:#d9452b; }
+@media (prefers-color-scheme: dark) { :root { --fg:#f2f2f2; --muted:#a0a0a0; --line:#333; --bg:#000; --soft:#161616; --accent:#ff5a3c; } }
 @page { size: A4; margin: 14mm 13mm; }
-:root { --fg:#23201B; --muted:#57514A; --line:#DDD5C8; --accent:#B4432A; --ai:#8A4B0C; --ai-soft:#F5ECD5; --m-soft:#EDE7DC; }
 * { box-sizing: border-box; }
-body { margin:0; color:var(--fg); background:#fff; font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; font-size:10.5pt; line-height:1.6; }
-h1 { font-size:17pt; margin:0 0 2px; }
-.sub { color:var(--muted); font-size:9.5pt; margin:0 0 12px; }
-h2 { font-size:12pt; margin:16px 0 6px; padding-bottom:3px; border-bottom:2px solid var(--accent); break-after:avoid; }
-table { width:100%; border-collapse:collapse; }
-th, td { text-align:left; vertical-align:top; padding:5px 7px; border-bottom:1px solid var(--line); }
-th { font-size:9pt; color:var(--muted); font-weight:700; }
-tr { break-inside:avoid; }
-td.n { width:2.2em; font-weight:800; color:var(--accent); }
-td.who { width:3.6em; }
-.tag { display:inline-block; font-size:8.5pt; font-weight:700; padding:0 6px; border-radius:9px; white-space:nowrap; }
-.ai { background:var(--ai-soft); color:var(--ai); }
-.mc { background:var(--m-soft); color:var(--accent); }
-td.t { width:13em; font-weight:700; }
-.num { color:var(--muted); font-size:9.5pt; }
-.box { border:1px solid var(--line); border-left:4px solid var(--ai); border-radius:6px; padding:8px 12px; margin:6px 0; }
-.box p { margin:0 0 4px; }
-ul { margin:4px 0; padding-left:1.3em; }
-li { margin:1px 0; }
-.two { columns:2; column-gap:18px; }
-.two li { break-inside:avoid; }
-.foot { color:var(--muted); font-size:9pt; margin-top:12px; }
+body { margin:0; background:var(--bg); color:var(--fg); font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif; font-size:15px; line-height:1.7; }
+main { max-width:860px; margin:0 auto; padding:16px 16px 48px; }
+a { color:var(--accent); text-decoration:none; }
+nav.top { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:14px; padding:4px 0 12px; }
+nav.top a { min-height:44px; display:inline-flex; align-items:center; }
+h1 { font-size:24px; margin:4px 0 8px; }
+h2 { font-size:19px; margin:32px 0 8px; padding-top:8px; border-top:2px solid var(--accent); }
+h3 { font-size:16px; margin:20px 0 4px; }
+p { margin:6px 0; }
+.muted { color:var(--muted); font-size:14px; }
+.tag { display:inline-block; font-size:12px; font-weight:700; padding:0 8px; border-radius:10px; margin-left:6px; vertical-align:2px; }
+.ai { background:var(--accent); color:#fff; }
+.mc { background:var(--soft); color:var(--muted); border:1px solid var(--line); }
+table { width:100%; border-collapse:collapse; margin:8px 0; }
+th, td { text-align:left; vertical-align:top; padding:8px 6px; border-bottom:1px solid var(--line); }
+th { font-size:13px; color:var(--muted); }
+td.n { width:2.5em; font-weight:800; color:var(--accent); }
+pre { white-space:pre-wrap; word-break:break-word; background:var(--soft); border:1px solid var(--line); border-radius:12px; padding:12px; font-size:13px; line-height:1.65; margin:6px 0; font-family:ui-monospace,"SF Mono",Menlo,monospace; }
+.media { display:inline-block; margin:4px 0; padding:2px 10px; border-radius:10px; border:1px dashed var(--muted); color:var(--muted); font-size:13px; }
+ul { margin:6px 0; padding-left:1.3em; }
+@media print { nav.top { display:none; } pre { break-inside:auto; } h2, h3 { break-after:avoid; } }
 </style></head>
-<body>
-<div style="max-width:860px;margin:0 auto;padding:24px 16px">
-<p style="margin:0 0 10px;font-size:13px"><a href="/" style="color:#0F6B5C">← アプリのトップへ</a>　<a href="/docs/edit-steps-summary.html" style="color:#0F6B5C">要点版</a>　<a href="/docs/edit-steps-full.html" style="color:#0F6B5C">全文版</a></p>
+<body><main>
+<nav class="top"><a href="/">← アプリのトップへ</a><a href="/docs/manual/index.html">使い方マニュアル</a><a href="/docs/edit-steps-summary.html">要点</a><a href="/docs/edit-steps-full.html">全文</a></nav>
+
 <h1>工程ごとの編集 要点</h1>
-<div style="border-left:3px solid #B4432A;background:#FBF9F4;padding:10px 14px;margin:0 0 14px;font-size:10pt;line-height:1.8"><b>2026年12月15日の変更(内藤さんの決め)</b><br>・<b>手本動画は必須</b>になりました。見た目の手本(動画ファイル)が無いと、工程を始められません。このため、下の「見た目の手本がある時は」の決まりが、いつも使われます。手本が無い時の決まり(手本16本・クセ帳から決める等)は、今は使われません。<br>・<b>まとめて自動で流す「AIで自動編集する」は無くしました。</b>工程は必ず1つずつ実行し、結果を確かめてから次へ進みます。工程10(チェック項目)で直す所が出た時も、自動ではやり直さず、直す工程のページへ戻って1つずつ進め直します。<br>・このページの工程の番号は、2026年11月24日の時点(工程1〜14)の物です。今は工程1〜10に組み替えています(今の工程の並びは、アプリの使い方マニュアルの「工程の一覧」にあります)。</div><p class="sub">動画編集マニュアルの工程1〜11と、編集時チェック項目に沿って作っています。1工程ごとにボタンを押して進め、結果を見て次へ進みます。<br>
-<span class="tag ai">AI</span> はGeminiに頼む工程、<span class="tag mc">機械</span> は決まった計算だけで行う工程です。AIへの指示文の全文と細かい数値は、<a href="/docs/edit-steps-full.html" style="color:#0F6B5C">全文版</a>にあります。</p>
-
-<h2>工程と、それぞれで行うこと</h2>
-<table>
-<tr><th></th><th>担当</th><th>工程</th><th>行うこと</th></tr>
-<tr><td class="n">1</td><td class="who"><span class="tag mc">機械</span></td><td class="t">メイン映像を配置</td><td>使う範囲として残した部分を、順に並べる。</td></tr>
-<tr><td class="n">2</td><td class="who"><span class="tag mc">機械</span></td><td class="t">話し始める前を削除</td><td>音声から話し始めを見つけ、その0.15秒前より前を切る。</td></tr>
-<tr><td class="n">3</td><td class="who"><span class="tag ai">AI</span></td><td class="t">言い間違い・詰まりをカット</td><td>言い直す前の言葉や「えーと」をAIが見つけて切る。切れ目は近くの静かな所へ寄せる。</td></tr>
-<tr><td class="n">4</td><td class="who"><span class="tag mc">機械</span></td><td class="t">長い無音を削除</td><td>0.5秒以上の無音を切る。前後に0.12秒ずつ余白を残す。</td></tr>
-<tr><td class="n">5</td><td class="who"><span class="tag mc">機械</span></td><td class="t">前後を自然につなぐ</td><td>切れ目を言葉の途切れに合わせる。0.3秒未満のちらつく切れ端は外す。</td></tr>
-<tr><td class="n">6</td><td class="who"><span class="tag ai">AI</span></td><td class="t">拡大して人物の位置を整える</td><td>AIが顔の位置を調べ、顔が画面の高さ40%に来るよう拡大する(1.15〜1.4倍)。<b>見た目の手本がある時は、手本の人物と同じ位置・大きさに映るよう拡大する</b>。</td></tr>
-<tr><td class="n">7</td><td class="who"><span class="tag mc">機械</span></td><td class="t">テロップの位置を決める</td><td>顎のすぐ下に、動画全体で固定する。下に入りきらない時は画面の下に置く。<b>見た目の手本がある時は、手本の字幕と同じ高さ・大きさにする</b>。</td></tr>
-<tr><td class="n">8</td><td class="who"><span class="tag ai">AI</span></td><td class="t">オブジェクトを作る</td><td>左上のタイトルと、<b>動画の型</b>(ランキング・比べる・図にする・なし)をAIが決める。ランキングなら左に枠、比べる動画なら下にカード2枚。割合・採点などは、<b>話の中身に合った図の土台をAIが自由に描く</b>(置く場所は、人と字幕を避けて機械が決める)。<b>タイトルと枠の見た目</b>(書体・色・縁取り・形・出方)も、手本に合わせてAIが決める。<b>見た目の手本がある時は、見た目もタイトル・枠の位置・大きさも手本と同じにし、文言と項目だけ話の内容に合わせる</b>。</td></tr>
-<tr><td class="n">9</td><td class="who"><span class="tag ai">AI</span></td><td class="t">テロップを入力</td><td>話している言葉をAIが書き起こし、言葉のまとまりごとにテロップにする。話すのが速くて読み切れない所は、意味を変えずに短くする。</td></tr>
-<tr><td class="n">10</td><td class="who"><span class="tag ai">AI</span></td><td class="t">強調テロップに変える</td><td>強調する言葉をAIが選ぶ。<b>基本テロップと強調テロップの見た目</b>も、手本に合わせてAIが決める(見た目の手本があれば手本と同じに。強調は基本と見て違いが分かる色にする)。枠・カードには<b>項目名を言った時から順に入れ</b>(比べるカードは、名前の下に<b>話題ごとの中身(費用・期間など)を入れ替えて</b>出す)、図には<b>話に合わせて部品(グラフの1切れ・点数など)を足していく</b>。</td></tr>
-<tr><td class="n">11</td><td class="who"><span class="tag mc">機械</span></td><td class="t">効果音と寄り</td><td>強調テロップの頭で効果音を鳴らし、1.1倍に寄る。</td></tr>
-<tr><td class="n">12</td><td class="who"><span class="tag ai">AI</span></td><td class="t">長さを収める(長い時だけ)</td><td>長さの上限を入れた時だけ、超えた分をAIが前置きや繰り返しの場面から選んで外す(空なら動画の長さのまま)。</td></tr>
-<tr><td class="n">13</td><td class="who"><span class="tag mc">機械</span></td><td class="t">BGMを入れる(任意)</td><td>選んだ曲を音量15%で入れ、最後の1.5秒で音量を下げて終える。</td></tr>
-<tr><td class="n">14</td><td class="who"><span class="tag ai">AI</span></td><td class="t">チェック項目を確かめる</td><td>下の項目を確かめる。自動で直せる物(光の補正・同じ画角)は直す。人が確かめる物だけを画面に出す。</td></tr>
-</table>
-
-<h2>手本の使い方(工程8・10)</h2>
-<div class="box">
-<p>AIには、次の3つを「見せる」だけにしています。何をどう真似るかはAIが判断します。工程3・12では手本を使いません。</p>
+<p class="muted">工程1〜10の中身と、AIに何を頼むかの要点です。AIへ送る文の全文は<a href="/docs/edit-steps-full.html">全文のページ</a>にあります。<span class="tag ai">AI</span>はGeminiに頼む工程、<span class="tag mc">機械</span>は決まった計算だけの工程です。</p>
+<p class="muted">見た目の手本(動画)は必須です。工程1〜7は続けて自動で進み、工程8〜10は画面で確かめながら進めます。</p>
+<h2>工程を始める前: 手本から型を作る</h2>
 <ul>
-<li><b>近い完成動画</b>: 手本16本から、動画の型と話し方が近い物を最大3本、AIが選ぶ。</li>
-<li><b>工程別のクセ帳</b>: 手本16本から、工程とチェック項目に沿ってまとめた編集のクセ。特に「ジャンルごとの組み立て」「タイトル・枠の見た目と動き」「書体と強調のクセ」を詳しく書いている。</li>
-<li><b>見た目の手本</b>(選んだ時だけ): お客様の参考スクショ・動画・YouTubeのURL(ダウンロードせず、そのままAIに見せる)。TikTokの透かしはまねしない。工程ごとのクセと、人物・字幕・タイトル・枠の配置を読み取り、<b>見た目と配置は手本と同じ</b>にする(色・書体の数も手本どおり)。中身(文言・項目・強調する言葉)だけは話している内容に合わせる。</li>
-<li><b>見た目の手本の「型」</b>(お客様が添付した手本動画から、AIが自動で読み取る。位置は目盛り付きの絵で読み、字幕の見た目ごとの数は1秒ごとの切り抜きを画素で数え、冒頭の大きなタイトルは見落とした時だけ聞き直し、色・文字の大きさは画素で確かめる): 型があれば、工程6〜10の<b>書体・色・帯・位置・大きさ・出し方を手本どおり</b>にし、AIにはタイトルの文言・項目やカードの数・枠に入れる項目・強調する字幕(とその種類)・丸を付ける所・最後の一言だけを決めてもらう。枠やカードの中身が絵の手本では、画像の棚から合う絵を選んで入れる。<b>手本と話の内容が合わない時は、話の内容を優先</b>する。</li>
+<li>手本の動画から、字幕・タイトル・枠・冒頭のタイトル・最後の一言の見た目と位置を読み取り、型として保存する(同じ手本なら保存した型を使う)。</li>
+<li>型を作った後、型どおりに描いた物と手本を見比べる「再現テスト」を通す。合わなければ止まる。</li>
+<li>AIに頼むこと: <a href="/docs/edit-steps-full.html#t1">型を読み取る(全体)</a>・<a href="/docs/edit-steps-full.html#t2">字幕を数える</a>・<a href="/docs/edit-steps-full.html#t3">文字を拡大して見直す</a>・<a href="/docs/edit-steps-full.html#t4">冒頭の大きなタイトルを確かめる</a>・<a href="/docs/edit-steps-full.html#t5">最後の一言を確かめる</a>・<a href="/docs/edit-steps-full.html#t6">手本の再現テスト: 手本の文言を読み取る</a></li>
 </ul>
-</div>
+<h2>工程1〜10</h2>
+<table>
+<thead><tr><th></th><th>工程</th><th>行うこと</th></tr></thead>
+<tbody>
+<tr id="step-1"><td class="n">1</td><td><b>動画を並べる</b><br><span class="tag mc">機械</span><span class="tag mc">自動</span></td><td><ul><li>入れた動画(人がカット済みの物)を、そのまま1本並べる。</li></ul></td></tr>
+<tr id="step-2"><td class="n">2</td><td><b>映像を拡大して、人の位置を整える</b><br><span class="tag ai">AI</span><span class="tag mc">自動</span></td><td><ul><li>今回の動画と手本の動画の両方で、AIに顔の位置と大きさを読んでもらい、手本の人物と同じ位置・大きさに映るよう拡大する。</li><li>顔の読み取りは1回ごとに揺れるので、3回測った真ん中の値を動画ごとに保存し、次からも同じ値を使う。</li><li>AIに頼むこと: <a href="/docs/edit-steps-full.html#s2a">顔の位置を読む</a>・<a href="/docs/edit-steps-full.html#s2b">顔の位置を読む(予備)</a></li></ul></td></tr>
+<tr id="step-3"><td class="n">3</td><td><b>左上のタイトルと、ランキングの枠を作る</b><br><span class="tag ai">AI</span><span class="tag mc">自動</span></td><td><ul><li>タイトルと枠・カードの見た目と位置は、手本の型どおり(AIに決めさせない)。</li><li>AIには、手本の動画を見せ、タイトルの行数・言い回しの形・動画の型(ランキング・比べる・なし)を伝えて、文言と枠の数、図の中身を決めてもらう。</li><li>タイトルを入れてあれば、文言はそれを使う。</li><li>AIに頼むこと: <a href="/docs/edit-steps-full.html#s3">タイトルと枠の文言・数を決める</a></li></ul></td></tr>
+<tr id="step-4"><td class="n">4</td><td><b>字幕の位置を決める</b><br><span class="tag mc">機械</span><span class="tag mc">自動</span></td><td><ul><li>字幕の位置と大きさを、手本の型どおりに、動画全体で固定する。</li></ul></td></tr>
+<tr id="step-5"><td class="n">5</td><td><b>字幕を入れる</b><br><span class="tag ai">AI</span><span class="tag mc">自動</span></td><td><ul><li>声を息継ぎで短いかたまりに分け、かたまりごとの音をAIが書き起こす(秒数は音から測る)。うまくいかない時だけ、動画まるごとで書き起こす。</li><li>1つの字幕は、型の字幕の幅で2行に入る量まで。話すのが速くて読み切れない字幕は、AIが意味を変えずに短くする。</li><li>冒頭に大きなタイトルを出す型では、その間の字幕は出さない。</li><li>ふつうの字幕の色は話す人ごと(女性はピンクかオレンジ、男性は緑か水色、カメラマン・司会進行は黒い字。縁は白)。話す人はAIが声と画面の人物から見分ける。手本の字幕が板の上の字の時だけ、板ごと手本のまま。</li><li>AIに頼むこと: <a href="/docs/edit-steps-full.html#s5a">話している言葉を書き起こす</a>・<a href="/docs/edit-steps-full.html#s5b">読み切れない字幕を短くする</a>・<a href="/docs/edit-steps-full.html#s5c">話す人を見分ける</a></li></ul></td></tr>
+<tr id="step-6"><td class="n">6</td><td><b>大事な言葉を、目立つ字幕に変える</b><br><span class="tag ai">AI</span><span class="tag mc">自動</span></td><td><ul><li>AIが字幕の一覧から強調する字幕を選び、ツールの文字スタイルから言葉の意味に合う物を選ぶ(「よく使う」の物を優先)。手本は見せない。</li><li>枠・カード・図に入れる項目、比べるカードの丸もここで決める。枠に入れる絵は、画像の棚からAIが選ぶ。</li><li>AIに頼むこと: <a href="/docs/edit-steps-full.html#s6a">強調する字幕と、その文字スタイルを決める</a>・<a href="/docs/edit-steps-full.html#s6b">枠・カードに入れる絵を選ぶ</a></li></ul></td></tr>
+<tr id="step-7"><td class="n">7</td><td><b>効果音と、少しの寄りを付ける</b><br><span class="tag ai">AI</span><span class="tag mc">自動</span></td><td><ul><li>見出し・項目・写真・印・締めの音は、決めた分類から機械で付ける。強調した字幕の音は、AIが言葉の意味で分類を選ぶ。</li><li>手本の動画から切り出した音がある所は、手本の音を優先する。寄りは、手本の寄り方を測って合わせる。</li><li>AIに頼むこと: <a href="/docs/edit-steps-full.html#s7">強調した字幕の効果音を選ぶ</a></li></ul></td></tr>
+<tr id="step-8"><td class="n">8</td><td><b>決めた長さに収める(長い時だけ)</b><br><span class="tag ai">AI</span></td><td><ul><li>長さの上限を入れた時だけ、超えた分をAIが前置きや繰り返しの場面から外す。空なら何もしない。</li><li>AIに頼むこと: <a href="/docs/edit-steps-full.html#s8">外す場面を選ぶ</a></li></ul></td></tr>
+<tr id="step-9"><td class="n">9</td><td><b>BGMを入れる(なくてもよい)</b><br><span class="tag mc">機械</span></td><td><ul><li>選んだ曲を、話し声より小さな音量で頭から入れ、最後に音量を下げて終わらせる。</li></ul></td></tr>
+<tr id="step-10"><td class="n">10</td><td><b>チェック項目を確かめる</b><br><span class="tag ai">AI</span></td><td><ul><li>チェック項目を確かめる。光の補正は明るさを測って機械で行い、誤字・脱字はAIが音声と見比べて探す。</li><li>AIに頼むこと: <a href="/docs/edit-steps-full.html#s10">誤字・脱字を探す</a></li></ul></td></tr>
+</tbody></table>
+<h2>どのAIへの頼み方にも共通の決まり</h2>
+<ul>
+<li>答えはJSONの形で返してもらい、形が違えば1回だけ聞き直す。混んでいる時は少し待って頼み直す。</li>
+<li>使うAIは、顔の位置だけ速い物(flash)、ほかは gemini-pro-latest。</li>
+<li>色を答える所では、次の決まりを先に渡す: 【前提条件】テロップ(字幕・強調・タイトル・項目名)の色はRGBで作成する。色は必ず #RRGGBB の6桁で書き、手本の画面に実際にある色を使う。手本に無い色を新しく作らない。</li>
+</ul>
 
-<h2>工程14 チェック項目</h2>
-<ul class="two">
-<li>話す言葉とテロップのタイミングが合っている</li>
-<li>テロップが読める長さ出ている(1秒8文字まで、0.6秒以上)</li>
-<li>誤字・脱字がない(AIが音声と見比べ、数文字の小さな誤りは自動で直す。大きく書き換える物は人が確認)</li>
-<li>セーフティゾーンからはみ出していない(TikTok/広告)</li>
-<li>著作権に触れる画像がない(お客様の画像は人が確認)</li>
-<li>冒頭に空白がない(0.3秒以内に話し始める)</li>
-<li>冒頭5秒に3カット以上ある</li>
-<li>同じ画角が5秒以内(超える所は自動で寄りを足す)</li>
-<li>カットが遅れていない</li>
-<li>BGMの終わりがズレていない</li>
-<li>色が3色以内(白・黒は数えない)</li>
-<li>フォントが2つ以内</li>
-<li>光が補正されている(顔の明るさを測って自動補正)</li>
-<li>強調テロップに効果音が入っている</li>
-<li>長さ: 上限を入れた時だけ、その秒数以内か確かめる</li>
-<li>薬機法・景品表示法・比較広告の表現がない(該当語があれば、理由を出し、その場で言い換えられる)</li>
-<li>企業イメージを損ねない(いつも人が確認)</li>
-</ul>
-<p class="foot">自動の項目がすべて満たされ、人が確かめる項目すべてにチェックが付くと「生成完了」にでき、編集画面へ進みます。</p>
-</div>
-</body></html>
+</main></body></html>
