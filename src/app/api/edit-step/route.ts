@@ -14,7 +14,6 @@ import { isStyleReferencePath, resolveStyleReference } from "@/lib/styleReferenc
 import { analyzeSpeechActivity, snapToQuiet } from "@/lib/audio/speechActivity";
 import { transcribeCaptions } from "@/lib/gemini/transcribeCaptions";
 import { transcribeBySpeech } from "@/lib/editSteps/speechCaptions";
-import { toFriendlyErrorMessage } from "@/lib/friendlyError";
 import type { ProjectSegment } from "@/lib/videoProject";
 import {
   applyEmphasis,
@@ -45,7 +44,7 @@ import { captionBandHeight } from "@/lib/editSteps/logic";
 import { buildTemplateObjects, isColorless, plainCaptionLook, plainTitle, effectiveKind, pileCardName, pilesPictures, placeTemplateFills, templateCaption, templateSounds, TOPIC_FRAME, type ReferenceTemplate } from "@/lib/editSteps/template";
 import { findReferenceTemplate } from "@/lib/editSteps/templateStore";
 import { gridStillsOf } from "@/lib/exactCopy/extract";
-import { collectSfxEvents, isEmphasisSe, pickEmphasisSfx, placeSfx } from "@/lib/editSteps/sfxPlan";
+import { collectSfxEvents, pickEmphasisSfx, placeSfx } from "@/lib/editSteps/sfxPlan";
 import { figureArea, figureImageColors, figureViewBoxHeight, placeFigure, type FigureDraft, type FigureLayer } from "@/lib/editSteps/figure";
 import { faceOnScreen } from "@/lib/editSteps/screenBoxes";
 import {
@@ -68,7 +67,8 @@ import { libraryImageSrc, loadImageLibrary } from "@/lib/imageLibrary";
 import { isSmallTypoFix, isWhiteOrBlack, runChecklist, type CheckItem } from "@/lib/editSteps/checklist";
 import { CAPTION_FONT_FAMILY_OPTIONS, type CaptionFontFamily } from "@video/shared/schema";
 import { EDIT_STEPS, kindOfStep, stepOfKind } from "@/lib/editSteps/steps";
-import { TEXT_STYLE_CHOICES } from "@/lib/editSteps/textStyleCatalog";
+import { TEXT_STYLE_CHOICES, TONE_NAME, textStyleNumber } from "@/lib/editSteps/textStyleCatalog";
+import { explainStepError } from "@/lib/editSteps/stepErrors";
 import { FALLBACK_CAPTION_COLORS, FALLBACK_CAPTION_EDGE, SPEAKER_CAPTION_EDGE, captionRunsOf, nearestCaptionColor, speakerColorName, speakerColorsOf } from "@/lib/editSteps/captionPalette";
 import { ReproMismatchError, reproNoteOf } from "@/lib/exactCopy/reproGate";
 import { measureCaptionColorsOf } from "@/lib/exactCopy/extract";
@@ -221,7 +221,12 @@ export async function POST(request: Request) {
       console.error("[edit-step] 型を使えません", error);
       const mismatch = error instanceof ReproMismatchError;
       return NextResponse.json(
-        { error: mismatch ? error.message : `手本の再現テストができませんでした: ${toFriendlyErrorMessage(error, "もう一度お試しください")}`, ...(mismatch ? { code: error.code, referencePath: pairs[0]?.referencePath } : {}) },
+        mismatch
+          ? { error: error.message, code: error.code, referencePath: pairs[0]?.referencePath }
+          : (() => {
+              const info = explainStepError(error);
+              return { error: `手本から型を作る所で止まりました: ${info.cause}`, ...info, cause: `手本から型を作る所で止まりました。${info.cause}` };
+            })(),
         { status: mismatch ? 409 : 500 }
       );
     }
@@ -884,6 +889,8 @@ export async function POST(request: Request) {
                 : []),
               `ふつうの字幕の見た目: 書体「${fontLabel(chosen.base.fontFamily)}」・${chosen.base.style === "outline" ? "縁取り" : "帯"}${chosen.base.accentColor}`,
               `強調した字幕の文字スタイル: ${[...new Set(styleOfKey.values())].join("・") || "なし"}`,
+              // 2026-12-15: 字幕ごとのネガティブ/ポジティブと、選んだ文字スタイルの番号(工程7の効果音の分類もこれで決まる)
+              ...picks.map((pick) => `${TONE_NAME[pick.tone]}: 「${withCaption[pick.index].caption.replace(/\n/g, "")}」→ 文字スタイル${textStyleNumber(TEXT_STYLE_CHOICES[pick.style]?.id ?? "")}`),
               ...(plateItems.length > 0 ? [`手本と同じ板の中に出す項目名: ${plateItems.map((index) => `「${withCaption[index].caption.replace(/\n/g, "")}」`).join("・")}`] : []),
               lookReason,
               ...picks.map((pick) => `「${withCaption[pick.index].caption.replace(/\n/g, "")}」 ${pick.reason}`),
@@ -909,7 +916,8 @@ export async function POST(request: Request) {
           // 強調の字幕は、手本の音が見た目と結び付いた時だけ手本の音にし、結び付かない時は分類から選んだ音のまま(2026-12-15)
           const sounded = template
             ? templateSounds({ ...state, segments: placed }, template, {
-                isEmphasisSound: isEmphasisSe,
+                // 2026-12-15 内藤さん: 強調の字幕の音は、ネガティブ/ポジティブの分類で決める(手本の強調の音には替えない)。見出し・締めは手本の音のまま
+                isEmphasisSound: () => false,
                 stepSound: structure.object,
                 endingSound: structure.closing,
                 keepUnmatched: true,
@@ -1059,6 +1067,8 @@ export async function POST(request: Request) {
     return NextResponse.json(reproNote && kind === REPRO_NOTE_KIND ? { ...done, details: [reproNote, ...(done.details ?? [])] } : done);
   } catch (error) {
     console.error(`[edit-step] 工程${step}に失敗しました`, error);
-    return NextResponse.json({ error: toFriendlyErrorMessage(error, `工程${step}に失敗しました`) }, { status: 500 });
+    // 2026-12-15 内藤さん: 画面で「何が原因で止まったか」が分かるよう、原因とどうすればよいかを分けて返す
+    const info = explainStepError(error);
+    return NextResponse.json({ error: `${info.cause}。${info.advice}`, ...info }, { status: 500 });
   }
 }

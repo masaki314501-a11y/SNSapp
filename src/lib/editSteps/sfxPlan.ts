@@ -3,6 +3,8 @@
  * - 効果音は、画面で何かが起きた瞬間にだけ鳴らす(ふつうの字幕が替わるだけの所では鳴らさない)
  * - 繰り返す出来事(見出し・次の項目・写真・枠に入る・点数・印)は、その動画で決めた同じ音を毎回鳴らす
  * - 強調の字幕は一部だけ鳴らし(どれにするかはAIが選ぶ)、言葉の意味に合う分類の音を使う
+ * - 2026-12-15 内藤さん: 強調の字幕の音は、工程6で決めたネガティブ/ポジティブ(文字スタイルの側)で分類を決める。
+ *   ネガティブの字幕は【ネガティブ】、ポジティブの字幕は【ポジティブ】から選ぶ
  * - 0.7秒以内に続けて鳴らさない・どの10秒をとっても5個まで(完成動画では多くて4〜5個)
  * 音の候補は、2026-12-15 内藤さんが効果音を11の分類に分けた物(Downloads/動画生成/SE。ピースさん経由)。
  * 音のファイルは、前にもらった50個(public/audio/naito-sfx)と同じ物(48個。中身が同じことを確かめた)。
@@ -10,6 +12,7 @@
 import type { ProjectSegment } from "@/lib/videoProject";
 import type { StepState } from "./logic";
 import { ctaStageStart, fillStartSeconds, plainTitle, TOPIC_FRAME, type ReferenceTemplate } from "./template";
+import { TONE_NAME, textStyleTone, type TextStyleTone } from "./textStyleCatalog";
 
 const naito = (file: string) => `exact:audio/naito-sfx/${file}.mp3`;
 
@@ -172,11 +175,22 @@ export const DEFAULT_STRUCTURE_SOUNDS: StructureSounds = {
   point: byLabel("point", "決定、ボタン押下17"),
   closing: byLabel("point", "決定ボタンを押す5"),
 };
+/** 強調の字幕のネガティブ/ポジティブから、使う分類。 */
+export const toneCategory = (tone: TextStyleTone | undefined): SeCategory => SE_CATEGORIES.find((category) => category.key === (tone === "negative" ? "negative" : "positive"))!;
+/** 分類の中の音を、同じ音が続かないよう順に使う(AIの答えが使えない時)。 */
+const rotatingSound = () => {
+  const counts = new Map<string, number>();
+  return (category: SeCategory) => {
+    const n = counts.get(category.key) ?? 0;
+    counts.set(category.key, n + 1);
+    return category.sounds[n % category.sounds.length].id;
+  };
+};
 /** AIが答えられなかった時の強調の音(ふつうの強調)。 */
 export const DEFAULT_EMPHASIS_SOUND = byLabel("partial", "決定、ボタン押下28");
 
 export type SfxEventKind = "締め" | "印" | "数字" | "見出し" | "項目" | "写真" | "冒頭" | "強調";
-export type SfxEvent = { seconds: number; kind: SfxEventKind; text: string; segmentIndex: number };
+export type SfxEvent = { seconds: number; kind: SfxEventKind; text: string; segmentIndex: number; tone?: TextStyleTone };
 
 /** 同じクリップに出来事が重なった時に、どれの音にするか(先ほど優先)。 */
 const PRIORITY: SfxEventKind[] = ["締め", "印", "数字", "見出し", "項目", "写真", "冒頭", "強調"];
@@ -207,9 +221,9 @@ export const collectSfxEvents = (state: StepState, template: ReferenceTemplate |
   const { starts, total } = segmentStarts(state.segments);
   if (state.segments.length === 0) return [];
   const events: SfxEvent[] = [];
-  const push = (seconds: number, kind: SfxEventKind, text = "") => {
+  const push = (seconds: number, kind: SfxEventKind, text = "", tone?: TextStyleTone) => {
     if (!Number.isFinite(seconds) || seconds < 0 || seconds > total) return;
-    events.push({ seconds, kind, text, segmentIndex: segmentAt(starts, seconds) });
+    events.push({ seconds, kind, text, segmentIndex: segmentAt(starts, seconds), ...(tone ? { tone } : {}) });
   };
   // 冒頭: タイトル・枠が出る動画の頭
   // K-13: 冒頭にタイトルを真ん中に大きく出してから上へ動かす型では、動いて収まる時に鳴らす(正解の動画では1.8秒。0秒には鳴らない)
@@ -243,7 +257,7 @@ export const collectSfxEvents = (state: StepState, template: ReferenceTemplate |
   });
   // 強調の字幕(同じ字幕の続きは除く)
   state.segments.forEach((segment, i) => {
-    if (segment.captionEmphasis && segment.captionAnimation !== "none" && segment.caption.trim()) push(starts[i], "強調", segment.caption.replace(/\n/g, ""));
+    if (segment.captionEmphasis && segment.captionAnimation !== "none" && segment.caption.trim()) push(starts[i], "強調", segment.caption.replace(/\n/g, ""), textStyleTone(segment.captionEmphasis.textStyleId));
   });
   // 締めの段が出ている間は、見出し・項目などは画面に出ないので鳴らさない(締めの音だけ)
   const shown = stageStart === undefined ? events : events.filter((event) => event.kind === "締め" || event.seconds < stageStart - 0.05);
@@ -256,14 +270,15 @@ const listOf = (use: SeUse) =>
     .join("\n");
 
 /** AIに見せる、効果音の選び方の指示文。強調の字幕のどれに鳴らすかと、繰り返す出来事の音を、分類から選んでもらう。 */
-export const EMPHASIS_SFX_PROMPT = (items: { index: number; seconds: number; text: string; nearStructure: boolean }[], targetCount: number) => `
+export const EMPHASIS_SFX_PROMPT = (items: { index: number; seconds: number; text: string; nearStructure: boolean; tone?: TextStyleTone }[], targetCount: number) => `
 次は、ショート動画の強調した字幕の一覧です。効果音を鳴らす字幕を選び、音を決めてください。音は、分類ごとに分けた次の一覧から選びます。
 - 強調の字幕は全部には鳴らさない。今回は${targetCount}個前後を選ぶ。驚き・否定・称賛・ツッコミ・結論・数字の言い切りなど、感情や意味の強い言葉を優先する。
 - 「近くで別の音が鳴る」と書いた字幕は、見出し・項目・印の音と重なるので、なるべく選ばない。
-- 強調の字幕の音は、まず言葉の意味に合う分類を決め、その分類の中から音を選ぶ。どの分類にも当たらない時は【部分強調使用】にする。
+- 強調の字幕の音は、字幕に書いた(ネガティブ)(ポジティブ)で分類が決まっています。(ネガティブ)の字幕は【ネガティブ】から、(ポジティブ)の字幕は【ポジティブ】から選ぶ。
+  ネガティブ=悪い結果・痛み・症状の悪化・怖さ・不安・デメリット・放置すると悪くなる話。ポジティブ=それ以外の全部(用語・数字・結論・答え・良い所・安さ・改善。本音・ツッコミも含む)。
   同じ分類の中でも音を使い分ける(同じ音が3回以上続かないように)。
 強調の字幕に使う音:
-${listOf("emphasis")}
+${[toneCategory("positive"), toneCategory("negative")].map((category) => `【${category.name}】\n${category.sounds.map((sound) => `  ${soundNo(sound.id)}. ${sound.label}`).join("\n")}`).join("\n")}
 
 画面に物が出る時の音(1本の中で毎回同じ音にする):
 ${listOf("object")}
@@ -273,18 +288,27 @@ ${listOf("point")}
 - pointSound: 選ばれた方の印・点数が出る時の音。【[オブジェクト表示]重要、まとめ、ポイント】から1つ。
 - closingSound: 最後の締めの一言が出る時の音。【[オブジェクト表示]重要、まとめ、ポイント】から、pointSound と別の物を1つ。
 字幕:
-${items.length > 0 ? items.map((item) => `[${item.index}] ${item.seconds.toFixed(1)}秒「${item.text}」${item.nearStructure ? "(近くで別の音が鳴る)" : ""}`).join("\n") : "(強調の字幕はありません。picks は空にしてください)"}
+${items.length > 0 ? items.map((item) => `[${item.index}] ${item.seconds.toFixed(1)}秒「${item.text}」(${TONE_NAME[item.tone ?? "positive"]})${item.nearStructure ? "(近くで別の音が鳴る)" : ""}`).join("\n") : "(強調の字幕はありません。picks は空にしてください)"}
 選んだ字幕ごとに、index(字幕の番号)と sound(音の番号)を、言葉の強い順に並べて picks に入れてください。${targetCount}個より多く選ばないでください。
 objectSound・photoSound・pointSound・closingSound には、音の番号を入れてください。
 `.trim();
 
 export type EmphasisPick = { index: number; sound: number };
 
-/** AIが答えられなかった時: 1つおきに選び、ふつうの強調の音にする。 */
-export const fallbackEmphasisPicks = (count: number): EmphasisPick[] =>
-  Array.from({ length: count }, (_, i) => i)
-    .filter((i) => i % 2 === 0)
-    .map((index) => ({ index, sound: soundNo(DEFAULT_EMPHASIS_SOUND) }));
+/** AIが答えられなかった時: 1つおきに選び、ネガティブ/ポジティブの分類の音を順に使う。 */
+export const fallbackEmphasisPicks = (tones: (TextStyleTone | undefined)[]): EmphasisPick[] => {
+  const next = rotatingSound();
+  return tones.flatMap((tone, index) => (index % 2 === 0 ? [{ index, sound: soundNo(next(toneCategory(tone))) }] : []));
+};
+
+/** AIが選んだ音を、字幕のネガティブ/ポジティブの分類の音だけにする(違う分類の音は、その分類の音に替える)。 */
+export const keepToneSounds = (picks: EmphasisPick[], tones: (TextStyleTone | undefined)[]): EmphasisPick[] => {
+  const next = rotatingSound();
+  return picks.map((pick) => {
+    const category = toneCategory(tones[pick.index]);
+    return categoryOfNo(pick.sound)?.key === category.key ? pick : { ...pick, sound: soundNo(next(category)) };
+  });
+};
 
 /** AIが答えた繰り返す出来事の音の番号を、分類に合う物だけ使う(合わない時は決まった音)。締めと印は別の音にする。 */
 export const structureSoundsOf = (answer: { objectSound?: number; photoSound?: number; pointSound?: number; closingSound?: number }): StructureSounds => {
@@ -390,7 +414,9 @@ export const pickEmphasisSfx = async (
     seconds: event.seconds,
     text: event.text,
     nearStructure: structureEvents.some((other) => Math.abs(other.seconds - event.seconds) < MIN_GAP_SECONDS),
+    tone: event.tone,
   }));
+  const tones = items.map((item) => item.tone);
   // 手本がある時は、手本の密度の数(budget)まで選ぶ(2026-12-03 鈴木さん「SEが進歩していない」。4割の決まりが先に効き、
   // 日韓の生成が10秒あたり1.7個で、手本の2.3個より少なかった)。手本が無い時は、完成動画18本の4割
   const targetCount = items.length === 0 ? 0 : budget !== undefined ? Math.min(budget, emphasis.length) : Math.max(1, Math.round(emphasis.length * 0.43));
@@ -431,9 +457,9 @@ export const pickEmphasisSfx = async (
       .filter((pick) => pick.index >= 0 && pick.index < items.length && pick.sound >= 1 && pick.sound <= SE_SOUNDS.length)
       .filter((pick) => !seen.has(pick.index) && seen.add(pick.index))
       .slice(0, limit);
-    return { picks, structure: structureSoundsOf(answer), byAi: true };
+    return { picks: keepToneSounds(picks, tones), structure: structureSoundsOf(answer), byAi: true };
   } catch (error) {
     console.warn("[sfxPlan] 効果音をAIで選べませんでした(強調は1つおき・決まった音にします)", error);
-    return { picks: fallbackEmphasisPicks(items.length).slice(0, budget ?? Infinity), structure: DEFAULT_STRUCTURE_SOUNDS, byAi: false };
+    return { picks: fallbackEmphasisPicks(tones).slice(0, budget ?? Infinity), structure: DEFAULT_STRUCTURE_SOUNDS, byAi: false };
   }
 };

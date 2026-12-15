@@ -953,14 +953,14 @@ export const pickEmphasis = async (input: {
   /** 完成動画とクセ帳を付けるか(2026-12-04: 型が無い時だけ付ける)。省くと付ける。 */
   withExamples?: boolean;
   /** 強調の見た目を選ぶ、ツールの文字スタイルの一覧(2026-12-04。あれば emphasisRoles の代わりに、この中から番号で選ばせる)。 */
-  textStyles?: { id: string; label: string }[];
+  textStyles?: { id: string; label: string; tone?: "positive" | "negative" }[];
   /** 手本のふつうの字幕が板の上の字か(項目名・用語は板の中に残す)。 */
   plateCaptions?: boolean;
 }): Promise<{
   /** 色だけ変える言葉(index は0始まりの字幕の番号。word は字幕の中にある言葉)。 */
   accents: { index: number; word: string }[];
   /** style は emphasisRoles の番号(0始まり。種類が1つ以下なら0)。 */
-  picks: { index: number; reason: string; style: number }[];
+  picks: { index: number; reason: string; style: number; tone: "positive" | "negative" }[];
   look: CaptionLook;
   lookReason: string;
   /** 枠に入れる項目(index は0始まりの字幕の番号)。 */
@@ -980,9 +980,11 @@ export const pickEmphasis = async (input: {
     ? `- タイトル・枠・図ですでに白・黒のほかに ${input.objectColors.join("・")} を使っているので、字幕(と図に足す部品)もこの色(か白・黒)から選ぶと3色以内に収まる。`
     : "";
   const textStyles = input.textStyles ?? [];
+  // 2026-12-15 内藤さん: 文字スタイルにポジティブ/ネガティブの分けがある時は、字幕ごとにどちらかも答えてもらい、その側のスタイルから選ぶ
+  const toned = textStyles.some((style) => style.tone === "negative");
   const roles = textStyles.length > 0 ? textStyles.map((style) => style.label) : (input.emphasisRoles ?? []);
   const rolesNote = textStyles.length > 0
-    ? `\n\n【強調テロップの見た目は、ツールの文字スタイル${textStyles.length}個から選びます】選んだ字幕ごとに、字幕の文言・意味に合う文字スタイルを styles(picksと同じ順。番号)で答えてください(色の意味が文の意味と逆にならない物。良い話・結論・驚き・注意などで使い分ける。色は意味で決める: 用語・数字・結論は赤(赤い字か赤い縁)、問いへの答えは青(青い字か青い縁)、本音・事実は白い明朝体に黒い縁。2つの物を比べる動画で、片方の物についての言葉(その物の金額など)は、1つ目に比べる物(カードの1枚目・タイトルで先に出る物)は青、2つ目は赤にする)。baseLook・emphasisLook は今までどおり答えてください(強調の見た目には、選んだ文字スタイルを使います)。${textStyles.some((style) => style.label.startsWith("【よく使う】")) ? "\n【よく使う】の印が付いた物は、この編集チームがよく使う文字スタイルです。まず【よく使う】の中から選び、字幕の意味に合う物が無い時だけ、ほかの物から選んでください。" : ""}\n${textStyles
+    ? `\n\n【強調テロップの見た目は、ツールの文字スタイル${textStyles.length}個から選びます】選んだ字幕ごとに、字幕の文言・意味に合う文字スタイルを styles(picksと同じ順。番号)で答えてください(色の意味が文の意味と逆にならない物。良い話・結論・驚き・注意などで使い分ける。色は意味で決める: 用語・数字・結論は赤(赤い字か赤い縁)、問いへの答えは青(青い字か青い縁)、本音・事実は白い明朝体に黒い縁。2つの物を比べる動画で、片方の物についての言葉(その物の金額など)は、1つ目に比べる物(カードの1枚目・タイトルで先に出る物)は青、2つ目は赤にする)。baseLook・emphasisLook は今までどおり答えてください(強調の見た目には、選んだ文字スタイルを使います)。${textStyles.some((style) => style.label.startsWith("【よく使う】")) ? "\n【よく使う】の印が付いた物は、この編集チームがよく使う文字スタイルです。まず【よく使う】の中から選び、字幕の意味に合う物が無い時だけ、ほかの物から選んでください。" : ""}${toned ? `\n【ネガティブとポジティブ】選んだ字幕ごとに、言葉の意味がネガティブかポジティブかを tones(picksと同じ順。"negative" か "positive")で答えてください。\n- ネガティブ: 悪い結果・痛み・症状の悪化・怖さ・不安・デメリット・放置すると悪くなる話。\n- ポジティブ: それ以外の全部(用語・数字・結論・答え・良い所・安さ・改善。本音・ツッコミもポジティブ)。\nネガティブの字幕は【ネガティブ用】の印が付いた文字スタイルから、ポジティブの字幕は【ネガティブ用】の印が無い文字スタイルから選んでください(上の色の決め方より、この分け方を優先します)。` : ""}\n${textStyles
         .map((style, index) => `${index + 1}: ${style.label}`)
         .join("\n")}`
     : roles.length >= 2
@@ -1013,6 +1015,7 @@ export const pickEmphasis = async (input: {
         reasons: { type: Type.ARRAY, items: { type: Type.STRING } },
         ...(input.plateCaptions ? { plateItems: { type: Type.ARRAY, items: { type: Type.INTEGER } } } : {}),
         styles: { type: Type.ARRAY, items: { type: Type.INTEGER } },
+        ...(toned ? { tones: { type: Type.ARRAY, items: { type: Type.STRING, enum: ["positive", "negative"] } } } : {}),
         accents: {
           type: Type.ARRAY,
           items: { type: Type.OBJECT, properties: { index: { type: Type.INTEGER }, word: { type: Type.STRING } }, required: ["index", "word"] },
@@ -1061,13 +1064,14 @@ export const pickEmphasis = async (input: {
           },
         },
       },
-      required: ["picks", "reasons", "styles", "marks", "baseLook", "emphasisLook", "lookReason", "frameItems", "figureItems", ...(input.plateCaptions ? ["plateItems"] : [])],
+      required: ["picks", "reasons", "styles", ...(toned ? ["tones"] : []), "marks", "baseLook", "emphasisLook", "lookReason", "frameItems", "figureItems", ...(input.plateCaptions ? ["plateItems"] : [])],
     },
     parse: z.object({
       picks: z.array(z.number().int()),
       plateItems: z.array(z.number().int()).default([]),
       reasons: z.array(z.string()),
       styles: z.array(z.number().int()).default([]),
+      tones: z.array(z.string()).default([]),
       accents: z.array(z.object({ index: z.number().int(), word: z.string() })).default([]),
       marks: z.array(z.object({ frame: z.number().int(), index: z.number().int() })).default([]),
       baseLook: z.object({ fontFamily: z.enum(FONT_VALUES), style: z.enum(["outline", "pill"]), accentColor: color }),
@@ -1079,13 +1083,25 @@ export const pickEmphasis = async (input: {
         .default([]),
     }),
   });
+  // 意味の側と違う側のスタイルを選んでいた時は、その側のスタイルを順に使う(ポジティブはよく使う物から)
+  const sideCounts = { positive: 0, negative: 0 };
+  const toneStyle = (tone: "positive" | "negative"): number => {
+    const candidates = textStyles.map((style, i) => ({ style, i })).filter(({ style }) => style.tone === tone);
+    const pick = candidates[sideCounts[tone]++ % Math.max(1, candidates.length)];
+    return pick?.i ?? 0;
+  };
   const seen = new Set<number>();
   const picks = result.picks.flatMap((pick, i) => {
     const index = pick - 1;
     if (index < 0 || index >= captions.length || seen.has(index)) return [];
     seen.add(index);
-    const style = (result.styles[i] ?? 1) - 1;
-    return [{ index, reason: result.reasons[i] ?? "", style: style >= 0 && style < roles.length ? style : 0 }];
+    const chosen = (result.styles[i] ?? 1) - 1;
+    const style = chosen >= 0 && chosen < roles.length ? chosen : 0;
+    if (!toned) return [{ index, reason: result.reasons[i] ?? "", style, tone: "positive" as const }];
+    // 答えが無い時は、選んだスタイルの側にする
+    const answered = result.tones[i];
+    const tone: "positive" | "negative" = answered === "negative" || answered === "positive" ? answered : (textStyles[style]?.tone ?? "positive");
+    return [{ index, reason: result.reasons[i] ?? "", style: textStyles[style]?.tone === tone ? style : toneStyle(tone), tone }];
   });
   // 枠に入れる項目: 番号が範囲外・同じ枠に2つ目・字幕の番号が範囲外の物は外す。長すぎる言葉は8文字で切る。
   // 比べるカードは、名前の後に話題ごとの中身を続けて入れるので、同じカードに何個か入れてよい(同じ字幕の2つ目は外す)

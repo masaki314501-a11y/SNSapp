@@ -70,10 +70,27 @@ export const USABLE_TEXT_STYLE_PRESETS: TextStylePreset[] = TEXT_STYLE_PRESETS.f
 export const textStyleNumber = (id: string): number => Number(id.replace(/^creative-/, ""));
 
 /**
- * 工程6でAIに見せる候補。消した物を除き、よく使う物を先に、【よく使う】の印を付けて並べる。
- * 指示文で「【よく使う】から優先して選ぶ」と伝える。
+ * 2026-12-15 内藤さん(ピースさん経由): 文字スタイルのポジティブ/ネガティブの分け方。56〜61(暗い赤と暗い紫)がネガティブ用、残りはポジティブ用。
+ * ネガティブ=悪い結果・痛み・症状の悪化・怖さ・不安・デメリット・放置すると悪くなる話。ポジティブ=それ以外全部(用語・数字・結論・答え・良い所・安さ・改善、本音ツッコミも含む)。
+ * 工程6では言葉の意味に合わせてどちらかから選び、工程7では同じ分け方で効果音の分類(ネガティブ/ポジティブ)を決める。
  */
-export const TEXT_STYLE_CHOICES: { id: string; label: string; frequent: boolean }[] = [
-  ...USABLE_TEXT_STYLE_PRESETS.filter((preset) => FREQUENT_SET.has(preset.id)),
-  ...USABLE_TEXT_STYLE_PRESETS.filter((preset) => !FREQUENT_SET.has(preset.id)),
-].map((preset) => ({ id: preset.id, label: `${FREQUENT_SET.has(preset.id) ? "【よく使う】" : ""}${describeTextStyle(preset)}`, frequent: FREQUENT_SET.has(preset.id) }));
+export type TextStyleTone = "positive" | "negative";
+export const NEGATIVE_TEXT_STYLE_NUMBERS: number[] = range(56, 61);
+const NEGATIVE_SET = new Set(NEGATIVE_TEXT_STYLE_NUMBERS.map(idOf));
+export const isNegativeTextStyle = (id: string | undefined): boolean => !!id && NEGATIVE_SET.has(id);
+export const textStyleTone = (id: string | undefined): TextStyleTone => (isNegativeTextStyle(id) ? "negative" : "positive");
+export const TONE_NAME: Record<TextStyleTone, string> = { positive: "ポジティブ", negative: "ネガティブ" };
+
+/**
+ * 工程6でAIに見せる候補。消した物を除き、よく使う物を先に、【よく使う】の印を付けて並べる。ネガティブ用は最後にまとめ、【ネガティブ用】の印を付ける。
+ * 指示文で「【よく使う】から優先して選ぶ」「ネガティブの字幕は【ネガティブ用】から、ポジティブの字幕はそれ以外から選ぶ」と伝える。
+ */
+export const TEXT_STYLE_CHOICES: { id: string; label: string; frequent: boolean; tone: TextStyleTone }[] = [
+  ...USABLE_TEXT_STYLE_PRESETS.filter((preset) => FREQUENT_SET.has(preset.id) && !NEGATIVE_SET.has(preset.id)),
+  ...USABLE_TEXT_STYLE_PRESETS.filter((preset) => !FREQUENT_SET.has(preset.id) && !NEGATIVE_SET.has(preset.id)),
+  ...USABLE_TEXT_STYLE_PRESETS.filter((preset) => NEGATIVE_SET.has(preset.id)),
+].map((preset) => {
+  const tone = textStyleTone(preset.id);
+  const frequent = FREQUENT_SET.has(preset.id);
+  return { id: preset.id, label: `${tone === "negative" ? "【ネガティブ用】" : ""}${frequent ? "【よく使う】" : ""}${describeTextStyle(preset)}`, frequent, tone };
+});

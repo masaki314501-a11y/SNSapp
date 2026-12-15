@@ -6,6 +6,7 @@ import {
   EMPHASIS_SFX_PROMPT,
   fallbackEmphasisPicks,
   isEmphasisSe,
+  keepToneSounds,
   placeSfx,
   SE_CATEGORIES,
   SE_SOUNDS,
@@ -28,11 +29,29 @@ describe("内藤さんの効果音の分類(2026-12-15)", () => {
     expect(new Set(SE_SOUNDS.map((sound) => sound.id)).size).toBe(48);
   });
 
-  it("指示文に、分類ごとの意味と音が出る", () => {
-    const prompt = EMPHASIS_SFX_PROMPT([{ index: 0, seconds: 1, text: "最高です", nearStructure: false }], 1);
+  it("指示文に、強調はネガティブ/ポジティブの分類の音だけが出て、字幕にどちらかが付く(12/15)", () => {
+    const prompt = EMPHASIS_SFX_PROMPT(
+      [
+        { index: 0, seconds: 1, text: "最高です", nearStructure: false, tone: "positive" },
+        { index: 1, seconds: 3, text: "放置すると悪化します", nearStructure: false, tone: "negative" },
+      ],
+      1
+    );
     expect(prompt).toContain("【ポジティブ】");
-    expect(prompt).toContain(`${no("ツッコミ", "小パンチ")}. 小パンチ`);
-    expect(prompt).toContain("【部分強調使用】");
+    expect(prompt).toContain("【ネガティブ】");
+    expect(prompt).not.toContain("【ツッコミ】");
+    expect(prompt).not.toContain("【部分強調使用】");
+    expect(prompt).toContain("「最高です」(ポジティブ)");
+    expect(prompt).toContain("「放置すると悪化します」(ネガティブ)");
+  });
+
+  it("AIが違う分類の音を選んだ時は、字幕の側の分類の音に替える", () => {
+    const positive = no("ポジティブ", "キラッ1");
+    const tsukkomi = no("ツッコミ", "小パンチ");
+    const picks = keepToneSounds([{ index: 0, sound: positive }, { index: 1, sound: positive }, { index: 2, sound: tsukkomi }], ["positive", "negative", "positive"]);
+    expect(picks[0].sound).toBe(positive);
+    expect(SE_SOUNDS[picks[1].sound - 1].category.name).toBe("ネガティブ");
+    expect(SE_SOUNDS[picks[2].sound - 1].category.name).toBe("ポジティブ");
   });
 
   it("画面に物が出る時の音は、分類に合う物だけ使い、締めと印は別の音にする", () => {
@@ -85,9 +104,24 @@ describe("工程7の効果音の置き方", () => {
     expect(result[4].emphasisSfxPresetId).toBe(S.object);
   });
 
-  it("AIが答えられない時は1つおきに選び、ふつうの強調の音にする", () => {
-    const partial = SE_SOUNDS.findIndex((sound) => sound.id === DEFAULT_EMPHASIS_SOUND) + 1;
-    expect(fallbackEmphasisPicks(5)).toEqual([{ index: 0, sound: partial }, { index: 2, sound: partial }, { index: 4, sound: partial }]);
+  it("AIが答えられない時は1つおきに選び、字幕の側の分類の音にする", () => {
+    const picks = fallbackEmphasisPicks(["positive", "positive", "negative", "positive", "positive"]);
+    expect(picks.map((pick) => pick.index)).toEqual([0, 2, 4]);
+    expect(picks.map((pick) => SE_SOUNDS[pick.sound - 1].category.name)).toEqual(["ポジティブ", "ネガティブ", "ポジティブ"]);
+    expect(picks[0].sound).not.toBe(picks[2].sound);
+  });
+});
+
+describe("強調の字幕のネガティブ/ポジティブ(12/15)", () => {
+  it("強調の字幕の出来事に、文字スタイルの側(56〜61はネガティブ)を付ける", async () => {
+    const { collectSfxEvents } = await import("./sfxPlan");
+    const seg = (key: string, textStyleId: string) =>
+      ({ key, durationInSeconds: 2, caption: key, startFromSeconds: 0, captionAnimation: "pop", captionEmphasis: { band: false, textStyleId } }) as never;
+    const state = { segments: [seg("悪化します", "creative-057"), seg("安いです", "creative-082")], globalOverlays: [], globalShapes: [], frameFills: [] } as never;
+    expect(collectSfxEvents(state, null).map((event) => [event.text, event.tone])).toEqual([
+      ["悪化します", "negative"],
+      ["安いです", "positive"],
+    ]);
   });
 });
 

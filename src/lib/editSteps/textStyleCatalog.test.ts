@@ -4,6 +4,8 @@ import {
   describeTextStyle,
   FREQUENT_TEXT_STYLE_IDS,
   REMOVED_TEXT_STYLE_NUMBERS,
+  NEGATIVE_TEXT_STYLE_NUMBERS,
+  textStyleTone,
   TEXT_STYLE_CHOICES,
   USABLE_TEXT_STYLE_PRESETS,
   textStyleNumber,
@@ -40,6 +42,17 @@ describe("強調で選ぶ文字スタイルの一覧", () => {
     expect(frequent).toHaveLength(FREQUENT_TEXT_STYLE_IDS.length);
     expect(TEXT_STYLE_CHOICES.slice(0, frequent.length).every((choice) => choice.frequent && choice.label.startsWith("【よく使う】"))).toBe(true);
     expect(TEXT_STYLE_CHOICES[0].id).toBe("creative-082");
+  });
+
+  it("2026-12-15: 56〜61がネガティブ用(6個)、残りの98個がポジティブ用。工程6の候補では最後に印付きで並べる", () => {
+    expect(NEGATIVE_TEXT_STYLE_NUMBERS).toEqual([56, 57, 58, 59, 60, 61]);
+    const negative = TEXT_STYLE_CHOICES.filter((choice) => choice.tone === "negative");
+    expect(negative.map((choice) => textStyleNumber(choice.id))).toEqual([56, 57, 58, 59, 60, 61]);
+    expect(TEXT_STYLE_CHOICES.filter((choice) => choice.tone === "positive")).toHaveLength(98);
+    expect(TEXT_STYLE_CHOICES.slice(-6).every((choice) => choice.label.startsWith("【ネガティブ用】"))).toBe(true);
+    expect(textStyleTone("creative-058")).toBe("negative");
+    expect(textStyleTone("creative-082")).toBe("positive");
+    expect(textStyleTone(undefined)).toBe("positive");
   });
 
   it("見た目(文字の色・縁・光)が分かる説明にする", () => {

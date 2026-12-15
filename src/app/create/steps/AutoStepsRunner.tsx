@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { saveProject, type VideoProject } from "@/lib/videoProject";
-import { ReproStopError, acceptReproMismatch, nextAutoStepOf, runEditStep } from "@/lib/editSteps/client";
+import { ReproStopError, StepStopError, acceptReproMismatch, nextAutoStepOf, runEditStep } from "@/lib/editSteps/client";
 import { AUTO_STEPS, EDIT_STEPS, FIRST_SHOWN_STEP } from "@/lib/editSteps/steps";
 import { toFriendlyErrorMessage } from "@/lib/friendlyError";
 import { useWakeLock } from "../useWakeLock";
@@ -23,7 +23,7 @@ export const AutoStepsRunner: React.FC<{ project: VideoProject; onProject: (proj
 }) => {
   const router = useRouter();
   const [running, setRunning] = useState<number | null>(null);
-  const [error, setError] = useState<{ message: string; reproReference?: string } | null>(null);
+  const [error, setError] = useState<{ message: string; reproReference?: string; stop?: StepStopError } | null>(null);
   const started = useRef(false);
   useWakeLock(running !== null);
 
@@ -38,7 +38,9 @@ export const AutoStepsRunner: React.FC<{ project: VideoProject; onProject: (proj
         setError(
           caught instanceof ReproStopError
             ? { message: caught.message, reproReference: caught.referencePath }
-            : { message: toFriendlyErrorMessage(caught, `工程${step}を実行できませんでした`) }
+            : caught instanceof StepStopError
+              ? { message: caught.message, stop: caught }
+              : { message: toFriendlyErrorMessage(caught, `工程${step}を実行できませんでした`) }
         );
         return;
       }
@@ -99,7 +101,36 @@ export const AutoStepsRunner: React.FC<{ project: VideoProject; onProject: (proj
       </ol>
       {error ? (
         <div className="flex flex-col gap-2">
-          <p className="badge-pill danger w-fit">{error.message}</p>
+          {error.stop ? (
+            // 2026-12-15 内藤さん: どの工程で・何が原因で止まったか・どうすればよいかを分けて出す
+            <div className="panel flex flex-col gap-2" role="alert" style={{ borderRadius: 12, padding: 16, borderLeft: "4px solid var(--accent)" }}>
+              <p style={{ fontWeight: 700, margin: 0 }}>
+                工程{error.stop.step}
+                {error.stop.title ? `「${error.stop.title}」` : ""}で止まりました
+              </p>
+              <p style={{ margin: 0 }}>
+                <span style={{ color: "var(--muted)" }}>原因: </span>
+                {error.stop.info.cause}
+              </p>
+              {error.stop.info.advice ? (
+                <p style={{ margin: 0 }}>
+                  <span style={{ color: "var(--muted)" }}>どうすればよいか: </span>
+                  {error.stop.info.advice}
+                </p>
+              ) : null}
+              <p className="text-sm" style={{ margin: 0, color: "var(--muted)" }}>
+                工程{error.stop.step}より前の工程の結果は残っています。もう一度押すと、工程{error.stop.step}から続けます。
+              </p>
+              {error.stop.info.detail ? (
+                <details className="text-sm" style={{ color: "var(--muted)" }}>
+                  <summary style={{ minHeight: 44, display: "flex", alignItems: "center", cursor: "pointer" }}>調べる人向けの記録</summary>
+                  <p style={{ margin: 0, wordBreak: "break-word" }}>{error.stop.info.detail}</p>
+                </details>
+              ) : null}
+            </div>
+          ) : (
+            <p className="badge-pill danger w-fit">{error.message}</p>
+          )}
           <div className="flex flex-wrap gap-2">
             {error.reproReference ? (
               <button type="button" className="btn-primary" onClick={() => void acceptAndRetry(error.reproReference!)}>

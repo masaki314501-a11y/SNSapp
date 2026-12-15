@@ -6,6 +6,7 @@ import type { VideoProject } from "@/lib/videoProject";
 import type { CheckItem } from "./checklist";
 import type { EditStepsRecord, StepState } from "./logic";
 import { AUTO_STEPS, EDIT_STEPS, stepOfKind } from "./steps";
+import { explainHttpFailure, stepStopMessage, type StepErrorInfo } from "./stepErrors";
 
 /** チェック項目を確かめる工程。 */
 export const CHECK_STEP = stepOfKind(14);
@@ -54,6 +55,20 @@ export class ReproStopError extends Error {
   }
 }
 
+/**
+ * 工程が止まった時の誤り。どの工程で・何が原因で・どうすればよいかを持つ(2026-12-15 内藤さん。画面で何が起きたか分かるように)。
+ * message は、そのまま画面に出せる1つの文。
+ */
+export class StepStopError extends Error {
+  constructor(
+    readonly step: number,
+    readonly title: string | undefined,
+    readonly info: StepErrorInfo
+  ) {
+    super(stepStopMessage(step, title, info));
+  }
+}
+
 /** 再現テストで残った違いを承知で進む印を付ける。 */
 export const acceptReproMismatch = async (referencePath: string): Promise<void> => {
   const response = await fetch("/api/reference-test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ referencePath }) });
@@ -69,6 +84,7 @@ export const runEditStep = async (project: VideoProject, step: number, signal?: 
   const base = step === 1 ? EMPTY_STATE : record.snapshots[step - 1];
   if (!base) throw new Error(`工程${step - 1}がまだ終わっていません`);
   const keepRanges = keepRangesOf(project);
+  const title = EDIT_STEPS.find((item) => item.step === step)?.title;
   const response = await fetch("/api/edit-step", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -95,10 +111,22 @@ export const runEditStep = async (project: VideoProject, step: number, signal?: 
         hasBgm: Boolean(project.bgm),
       },
     }),
+  }).catch((error: unknown) => {
+    // 止めるボタンで止めた時は、そのまま伝える
+    if (signal?.aborted) throw error;
+    throw new StepStopError(step, title, explainHttpFailure(0));
   });
-  const json = (await response.json().catch(() => null)) as (StepResponse & { error?: string; code?: string; referencePath?: string }) | null;
+  const json = (await response.json().catch(() => null)) as (StepResponse & { error?: string; code?: string; referencePath?: string } & Partial<StepErrorInfo>) | null;
   if (json?.code === "repro-mismatch" && json.referencePath) throw new ReproStopError(json.error ?? "手本の再現テストが合いませんでした", json.referencePath);
-  if (!response.ok || !json?.state) throw new Error(json?.error ?? `工程${step}を実行できませんでした`);
+  if (!response.ok || !json?.state) {
+    // サーバーが原因を返した時はそれを、決まった形の返事が無い時(サーバーが途中で止まった等)は返事の番号から原因を出す
+    const info: StepErrorInfo = json?.cause
+      ? { cause: json.cause, advice: json.advice ?? "", detail: json.detail }
+      : json?.error
+        ? { cause: json.error.replace(/[。\s]+$/, ""), advice: "", detail: `返事の番号 ${response.status}` }
+        : explainHttpFailure(response.status);
+    throw new StepStopError(step, title, info);
+  }
   const results = Object.fromEntries(Object.entries(record.results).filter(([key]) => Number(key) < step));
   const snapshots = Object.fromEntries(Object.entries(record.snapshots).filter(([key]) => Number(key) < step));
   return {
