@@ -12262,5 +12262,1163 @@
         }
       ]
     }
+  },
+  {
+    "id": "5c704e02-d82d-4fbd-9e27-96a5a7023556",
+    "label": "このワードが出たら要注意な歯医者さん",
+    "correctMediaFilename": "このワードが出たら要注意な歯医者さん-59bf58cc.mp4",
+    "correctMimeType": "video/mp4",
+    "rawMediaFilename": "このワードが出たら要注意な歯医者さん-d189df3d.mp4",
+    "rawMimeType": "video/mp4",
+    "profile": "【題材・ジャンル】歯科医療の専門知識・注意喚起（要注意な歯科医師の発言解説）。\n【動画の型】危険度別リスト形式の解説（4段階の要注意ワード紹介）。\n【話し手の映り方】白衣姿の男性歯科医がテーブル席で斜め前（聞き手）に向かって話すバストアップ構図。\n【尺とテンポ】約1分28秒。落ち着いた語り口ながら不要な間をカットした聞き取りやすいテンポ。\n【編集の特徴】冒頭に中央インパクトテロップで惹きつけ、左上に「危険度リスト」を常駐させて進行度を可視化（視聴維持率向上）。テロップは白太文字に黒線＋強調色（赤・青・黄）でメリハリをつけ、キーワードや感情を効果的に表現。ラバーダムや麻酔針などのイラストをタイミングよく挿入して専門的な内容を視覚補足している。末尾はプロフィール誘導で締める構成。",
+    "createdAt": "2026-12-15T14:06:48.280Z",
+    "breakdown": {
+      "referenceNotes": "左側にリスト形式で項目を順番に出し、右側にイラストを配置して視覚的に補足する構成。強調部分ではズームと効果音を使用している。",
+      "summary": "要注意な歯医者の発言を4つの危険度別に解説する動画。項目ごとに左側にラベルを残し、右側にイラストを出して飽きさせない構成にしている。",
+      "theme": {
+        "primaryColor": "#FF0000",
+        "captionPosition": "middle",
+        "captionStyle": "outline",
+        "captionFontSize": "large"
+      },
+      "hook": {
+        "headline": "要注意の歯医者の特徴",
+        "subline": null
+      },
+      "hookAlternatives": null,
+      "cta": {
+        "text": "気になる方はプロフのリンクから！"
+      },
+      "framing": null,
+      "globalShapes": null,
+      "title": null,
+      "globalOverlays": [
+        {
+          "text": "このワードが出たら\n要注意の歯医者",
+          "startOffsetSeconds": 0,
+          "durationInSeconds": null,
+          "xPercent": 25,
+          "yPercent": 8,
+          "fontSizePx": 45,
+          "color": "#FFFFFF",
+          "strokeColor": "#000000",
+          "backgroundColor": null,
+          "rotationDeg": 0,
+          "animation": "none",
+          "glowColor": null,
+          "italic": false,
+          "strokeWidthPx": 4,
+          "slotRank": null,
+          "keepUntilEnd": true
+        },
+        {
+          "text": "ちょっと危ない",
+          "startOffsetSeconds": 0,
+          "durationInSeconds": null,
+          "xPercent": 25,
+          "yPercent": 18,
+          "fontSizePx": 35,
+          "color": "#FFFFFF",
+          "strokeColor": "#FF0000",
+          "backgroundColor": "#000000",
+          "rotationDeg": 0,
+          "animation": "none",
+          "glowColor": null,
+          "italic": false,
+          "strokeWidthPx": 2,
+          "slotRank": null,
+          "keepUntilEnd": true
+        },
+        {
+          "text": "危ない！",
+          "startOffsetSeconds": 0,
+          "durationInSeconds": null,
+          "xPercent": 25,
+          "yPercent": 38,
+          "fontSizePx": 35,
+          "color": "#FFFFFF",
+          "strokeColor": "#FF0000",
+          "backgroundColor": "#000000",
+          "rotationDeg": 0,
+          "animation": "none",
+          "glowColor": null,
+          "italic": false,
+          "strokeWidthPx": 2,
+          "slotRank": null,
+          "keepUntilEnd": true
+        },
+        {
+          "text": "かなり危ない",
+          "startOffsetSeconds": 0,
+          "durationInSeconds": null,
+          "xPercent": 25,
+          "yPercent": 58,
+          "fontSizePx": 35,
+          "color": "#FFFFFF",
+          "strokeColor": "#FF0000",
+          "backgroundColor": "#000000",
+          "rotationDeg": 0,
+          "animation": "none",
+          "glowColor": null,
+          "italic": false,
+          "strokeWidthPx": 2,
+          "slotRank": null,
+          "keepUntilEnd": true
+        },
+        {
+          "text": "危険度MAX",
+          "startOffsetSeconds": 0,
+          "durationInSeconds": null,
+          "xPercent": 25,
+          "yPercent": 78,
+          "fontSizePx": 35,
+          "color": "#FFFFFF",
+          "strokeColor": "#FF0000",
+          "backgroundColor": "#000000",
+          "rotationDeg": 0,
+          "animation": "none",
+          "glowColor": null,
+          "italic": false,
+          "strokeWidthPx": 2,
+          "slotRank": null,
+          "keepUntilEnd": true
+        }
+      ],
+      "showCaptions": true,
+      "generatedImageStyle": "illustration",
+      "clips": [
+        {
+          "sourceStartSeconds": 0,
+          "sourceEndSeconds": 1.5,
+          "speech": "このワードが出たら要注意の歯医者",
+          "captionAnimation": "pop",
+          "emphasize": null,
+          "zoom": null,
+          "overlays": [],
+          "images": [],
+          "shapes": null,
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "sfx": [
+            {
+              "presetId": "impact",
+              "offsetSeconds": 0
+            }
+          ],
+          "narration": null
+        },
+        {
+          "sourceStartSeconds": 1.5,
+          "sourceEndSeconds": 7.5,
+          "speech": "ちょっと危ないは\n歯の神経の治療をしている時に\n一度お口を濯いでください",
+          "captionAnimation": "pop",
+          "emphasize": null,
+          "zoom": null,
+          "overlays": [
+            {
+              "text": "ちょっと危ない",
+              "startOffsetSeconds": 0.5,
+              "durationInSeconds": null,
+              "xPercent": 25,
+              "yPercent": 20,
+              "fontSizePx": 40,
+              "color": "#FFFFFF",
+              "strokeColor": null,
+              "backgroundColor": "#FF0000",
+              "rotationDeg": null,
+              "animation": "pop",
+              "glowColor": null,
+              "italic": null,
+              "strokeWidthPx": null,
+              "slotRank": null,
+              "keepUntilEnd": true
+            }
+          ],
+          "images": [],
+          "shapes": null,
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "sfx": [],
+          "narration": null
+        },
+        {
+          "sourceStartSeconds": 7.5,
+          "sourceEndSeconds": 15,
+          "speech": "根っこに唾液の菌を入れたくないので\nラバーダムを着用して治療しますが\nそれをしなかったりお口を濯いじゃうと",
+          "captionAnimation": "pop",
+          "emphasize": null,
+          "zoom": null,
+          "overlays": [],
+          "images": [
+            {
+              "imageNumber": null,
+              "description": "マスクをした歯医者のイラスト",
+              "name": null,
+              "startOffsetSeconds": 3.5,
+              "durationInSeconds": 3,
+              "xPercent": 80,
+              "yPercent": 70,
+              "widthPercent": 30,
+              "heightPercent": null,
+              "cornerRadiusPx": 0,
+              "animation": "pop",
+              "keepUntilEnd": false,
+              "slotRank": null
+            }
+          ],
+          "shapes": null,
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "sfx": [
+            {
+              "presetId": "pop",
+              "offsetSeconds": 3.5
+            }
+          ],
+          "narration": null
+        },
+        {
+          "sourceStartSeconds": 15,
+          "sourceEndSeconds": 24,
+          "speech": "根っこに細菌が入ってしまう\n根っこの治療をした意味がなくなる\nよく言われますが\n神経治療中に濯ぐのは危ない",
+          "captionAnimation": "pop",
+          "emphasize": null,
+          "zoom": null,
+          "overlays": [],
+          "images": [],
+          "shapes": null,
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "sfx": [],
+          "narration": null
+        },
+        {
+          "sourceStartSeconds": 24,
+          "sourceEndSeconds": 32,
+          "speech": "次は普通に危ない\nちょっと痛い・染みるけど頑張ってください\n危ないというか\n普通に嫌だ",
+          "captionAnimation": "pop",
+          "emphasize": null,
+          "zoom": null,
+          "overlays": [
+            {
+              "text": "危ない！",
+              "startOffsetSeconds": 0.5,
+              "durationInSeconds": null,
+              "xPercent": 25,
+              "yPercent": 35,
+              "fontSizePx": 40,
+              "color": "#FFFFFF",
+              "strokeColor": null,
+              "backgroundColor": "#FF0000",
+              "rotationDeg": null,
+              "animation": "pop",
+              "glowColor": null,
+              "italic": null,
+              "strokeWidthPx": null,
+              "slotRank": null,
+              "keepUntilEnd": true
+            }
+          ],
+          "images": [],
+          "shapes": null,
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "sfx": [
+            {
+              "presetId": "pop",
+              "offsetSeconds": 0.5
+            }
+          ],
+          "narration": null
+        },
+        {
+          "sourceStartSeconds": 32,
+          "sourceEndSeconds": 39,
+          "speech": "麻酔の最初に「チクッ」としますは\nまだ分かりますが\n治療中に「染みるから頑張れ」",
+          "captionAnimation": "pop",
+          "emphasize": null,
+          "zoom": null,
+          "overlays": [],
+          "images": [
+            {
+              "imageNumber": null,
+              "description": "歯茎に注射で麻酔を打つイラスト",
+              "name": null,
+              "startOffsetSeconds": 0.5,
+              "durationInSeconds": 6,
+              "xPercent": 75,
+              "yPercent": 35,
+              "widthPercent": 25,
+              "heightPercent": 25,
+              "cornerRadiusPx": 10,
+              "animation": "pop",
+              "keepUntilEnd": null,
+              "slotRank": null
+            }
+          ],
+          "shapes": null,
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "sfx": [],
+          "narration": null
+        },
+        {
+          "sourceStartSeconds": 39,
+          "sourceEndSeconds": 41,
+          "speech": "染みないようにしてくれ！",
+          "captionAnimation": "shake-in",
+          "emphasize": true,
+          "zoom": {
+            "scale": 1.3,
+            "style": "punch",
+            "focusXPercent": 50,
+            "focusYPercent": 50
+          },
+          "overlays": [],
+          "images": [],
+          "shapes": null,
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "sfx": [
+            {
+              "presetId": "hit",
+              "offsetSeconds": 0
+            }
+          ],
+          "narration": null
+        },
+        {
+          "sourceStartSeconds": 41,
+          "sourceEndSeconds": 48,
+          "speech": "普通に危ないです\nかなり危ないのは\n絶対治ります\n絶対治せる場面もある\nそれは人工的に治せる部分",
+          "captionAnimation": "pop",
+          "emphasize": null,
+          "zoom": null,
+          "overlays": [
+            {
+              "text": "かなり危ない",
+              "startOffsetSeconds": 1.5,
+              "durationInSeconds": null,
+              "xPercent": 25,
+              "yPercent": 50,
+              "fontSizePx": 40,
+              "color": "#FFFFFF",
+              "strokeColor": null,
+              "backgroundColor": "#FF0000",
+              "rotationDeg": null,
+              "animation": "pop",
+              "glowColor": null,
+              "italic": null,
+              "strokeWidthPx": null,
+              "slotRank": null,
+              "keepUntilEnd": true
+            }
+          ],
+          "images": [],
+          "shapes": null,
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "sfx": [
+            {
+              "presetId": "pop",
+              "offsetSeconds": 0.5
+            }
+          ],
+          "narration": null
+        },
+        {
+          "sourceStartSeconds": 48,
+          "sourceEndSeconds": 58,
+          "speech": "例えば虫歯治療をした時に\n虫歯を取り切って綺麗に治す\nそれは「絶対治る」と言えるけど\n「一生虫歯にならない」とは言えない",
+          "captionAnimation": "pop",
+          "emphasize": null,
+          "zoom": null,
+          "overlays": [],
+          "images": [
+            {
+              "imageNumber": null,
+              "description": "歯の虫歯部分を取り除く治療のイラスト",
+              "name": null,
+              "startOffsetSeconds": 0.5,
+              "durationInSeconds": 8,
+              "xPercent": 75,
+              "yPercent": 35,
+              "widthPercent": 25,
+              "heightPercent": 25,
+              "cornerRadiusPx": 10,
+              "animation": "pop",
+              "keepUntilEnd": null,
+              "slotRank": null
+            }
+          ],
+          "shapes": null,
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "sfx": [],
+          "narration": null
+        },
+        {
+          "sourceStartSeconds": 58,
+          "sourceEndSeconds": 67,
+          "speech": "「絶対治る」というより\n「一生保ちます」が危ない\n僕らも一生保たせるよう治療をするので\n難しいですが\n言い方次第なところはあります",
+          "captionAnimation": "pop",
+          "emphasize": null,
+          "zoom": null,
+          "overlays": [],
+          "images": [],
+          "shapes": null,
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "sfx": [],
+          "narration": null
+        },
+        {
+          "sourceStartSeconds": 67,
+          "sourceEndSeconds": 75,
+          "speech": "僕が思う超危険度MAXは\n削ってから判断します\n基本そんなことしない\n削る前に歯を診て",
+          "captionAnimation": "pop",
+          "emphasize": null,
+          "zoom": null,
+          "overlays": [],
+          "images": [],
+          "shapes": null,
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "sfx": [],
+          "narration": null
+        },
+        {
+          "sourceStartSeconds": 75,
+          "sourceEndSeconds": 84,
+          "speech": "治療のゴールを決めて削る判断をする\n何に対しても\n治療をする前に\nプランを説明せず\n治療ゴールを見つけて治療をしないのは大変危険",
+          "captionAnimation": "pop",
+          "emphasize": null,
+          "zoom": null,
+          "overlays": [],
+          "images": [],
+          "shapes": null,
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "sfx": [],
+          "narration": null
+        },
+        {
+          "sourceStartSeconds": 84,
+          "sourceEndSeconds": 88,
+          "speech": "気になる方はプロフのリンクから！",
+          "captionAnimation": "pop",
+          "emphasize": null,
+          "zoom": null,
+          "overlays": [],
+          "images": [],
+          "shapes": null,
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "sfx": [],
+          "narration": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "569bed84-8320-4ec7-9df8-8079e7434895",
+    "label": "歯が欠けやすくなるNG習慣",
+    "correctMediaFilename": "歯が欠けやすくなるNG習慣-2125b1e6.mp4",
+    "correctMimeType": "video/mp4",
+    "rawMediaFilename": "歯が欠けやすくなるNG習慣-9b26a5e6.mp4",
+    "rawMimeType": "video/mp4",
+    "profile": "【ジャンル】歯科医療・オーラルケア（歯が欠ける原因と予防・矯正の解説）\n【型】NG習慣4選（穴埋めパネル開示型・解説）\n【話し手】白衣を着た男性歯科医師が着席し、斜め前のカメラに向かって話すバストショット。\n【尺・テンポ】約1分25秒。無駄な間をカットし、テンポ良く展開。\n【編集の特徴】\n画面左側に4つの穴埋めパネル（伏字）を常時配置し、話の進行に合わせてイラスト付きで順次めくっていく構成で視聴維持を図る。要点のみを中央〜右側に大きく読みやすいテロップ（青・黒等の強調色）で表示。話題に合わせてイラストや参考画像、補足の注釈テロップを挟み視覚的な退屈を防ぐ。最後はプロフィールリンクへの予約誘導（CTA）で締めくくる。",
+    "createdAt": "2026-12-15T14:06:48.281Z",
+    "breakdown": {
+      "referenceNotes": "左側に4つの枠を常時表示し、話の進行に合わせてイラストと正解テキストで枠を埋めていくスタイル。元の映像は大きくズームして右下に寄せ、空いたスペースを情報提示に活用している。",
+      "summary": "元の映像を大きく右下に配置し、左側のリストに進行に合わせてイラストと回答を出していく構成。伏せ字クイズのような見せ方で視聴者の興味を引いている。",
+      "theme": {
+        "primaryColor": "#00BFFF",
+        "captionPosition": "bottom",
+        "captionStyle": "outline",
+        "captionFontSize": "large"
+      },
+      "framing": {
+        "scale": 1.7,
+        "focusXPercent": 75,
+        "focusYPercent": 40
+      },
+      "globalShapes": [
+        {
+          "kind": "rect",
+          "xPercent": 50,
+          "yPercent": 50
+        },
+        {
+          "kind": "rect",
+          "xPercent": 50,
+          "yPercent": 65
+        },
+        {
+          "kind": "rect",
+          "xPercent": 50,
+          "yPercent": 50
+        },
+        {
+          "kind": "rect",
+          "xPercent": 50,
+          "yPercent": 50
+        },
+        {
+          "kind": "rect",
+          "xPercent": 50,
+          "yPercent": 50
+        },
+        {
+          "kind": "rect",
+          "xPercent": 25,
+          "yPercent": 18.5
+        },
+        {
+          "kind": "rect",
+          "xPercent": 25,
+          "yPercent": 38.5
+        },
+        {
+          "kind": "rect",
+          "xPercent": 25,
+          "yPercent": 58.5
+        },
+        {
+          "kind": "rect",
+          "xPercent": 25,
+          "yPercent": 78.5
+        },
+        {
+          "kind": "rect",
+          "xPercent": 25,
+          "yPercent": 18.5
+        },
+        {
+          "kind": "rect",
+          "xPercent": 25,
+          "yPercent": 38.5
+        },
+        {
+          "kind": "rect",
+          "xPercent": 25,
+          "yPercent": 58.5
+        },
+        {
+          "kind": "rect",
+          "xPercent": 25,
+          "yPercent": 78.5
+        },
+        {
+          "kind": "rect",
+          "xPercent": 25,
+          "yPercent": 18.5
+        },
+        {
+          "kind": "rect",
+          "xPercent": 25,
+          "yPercent": 38.5
+        },
+        {
+          "kind": "rect",
+          "xPercent": 25,
+          "yPercent": 58.5
+        },
+        {
+          "kind": "rect",
+          "xPercent": 25,
+          "yPercent": 78.5
+        },
+        {
+          "kind": "rect",
+          "xPercent": 25,
+          "yPercent": 18.5
+        },
+        {
+          "kind": "rect",
+          "xPercent": 25,
+          "yPercent": 38.5
+        },
+        {
+          "kind": "rect",
+          "xPercent": 25,
+          "yPercent": 58.5
+        },
+        {
+          "kind": "rect",
+          "xPercent": 25,
+          "yPercent": 78.5
+        },
+        {
+          "kind": "rect",
+          "xPercent": 50,
+          "yPercent": 5
+        },
+        {
+          "kind": "rect",
+          "xPercent": 25,
+          "yPercent": 20
+        },
+        {
+          "kind": "rect",
+          "xPercent": 25,
+          "yPercent": 40
+        },
+        {
+          "kind": "rect",
+          "xPercent": 25,
+          "yPercent": 60
+        },
+        {
+          "kind": "rect",
+          "xPercent": 25,
+          "yPercent": 80
+        }
+      ],
+      "title": "歯が欠けやすくなるNG習慣",
+      "globalOverlays": [
+        {
+          "text": "○○○○・○○○○",
+          "xPercent": 25,
+          "yPercent": 23
+        },
+        {
+          "text": "○を噛む",
+          "xPercent": 25,
+          "yPercent": 43
+        },
+        {
+          "text": "○○○が好き",
+          "xPercent": 25,
+          "yPercent": 63
+        },
+        {
+          "text": "よく○○・○○を飲む",
+          "xPercent": 25,
+          "yPercent": 83
+        }
+      ],
+      "showCaptions": true,
+      "generatedImageStyle": "illustration",
+      "clips": [
+        {
+          "sourceStartSeconds": 0,
+          "sourceEndSeconds": 1.3,
+          "speech": "歯が欠けやすくなるNG習慣",
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "overlays": [],
+          "images": [],
+          "sfx": [],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 1.3,
+          "sourceEndSeconds": 3.9,
+          "speech": "一つは歯ぎしりとか食いしばりですよねやっぱ一番多いのが",
+          "overlays": [
+            {
+              "text": "歯ぎしり\n食いしばり",
+              "xPercent": 25,
+              "yPercent": 23,
+              "color": "#000000",
+              "backgroundColor": "#FFFFFF",
+              "animation": "pop",
+              "keepUntilEnd": true,
+              "startOffsetSeconds": 0
+            }
+          ],
+          "images": [
+            {
+              "description": "寝ながら歯ぎしりしている人のイラスト",
+              "xPercent": 25,
+              "yPercent": 14,
+              "widthPercent": 30,
+              "animation": "pop",
+              "keepUntilEnd": true,
+              "startOffsetSeconds": 0
+            }
+          ],
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "sfx": [
+            {
+              "presetId": "pop",
+              "offsetSeconds": 0
+            }
+          ],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 3.9,
+          "sourceEndSeconds": 6.6,
+          "speech": "寝る時なんてマウスピースして寝た方がいいっすよこれ",
+          "images": [],
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "overlays": [],
+          "sfx": [],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 6.6,
+          "sourceEndSeconds": 9.9,
+          "speech": "75パーセントぐらい歯ぎしり食いしばりしてるんだって",
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "overlays": [],
+          "images": [],
+          "sfx": [],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 9.9,
+          "sourceEndSeconds": 14.3,
+          "speech": "僕逆にマウスピースして寝ない日って必ず歯抜ける夢見るの",
+          "overlays": [
+            {
+              "text": "※夢占い\nストレスや不安\n心身の疲れ\n人生の転機",
+              "durationInSeconds": 4,
+              "xPercent": 75,
+              "yPercent": 45,
+              "color": "#000000",
+              "backgroundColor": "#FFFFFF",
+              "animation": "fade",
+              "startOffsetSeconds": 0
+            }
+          ],
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "images": [],
+          "sfx": [],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 14.3,
+          "sourceEndSeconds": 18.4,
+          "speech": "最近見ないけど爪をやたら噛む人いない？いました",
+          "overlays": [
+            {
+              "text": "爪を噛む",
+              "xPercent": 25,
+              "yPercent": 43,
+              "color": "#000000",
+              "backgroundColor": "#FFFFFF",
+              "animation": "pop",
+              "keepUntilEnd": true,
+              "startOffsetSeconds": 0
+            }
+          ],
+          "images": [
+            {
+              "description": "爪を噛んでいる人のイラスト",
+              "xPercent": 25,
+              "yPercent": 34,
+              "widthPercent": 30,
+              "animation": "pop",
+              "keepUntilEnd": true,
+              "startOffsetSeconds": 0
+            }
+          ],
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "sfx": [],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 18.4,
+          "sourceEndSeconds": 21.8,
+          "speech": "まあ爪ごとぎじゃ歯欠けないけど不衛生じゃない",
+          "overlays": [],
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "images": [],
+          "sfx": [],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 21.8,
+          "sourceEndSeconds": 23.7,
+          "speech": "出っ歯になるとかって言うからね常に噛んでると",
+          "overlays": [],
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "images": [],
+          "sfx": [],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 23.7,
+          "sourceEndSeconds": 28,
+          "speech": "だからもしお子さんとかで爪噛んだりとかしてる癖ある方は止めてあげた方がいいなっていうのと",
+          "images": [],
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "overlays": [],
+          "sfx": [],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 28,
+          "sourceEndSeconds": 30.2,
+          "speech": "硬いものめっちゃ好きな人っていないっすか",
+          "overlays": [
+            {
+              "text": "硬い物が好き",
+              "xPercent": 25,
+              "yPercent": 63,
+              "color": "#000000",
+              "backgroundColor": "#FFFFFF",
+              "animation": "pop",
+              "keepUntilEnd": true,
+              "startOffsetSeconds": 0
+            }
+          ],
+          "images": [
+            {
+              "description": "落花生など硬いナッツのイラスト",
+              "xPercent": 25,
+              "yPercent": 54,
+              "widthPercent": 30,
+              "animation": "pop",
+              "keepUntilEnd": true,
+              "startOffsetSeconds": 0
+            }
+          ],
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "sfx": [
+            {
+              "presetId": "pop",
+              "offsetSeconds": 0
+            }
+          ],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 30.2,
+          "sourceEndSeconds": 34,
+          "speech": "なんか落花生みたいなやつ歯でガランって割っちゃったりとかなんでもこの歯で割って食うみたいな",
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "overlays": [],
+          "images": [],
+          "sfx": [],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 34,
+          "sourceEndSeconds": 37.3,
+          "speech": "大谷翔平がさなんかナッツみたいなの食ってるの試合中に",
+          "images": [
+            {
+              "description": "大谷翔平選手の写真（ぼかし）",
+              "durationInSeconds": 3,
+              "xPercent": 75,
+              "yPercent": 40,
+              "widthPercent": 40,
+              "animation": "fade",
+              "startOffsetSeconds": 0
+            }
+          ],
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "overlays": [],
+          "sfx": [],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 37.3,
+          "sourceEndSeconds": 40,
+          "speech": "ひまわりの種食ってるんだけど体にいいのかなと思って買ってみたのよ",
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "overlays": [],
+          "images": [],
+          "sfx": [],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 40,
+          "sourceEndSeconds": 41.2,
+          "speech": "めちゃくちゃ硬くてさ",
+          "overlays": [],
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "images": [],
+          "sfx": [],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 41.2,
+          "sourceEndSeconds": 43,
+          "speech": "あんなの歯がダメになっちゃうんじゃないかと思うんだけど",
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "overlays": [],
+          "images": [],
+          "sfx": [],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 43,
+          "sourceEndSeconds": 45.3,
+          "speech": "まあ毎日は避けた方がいいかな",
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "overlays": [],
+          "images": [],
+          "sfx": [],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 45.3,
+          "sourceEndSeconds": 48.3,
+          "speech": "よく吐いちゃう方とか炭酸ばっか飲んでる方は",
+          "overlays": [
+            {
+              "text": "よく吐く\n炭酸を飲む",
+              "xPercent": 25,
+              "yPercent": 83,
+              "color": "#000000",
+              "backgroundColor": "#FFFFFF",
+              "animation": "pop",
+              "keepUntilEnd": true,
+              "startOffsetSeconds": 0
+            }
+          ],
+          "images": [
+            {
+              "description": "炭酸水と吐く猫のイラスト",
+              "xPercent": 25,
+              "yPercent": 74,
+              "widthPercent": 30,
+              "animation": "pop",
+              "keepUntilEnd": true,
+              "startOffsetSeconds": 0
+            }
+          ],
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "sfx": [
+            {
+              "presetId": "pop",
+              "offsetSeconds": 0
+            }
+          ],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 48.3,
+          "sourceEndSeconds": 51.6,
+          "speech": "物理的というよりかは歯がどんどん溶けてなくなってっちゃうから",
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "overlays": [],
+          "images": [],
+          "sfx": [],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 51.6,
+          "sourceEndSeconds": 56.8,
+          "speech": "気をつけた方がいい今現在もし歯が欠けちゃってたりとかするんだったら欠けてる部分って逆にどんどん薄くなってきているわけなんで",
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "overlays": [],
+          "images": [],
+          "sfx": [],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 56.8,
+          "sourceEndSeconds": 65,
+          "speech": "なるべく早く歯医者さんに行って噛み合わせの調整してもらったりとか欠けちゃってる部分研磨してもらったりとかすると今後ボロボロっと欠けてっちゃうことってのはないので",
+          "images": [],
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "overlays": [],
+          "sfx": [],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 65,
+          "sourceEndSeconds": 72.3,
+          "speech": "あともう噛み合わせが一番正直大事で歯ぎしり食いしばりしようが何しようが欠けにくい歯並び噛み合わせってあってそれが僕ら目指す矯正治療で目指すところなんですけど",
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "overlays": [],
+          "images": [],
+          "sfx": [],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 72.3,
+          "sourceEndSeconds": 82,
+          "speech": "では噛み合わせがうまくいってない方とか奥歯とか前歯に強い噛み合わせがある方とかっていうのはやっぱり歯削れやすくなっちゃうのでまあ正直一番大事なのは矯正治療かなとは思います",
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "overlays": [],
+          "images": [],
+          "sfx": [],
+          "zoom": null
+        },
+        {
+          "sourceStartSeconds": 82,
+          "sourceEndSeconds": 85,
+          "speech": "もし興味がある方いればプロフにリンク貼ってますのでご予約お願いします",
+          "face": {
+            "xPercent": 50,
+            "yPercent": 50,
+            "widthPercent": 30,
+            "heightPercent": 40
+          },
+          "overlays": [],
+          "images": [],
+          "sfx": [],
+          "zoom": null
+        }
+      ]
+    }
   }
 ]

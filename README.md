@@ -266,7 +266,7 @@ Wake Lockを取る。書き出し前に `canRenderMediaOnWeb` でブラウザが
   - `styleExamplesStore.ts` / `styleTypes.ts` — スタイル抽出のfew-shot例(正解データ)の
     読み込み(`data/style-examples/`)
   - `autoEditTypes.ts` — 手本の書き起こし(`editExampleBreakdown.ts`。アプリの外で手で動かす)の形
-  - `editExampleSelection.ts` — 工程8・10で見せる手本を、手本16本から近い順に選ぶ
+  - `editExampleSelection.ts` — 工程8・10で見せる手本を、手本18本から近い順に選ぶ
   - `editExamplesStore.ts` — 自動編集のfew-shot例(学習動画・正解動画)の読み込み(`data/edit-examples/`)
   - `generateVoiceover.ts` — Gemini TTSでテロップを読み上げ音声(WAV)に変換する
   - `voiceoverCache.ts` — 生成済み音声の使い回し(キャッシュ)ロジック。手動生成
