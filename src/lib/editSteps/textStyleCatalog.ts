@@ -37,6 +37,8 @@ export const REMOVED_TEXT_STYLE_NUMBERS: number[] = [
   91,
   99,
   100,
+  // 12/15 追加の指定: 102・103・104
+  ...range(102, 104),
   ...range(105, 114).filter((n) => n !== 108),
   131,
   132,
@@ -46,7 +48,10 @@ export const REMOVED_TEXT_STYLE_NUMBERS: number[] = [
   156,
   ...range(158, 163),
   165,
+  // 12/15 追加の指定: 166・168
+  166,
   167,
+  168,
   169,
   170,
 ];

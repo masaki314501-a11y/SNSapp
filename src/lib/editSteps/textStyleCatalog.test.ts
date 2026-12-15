@@ -14,12 +14,13 @@ describe("強調で選ぶ文字スタイルの一覧", () => {
     TEXT_STYLE_PRESETS.forEach((preset, index) => expect(textStyleNumber(preset.id)).toBe(index + 1));
   });
 
-  it("2026-12-15: 内藤さんの指定した番号を消す(108は残す)", () => {
+  it("2026-12-15: 内藤さんの指定した番号を消す(108は残す。追加の102〜104・166・168も消す)", () => {
     const usable = new Set(USABLE_TEXT_STYLE_PRESETS.map((preset) => textStyleNumber(preset.id)));
-    for (const n of [31, 48, 62, 65, 73, 79, 81, 90, 91, 99, 100, 105, 107, 109, 114, 131, 132, 145, 151, 153, 154, 156, 158, 163, 165, 167, 169, 170])
+    for (const n of [31, 48, 62, 65, 73, 79, 81, 90, 91, 99, 100, 102, 103, 104, 105, 166, 168, 107, 109, 114, 131, 132, 145, 151, 153, 154, 156, 158, 163, 165, 167, 169, 170])
       expect(usable.has(n)).toBe(false);
-    for (const n of [1, 30, 49, 61, 66, 72, 74, 78, 82, 108, 115, 152, 155, 157, 164, 166, 168]) expect(usable.has(n)).toBe(true);
+    for (const n of [1, 30, 49, 61, 66, 72, 74, 78, 82, 108, 115, 101, 152, 155, 157, 164]) expect(usable.has(n)).toBe(true);
     expect(USABLE_TEXT_STYLE_PRESETS).toHaveLength(170 - REMOVED_TEXT_STYLE_NUMBERS.length);
+    expect(USABLE_TEXT_STYLE_PRESETS).toHaveLength(104);
     expect(TEXT_STYLE_PRESETS).toHaveLength(170);
   });
 
