@@ -286,15 +286,16 @@ export async function POST(request: Request) {
           // 12/2: AIの顔の見積もりは1回ごとに揺れ、同じカット動画・同じ手本でも拡大が1.15〜1.57倍に分かれた。
           // 3回測った真ん中の値を動画ごとに保存し、次からも同じ値を使う
           const faceOf = (file: { absolutePath: string; mimeType: string }) => stableFace(file, faceOnce);
-          const face = await faceOf({ absolutePath: video.absolutePath, mimeType: video.mimeType });
-          if (!face) return { state: { ...state, framing: null }, note: "顔が見つからなかったため、拡大しませんでした" };
           // 見た目の手本があれば、手本の人物と同じ位置・大きさに映るように寄せる(型があれば、型に測っておいた位置)
           // K-12: 型があっても、顔は手本の動画を同じやり方(この工程の顔探し)で測り直してそろえる。型を読む時のAIの見積もりは
           // 正解の動画で縦35%・高さ20%と出たが、画面では縦24%・高さ14%ほどで、寄りすぎた。同じやり方で測れば、見積もりのくせが打ち消し合う
+          // カット動画と手本の顔は、同時に測る(12/15 速度。測り方は同じ)
           const referenceVideo = template ? (await resolveReferences()).find((file) => file.kind === "video") : undefined;
-          const referenceFace = referenceVideo
-            ? await faceOf({ absolutePath: referenceVideo.absolutePath, mimeType: referenceVideo.mimeType })
-            : null;
+          const [face, referenceFace] = await Promise.all([
+            faceOf({ absolutePath: video.absolutePath, mimeType: video.mimeType }),
+            referenceVideo ? faceOf({ absolutePath: referenceVideo.absolutePath, mimeType: referenceVideo.mimeType }) : Promise.resolve(null),
+          ]);
+          if (!face) return { state: { ...state, framing: null }, note: "顔が見つからなかったため、拡大しませんでした" };
           const target = template ? (referenceFace ?? template.face) : (await readReferenceLayout(await resolveReferences()))?.face;
           if (target) {
             const matched = framingToMatch(face, target, { sizeFirst: Boolean(template) });
