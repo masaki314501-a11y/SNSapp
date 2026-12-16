@@ -1,7 +1,8 @@
 import type { StyleReferenceFile } from "./ai";
 import type { ReferenceTemplate } from "./template";
 import { extractReferenceTemplate, referenceIdOf } from "@/lib/exactCopy/extract";
-import { passReproduction } from "@/lib/exactCopy/reproGate";
+import { addReproNote, passReproduction } from "@/lib/exactCopy/reproGate";
+import { readEditedTemplate } from "@/lib/exactCopy/editedTemplate";
 import { noTemplate } from "@/lib/exactCopy/experimentSwitch";
 
 export { referenceIdOf };
@@ -18,12 +19,18 @@ export { referenceIdOf };
 export const findReferenceTemplate = async (
   references: StyleReferenceFile[],
   referencePaths: string[],
-  options: { fresh?: boolean } = {}
+  options: { fresh?: boolean; /** 人が直した型があればそれを使う(省くと使う)。プレビュー画面は、直す前の型も見るので false。 */ edits?: boolean } = {}
 ): Promise<ReferenceTemplate | null> => {
   if (references.length === 0 || referencePaths.length === 0) return null;
   // 2026-12-04 実験「型を作らないver」: 印があれば型を使わない(今まで通りAIが手本を見て決める)
   if (noTemplate()) return null;
   const template = await extractReferenceTemplate(references, referencePaths, options);
   // 2026-12-14 ピースさん・MASAKIさん: 型を作った後、本番の生成に入る前に、必ず手本の再現テストを通す(合わなければ ReproMismatchError で止まる)
-  return template && passReproduction(template, references[0], referencePaths[0]);
+  const passed = template && (await passReproduction(template, references[0], referencePaths[0]));
+  if (!passed || options.edits === false) return passed;
+  // 2026-12-16 内藤さん「ユーザーが求める型のほうがいい」: 型のプレビュー画面で人が直して保存した型があれば、そちらを使う
+  const edited = await readEditedTemplate(referenceIdOf(referencePaths[0]));
+  if (!edited?.template) return passed;
+  addReproNote(referencePaths[0], `型のプレビュー画面で直して保存した型を使いました(${edited.savedAt.slice(0, 16).replace("T", " ")} 保存)`);
+  return edited.template;
 };

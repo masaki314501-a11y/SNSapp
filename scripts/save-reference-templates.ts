@@ -1,6 +1,7 @@
 /**
  * 手元で合格した手本の型を、本番へ持っていく置き場(data/reference-saved/)へ写す(2026-12-16)。
  * 写す物: 再現テストで違う所が0になった型(または「違いを承知で進む」を押した型)と、その結果・読んだ文言。
+ * 型のプレビュー画面で手で直して保存した型(edited-templates/)も写す。
  * 使い方: npx vite-node -c vitest.config.ts scripts/save-reference-templates.ts
  * 写した後は data/reference-saved/ と、型が使う public/audio/exact-sfx/<手本>/ をコミットする(本番はgitの中身で動く)。
  */
@@ -37,4 +38,11 @@ for (const file of files.filter((name) => versionOf(name) === latest)) {
   if (accepted && result.status !== "match") copy(`${folder}/承知で進む.txt`);
   for (const texts of readdirSync(path.join(REFERENCE_STORE_DIR, "tests")).filter((name) => name.startsWith(`${id}_文言_`))) copy(`tests/${texts}`);
   console.log(`写した ${file}(${result.status === "match" ? "違い0" : "承知で進む"})`);
+}
+
+// 型のプレビュー画面で手で直して保存した型(2026-12-16)
+const editedDir = path.join(REFERENCE_STORE_DIR, "edited-templates");
+for (const file of existsSync(editedDir) ? readdirSync(editedDir).filter((name) => name.endsWith(".json")) : []) {
+  copy(`edited-templates/${file}`);
+  console.log(`写した 手で直した型 ${file}`);
 }

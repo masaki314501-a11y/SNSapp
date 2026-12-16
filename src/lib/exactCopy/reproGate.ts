@@ -54,6 +54,13 @@ const notes = new Map<string, string>();
 /** 工程の説明に書く、再現テストの結果(この手本のテストを通っていなければ無し)。 */
 export const reproNoteOf = (referencePath: string): string | undefined => notes.get(referenceIdOf(referencePath));
 
+/** 工程の説明に書く型の話を足す(手で直した型を使う時など)。 */
+export const addReproNote = (referencePath: string, text: string): void => {
+  const id = referenceIdOf(referencePath);
+  const had = notes.get(id);
+  notes.set(id, had ? `${had}。${text}` : text);
+};
+
 /** 再現テストの記録(人が読む物)。1回のテストの組につき1行。 */
 /** 仕組みのテスト(vitest)の時は、本物の記録に書かない。 */
 const LOG_DIR = process.env.VITEST === "true" ? TESTS_DIR : path.join(process.cwd(), "docs");

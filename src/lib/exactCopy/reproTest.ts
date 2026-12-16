@@ -1,5 +1,5 @@
 import { createReadStream } from "node:fs";
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
 import path from "node:path";
@@ -11,21 +11,15 @@ import { VIDEO_FPS, VIDEO_HEIGHT, VIDEO_WIDTH } from "@video/shared/constants";
 import { CAPTION_FONT_FAMILY_OPTIONS, type CaptionFontFamily, type TextOverlay } from "@video/shared/schema";
 import type { StandardVideoProps } from "@video/templates/standard/schema";
 import { estimateOverlayBox, estimateTextWidthPx } from "@video/shared/textWrap";
-import { buildStandardVideoProps } from "@/lib/standardVideoProps";
 import { getServeUrl } from "@/lib/remotion/bundle";
 import { getBrowserInstance } from "@/lib/remotion/browser";
 import { REFERENCE_STORE_DIR, readStoredText, writeStoredText } from "@/lib/referenceStore";
 import { nearestCaptionColor } from "@/lib/editSteps/captionPalette";
 import { drawGrid, encodePng } from "@/lib/editSteps/gridImage";
-import type { StepState } from "@/lib/editSteps/logic";
 import {
-  TOPIC_FRAME,
-  buildTemplateObjects,
-  placeTemplateFills,
   frameNumberText,
   plainCaptionLook,
   plainTitle,
-  templateCaption,
   templateCardBoxes,
   templateFrameBoxes,
   whitenMeasured,
@@ -38,6 +32,8 @@ import { measureStackedCards, stackedLayoutOf } from "./stackedCards";
 import { activeBorderOf, applyFrameWords, frameFillOf, frameWordsOf, titleTwoColorsOf } from "./frameWords";
 import { alignGlyphs, colorGapRgb, edgeProfile, edgeShift, glyphsOf, hexOf, lookAt, rgbOf, splitGlyphs, type Placement, type PxBox, type Raster, type Rgb } from "./reproMeasure";
 import { withUsageTag } from "@/lib/gemini/usageLog";
+import { propsFor, type Hint, type Material, type Shot } from "./templateScene";
+export type { Material } from "./templateScene";
 import { usageBetween, type Usage } from "./reproUsage";
 
 /**
@@ -233,23 +229,6 @@ const drawStillOnce = async (props: StandardVideoProps, seconds: number): Promis
 };
 
 /** テストする場面1つ分の中身(手本のその秒に出ている文言)。 */
-type Shot = {
-  seconds: number;
-  caption: string;
-  /** AIが強調と答えた字幕(色がふつうの字幕と同じなら、ふつうの字幕として比べる)。 */
-  emphasis: string;
-  /** AIが読んだ、手本での字幕(または強調の字幕)の真ん中。型の位置が大きく違う時に、その近くも探す。 */
-  captionAt?: Hint;
-  topic: string;
-  topicAt?: Hint;
-  names: string[];
-  numbers: number;
-  /** 箱を縦に積む手本だけ: 箱ごと(上から)の中の言葉(出ていなければ "")と、その所。 */
-  contents?: { text: string; at?: Hint }[];
-  /** 番号の代わりに枠ごとの言葉を出す手本だけ: 枠ごと(上から)の、項目を言った後の名前(まだなら "")。 */
-  frameNames?: string[];
-};
-export type Material = { duration: number; title: string; /** AIが読んだ、手本でのタイトルの真ん中(1行のタイトルの時だけ使う)。 */ titleAt?: Hint; closing: string; closingAt?: Hint & { seconds: number }; shots: Shot[]; frameCount: number; cardNames: string[] };
 
 const middleOf = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) / 2)];
 const most = (values: string[]): string => {
@@ -397,65 +376,6 @@ export const missingFromTemplate = (items: ReferenceTexts, template: ReferenceTe
   });
 };
 
-type Layer = "all" | "caption" | "objects" | "none";
-
-/** 型と手本の文言から、本番と同じ部品で描く値を組み立てる(shot の字幕・見出しを、その場面に出す)。 */
-export const propsFor = (template: ReferenceTemplate, material: Material, shot: Shot, src: string, layer: Layer, guide = false): StandardVideoProps => {
-  const objects = buildTemplateObjects({ template, title: material.title, frameCount: template.kind === "compare" ? Math.max(2, material.cardNames.length) : material.frameCount });
-  const placed = templateCaption(template);
-  const look = plainCaptionLook(template.caption, nearestCaptionColor);
-  const segment = { key: "a", caption: shot.caption, startFromSeconds: 0, durationInSeconds: material.duration, captionAnimation: "none" as const, volume: 1 };
-  const base: StepState = {
-    segments: [segment],
-    framing: null,
-    captionYPercent: placed.yPercent,
-    templateTitle: material.title,
-    templateKind: template.kind,
-    templateCta: material.closing,
-    ...objects,
-    frameFills: [
-      // 番号の代わりの枠の言葉(このワード)は、型が番号として描くので、項目の名前に入れない。その場面で項目を言った後の枠には、その名前を入れる
-      ...(template.kind === "ranking" && template.frames?.number.texts?.length
-        ? (shot.frameNames ?? []).flatMap((label, i) => (label ? [{ frame: i + 1, key: "a", sourceSeconds: 0, label }] : []))
-        : material.cardNames.map((label, i) => ({ frame: i + 1, key: "a", sourceSeconds: 0, label }))),
-      // 箱を縦に積む手本: その場面の箱の中の言葉(名前の後に入れると、箱の中身になる)
-      ...(shot.contents ?? []).flatMap((content, i) => (content.text ? [{ frame: i + 1, key: "a", sourceSeconds: 0, label: content.text }] : [])),
-      ...(shot.topic ? [{ frame: TOPIC_FRAME, key: "a", sourceSeconds: 0, label: shot.topic }] : []),
-    ],
-  };
-  // 話している枠の線(このワードの赤い線)は項目を言った時刻で決まるので、全部の項目を0秒に入れて描く再現テストでは描かない
-  const fillTemplate = template.frames?.activeBorderColor ? { ...template, frames: { ...template.frames, activeBorderColor: undefined } } : template;
-  const state = layer === "none" || layer === "caption" ? { ...base, globalOverlays: [], globalShapes: [], templateImages: [], templateShapes: [] } : placeTemplateFills(base, fillTemplate);
-  // 締めの間は字幕を出さない処理が入ることがあるので、字幕は場面の物に戻す
-  const segments = [{ ...segment, caption: layer === "all" || layer === "caption" ? shot.caption : "" }];
-  const props = buildStandardVideoProps({
-    videoPath: src,
-    segments,
-    primaryColor: look.accentColor,
-    captionStyle: look.style,
-    fontFamily: template.caption.fontFamily,
-    captionPosition: "bottom",
-    fontSize: placed.fontSize,
-    fadeInOut: false,
-    sfxClips: [],
-    bgm: null,
-    globalOverlays: state.globalOverlays,
-    globalShapes: [...state.globalShapes, ...(state.templateShapes ?? [])],
-    globalImages: state.templateImages,
-    captionYPercent: placed.yPercent,
-    captionLayout: { ...placed.layout, textColor: look.textColor },
-    captionWordSync: "none",
-  });
-  // 画面の内側の線に寄せる決まり(guide.ts)は、型が手本と同じかを見る時は外し、別に数える
-  if (!guide) {
-    props.globalOverlays = state.globalOverlays.length > 0 ? state.globalOverlays : undefined;
-    const shapes = [...state.globalShapes, ...(state.templateShapes ?? [])];
-    props.globalShapes = shapes.length > 0 ? shapes : undefined;
-    props.globalImages = state.templateImages?.length ? state.templateImages : undefined;
-  }
-  return props;
-};
-
 // ---------- 比べる ----------
 
 type TextMeasure = { score: number; /** 行全体の幅の倍率(字の詰め方の違いも入る)。 */ span: number; /** 実際に描いた字の大きさ(px)。 */ fontPx?: number; dx: number; dy: number; sx: number; sy: number; ink: Rgb; edge: Rgb | null; edgeWidth: number | null; below: number | null; ring?: Rgb | null; inkSpread?: number; inkTop?: Rgb | null; inkBottom?: Rgb | null; innerShare?: number; drawn: { ink: Rgb; edge: Rgb | null; edgeWidth: number; below: number | null; box: PxBox } };
@@ -463,8 +383,6 @@ const labels0 = (n: number) => Array.from({ length: n }, (_, i) => i);
 const middle = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) / 2)];
 const white = (rgb: Rgb): Rgb => rgbOf(whitenMeasured(hexOf(rgb)));
 
-/** AIが読んだ、手本でのその文字の真ん中(%)。 */
-type Hint = { xPercent: number; yPercent: number };
 
 /** 1つの文字を、手本の画面に重ねて測る。hint があれば、その近くも探す(型の位置が大きく違う時のため)。 */
 const measureText = (reference: Raster, drawn: Raster, blank: Raster, area: PxBox, fill: string | string[], hint?: Hint): TextMeasure | null => {
@@ -1915,6 +1833,20 @@ const writeSheet = async (file: string, pairs: Pair[], frames: Frames) => {
 
 export const hashOf = (template: ReferenceTemplate): string => createHash("sha1").update(JSON.stringify(template)).digest("hex").slice(0, 12);
 export const TESTS_DIR = path.join(REFERENCE_STORE_DIR, "tests");
+
+/**
+ * 型のプレビュー画面に出す、手本の場面ごとの文言(再現テストで読んで保存した物だけ。AIは使わない)。無ければ null。
+ */
+export const previewMaterial = async (template: ReferenceTemplate, file: StyleReferenceFile, referencePath: string): Promise<Material | null> => {
+  const textsFile = path.join(TESTS_DIR, `${referenceIdOf(referencePath)}_文言_v${TEXTS_VERSION}.json`);
+  const text = await readStoredText(textsFile);
+  if (!text) return null;
+  const texts = textsParse.parse({ items: JSON.parse(text) }).items;
+  const duration = await durationOf(file.absolutePath);
+  const closingTime = closingTestTime(template, duration);
+  const times = [...testTimes(duration), ...(closingTime !== null ? [closingTime] : [])];
+  return materialOf(texts, times, duration, template);
+};
 
 /** テストに使う場面の秒(冒頭は細かく、あとは等間隔。終わりのTikTokの画面は避ける)。 */
 export const testTimes = (duration: number): number[] => {

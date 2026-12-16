@@ -278,6 +278,12 @@ export const InputScreen: React.FC = () => {
             }}
           >
             {reading ? <span className={styles.status}>見た目を読み取り中…</span> : null}
+            {/* 2026-12-16 内藤さん: 型をプレビューで見て、自分でも直せる */}
+            {reference?.path && !reading ? (
+              <Link href={`/create/template?ref=${encodeURIComponent(reference.path)}`} className={styles.resume}>
+                型を見る・直す
+              </Link>
+            ) : null}
           </Slot>
           <Slot
             label="作る動画"
