@@ -39,6 +39,7 @@ import {
   type StepState,
 } from "@/lib/editSteps/logic";
 import { captionBandHeight } from "@/lib/editSteps/logic";
+import { keepCaptionsClear } from "@/lib/editSteps/captionClear";
 import { buildTemplateObjects, isColorless, plainCaptionLook, plainTitle, effectiveKind, pileCardName, pilesPictures, placeTemplateFills, templateCaption, templateSounds, TOPIC_FRAME, type ReferenceTemplate } from "@/lib/editSteps/template";
 import { findReferenceTemplate } from "@/lib/editSteps/templateStore";
 import { gridStillsOf } from "@/lib/exactCopy/extract";
@@ -232,6 +233,9 @@ export async function POST(request: Request) {
     const own = effectiveKind(next, template) === "none" && next.globalShapes.some((shape) => shape.kind === "rect" && !shape.decorative);
     return placeTemplateFills(own ? placeFrameFills(next) : next, template);
   };
+  // 項目・物・図を置いた後に、字幕を顔と物に重ねない高さへずらす(2026-12-16 鈴木さん・内藤さん承知。captionClear.ts)
+  const placeFigureClear = (next: StepState): StepState =>
+    keepCaptionsClear(placeFigure(next), { fontSize: look.fontSize as CaptionFontSize, captionStyle: look.captionStyle as CaptionStyle });
 
   try {
     const run = async (): Promise<{ state: StepState; note: string; details?: string[]; checks?: CheckItem[] }> => {
@@ -441,7 +445,7 @@ export async function POST(request: Request) {
                   : ""
               : `。話の内容(${{ ranking: "ランキング", compare: "比べる", figure: "図で見せる", none: "枠なし" }[objects.layout]})が手本の出し方と違うため、話の内容に合わせて置きました`;
             return {
-              state: placeFigure({
+              state: placeFigureClear({
                 ...state,
                 // 話に合わせて置いた物のうち、タイトル(1つ目)は手本の型の物を使う
                 globalOverlays: [...built.globalOverlays, ...(own ? own.globalOverlays.slice(1) : [])],
@@ -493,7 +497,7 @@ export async function POST(request: Request) {
                   ? `。話の中身を見せる図の土台を描きました(${figure.idea})`
                   : "(枠や図は無し)";
           return {
-            state: placeFigure({
+            state: placeFigureClear({
               ...state,
               globalOverlays: built.globalOverlays,
               globalShapes: built.globalShapes,
@@ -883,7 +887,7 @@ export async function POST(request: Request) {
             : null;
           const fontLabel = (value: string) => CAPTION_FONT_FAMILY_OPTIONS.find((option) => option.value === value)?.label ?? value;
           return {
-            state: placeFigure(
+            state: placeFigureClear(
               fillsFor({
                 ...state,
                 ...(regrown ? { globalOverlays: regrown.globalOverlays, globalShapes: regrown.globalShapes } : {}),
@@ -980,7 +984,7 @@ export async function POST(request: Request) {
           const kept = segments.filter((segment) => !removeKeys.has(segment.key));
           return {
             // 場面を外すと後ろの時刻がずれるので、枠の項目名・図の部品が出る時刻を合わせ直す
-            state: placeFigure(fillsFor({ ...state, segments: markContinuedCaptions(kept, template ? templateEntrance : undefined) })),
+            state: placeFigureClear(fillsFor({ ...state, segments: markContinuedCaptions(kept, template ? templateEntrance : undefined) })),
             note: `${removals.length}個の場面を外し、${fmt(total)}を${fmt(totalSeconds(kept))}にしました${totalSeconds(kept) > target ? `(まだ${target}秒を超えています。「やり直す」を押すか、編集画面で短くしてください)` : ""}`,
             details: removals.map((removal) => `「${captioned[removal.index].caption.replace(/\n/g, "")}」 ${removal.reason}`),
           };
@@ -1030,7 +1034,7 @@ export async function POST(request: Request) {
           const fixedOverlays = state.globalOverlays.map((overlay) => ({ ...overlay, text: fix(String(overlay.text)) }));
           const fixLayer = <L extends FigureLayer>(layer: L): L => ({ ...layer, texts: layer.texts.map((text) => ({ ...text, text: fix(text.text) })) });
           // 枠・カードの中身を直したら、画面の文字も入れ直す(placeFrameFills)
-          const adjusted: StepState = placeFigure(fillsFor({
+          const adjusted: StepState = placeFigureClear(fillsFor({
             ...state,
             figure: state.figure ? { ...state.figure, base: fixLayer(state.figure.base), parts: state.figure.parts.map(fixLayer) } : state.figure,
             segments: fixedSegments,

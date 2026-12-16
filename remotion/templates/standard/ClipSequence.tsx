@@ -43,6 +43,16 @@ type Props = ClipProps & {
 };
 
 /** 元の動画で話している区間のうち、このクリップに入る分を、クリップの先頭からの秒数にして返す。 */
+/** このクリップだけ字幕を上下にずらす時の置き方(下の端・真ん中を固定した置き方も、同じだけずらす)。 */
+const shiftLayout = (layout: CaptionLayout | undefined, shift: number | undefined): CaptionLayout | undefined => {
+  if (!layout || !shift) return layout;
+  return {
+    ...layout,
+    ...(layout.bottomPercent !== undefined ? { bottomPercent: Math.min(100, Math.max(0, layout.bottomPercent + shift)) } : {}),
+    ...(layout.centerPercent !== undefined ? { centerPercent: Math.min(100, Math.max(0, layout.centerPercent + shift)) } : {}),
+  };
+};
+
 const clipSpeechSpans = (
   spans: [number, number][] | undefined,
   startFromSeconds: number,
@@ -78,6 +88,7 @@ export const ClipSequence: React.FC<Props> = ({
   overlays,
   images,
   clipCaptionPosition,
+  captionShiftPercent,
   clipCaptionStyle,
   clipFontSize,
   captionEmphasis,
@@ -122,8 +133,8 @@ export const ClipSequence: React.FC<Props> = ({
         fontFamily={captionFontFamily ?? fontFamily}
         position={clipCaptionPosition ?? captionPosition}
         // このクリップだけ位置を変えた時は、その位置(上・中央・下)を使う
-        yPercent={clipCaptionPosition ? undefined : captionYPercent}
-        layout={captionTextColor ? { ...captionLayout, textColor: captionTextColor } : captionLayout}
+        yPercent={clipCaptionPosition ? undefined : captionYPercent !== undefined && captionShiftPercent ? captionYPercent + captionShiftPercent : captionYPercent}
+        layout={shiftLayout(captionTextColor ? { ...captionLayout, textColor: captionTextColor } : captionLayout, clipCaptionPosition ? undefined : captionShiftPercent)}
         fontSize={clipFontSize ?? fontSize}
         emphasisWords={emphasisWords}
         emphasisColor={emphasisColor}

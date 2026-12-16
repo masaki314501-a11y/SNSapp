@@ -465,6 +465,11 @@ export const mediaItemBaseSchema = z.object({
   /** このクリップだけ字幕の見た目(背景あり/縁取り)・文字サイズを変える。省略時は全体の設定。 */
   clipCaptionStyle: captionStyleSchema.removeDefault().optional(),
   clipFontSize: captionFontSizeSchema.removeDefault().optional(),
+  /**
+   * このクリップだけ字幕を上下にずらす(画面の高さの%。+で下)。字幕が顔や画面の物(枠・写真・文字)に重なる時に、
+   * 自動編集が重ならない一番近い高さを書く(2026-12-16 鈴木さん「2行の時にテロップが顔にかかる」「オブジェクトとテロップが重なる」)。
+   */
+  captionShiftPercent: z.number().min(-60).max(60).optional(),
 });
 
 export const sfxClipSchema = z.object({

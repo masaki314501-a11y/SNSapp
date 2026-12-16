@@ -78,6 +78,8 @@ export type ProjectSegment = {
   faceBox?: FaceBox;
   /** このクリップだけテロップの位置を変える(顔に重なるのを避ける等)。 */
   clipCaptionPosition?: CaptionPosition;
+  /** このクリップだけ字幕を上下にずらす(%。+で下)。顔・画面の物に重なる時に自動編集が書く(captionClear.ts)。 */
+  captionShiftPercent?: number;
   /** このクリップの字幕の強調(帯・書体・色。本人が選ぶ)。 */
   captionEmphasis?: CaptionEmphasis;
   /** 板の中に出す項目名(用語など)の字幕。強調はせず、出た時に次の項目の音だけを鳴らす(工程6が書く)。 */
