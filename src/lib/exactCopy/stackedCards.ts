@@ -39,6 +39,8 @@ export type StackedLayout = {
   leaveBeforeEnd: boolean;
   /** 札が出ている場面に、ふつうの字幕が1つも無い(箱が出ている間は字幕を出さない)。 */
   hideCaptions: boolean;
+  /** 箱の言葉に重ねる丸の印(看護師の手本の正解の赤い丸)。丸が出る箱(0から)と、出ている場面。 */
+  mark: { boxIndex: number; seconds: number[] } | null;
 };
 
 /**
@@ -73,7 +75,11 @@ export const stackedLayoutOf = (texts: ReferenceTexts): StackedLayout | null => 
   const leaveBeforeEnd = names.every((name) => !name.seconds.includes(lastShot));
   const boxShots = new Set(names.flatMap((name) => name.seconds));
   const hideCaptions = !texts.some((item) => item.part === "caption" && item.text && boxShots.has(item.seconds));
-  return { names, contents: contents as StackedLayout["contents"], counter, leaveBeforeEnd, hideCaptions };
+  // 丸の印: 「丸」と読まれた物が、どれかの箱の言葉の所(縦4%以内)に3場面以上
+  const circles = texts.filter((item) => item.part === "other" && /丸|円|○/.test(item.text));
+  const boxIndex = (contents as StackedLayout["contents"]).findIndex((c) => circles.filter((item) => Math.abs(item.yPercent - c.yPercent) < 4).length >= 3);
+  const mark = boxIndex >= 0 ? { boxIndex, seconds: [...new Set(circles.filter((item) => Math.abs(item.yPercent - contents[boxIndex]!.yPercent) < 4).map((item) => item.seconds))] } : null;
+  return { names, contents: contents as StackedLayout["contents"], counter, leaveBeforeEnd, hideCaptions, mark };
 };
 
 /** 箱の中で、その色に近い画素がある行の、上の端から下の端までの高さ(px)と、左の端(px)。 */
@@ -232,6 +238,13 @@ export const measureStackedCards = async (
         format: layout.counter.format,
       };
   }
+  // 丸の印: 箱の真ん中のまわりの鮮やかな赤い画素の広がりから、直径・高さ・太さを測る
+  let marker: NonNullable<ReferenceTemplate["compare"]>["marker"];
+  if (layout.mark) {
+    const box = boxes[layout.mark.boxIndex];
+    const raster = await frameAt(layout.mark.seconds[0]);
+    if (box) marker = measureCircle(raster, box, layout.mark.boxIndex);
+  }
   const left = Math.min(...boxes.map((b) => b.xPercent - b.widthPercent / 2));
   const right = Math.max(...boxes.map((b) => b.xPercent + b.widthPercent / 2));
   return {
@@ -246,5 +259,52 @@ export const measureStackedCards = async (
     cards,
     contentText: { fontSizePx: contentSize, look: { fontFamily: "Noto Sans JP", color: hex(contentColor) } },
     ...(topic ? { topic } : {}),
+    ...(marker ? { marker } : {}),
+  };
+};
+
+/** 箱の真ん中のまわりの赤い丸を測る(箱の左の札の青・赤を入れないよう、真ん中の、箱の高さの1.6倍の幅だけを見る)。 */
+const measureCircle = (raster: Raster, box: TemplateBox, boxIndex: number): NonNullable<NonNullable<ReferenceTemplate["compare"]>["marker"]> | undefined => {
+  const { pixels, width, height } = raster;
+  const boxHpx = (box.heightPercent / 100) * height;
+  const cx = (box.xPercent / 100) * width;
+  const cy = (box.yPercent / 100) * height;
+  const half = boxHpx * 0.8;
+  const reds: [number, number][] = [];
+  const colors: Rgb[] = [];
+  for (let y = Math.max(0, Math.round(cy - half)); y <= Math.min(height - 1, Math.round(cy + half)); y++)
+    for (let x = Math.max(0, Math.round(cx - half)); x <= Math.min(width - 1, Math.round(cx + half)); x++) {
+      const i = (y * width + x) * 3;
+      const rgb: Rgb = [pixels[i], pixels[i + 1], pixels[i + 2]];
+      if (vivid(rgb) > 100 && rgb[0] > rgb[1] + 60 && rgb[0] > rgb[2] + 60) {
+        reds.push([x, y]);
+        colors.push(rgb);
+      }
+    }
+  if (reds.length < 200) return undefined;
+  const xs = reds.map(([x]) => x).sort((a, b) => a - b);
+  const ys = reds.map(([, y]) => y).sort((a, b) => a - b);
+  // 端の数画素(にじみ)を除いた広がり
+  const lo = (list: number[]) => list[Math.floor(list.length * 0.01)];
+  const hi = (list: number[]) => list[Math.ceil(list.length * 0.99) - 1];
+  const left = lo(xs);
+  const right = hi(xs);
+  const top = lo(ys);
+  const bottom = hi(ys);
+  const diameter = (right - left + bottom - top) / 2;
+  // 太さ: 丸の真ん中の高さの行で、左の端から赤が続く長さ
+  const midY = Math.round((top + bottom) / 2);
+  const row = new Set(reds.filter(([, y]) => Math.abs(y - midY) <= 1).map(([x]) => x));
+  let run = 0;
+  for (let x = left; x < right && (row.has(x) || row.has(x + 1)); x++) run++;
+  const boxWpx = (box.widthPercent / 100) * width;
+  const boxTop = cy - boxHpx / 2;
+  return {
+    color: hex([0, 1, 2].map((c) => median(colors.map((rgb) => rgb[c]))) as Rgb),
+    strokeWidthPx: Math.max(2, Math.round(run)),
+    diameterRatio: round2(diameter / boxWpx),
+    centerFromTopRatio: round2(((top + bottom) / 2 - boxTop) / boxHpx),
+    boxIndex,
+    delaySeconds: 0.5,
   };
 };

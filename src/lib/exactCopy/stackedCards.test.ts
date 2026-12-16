@@ -30,6 +30,13 @@ describe("stackedLayoutOf", () => {
     expect(layout?.hideCaptions).toBe(true);
   });
 
+  it("下の箱の言葉の所に3場面以上出る赤い丸は、下の箱に重ねる丸の印にする", () => {
+    const texts = nurseLike();
+    expect(stackedLayoutOf(texts)?.mark).toBeNull();
+    for (const seconds of [3, 5.4, 10.5]) texts.push({ seconds, part: "other", text: "転倒と書かれた赤い丸の印", xPercent: 50, yPercent: 75 });
+    expect(stackedLayoutOf(texts)?.mark).toEqual({ boxIndex: 1, seconds: [3, 5.4, 10.5] });
+  });
+
   it("札が出ている場面に字幕があれば、字幕は出す", () => {
     const texts = nurseLike();
     texts.push({ seconds: 5.4, part: "caption", text: "むくみは浮腫", xPercent: 50, yPercent: 40 });

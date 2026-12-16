@@ -150,6 +150,8 @@ export type ReferenceTemplate = {
       lineScales?: number[];
       /** 冒頭だけの、行ごとの縁の太さの倍率(字と同じ倍率で太くした縁に掛ける)。 */
       strokeScales?: number[];
+      /** 冒頭だけの、行ごとの縦のずれ(%。再現テストで測る)。 */
+      lineDy?: number[];
     };
   };
   /** ランキングの枠(kind=ranking)。 */
@@ -166,7 +168,16 @@ export type ReferenceTemplate = {
     defaultCount: number;
     shape: TemplateShape;
     /** 番号。{n}を番号に置き換える(例「{n}位」)。枠の左下に置く。looks は順位ごとの見た目(足りない順位は最後の見た目)。 */
-    number: { format: string; fontSizePx: number; looks: TemplateTextLook[] };
+    number: {
+      format: string;
+      fontSizePx: number;
+      looks: TemplateTextLook[];
+      /** 手本の再現テストで大きさを測った(枠の高さの4割で頭打ちにせず、この大きさで描く)。 */
+      measuredSize?: boolean;
+      /** 枠の左下の決まった所からのずれ(%。再現テストで測る)。 */
+      dxPercent?: number;
+      dyPercent?: number;
+    };
     /** 枠の中身: image=項目の絵・写真を枠いっぱいに入れる、text=項目名の文字を入れる。 */
     content: "image" | "text";
     /** 項目名の文字(content=text の時と、合う画像が無かった時に使う)。 */
@@ -200,7 +211,7 @@ export type ReferenceTemplate = {
       at?: { dxPercent: number; dyPercent: number };
     };
     /** カードごとに色が違う時(左は赤・右は青など): 中の色と透けない度合い、名前の字の色。足りないカードは先頭から繰り返す。 */
-    cards?: { fill?: { color: string; opacity: number }; nameColor?: string; /** 名前の後ろの札の色(看護師の手本の赤と青)。 */ nameBand?: string }[];
+    cards?: { fill?: { color: string; opacity: number }; nameColor?: string; /** 名前の後ろの札の色(看護師の手本の赤と青)。 */ nameBand?: string; /** このカードだけの名前の字の大きさの倍率(手本でカードごとに少し違う時。再現テストで測る)。 */ nameScale?: number; /** このカードだけの辺のずれ(%。手本でカードごとに上の辺の高さなどが違う時。再現テストで測る)。 */ edges?: { top?: number; bottom?: number; left?: number; right?: number } }[];
     /** 話題ごとの中身の文字(content=text の時)。 */
     contentText?: { fontSizePx: number; look: TemplateTextLook };
     /** 今の話題の見出し(カードの上。話題ごとに入れ替わる)。 */
@@ -220,7 +231,18 @@ export type ReferenceTemplate = {
      * 選ばれた方の丸。diameterRatio(丸の直径がカードの幅の何倍か)・centerFromTopRatio(丸の中心がカードの上から高さの何割の所か)は、
      * 手本の画面から測った時だけ。無ければ、絵の所に収まる大きさ・絵の真ん中。
      */
-    marker?: { color: string; strokeWidthPx: number; diameterRatio?: number; centerFromTopRatio?: number };
+    marker?: {
+      color: string;
+      strokeWidthPx: number;
+      diameterRatio?: number;
+      centerFromTopRatio?: number;
+      /**
+       * 縦に積んだ箱の手本だけ: 丸を重ねる箱(0から。看護師の手本の、下の箱の答えに重ねる赤い丸)。
+       * この箱の言葉が出てから delaySeconds 後に出し、次の問題まで残す(AIに選ばせない)。
+       */
+      boxIndex?: number;
+      delaySeconds?: number;
+    };
   };
   /**
    * 手本から測った時だけ: 写真を出す入れ物(有名人の手本の、芸能人の写真の場所)。
@@ -394,12 +416,14 @@ export const templateCardBoxes = (compare: NonNullable<ReferenceTemplate["compar
   const n = Math.max(2, Math.min(4, count));
   const { row } = compare;
   const width = (row.rightPercent - row.leftPercent - row.gapPercent * (n - 1)) / n;
-  return Array.from({ length: n }, (_, i) => ({
-    xPercent: row.leftPercent + width / 2 + i * (width + row.gapPercent),
-    yPercent: row.yPercent,
-    widthPercent: width,
-    heightPercent: row.heightPercent,
-  }));
+  return Array.from({ length: n }, (_, i) => {
+    const e = compare.cards?.length ? compare.cards[i % compare.cards.length]?.edges : undefined;
+    const left = row.leftPercent + i * (width + row.gapPercent) + (e?.left ?? 0);
+    const right = row.leftPercent + i * (width + row.gapPercent) + width + (e?.right ?? 0);
+    const top = row.yPercent - row.heightPercent / 2 + (e?.top ?? 0);
+    const bottom = row.yPercent + row.heightPercent / 2 + (e?.bottom ?? 0);
+    return { xPercent: (left + right) / 2, yPercent: (top + bottom) / 2, widthPercent: right - left, heightPercent: bottom - top };
+  });
 };
 
 /** カードの中で、名前の文字の中心の高さ(%)と、その上の絵を入れる所。 */
@@ -578,7 +602,7 @@ export const buildTemplateObjects = (params: {
       return;
     }
     // 冒頭は真ん中に大きく出し、その後いつもの位置へ縮みながら動く
-    const introY = introCenters[index] + shift.yPercent * (introFont / Math.max(1, title.fontSizePx));
+    const introY = introCenters[index] + shift.yPercent * (introFont / Math.max(1, title.fontSizePx)) + (intro.lineDy?.[index] ?? 0);
     const introLineFont = Math.round(introFont * scaleOf(look) * (intro.lineScales?.[index] ?? 1));
     // 縁の太さは、いつもの所の小さい字で測った物。大きく出す間は、字と同じ倍率で太くする(細いままで、黒い字が暗い服に溶けた。2026-12-13)
     const grow = Math.max(1, introLineFont / Math.max(1, lineFont)) * (intro.strokeScales?.[index] ?? 1);
@@ -608,14 +632,14 @@ export const buildTemplateObjects = (params: {
       shapes.push(shapeOf(box, frames.shape));
       const label = frames.number.format.replace("{n}", String(index + 1));
       const look = frames.number.looks[Math.min(index, frames.number.looks.length - 1)];
-      const size = Math.min(frames.number.fontSizePx, Math.round((box.heightPercent / 100) * VIDEO_HEIGHT * 0.4));
+      const size = frames.number.measuredSize ? frames.number.fontSizePx : Math.min(frames.number.fontSizePx, Math.round((box.heightPercent / 100) * VIDEO_HEIGHT * 0.4));
       const width = (widthEm(label, look) * size * 100) / VIDEO_WIDTH;
       const left = box.xPercent - box.widthPercent / 2;
       const bottom = box.yPercent + box.heightPercent / 2;
       overlays.push(
         textOverlay(label, look, {
-          xPercent: left + 1.5 + width / 2,
-          yPercent: bottom - ((size * 0.65) / VIDEO_HEIGHT) * 100 - 0.4,
+          xPercent: left + 1.5 + width / 2 + (frames.number.dxPercent ?? 0),
+          yPercent: bottom - ((size * 0.65) / VIDEO_HEIGHT) * 100 - 0.4 + (frames.number.dyPercent ?? 0),
           fontSizePx: size,
         })
       );
@@ -850,7 +874,7 @@ export const placeTemplateFills = (given: StepState, template: ReferenceTemplate
       const own = compare.cards?.length ? compare.cards[index % compare.cards.length] : undefined;
       const nameLook = { ...compare.name.look, ...(own?.nameColor ? { color: own.nameColor } : {}), ...(own?.nameBand ? { bandColor: own.nameBand } : {}) };
       const nameX = compare.name.at ? card.xPercent - card.widthPercent / 2 + compare.name.at.dxPercent : card.xPercent;
-      texts.push(tagged(textOverlay(name.fill.label, nameLook, { xPercent: nameX, yPercent: inside.nameY, fontSizePx: nameSize }), shown));
+      texts.push(tagged(textOverlay(name.fill.label, nameLook, { xPercent: nameX, yPercent: inside.nameY, fontSizePx: Math.round(nameSize * (own?.nameScale ?? 1)) }), shown));
       const src = compare.content === "image" ? imageOfLabel(name.fill.label) : undefined;
       if (src) images.push(imageOf(src, inside.image, { startOffsetSeconds: round2(shown) }));
       const contents = (byFrame.get(index + 1) ?? []).slice(1);
@@ -935,10 +959,16 @@ export const placeTemplateFills = (given: StepState, template: ReferenceTemplate
     // 前は言い切った字幕の間だけ(0.7〜1.4秒)で、ほとんど見えなかった
     if (compare.marker) {
       const marker = compare.marker;
-      const markStarts = (state.templateMarks ?? []).map((mark) => startOf(mark)).filter((value): value is number => value !== undefined);
-      for (const mark of state.templateMarks ?? []) {
+      // 縦に積んだ箱の手本: 決めた箱の言葉ごとに、言葉が出た少し後から丸を重ねる(看護師の手本の正解の赤い丸)
+      const boxMarks =
+        compare.boxes?.length && marker.boxIndex !== undefined
+          ? (byFrame.get(marker.boxIndex + 1) ?? []).slice(1).map((item) => ({ frame: marker.boxIndex! + 1, start: item.start + (marker.delaySeconds ?? 0.5), key: item.fill.key }))
+          : null;
+      const allMarks = boxMarks ?? (state.templateMarks ?? []).map((mark) => ({ frame: mark.frame, start: startOf(mark), key: mark.key }));
+      const markStarts = allMarks.map((mark) => mark.start).filter((value): value is number => value !== undefined);
+      for (const mark of allMarks) {
         const card = cards[mark.frame - 1];
-        const start = startOf(mark);
+        const start = mark.start;
         if (!card || start === undefined) continue;
         const nextTopic = topicStarts.find((value) => value > start + 0.2);
         const nextMark = markStarts.find((value) => value > start + 0.2);

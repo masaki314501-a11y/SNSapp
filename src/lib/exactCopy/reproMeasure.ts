@@ -14,6 +14,28 @@ export const colorGapRgb = (a: Rgb, b: Rgb) => Math.hypot(a[0] - b[0], a[1] - b[
 /** 縁の外をどこまで見るか(px。横1080の時)。 */
 const REACH = 36;
 
+/**
+ * 描いた側の縁の太さ(縁の色で終わりが見つからない時だけ): 字から外へ1画素ずつ見て、縁の無い同じ地の絵と色が違う所が半分より多く続く所まで。
+ * 縁の色で探すと、縁の色が地の色(暗い紺)に近い時に終わりが見つからず、上限の36pxになっていた(12/16 日韓のタイトル2行目・ランキングの番号)。
+ */
+const drawnEdgeWidth = <P extends { d: number }>(around: P[], differs: (p: P) => boolean): number | null => {
+  const rings = new Map<number, { all: number; hit: number }>();
+  for (const p of around) {
+    const d = Math.round(p.d);
+    const ring = rings.get(d) ?? { all: 0, hit: 0 };
+    ring.all++;
+    if (differs(p)) ring.hit++;
+    rings.set(d, ring);
+  }
+  let width = 0;
+  for (let d = 1; d <= REACH; d++) {
+    const ring = rings.get(d);
+    if (!ring || ring.all === 0 || ring.hit / ring.all <= 0.5) break;
+    width = d;
+  }
+  return width > 0 ? width + 0.5 : null;
+};
+
 /** 描いた絵から取り出した、1つの字のかたまり。 */
 export type Glyphs = {
   /** 字の所の外枠(px)。 */
@@ -104,7 +126,7 @@ export const glyphsOf = (drawn: Raster, blank: Raster, area: PxBox, fill: string
     around,
     inkColor: medianRgb(thin(ink, 3000).map(([x, y]) => at(drawn, x, y))),
     edgeColor,
-    edgeWidth: edgeColor ? (widthOfEdge(around.map((p) => ({ d: p.d, rgb: at(drawn, p.x, p.y) })), edgeColor) ?? REACH) : 0,
+    edgeWidth: edgeColor ? (widthOfEdge(around.map((p) => ({ d: p.d, rgb: at(drawn, p.x, p.y) })), edgeColor) ?? drawnEdgeWidth(around, (p) => colorGapRgb(at(drawn, p.x, p.y), at(blank, p.x, p.y)) > 12) ?? REACH) : 0,
   };
 };
 
