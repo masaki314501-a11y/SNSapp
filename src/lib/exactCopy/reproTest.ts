@@ -22,6 +22,7 @@ import {
   TOPIC_FRAME,
   buildTemplateObjects,
   placeTemplateFills,
+  frameNumberText,
   plainCaptionLook,
   plainTitle,
   templateCaption,
@@ -34,6 +35,7 @@ import {
 import { STEP_MODEL, askJson, type StyleReferenceFile } from "@/lib/editSteps/ai";
 import { durationOf, referenceIdOf, rgbFrameAt, measureBand, measureBandByBackground } from "./extract";
 import { measureStackedCards, stackedLayoutOf } from "./stackedCards";
+import { activeBorderOf, applyFrameWords, frameFillOf, frameWordsOf, titleTwoColorsOf } from "./frameWords";
 import { alignGlyphs, colorGapRgb, edgeProfile, edgeShift, glyphsOf, hexOf, lookAt, rgbOf, splitGlyphs, type Placement, type PxBox, type Raster, type Rgb } from "./reproMeasure";
 import { withUsageTag } from "@/lib/gemini/usageLog";
 import { usageBetween, type Usage } from "./reproUsage";
@@ -244,9 +246,12 @@ type Shot = {
   numbers: number;
   /** 箱を縦に積む手本だけ: 箱ごと(上から)の中の言葉(出ていなければ "")と、その所。 */
   contents?: { text: string; at?: Hint }[];
+  /** 番号の代わりに枠ごとの言葉を出す手本だけ: 枠ごと(上から)の、項目を言った後の名前(まだなら "")。 */
+  frameNames?: string[];
 };
-export type Material = { duration: number; title: string; closing: string; closingAt?: Hint & { seconds: number }; shots: Shot[]; frameCount: number; cardNames: string[] };
+export type Material = { duration: number; title: string; /** AIが読んだ、手本でのタイトルの真ん中(1行のタイトルの時だけ使う)。 */ titleAt?: Hint; closing: string; closingAt?: Hint & { seconds: number }; shots: Shot[]; frameCount: number; cardNames: string[] };
 
+const middleOf = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) / 2)];
 const most = (values: string[]): string => {
   const counts = new Map<string, number>();
   for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
@@ -260,6 +265,8 @@ export const materialOf = (given: ReferenceTexts, times: number[], duration: num
   // 箱を縦に積む手本では、箱の中の言葉は箱の中身で、字幕ではない(字幕の板と取り違えて測った板があっても使わない)
   const plate = template.caption.style === "pill" && !stacked ? template.caption.box : undefined;
   const counterFormat = template.kind === "compare" ? template.compare?.topic?.format : undefined;
+  const wordFrames = template.kind === "ranking" && template.frames?.number.texts?.length ? template.frames : undefined;
+  const wordBoxes = wordFrames ? templateFrameBoxes(wordFrames, wordFrames.defaultCount) : undefined;
   const boxOf = (item: { yPercent: number }) => (stacked ?? []).findIndex((box) => Math.abs(item.yPercent - box.yPercent) < box.heightPercent / 2);
   const items = given.map((item) => {
     // 番号の見出し(「3/8問」)は、AIが番号・話題のどちらと答えても見出し
@@ -281,8 +288,15 @@ export const materialOf = (given: ReferenceTexts, times: number[], duration: num
       const found = here.find((item) => item.part === "topic" && item.text && boxOf(item) === i);
       return found ? { text: found.text.replace(/\n/g, ""), at: { xPercent: found.xPercent, yPercent: found.yPercent } } : { text: "" };
     });
+    // 番号の代わりの枠の言葉の手本(このワード): 項目を言った後の枠は「出っ歯の文字とイラストのカード」と読んでいる
+    const frameNames = wordBoxes?.map((box) => {
+      const found = here.find((item) => item.part === "other" && /の文字/.test(item.text) && Math.abs(item.yPercent - box.yPercent) < box.heightPercent / 2 && Math.abs(item.xPercent - box.xPercent) < box.widthPercent / 2 + 3);
+      // 2行の名前(「深い\n噛み合わせ」)は、手本どおり2行で描く
+      return found ? found.text.split(/の文字/)[0].trim() : "";
+    });
     return {
       seconds,
+      ...(frameNames ? { frameNames } : {}),
       // 同じ場面に強調の字幕もある時は、ふつうの字幕だけを比べる
       caption: captions.length === 1 ? captions[0].text : "",
       emphasis: captions.length === 0 && emphasis.length === 1 ? emphasis[0].text : "",
@@ -318,6 +332,10 @@ export const materialOf = (given: ReferenceTexts, times: number[], duration: num
   return {
     duration,
     title: columnTitle ?? most(sameLines.length > 0 ? sameLines : titles),
+    ...(() => {
+      const found = items.filter((item) => item.part === "title" && item.text && !item.text.includes("\n"));
+      return found.length > 0 ? { titleAt: { xPercent: middleOf(found.map((item) => item.xPercent)), yPercent: middleOf(found.map((item) => item.yPercent)) } } : {};
+    })(),
     closing: closing?.text ?? "",
     ...(closing ? { closingAt: { xPercent: closing.xPercent, yPercent: closing.yPercent, seconds: closing.seconds } } : {}),
     shots,
@@ -396,13 +414,18 @@ export const propsFor = (template: ReferenceTemplate, material: Material, shot: 
     templateCta: material.closing,
     ...objects,
     frameFills: [
-      ...material.cardNames.map((label, i) => ({ frame: i + 1, key: "a", sourceSeconds: 0, label })),
+      // 番号の代わりの枠の言葉(このワード)は、型が番号として描くので、項目の名前に入れない。その場面で項目を言った後の枠には、その名前を入れる
+      ...(template.kind === "ranking" && template.frames?.number.texts?.length
+        ? (shot.frameNames ?? []).flatMap((label, i) => (label ? [{ frame: i + 1, key: "a", sourceSeconds: 0, label }] : []))
+        : material.cardNames.map((label, i) => ({ frame: i + 1, key: "a", sourceSeconds: 0, label }))),
       // 箱を縦に積む手本: その場面の箱の中の言葉(名前の後に入れると、箱の中身になる)
       ...(shot.contents ?? []).flatMap((content, i) => (content.text ? [{ frame: i + 1, key: "a", sourceSeconds: 0, label: content.text }] : [])),
       ...(shot.topic ? [{ frame: TOPIC_FRAME, key: "a", sourceSeconds: 0, label: shot.topic }] : []),
     ],
   };
-  const state = layer === "none" || layer === "caption" ? { ...base, globalOverlays: [], globalShapes: [], templateImages: [], templateShapes: [] } : placeTemplateFills(base, template);
+  // 話している枠の線(このワードの赤い線)は項目を言った時刻で決まるので、全部の項目を0秒に入れて描く再現テストでは描かない
+  const fillTemplate = template.frames?.activeBorderColor ? { ...template, frames: { ...template.frames, activeBorderColor: undefined } } : template;
+  const state = layer === "none" || layer === "caption" ? { ...base, globalOverlays: [], globalShapes: [], templateImages: [], templateShapes: [] } : placeTemplateFills(base, fillTemplate);
   // 締めの間は字幕を出さない処理が入ることがあるので、字幕は場面の物に戻す
   const segments = [{ ...segment, caption: layer === "all" || layer === "caption" ? shot.caption : "" }];
   const props = buildStandardVideoProps({
@@ -436,6 +459,7 @@ export const propsFor = (template: ReferenceTemplate, material: Material, shot: 
 // ---------- 比べる ----------
 
 type TextMeasure = { score: number; /** 行全体の幅の倍率(字の詰め方の違いも入る)。 */ span: number; /** 実際に描いた字の大きさ(px)。 */ fontPx?: number; dx: number; dy: number; sx: number; sy: number; ink: Rgb; edge: Rgb | null; edgeWidth: number | null; below: number | null; ring?: Rgb | null; inkSpread?: number; inkTop?: Rgb | null; inkBottom?: Rgb | null; innerShare?: number; drawn: { ink: Rgb; edge: Rgb | null; edgeWidth: number; below: number | null; box: PxBox } };
+const labels0 = (n: number) => Array.from({ length: n }, (_, i) => i);
 const middle = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) / 2)];
 const white = (rgb: Rgb): Rgb => rgbOf(whitenMeasured(hexOf(rgb)));
 
@@ -659,7 +683,7 @@ const findBand = (shots: Raster[], inkTop: number, inkBottom: number): NonNullab
 };
 
 /** 型で手本を作り直し、違いを数え、違った分だけ型を直す(1回分)。 */
-const testOnce = async (params: { template: ReferenceTemplate; material: Material; texts: ReferenceTexts; frames: Frames; src: string; /** 書体を描き比べ終えた所(1つの所は1度だけ)。 */ fontsTried: Set<string>; /** 描き比べた所ごとの、使える書体で一番良い重なり。 */ fontCeiling: Map<string, number> }): Promise<Corrections & { pairs: Pair[] }> => {
+const testOnce = async (params: { template: ReferenceTemplate; material: Material; texts: ReferenceTexts; frames: Frames; src: string; /** 書体を描き比べ終えた所(1つの所は1度だけ)。 */ fontsTried: Set<string>; /** 描き比べた所ごとの、使える書体で一番良い重なり。 */ fontCeiling: Map<string, number>; /** 書体を替えた所ごとの、替える前の書体と重なり(替えて悪くなったら戻す)。 */ fontSwaps: Map<string, { font: CaptionFontFamily; score: number }> }): Promise<Corrections & { pairs: Pair[] }> => {
   const { template, material, frames, src } = params;
   const next = structuredClone(template);
   const findings: Finding[] = [];
@@ -713,6 +737,15 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     // 2026-12-16: 位置・大きさが合った後に、もう1度だけ描き比べる(この症状の手本で、大きさが89%ずれていた1回目の値で
     // Noto Sans JP 0.85 を選び、合った後は同じ書体で0.77・0.72だった)
     const settled = `${part}(位置が合ってから)`;
+    // 前の回に替えた書体で、替える前より重ならなくなった時(見つからなくなった時)は、元の書体に戻す。位置が合ってから描き比べ直す
+    // (12/16 このワードの手本のタイトルで、位置が合う前に RocknRoll One 0.57 に替え、次の回から0.31〜0.42で見つからないままだった)
+    const swapped = params.fontSwaps.get(part);
+    if (swapped && !aligned && score < SHAPE_PASS && score < swapped.score - 0.02) {
+      params.fontSwaps.delete(part);
+      apply(swapped.font);
+      change(`${part}の書体を戻す ${current ?? "決まっていない"} → ${swapped.font}(替えた後の重なりの良さ ${round2(score)} が、替える前の ${round2(swapped.score)} より低い)`);
+      return;
+    }
     if (aligned && params.fontsTried.has(settled)) return;
     if (!aligned && params.fontsTried.has(part)) return;
     params.fontsTried.add(part);
@@ -737,6 +770,7 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
       return;
     }
     apply(best.font);
+    if (current) params.fontSwaps.set(part, { font: current as CaptionFontFamily, score });
     change(`${part}の書体 ${current ?? "決まっていない"} → ${best.font}(重なりの良さ ${round2(score)} → ${best.score})`);
   };
   /** 型を少し変えて、1つの文字だけを描いて測る(書体の描き比べ用)。 */
@@ -802,7 +836,9 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     }
   };
   if (writtenLines.length > 0 && titleShots.length > 0) {
-    const measured = (await measureLines(titleShots, writtenLines, byText)).map((list) => ({ list, m: combine(list) }));
+    // 1行のタイトルは、AIが読んだ手本のタイトルの真ん中の近くも探す(12/16 NG習慣の手本で、型の横35.6%・手本の約50%と離れていて見つからず、帯の青を字の色と測った)
+    const titleHints = writtenLines.length === 1 && material.titleAt ? [material.titleAt] : [];
+    const measured = (await measureLines(titleShots, writtenLines, byText, titleHints)).map((list) => ({ list, m: combine(list) }));
     if (process.env.REPRO_DEBUG) measured.forEach(({ list }, i) => console.info(`[再現テスト][調べ] タイトル${i + 1}行目 ${list.map((m) => `重なり${m.score}・横${round2(m.dx)}・縦${round2(m.dy)}・倍${round2(sizeOf(m))}`).join(" / ")}`));
     // 手本で重なった場所が、自分の行より別の行の近くにある時は、別の行の字と取り違えている。その測りは使わない
     // (12/16 有名人の手本で、2行目が3行目の赤い字の所と重なったと測られ、型の2行目がそこへ動いて、次の回から見つからなくなった)
@@ -886,7 +922,11 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
           .map((f) => (capped && (f.what === "字の大きさ" || f.what === "幅") && f.result === "different" ? { ...f, result: "rule" as const, note: "描く字は画面の内側の線(幅8割)に収まる大きさまで縮める決まり(11/30)" } : f))
           .map((f) => (twoColors && f.what === "字の色" && f.result === "different" ? { ...f, result: "info" as const, note: "測る誤差: 言葉ごとに色を変える行は、2色の混ざった色しか測れない" } : f))
       );
-      if (i < next.title.lines.length) fixLook(part, next.title.lines[i], m, onBand && !titleLook(i).strokeColor);
+      // 測った字の色が帯の色と同じ時は、帯を字と取り違えている(直すと字が帯に溶けて見えなくなる。12/16 NG習慣の手本で青い帯の色を字の色にした)
+      const bandColor = template.title.band?.color;
+      const inkIsBand = Boolean(bandColor) && colorGapRgb(m.ink, rgbOf(bandColor!)) <= LIMITS.color;
+      if (inkIsBand) console.info(`[再現テスト] ${part}: 測った字の色 ${hexOf(m.ink)} が帯の色 ${bandColor} と同じなので、見た目は直さない`);
+      if (i < next.title.lines.length && !inkIsBand) fixLook(part, next.title.lines[i], m, onBand && !titleLook(i).strokeColor);
     });
     // 同じ色・同じ縁の行は、同じ書体にする(行ごとに別の書体を選ばない)。まとめて描き比べ、重なりの良さの平均で選ぶ
     const groups = new Map<string, number[]>();
@@ -958,7 +998,11 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
         }
       } else if (sizes.some((s) => Math.abs(s - 1) > LIMITS.size / 2)) {
         const before = next.title.fontSizePx;
-        next.title.fontSizePx = Math.round(Math.min(160, Math.max(24, (good[0].m.fontPx! / (template.title.lines[good[0].i]?.sizeScale ?? 1)) * base)));
+        // 画面の内側の線(幅8割)に当たって縮めて描いた行は、縮めた後の大きさに掛ける
+        // (12/16 このワードの手本の1行の長いタイトルで、89pxを縮めて描いていたのに 89px × 81% = 72px にして、前より大きくなり帯からはみ出した)
+        const lead = good[0];
+        const fitted = lead.m.fontPx! * Math.min(1, (VIDEO_WIDTH * 0.8) / Math.max(1, estimateTextWidthPx(writtenLines[lead.i], lead.m.fontPx!)));
+        next.title.fontSizePx = Math.round(Math.min(160, Math.max(24, (fitted / (template.title.lines[lead.i]?.sizeScale ?? 1)) * base)));
         good.forEach(({ m, i }) => {
           const line = next.title.lines[i];
           if (!line || i === good[0].i) return;
@@ -1497,6 +1541,13 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     const list = (key: "left" | "right") => shifts.flatMap((s) => (s[key] !== null ? [s[key]!] : []));
     const l = list("left").length > 0 ? middle(list("left")) : 0;
     const r = list("right").length > 0 ? middle(list("right")) : 0;
+    // 枠は全部同じ横の所に並べるので、真ん中が合っていれば、一部の枠だけの左右の辺のずれは測る誤差
+    // (12/16 NG習慣の手本で、すぐ右に白衣のある枠3・4の右の辺だけ 0.9% ずれ、ほかの3つは合っていた)
+    if (shifts.length >= 3)
+      for (const [key, what, mid] of [["left", "左の辺", l], ["right", "右の辺", r]] as const) {
+        if (Math.abs(mid) > LIMITS.rectPercent || list(key).length < 3) continue;
+        for (const row of findings) if (/^枠\d+$/.test(row.part) && row.what === what && row.result === "different") Object.assign(row, { result: "info", note: "測る誤差: ほかの枠の辺は合っている(枠は全部同じ横の所に並べる)" });
+      }
     // 1つ目の枠の上の辺だけが、ほかの枠の上の辺と逆の向きに1%より大きくずれている時は、上にある物(タイトルの帯)の辺と取り違えている
     // (12/16 ランキングの手本で、枠1の上の辺を直すたびに 16.6% → 15.2% → 13.9% と上へ逃げた。手本の枠1の上の辺は約17.5%)
     const otherTops = shifts.slice(1).flatMap((s) => (s.top !== null ? [s.top] : []));
@@ -1528,8 +1579,15 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
       frame.maxHeightPercent = round2((frame.bottomPercent - frame.topPercent - frame.gapPercent * (count - 1)) / count);
       change(`枠の並び ${before} → 横${round1(frame.xPercent)}%・幅${round1(frame.widthPercent)}%・縦${round1(frame.topPercent)}〜${round1(frame.bottomPercent)}%`);
     }
-    const labels = boxes.map((_, i) => template.frames!.number.format.replace("{n}", String(i + 1)));
-    const measured = (await measureLines(bodyShots.slice(0, 2), labels, byText)).map((items) => ({ items, m: combine(items) }));
+    // 番号の無い手本(NG習慣)は番号を比べない。番号の代わりの枠の言葉(このワード)は、その言葉を比べる
+    if (!template.frames.number.hidden) {
+    const labels = boxes.map((_, i) => frameNumberText(template.frames!, i));
+    // 枠ごとの言葉は、その枠で項目を言う前の場面だけで測る(言った後は手本でも消えている)
+    // 冒頭の場面も使う(このワードの枠1は1.8秒で項目を言うので、言う前は0.6秒の場面だけ)
+    const wordShots = (i: number) => material.shots.filter((shot) => !shot.frameNames?.[i]).slice(0, 2);
+    const measured = template.frames.number.texts?.length
+      ? await Promise.all(labels.map(async (label, i) => (await measureLines(wordShots(i), [label], byText))[0] ?? [])).then((lists) => lists.map((items) => ({ items, m: combine(items) })))
+      : (await measureLines(bodyShots.slice(0, 2), labels, byText)).map((items) => ({ items, m: combine(items) }));
     // 番号の書体: 順位ごとの見た目は同じ書体にして、まとめて描き比べる
     await swapFont(
       "枠の番号",
@@ -1538,8 +1596,10 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
       template.frames.number.looks[0]?.fontFamily,
       async (font) => {
         const list: TextMeasure[] = [];
-        for (const label of labels) {
-          const m = await measureChanged((t) => t.frames!.number.looks.forEach((look) => void (look.fontFamily = font)), bodyShots[0], label);
+        for (const [i, label] of labels.entries()) {
+          const shot = template.frames!.number.texts?.length ? wordShots(i)[0] : bodyShots[0];
+          if (!shot) continue;
+          const m = await measureChanged((t) => t.frames!.number.looks.forEach((look) => void (look.fontFamily = font)), shot, label);
           if (m) list.push(m);
         }
         return list.length > 0 ? { ...list[0], score: middle(list.map((m) => m.score)) } : null;
@@ -1547,7 +1607,9 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
       (font) => next.frames!.number.looks.forEach((look) => void (look.fontFamily = font)),
       measured.every(({ m }) => placedRight(m))
     );
-    measured.forEach(({ items, m }, i) => (m ? findings.push(...compareText(`枠${i + 1}の番号`, m).filter((f) => f.result !== "info")) : findings.push(noMatch(`枠${i + 1}の番号`, Math.max(0, ...items.map((x) => x.score))))));
+    // 枠の言葉の手本で、比べる場面の始めからもう項目を言った後の枠は、比べられる場面が無い(このワードの枠1は1.8秒で言っている)
+    const unseen = (i: number) => Boolean(template.frames!.number.texts?.length) && wordShots(i).length === 0;
+    measured.forEach(({ items, m }, i) => (unseen(i) ? undefined : m ? findings.push(...compareText(`枠${i + 1}の番号`, m).filter((f) => f.result !== "info")) : findings.push(noMatch(`枠${i + 1}の番号`, Math.max(0, ...items.map((x) => x.score))))));
     console.info(`[再現テスト] 枠の番号の字の明るさの幅: ${measured.map(({ m }, i) => `${i + 1}位 ${m?.inkSpread ?? "-"}・縦のずれ ${m ? round2(m.dy) : "-"}`).join(" / ")}`);
     // 上下で色の変わる番号(金・銀)は大きさを測り損ねるので、大きさ・位置は1色の番号で直す
     const flat = measured.flatMap(({ m }, i) => (m && (m.inkSpread ?? 0) <= GRADIENT_SPREAD ? [{ m, i }] : []));
@@ -1595,6 +1657,78 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
       measured.forEach(({ m }, i) => {
         if (m && i < number.looks.length) fixLook(`枠${i + 1}の番号`, number.looks[i], m, false);
       });
+    }
+    }
+    // 枠の上・下に出す項目の名前(NG習慣の手本の「A4」〜「BL1」。12/16)
+    const frameLabel = template.frames.label;
+    // 番号の代わりの枠の言葉の手本(このワード)は、項目を言った後の場面ごとに、枠の上の名前を測る
+    const tagged = template.frames.number.texts?.length
+      ? labels0(boxes.length).flatMap((i) => {
+          const name = bodyShots.map((shot) => shot.frameNames?.[i] ?? "").find(Boolean);
+          return name ? [{ name, shots: bodyShots.filter((shot) => shot.frameNames?.[i] === name).slice(0, 2) }] : [];
+        })
+      : material.cardNames.map((name) => ({ name, shots: bodyShots.slice(0, 2) }));
+    if (frameLabel.position && tagged.length >= 2) {
+      const names = tagged.map((item) => item.name);
+      const measured: { list: TextMeasure[]; m: TextMeasure | null }[] = [];
+      for (const item of tagged) {
+        const list = (await measureLines(item.shots, [item.name], byText))[0] ?? [];
+        measured.push({ list, m: combine(list) });
+      }
+      await swapFont(
+        "枠の名前",
+        names.map((_, i) => `枠${i + 1}の名前`),
+        Math.min(...measured.map(({ list, m }) => m?.score ?? Math.max(0, ...list.map((x) => x.score)))),
+        frameLabel.look.fontFamily,
+        async (font) => {
+          const list: TextMeasure[] = [];
+          for (const item of tagged) {
+            const m = await measureChanged((t) => void (t.frames!.label.look.fontFamily = font), item.shots[0], item.name);
+            if (m) list.push(m);
+          }
+          return list.length === names.length ? { ...list[0], score: round2(Math.min(...list.map((m) => m.score))) } : null;
+        },
+        (font) => void (next.frames!.label.look.fontFamily = font),
+        measured.every(({ m }) => placedRight(m))
+      );
+      measured.forEach(({ list, m }, i) => (m ? findings.push(...compareText(`枠${i + 1}の名前`, m, { glow: Boolean(frameLabel.look.glowColor) }).filter((f) => f.result !== "info")) : findings.push(noMatch(`枠${i + 1}の名前`, Math.max(0, ...list.map((x) => x.score))))));
+      const good = measured.flatMap(({ m }) => (m ? [m] : []));
+      if (good.length > 0) {
+        const label = next.frames!.label;
+        const s = middle(good.map(sizeOf));
+        if (Math.abs(s - 1) > LIMITS.size) {
+          change(`枠の名前の大きさ ${label.fontSizePx}px → ${Math.round(good[0].fontPx! * s)}px`);
+          label.fontSizePx = Math.round(Math.min(140, good[0].fontPx! * s));
+          label.measuredSize = true;
+        }
+        // 枠ごとの大きさ: 真ん中で直した後に残る差を、枠の倍率で直す(12/16 NG習慣の手本の枠4だけ96%で残った)
+        if (label.measuredSize && measured.length >= 2 && !template.frames!.number.texts?.length) {
+          const scales = measured.map((_, i) => label.scales?.[i] ?? 1);
+          let changed = false;
+          measured.forEach(({ m }, i) => {
+            if (!m) return;
+            const r = Math.abs(s - 1) > LIMITS.size ? sizeOf(m) / s : sizeOf(m);
+            if (Math.abs(r - 1) <= LIMITS.size) return;
+            scales[i] = round2(Math.min(1.5, Math.max(0.67, scales[i] * r)));
+            changed = true;
+          });
+          if (changed) {
+            change(`枠の名前の枠ごとの大きさ ${(label.scales ?? scales.map(() => 1)).join("・")} → ${scales.join("・")}`);
+            label.scales = scales;
+          }
+        }
+        const dx = middle(good.map((m) => m.dx));
+        const dy = middle(good.map((m) => m.dy));
+        if (Math.abs(dx) > LIMITS.xPercent || Math.abs(dy) > LIMITS.yPercent) {
+          const before = `横${round1(label.dxPercent ?? 0)}%・縦${round1(label.dyPercent ?? 0)}%`;
+          label.dxPercent = round2((label.dxPercent ?? 0) + dx);
+          label.dyPercent = round2((label.dyPercent ?? 0) + dy);
+          change(`枠の名前のずれ ${before} → 横${round1(label.dxPercent)}%・縦${round1(label.dyPercent)}%`);
+        }
+        // 色は、全部の枠の真ん中の明るさの物(細い黒い字は、枠ごとに #303030〜#565656 と測れ方がばらつく。12/16 このワード)
+        const bright = (m: TextMeasure) => m.ink[0] + m.ink[1] + m.ink[2];
+        fixLook("枠の名前", label.look, [...good].sort((a, b) => bright(a) - bright(b))[Math.floor((good.length - 1) / 2)], false);
+      }
     }
   }
 
@@ -1848,6 +1982,63 @@ const runTests = async (params: { template: ReferenceTemplate; file: StyleRefere
       console.info(`[再現テスト] 型に無かった縦の箱${compare.boxes!.length}つ・札(${layout.names.map((n) => n.label).join("・")})${compare.topic ? `・番号「${compare.topic.format}」` : ""}を、手本の画素から測って足しました`);
     }
   }
+  // ランキングの手本で、番号が無い・番号の代わりに枠ごとの言葉がある・項目の名前を枠の上や下に出す時は、手本の文言から型に入れる(12/16 内藤さん「型ちゃんと作って」)
+  if (start.kind === "ranking" && start.frames) {
+    const found = frameWordsOf(texts, start.frames);
+    if (found) {
+      const ranked = applyFrameWords(start.frames, found);
+      const count = found.words?.length ?? found.label?.names.length;
+      if (count && count >= 2) ranked.defaultCount = count;
+      // 話している枠の線の色(手本の画素から。このワードの赤い線)
+      const shotTimes = [...new Set(texts.map((item) => item.seconds))].sort((a, b) => a - b).slice(0, 12);
+      const rasters: Raster[] = [];
+      for (const seconds of shotTimes) rasters.push(await frames.at(seconds));
+      const active = activeBorderOf(rasters, templateFrameBoxes(ranked, ranked.defaultCount));
+      if (active) ranked.activeBorderColor = active;
+      // 枠の塗りの色(項目を言う前の一番早い場面。NG習慣の手本の水色を、型を測ったAIは薄茶と答えていた)
+      const fill = rasters[0] ? frameFillOf(rasters[0], templateFrameBoxes(ranked, ranked.defaultCount)) : null;
+      if (fill && (!ranked.shape.fillColor || colorGapRgb(rgbOf(fill), rgbOf(ranked.shape.fillColor)) > LIMITS.color)) {
+        console.info(`[再現テスト] ランキングの枠: 塗りの色 ${ranked.shape.fillColor ?? "なし"} → ${fill}(手本の画素から)`);
+        ranked.shape.fillColor = fill;
+        ranked.shape.fillOpacity = 1;
+      }
+      // 項目を言う前の枠に絵が出ている手本(NG習慣の歯のアイコン): 1つ目の枠の、名前の上の所を切り出して型に持たせる
+      const firstAt = shotTimes[0];
+      const pictured = texts.filter((item) => item.seconds === firstAt && item.part === "other" && Math.abs(item.xPercent - ranked.xPercent) < ranked.widthPercent / 2 + 3).length;
+      if (found.label?.fromStart && pictured >= Math.max(2, (found.label.names.length ?? 0) - 1)) {
+        const box = templateFrameBoxes(ranked, ranked.defaultCount)[0];
+        const holder = { top: 0.08, bottom: 0.68, inset: 0.1 };
+        const rgb = await rgbFrameAt(file, firstAt, VIDEO_WIDTH, VIDEO_HEIGHT).catch(() => null);
+        if (rgb) {
+          const left = Math.round(((box.xPercent - (box.widthPercent / 2) * (1 - holder.inset * 2)) / 100) * VIDEO_WIDTH);
+          const top = Math.round(((box.yPercent - box.heightPercent / 2 + box.heightPercent * holder.top) / 100) * VIDEO_HEIGHT);
+          const width = Math.round(((box.widthPercent * (1 - holder.inset * 2)) / 100) * VIDEO_WIDTH);
+          const height = Math.round(((box.heightPercent * (holder.bottom - holder.top)) / 100) * VIDEO_HEIGHT);
+          const png = await sharp(rgb, { raw: { width: VIDEO_WIDTH, height: VIDEO_HEIGHT, channels: 3 } }).extract({ left, top, width, height }).png().toBuffer().catch(() => null);
+          if (png) {
+            ranked.placeholder = { src: `data:image/png;base64,${png.toString("base64")}`, ...holder };
+            console.info(`[再現テスト] ランキングの枠: 項目を言う前の枠の絵を、手本の1つ目の枠から切り出しました(${width}×${height}px)`);
+          }
+        }
+      }
+      start = { ...structuredClone(start), frames: ranked };
+      // 帯の上の1行のタイトルが2色の時(NG習慣の手本)は、2色の行にする。どの字が2色目かは、タイトルを測る所で手本の画素から読む
+      const band = start.title.band;
+      const line0 = start.title.lines[0];
+      if (band && start.title.lines.length === 1 && line0 && !line0.parts?.length) {
+        const two = rasters.slice(0, 4).map((raster) => titleTwoColorsOf(raster, band)).find(Boolean);
+        if (two) {
+          line0.color = two.base;
+          line0.parts = [{ role: "強調の言葉", color: two.part, ...(line0.strokeColor ? { strokeColor: line0.strokeColor } : {}) }];
+          console.info(`[再現テスト] タイトル: 帯の上の字が2色(${two.base}・${two.part})なので、2色の行にしました(手本の画素から)`);
+        }
+      }
+      if (active) console.info(`[再現テスト] ランキングの枠: 話している枠の線の色 ${active}`);
+      console.info(
+        `[再現テスト] ランキングの枠: 手本に番号が無い${found.words ? `・枠ごとの言葉(${found.words.join("・")})を真ん中に出し、項目を言ったら消す` : ""}${found.label ? `・項目の名前を枠の${found.label.position === "top" ? "上" : "下"}に出す${found.label.fromStart ? "(始めから)" : ""}` : ""}`
+      );
+    }
+  }
   // 型に入れ物が無い写真(有名人の手本の芸能人の写真など)は、写真を出す入れ物を足す。用意した写真が無い時は何も出さない(12/16 内藤さん)
   if (!start.photo) {
     const photos = texts.filter((item) => item.part === "other" && /写真|画像/.test(item.text));
@@ -1865,11 +2056,12 @@ const runTests = async (params: { template: ReferenceTemplate; file: StyleRefere
   const rounds: ReproRound[] = [];
   let template = start;
   const fontsTried = new Set<string>();
+  const fontSwaps = new Map<string, { font: CaptionFontFamily; score: number }>();
   const fontCeiling = new Map<string, number>();
   let best = { template, different: Infinity, round: 0 };
   try {
     for (let test = 1; test <= MAX_TESTS; test++) {
-      const result = await testOnce({ template, material, texts, frames, src: server.url, fontsTried, fontCeiling });
+      const result = await testOnce({ template, material, texts, frames, src: server.url, fontsTried, fontCeiling, fontSwaps });
       const sheet = path.join(folder, `${test}回目_左が手本・中が再現・右が描いた物だけ.png`);
       await writeSheet(sheet, result.pairs, frames).catch((error: unknown) => console.warn("[再現テスト] 見比べる絵を残せませんでした", error));
       const different = differencesOf(result.findings);

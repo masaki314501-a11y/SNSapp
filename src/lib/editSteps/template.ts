@@ -181,11 +181,31 @@ export type ReferenceTemplate = {
       /** 枠の左下の決まった所からのずれ(%。再現テストで測る)。 */
       dxPercent?: number;
       dyPercent?: number;
+      /** 手本に番号が無い(再現テストで、手本の文言に番号が1つも無かった)。 */
+      hidden?: boolean;
+      /**
+       * 番号の代わりに、枠ごとに決まった言葉を出す(上の枠から順。このワードの手本の「ガチ危険」「危険」「プチ危険」「まぁ耐え」。2026-12-16)。
+       * 枠の真ん中に出し(position=center)、untilFilled なら項目を言った時に消す。
+       */
+      texts?: string[];
+      position?: "center";
+      untilFilled?: boolean;
     };
+    /** 話している枠(項目を言ってから次の項目まで)の線の色(このワードの手本の赤い線)。 */
+    activeBorderColor?: string;
+    /**
+     * 項目を言う前の枠に出す絵(NG習慣の手本の歯のアイコン。手本の1つ目の枠から切り出した絵を data: で持つ)。
+     * 枠の中の、上から top〜bottom(枠の高さに対する割合)、左右は inset(枠の幅に対する割合)だけ内側に置く。
+     */
+    placeholder?: { src: string; top: number; bottom: number; inset: number };
     /** 枠の中身: image=項目の絵・写真を枠いっぱいに入れる、text=項目名の文字を入れる。 */
     content: "image" | "text";
-    /** 項目名の文字(content=text の時と、合う画像が無かった時に使う)。 */
-    label: { fontSizePx: number; look: TemplateTextLook };
+    /**
+     * 項目名の文字(content=text の時と、合う画像が無かった時に使う)。
+     * position があれば、枠の上(top)・下(bottom)の内側に置き、絵があっても出す(NG習慣の手本の「A4」、このワードの手本の「出っ歯」)。
+     * fromStart なら、項目を言う前(動画の始め)から出す。dyPercent は決まった所からの縦のずれ(再現テストで測る)。
+     */
+    label: { fontSizePx: number; look: TemplateTextLook; position?: "top" | "bottom"; fromStart?: boolean; measuredSize?: boolean; dxPercent?: number; dyPercent?: number; /** 枠ごとの大きさの倍率(再現テストで測る)。 */ scales?: number[] };
     /** 項目を言った時に、まずこの所に大きく出してから、縮みながら枠へ入る(無ければ、いきなり枠に出す)。 */
     popup?: TemplateBox & { seconds: number; itemSeconds?: number[]; nameUntilNext?: boolean; name?: { fontSizePx: number; look: TemplateTextLook; yPercent: number } };
   };
@@ -414,6 +434,12 @@ export const templateFrameBoxes = (frames: NonNullable<ReferenceTemplate["frames
   }));
 };
 
+/** 枠の番号の文字(枠ごとに決まった言葉があればその言葉。足りない枠は最後の言葉)。 */
+export const frameNumberText = (frames: NonNullable<ReferenceTemplate["frames"]>, index: number): string => {
+  const texts = frames.number.texts;
+  return texts?.length ? texts[Math.min(index, texts.length - 1)] : frames.number.format.replace("{n}", String(index + 1));
+};
+
 /** 比べるカードの箱(左から順)。手本の並べ方の範囲に、数に合わせて等しい幅で並べる。 */
 export const templateCardBoxes = (compare: NonNullable<ReferenceTemplate["compare"]>, count: number): TemplateBox[] => {
   // 箱を縦に積む手本は、手本で測った箱をそのまま(数は手本どおり)
@@ -635,12 +661,19 @@ export const buildTemplateObjects = (params: {
     const boxes = templateFrameBoxes(frames, count);
     boxes.forEach((box, index) => {
       shapes.push(shapeOf(box, frames.shape));
-      const label = frames.number.format.replace("{n}", String(index + 1));
+      if (frames.number.hidden) return;
+      const label = frameNumberText(frames, index);
       const look = frames.number.looks[Math.min(index, frames.number.looks.length - 1)];
       const size = Math.round(
         (frames.number.measuredSize ? frames.number.fontSizePx : Math.min(frames.number.fontSizePx, Math.round((box.heightPercent / 100) * VIDEO_HEIGHT * 0.4))) *
           (frames.number.scales?.[index] ?? 1)
       );
+      if (frames.number.position === "center") {
+        // 枠の真ん中(幅に収まるよう縮める)
+        const fitted = Math.min(size, fitFontSize([{ text: label, look }], size, box.widthPercent - 4, 16));
+        overlays.push(textOverlay(label, look, { xPercent: box.xPercent + (frames.number.dxPercent ?? 0), yPercent: box.yPercent + (frames.number.dyPercent ?? 0), fontSizePx: fitted }));
+        return;
+      }
       const width = (widthEm(label, look) * size * 100) / VIDEO_WIDTH;
       const left = box.xPercent - box.widthPercent / 2;
       const bottom = box.yPercent + box.heightPercent / 2;
@@ -797,6 +830,8 @@ export const placeTemplateFills = (given: StepState, template: ReferenceTemplate
     animation: "pop",
     tag: TEMPLATE_FILL_TAG,
   });
+  /** 項目を言った時に消す、枠の言葉(文字 → 消す秒)。 */
+  const numberUntil = new Map<string, number>();
   const placed = fills
     .map((fill) => ({ fill, start: startOf(fill) }))
     .filter((item): item is { fill: FrameFill; start: number } => item.start !== undefined)
@@ -820,9 +855,46 @@ export const placeTemplateFills = (given: StepState, template: ReferenceTemplate
       const popupSeconds = frames.popup ? Math.max(0.6, Math.min(measured, nextStart - start)) : 0;
       // 名前は、手本で次の項目まで残していれば次の項目まで(最後は締めの前まで)、そうでなければ写真と一緒に消す
       const nameEnd = frames.popup?.nameUntilNext ? Math.max(start + popupSeconds, nextStart) : start + popupSeconds;
+      // 番号の代わりの枠の言葉は、項目を言った時に消す(このワードの手本)
+      if (frames.number.untilFilled && !frames.number.hidden) numberUntil.set(frameNumberText(frames, fill.frame - 1), start);
+      // 話している枠の線(次の項目まで。最後は締めの前まで)
+      if (frames.activeBorderColor)
+        marks.push({
+          kind: "rect",
+          xPercent: rect.xPercent,
+          yPercent: rect.yPercent,
+          widthPercent: rect.widthPercent,
+          heightPercent: rect.heightPercent,
+          borderColor: frames.activeBorderColor,
+          borderWidthPx: frames.shape.borderWidthPx,
+          fillOpacity: 1,
+          cornerRadiusPx: frames.shape.cornerRadiusPx,
+          startOffsetSeconds: round2(start),
+          ...(nextStart - start >= 0.2 ? { durationInSeconds: round2(nextStart - start) } : {}),
+          animation: "none",
+          decorative: true,
+        });
+      const label = frames.label;
+      const labelSize = label.measuredSize
+        ? Math.round(Math.min(label.fontSizePx, fitFontSize([{ text: fill.label, look: label.look }], label.fontSizePx, rect.widthPercent - 4, 16)) * (label.scales?.[fill.frame - 1] ?? 1))
+        : Math.min(fitFontSize([{ text: fill.label, look: label.look }], label.fontSizePx, rect.widthPercent - 6, 24), Math.round((rect.heightPercent / 100) * VIDEO_HEIGHT * 0.35));
+      // 2行の名前(「深い\n噛み合わせ」)は、2行分の高さで枠の上・下に置く
+      const labelLines = fill.label.split("\n").length;
+      const labelHalf = ((labelSize * 0.65) / VIDEO_HEIGHT) * 100 + (lineStepPercent(labelSize) * (labelLines - 1)) / 2;
+      const labelY =
+        label.position === "top"
+          ? rect.yPercent - rect.heightPercent / 2 + labelHalf + 0.8
+          : label.position === "bottom"
+            ? rect.yPercent + rect.heightPercent / 2 - labelHalf - 0.8
+            : rect.yPercent - rect.heightPercent * 0.1;
+      const labelText = () =>
+        tagged(textOverlay(fill.label, label.look, { xPercent: rect.xPercent + (label.dxPercent ?? 0), yPercent: labelY + (label.dyPercent ?? 0), fontSizePx: labelSize }), label.fromStart ? 0 : start);
+      // 名前を枠の上・下に置く手本は、絵があっても名前を出す
+      if (src && label.position) texts.push(labelText());
       if (src) {
-        // 枠の線(線だけの図形は画像の上に描かれる)の内側に、枠いっぱいに収める
-        const inFrame = imageOf(src, rect, { fit: "cover", cornerRadiusPx: frames.shape.cornerRadiusPx });
+        // 枠の線(線だけの図形は画像の上に描かれる)の内側に、枠いっぱいに収める。名前を枠の上に置く手本は、名前の下に収める
+        const below = label.position === "top" ? labelHalf * 2 + 1.2 : 0;
+        const inFrame = imageOf(src, { ...rect, yPercent: rect.yPercent + below / 2, heightPercent: rect.heightPercent - below }, { fit: below > 0 ? "contain" : "cover", cornerRadiusPx: frames.shape.cornerRadiusPx });
         const popup = frames.popup;
         if (popup) {
           images.push(imageOf(src, popup, { startOffsetSeconds: round2(start), durationInSeconds: round2(popupSeconds), cornerRadiusPx: frames.shape.cornerRadiusPx, fit: "cover" }));
@@ -840,12 +912,7 @@ export const placeTemplateFills = (given: StepState, template: ReferenceTemplate
         }
         continue;
       }
-      const label = frames.label;
-      const size = Math.min(
-        fitFontSize([{ text: fill.label, look: label.look }], label.fontSizePx, rect.widthPercent - 6, 24),
-        Math.round((rect.heightPercent / 100) * VIDEO_HEIGHT * 0.35)
-      );
-      texts.push(tagged(textOverlay(fill.label, label.look, { xPercent: rect.xPercent, yPercent: rect.yPercent - rect.heightPercent * 0.1, fontSizePx: size }), start));
+      texts.push(labelText());
     }
   }
 
@@ -1036,7 +1103,31 @@ export const placeTemplateFills = (given: StepState, template: ReferenceTemplate
     plainCtaStart = start;
   }
 
-  const filled = { ...state, globalOverlays: [...base, ...texts], templateImages: images, templateShapes: marks };
+  // 項目を言う前の枠の絵(言った時に消す)
+  const holder = kind === "ranking" ? template.frames?.placeholder : undefined;
+  if (holder)
+    rects.forEach((rect, i) => {
+      const first = placed.find((item) => item.fill.frame === i + 1)?.start;
+      if (first !== undefined && first < 0.2) return;
+      const top = rect.yPercent - rect.heightPercent / 2;
+      images.unshift(
+        imageOf(
+          holder.src,
+          { xPercent: rect.xPercent, yPercent: top + (rect.heightPercent * (holder.top + holder.bottom)) / 2, widthPercent: rect.widthPercent * (1 - holder.inset * 2), heightPercent: rect.heightPercent * (holder.bottom - holder.top) },
+          { fit: "contain", ...(first !== undefined ? { durationInSeconds: round2(first) } : {}) }
+        )
+      );
+    });
+  const numbers = template.frames?.number.untilFilled
+    ? base.map((overlay) => {
+        if (overlay.tag || !(template.frames!.number.texts ?? []).includes(overlay.text)) return overlay;
+        const until = numberUntil.get(overlay.text);
+        const rest = { ...overlay };
+        delete rest.durationInSeconds;
+        return until !== undefined && until >= 0.2 ? { ...rest, durationInSeconds: round2(until - (overlay.startOffsetSeconds ?? 0)) } : until !== undefined ? { ...rest, durationInSeconds: 0.2 } : rest;
+      })
+    : base;
+  const filled = { ...state, globalOverlays: [...numbers, ...texts], templateImages: images, templateShapes: marks };
   const cleared = template.ctaStages?.length ? clearUnderCta(filled, template) : plainCtaStart !== undefined ? clearUnderCta(filled, template, plainCtaStart) : filled;
   return hideCaptionsUnderBoxes(cleared, template, plainCtaStart ?? ctaStageStart(cleared));
 };
