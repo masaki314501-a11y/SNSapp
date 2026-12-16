@@ -51,7 +51,9 @@ const TEXTS_VERSION = 1;
 const MAX_TESTS = 6;
 /** 手本と同じとみなす差。 */
 // 2026-12-15 内藤さん「合格ラインを上げる。精度がかなり高くないと合格にしない」で狭くした(前は 横1・縦0.6・大きさ0.05・色60・縁の比0.4・縁3px・四角0.8・秒0.6)
-export const LIMITS = { xPercent: 0.7, yPercent: 0.4, size: 0.03, color: 40, edgeRatio: 0.25, edgePx: 2, rectPercent: 0.5, seconds: 0.4 } as const;
+// 2026-12-16 境界の精査(docs/repro-test-boundary.md): 縁の太さは 2px → 4px。手本は576×1024で、手本の1画素は描く側の約1.9画素。
+// 2px は手本の約1画素で、1画素きざみでしか測れない値の差だった(日韓のタイトルで同じ型のまま 4.5px と 3.5px が入れ替わる)
+export const LIMITS = { xPercent: 0.7, yPercent: 0.4, size: 0.03, color: 40, edgeRatio: 0.25, edgePx: 4, rectPercent: 0.5, seconds: 0.4 } as const;
 /** 重なりの良さがこれより低い時は、字の形・文言・場所のどれかが違っていて、数字を比べられない。 */
 const MIN_SCORE = 0.5;
 /** 重なりの良さがこれより低い時は、字を分けて置き直してみる。 */
@@ -312,6 +314,8 @@ const supportedBy = (template: ReferenceTemplate) => {
   const frames = template.kind === "ranking" ? template.frames : undefined;
   return (item: ReferenceTexts[number]): boolean => {
     if (item.part === "title" || item.part === "caption" || item.part === "emphasis" || item.part === "closing") return true;
+    const photo = template.photo;
+    if (photo && item.part === "other" && Math.abs(item.xPercent - photo.xPercent) <= photo.widthPercent / 2 + 4 && Math.abs(item.yPercent - photo.yPercent) <= photo.heightPercent / 2 + 4) return true;
     if (box && item.part !== "other" && Math.abs(item.yPercent - template.caption.topPercent - box.heightPercent / 2) < box.heightPercent / 2) return true;
     if (compare) {
       if (item.part === "cardName" || (item.part === "topic" && compare.topic)) return true;
@@ -610,7 +614,7 @@ const findBand = (shots: Raster[], inkTop: number, inkBottom: number): NonNullab
 };
 
 /** 型で手本を作り直し、違いを数え、違った分だけ型を直す(1回分)。 */
-const testOnce = async (params: { template: ReferenceTemplate; material: Material; texts: ReferenceTexts; frames: Frames; src: string; /** 書体を描き比べ終えた所(1つの所は1度だけ)。 */ fontsTried: Set<string> }): Promise<Corrections & { pairs: Pair[] }> => {
+const testOnce = async (params: { template: ReferenceTemplate; material: Material; texts: ReferenceTexts; frames: Frames; src: string; /** 書体を描き比べ終えた所(1つの所は1度だけ)。 */ fontsTried: Set<string>; /** 描き比べた所ごとの、使える書体で一番良い重なり。 */ fontCeiling: Map<string, number> }): Promise<Corrections & { pairs: Pair[] }> => {
   const { template, material, frames, src } = params;
   const next = structuredClone(template);
   const findings: Finding[] = [];
@@ -624,6 +628,8 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
   // ----- 手本に出ているのに、型に入れ物が無い物 -----
   for (const item of missingFromTemplate(params.texts, template))
     findings.push({ part: "型に無い物", what: `「${item.text}」(横${item.xPercent}%・縦${item.yPercent}%)`, reference: `${item.shots}場面に出ている`, drawn: "型に入れ物が無い", result: "different" });
+  if (template.photo)
+    findings.push({ part: "写真の入れ物", what: "中身", reference: `横${template.photo.xPercent}%・縦${template.photo.yPercent}%に写真`, drawn: "用意した写真がある時だけ出す", result: "info", note: "用意した写真が無い時は何も出さない(12/16 内藤さん)" });
 
   // ----- タイトル -----
   const titleShots = bodyShots.length > 3 ? [bodyShots[0], bodyShots[Math.floor(bodyShots.length / 3)], bodyShots[Math.floor((bodyShots.length * 2) / 3)]] : bodyShots;
@@ -654,7 +660,7 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     return all;
   };
   /** 字の形が手本とよく重ならない所は、使える書体を全部で描き比べ、はっきり良く重なる書体があれば型をそれにする。 */
-  const swapFont = async (part: string, score: number, current: string | undefined, draw: (font: CaptionFontFamily) => Promise<TextMeasure | null>, apply: (font: CaptionFontFamily) => void) => {
+  const swapFont = async (part: string, covers: string[], score: number, current: string | undefined, draw: (font: CaptionFontFamily) => Promise<TextMeasure | null>, apply: (font: CaptionFontFamily) => void) => {
     // 2026-12-15: 重なりが良く見えても、毎回すべての書体で描き比べる(丸い書体でも0.72を超えて、試さないまま残っていた)
     if (params.fontsTried.has(part)) return;
     params.fontsTried.add(part);
@@ -667,6 +673,7 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
       if (m && m.score > best.score) best = { font: value, score: m.score };
     }
     console.info(`[再現テスト] ${part}の書体の描き比べ: ${tried.join("・")}`);
+    for (const cover of covers) params.fontCeiling.set(cover, best.score);
     if (best.font === current || best.score < score + 0.04) return;
     // どの書体も同じ字とみなせる所(MIN_SCORE)まで重ならない時は、差は測る誤差の内なので替えない
     // (2026-12-16 看護師の手本の細いペン書きの締めで、0.33 → 0.37 の差だけで極太の書体に替わっていた)
@@ -707,7 +714,9 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     }
     if (m.edge && m.drawn.edge && m.edgeWidth !== null && look.strokeWidthPx && Math.abs(m.edgeWidth - m.drawn.edgeWidth) > Math.max(LIMITS.edgePx, m.drawn.edgeWidth * LIMITS.edgeRatio)) {
       const before = look.strokeWidthPx;
-      look.strokeWidthPx = round1(Math.min(40, Math.max(1, (before * m.edgeWidth) / Math.max(1, m.drawn.edgeWidth))));
+      // 1回で変える幅は1.5倍まで(小さい字の縁は測り損ねやすく、2.4倍にして字の形が崩れ、手本の字を見つけられなくなった。12/16 有名人の手本)
+      const ratio = Math.min(1.5, Math.max(1 / 1.5, m.edgeWidth / Math.max(1, m.drawn.edgeWidth)));
+      look.strokeWidthPx = round1(Math.min(40, Math.max(1, before * ratio)));
       change(`${part}の縁の太さ ${before}px → ${look.strokeWidthPx}px`);
     }
   };
@@ -737,6 +746,7 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
       const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
       await swapFont(
         `タイトル${rows.map((i) => i + 1).join("・")}行目`,
+        rows.flatMap((i) => [`タイトル${i + 1}行目`, `冒頭のタイトル${i + 1}行目`]),
         mean(rows.map(scoreOf)),
         template.title.lines[rows[0]].fontFamily,
         async (font) => {
@@ -815,6 +825,9 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     // 置く文字は、見積もった幅が画面の8割に収まる大きさまで縮めて描く(画面の内側の線の決まり 11/30)。
     // その上限に当たっている行は、手本の方が大きくても、大きさ・幅は決まりで違う(型を大きくしても描く字は変わらない)
     const capped = writtenLines.map((line, i) => (measured[i]?.fontPx ?? 0) > 0 && estimateTextWidthPx(line, measured[i]!.fontPx!) >= VIDEO_WIDTH * 0.8 - 1);
+    // 冒頭の字は、いつもの所の字を大きくした物(手本も同じ字)。縁の色・太さは、いつもの所の同じ行で合っていれば、
+    // 冒頭で違って見えるのは後ろ(暗い服など)で縁を測り損ねた誤差として数えない(12/16 有名人の手本で、白い縁が「縁なし」と測れた)
+    const usualOk = (i: number, what: string) => findings.some((f) => f.part === `タイトル${i + 1}行目` && f.what === what && f.result === "ok");
     measured.forEach((m, i) => {
       if (!m) findings.push(noMatch(`冒頭のタイトル${i + 1}行目`, 0));
       else
@@ -822,8 +835,25 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
           ...compareText(`冒頭のタイトル${i + 1}行目`, m, { otherColors: titleLook(i).parts?.map((p) => p.color) })
             .filter((f) => f.result !== "info")
             .map((f) => (capped[i] && sizeOf(m) > 1 && (f.what === "字の大きさ" || f.what === "幅") && f.result === "different" ? { ...f, result: "rule" as const, note: "描く字は画面の内側の線(幅8割)に収まる大きさまで縮める決まり(11/30)" } : f))
+            .map((f) => ((f.what === "縁の色" || f.what === "縁の太さ") && f.result === "different" && usualOk(i, f.what) ? { ...f, result: "info" as const, note: "測る誤差: いつもの所の同じ行では合っている(冒頭は同じ字を大きくした物)" } : f))
         );
     });
+    // 冒頭の大きい字で形が合わない行は、冒頭の場面でも使える書体を全部描いて、一番良い重なりを測る
+    // (書体はいつもの所の行と同じ物を使うので替えない。どれも届かなければ決まりの側に分ける。12/16 内藤さん「A」)
+    for (const [i, m] of measured.entries()) {
+      const part = `冒頭のタイトル${i + 1}行目`;
+      // 大きさ・位置がずれている間に測ると、書体の差でなく置き方の差を測ってしまうので、合ってから測る
+      const placedRight = m && Math.abs(sizeOf(m) - 1) <= LIMITS.size && Math.abs(m.dx) <= LIMITS.xPercent && Math.abs(m.dy) <= LIMITS.yPercent;
+      if (!m || !placedRight || m.score >= SHAPE_PASS || params.fontsTried.has(part)) continue;
+      params.fontsTried.add(part);
+      let top = { score: m.score, font: template.title.lines[i]?.fontFamily };
+      for (const { value } of CAPTION_FONT_FAMILY_OPTIONS) {
+        const other = await measureChanged((t) => void (t.title.lines[i].fontFamily = value), shot, writtenLines[i]).catch(() => null);
+        if (other && other.score > top.score) top = { score: other.score, font: value };
+      }
+      console.info(`[再現テスト] ${part}の書体: 使える書体で一番良い重なり ${top.font} ${top.score}(今 ${template.title.lines[i]?.fontFamily} ${m.score})`);
+      params.fontCeiling.set(part, top.score);
+    }
     if (good.length > 0) {
       const intro = next.title.intro!;
       const s = middle(good.map(({ m }) => sizeOf(m)));
@@ -844,8 +874,10 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
           scales[i] = round2(Math.min(2, Math.max(0.5, scales[i] * r)));
           lineChanged = true;
         }
-        if (m.edge && m.edgeWidth !== null && m.drawn.edgeWidth > 0 && Math.abs(m.edgeWidth - m.drawn.edgeWidth) > Math.max(LIMITS.edgePx, m.drawn.edgeWidth * LIMITS.edgeRatio)) {
-          strokes[i] = round2(Math.min(4, Math.max(0.05, (strokes[i] * m.edgeWidth) / m.drawn.edgeWidth)));
+        // 縁の太さは、手本と描いた物で縁の色が合っている時だけ直す(暗い服の上では手本の縁を測り損ね、行ごとに0.14倍まで細くなって揺れていた。12/16)
+        const sameEdge = m.edge && m.drawn.edge && colorGapRgb(white(m.edge), white(m.drawn.edge)) <= LIMITS.color;
+        if (sameEdge && m.edgeWidth !== null && m.drawn.edgeWidth > 0 && Math.abs(m.edgeWidth - m.drawn.edgeWidth) > Math.max(LIMITS.edgePx, m.drawn.edgeWidth * LIMITS.edgeRatio)) {
+          strokes[i] = round2(Math.min(2, Math.max(0.5, (strokes[i] * m.edgeWidth) / m.drawn.edgeWidth)));
           lineChanged = true;
         }
       }
@@ -894,7 +926,8 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
       if (nearType(made.m)) captions.push({ shot: as, ...made });
     }
   const captionShots = captions.map(({ shot }) => shot);
-  if (captionShots.length === 0) findings.push({ part: "字幕", what: "文言", reference: "選んだ場面に、ふつうの字幕が出ていない", drawn: "-", result: template.caption.fromVertical ? "info" : "different" });
+  // 手本にふつうの字幕が無い時は、比べる物が無いだけで違いではない(12/16 境界の精査)。字幕の見た目を確かめられていないことは残す
+  if (captionShots.length === 0) findings.push({ part: "字幕", what: "文言", reference: "選んだ場面に、ふつうの字幕が出ていない", drawn: "-", result: "info", note: "手本にふつうの字幕が無いので、字幕の見た目は手本で確かめられていない" });
   else {
     const measures: TextMeasure[] = [];
     const lineCounts: string[] = [];
@@ -930,7 +963,7 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     if (!m || matched * 2 < measures.length) findings.push(noMatch("字幕", measures.length > 0 ? middle(measures.map((x) => x.score)) : 0));
     const mainCaptions = captions.filter(({ variant }) => variant === undefined);
     const typical = mainCaptions.find(({ m: one }) => one?.score === (measures.length > 0 ? middle(measures.map((x) => x.score)) : -1)) ?? mainCaptions[0] ?? captions[0];
-    if (mainCaptions.length > 0) await swapFont("字幕", measures.length > 0 ? middle(measures.map((x) => x.score)) : 0, template.caption.fontFamily, async (font) => (await measureCaption({ ...template, caption: { ...template.caption, fontFamily: font } }, typical.shot)).m, (font) => void (next.caption.fontFamily = font));
+    if (mainCaptions.length > 0) await swapFont("字幕", ["字幕"], measures.length > 0 ? middle(measures.map((x) => x.score)) : 0, template.caption.fontFamily, async (font) => (await measureCaption({ ...template, caption: { ...template.caption, fontFamily: font } }, typical.shot)).m, (font) => void (next.caption.fontFamily = font));
     if (m) {
       // いつもの見た目で重なった場面が無い時は、色・縁・字の形は見た目の種類の所で見たので、位置と大きさだけにする
       const rows = compareText("字幕", m, { plate }).filter((row) => mainLook || !["字の色", "縁の色", "縁の太さ", "字の形(書体)"].includes(row.what));
@@ -1159,7 +1192,7 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
       const m = combine(list);
       const topic = next.compare!.topic!;
       const onBand = Boolean(topic.look.bandColor);
-      await swapFont("話題の見出し", m?.score ?? Math.max(0, ...list.map((x) => x.score)), topic.look.fontFamily, (font) => measureChanged((t) => void (t.compare!.topic!.look.fontFamily = font), topicShots[0], topicShots[0].topic, topicShots[0].topicAt), (font) => void (topic.look.fontFamily = font));
+      await swapFont("話題の見出し", ["話題の見出し"], m?.score ?? Math.max(0, ...list.map((x) => x.score)), topic.look.fontFamily, (font) => measureChanged((t) => void (t.compare!.topic!.look.fontFamily = font), topicShots[0], topicShots[0].topic, topicShots[0].topicAt), (font) => void (topic.look.fontFamily = font));
       if (!m) findings.push(noMatch("話題の見出し", Math.max(0, ...list.map((x) => x.score))));
       else {
         // 見出しの横の位置は、文字の長さで変わる手本がある。縦・大きさ・色を比べる
@@ -1227,6 +1260,7 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     const measured = (await measureLines([shot], lines, byText, hints)).map((list) => ({ list, m: combine(list) }));
     await swapFont(
       "最後の一言",
+      lines.map((_, i) => `最後の一言${i + 1}行目`),
       measured.reduce((sum, { list, m }) => sum + (m?.score ?? Math.max(0, ...list.map((x) => x.score))), 0) / measured.length,
       template.cta.look.fontFamily,
       async (font) => {
@@ -1259,6 +1293,23 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
         cta.xPercent = round2(cta.xPercent + dx);
         cta.yPercent = round2(cta.yPercent + dy);
         change(`最後の一言 ${before} → ${cta.fontSizePx}px・横${round1(cta.xPercent)}%・縦${round1(cta.yPercent)}%`);
+      }
+      // 行ごとの大きさ(手本で、行によって大きさが少し違う時)。真ん中で直した後に残る差を、行の倍率で直す
+      if (good.length >= 2) {
+        const scales = lines.map((_, i) => cta.lineScales?.[i] ?? 1);
+        let lineChanged = false;
+        measured.forEach(({ m }, i) => {
+          if (!m) return;
+          const r = sizeOf(m) / s;
+          if (Math.abs(r - 1) > LIMITS.size) {
+            scales[i] = round2(Math.min(1.5, Math.max(0.67, scales[i] * r)));
+            lineChanged = true;
+          }
+        });
+        if (lineChanged) {
+          change(`最後の一言の行ごとの大きさ ${(cta.lineScales ?? lines.map(() => 1)).join("・")} → ${scales.join("・")}`);
+          cta.lineScales = scales;
+        }
       }
       const edgeGap = (m: TextMeasure) => (m.edge && m.drawn.edge ? colorGapRgb(white(m.edge), white(m.drawn.edge)) : 0);
       // 出る時: 手本で、最後の一言がいつから出ているか
@@ -1298,6 +1349,20 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
   const sheetShots = [...material.shots.slice(0, 1), ...captionShots.slice(0, 2), ...material.shots.filter((shot) => shot.topic).slice(1, 3), ...material.shots.slice(-1)];
   for (const shot of sheetShots.filter((x, i) => sheetShots.findIndex((y) => y.seconds === x.seconds) === i))
     pairs.push({ shot, made: await drawStill(propsFor(template, material, shot, src, "all"), shot.seconds), plain: await drawStill(propsFor(template, material, shot, "", "all"), shot.seconds) });
+  // どの書体で描いても字の形が合格の重なりに届かない所は、使える書体で一番近い物で描くしかない。
+  // 違いには数えず、決まりの側に分ける(2026-12-16 内藤さん「A」)
+  for (const f of findings) {
+    const ceiling = params.fontCeiling.get(f.part);
+    if (f.result !== "different" || ceiling === undefined) continue;
+    if (f.what === "字の形(書体)" && ceiling < SHAPE_PASS)
+      Object.assign(f, { result: "rule", note: `使える書体を全部描き比べても重なりの良さが${SHAPE_PASS}に届かない(一番良い書体で${ceiling})。一番近い書体で描く決まり(12/16)` });
+    // 手本の画面で見つからない所も、どの書体で描いても同じ字とみなせる所まで重ならない時は、書体が無いのが元なので同じ扱い
+    // 幅は「大きさ×書体の字の幅」。大きさが合っていて書体だけが無い行の幅の差は、書体が無いことの結果なので同じ扱い(12/16 境界の精査)
+    if (f.what === "幅" && ceiling < SHAPE_PASS && findings.some((g) => g.part === f.part && g.what === "字の大きさ" && g.result === "ok") && findings.some((g) => g.part === f.part && g.what === "字の形(書体)" && g.result !== "ok"))
+      Object.assign(f, { result: "rule", note: `字の大きさは合っていて、幅の差は書体の字の幅の差。使える書体で一番良い物(重なりの良さ${ceiling})で描く決まり(12/16)` });
+    if (f.what === "重なり" && ceiling < MIN_SCORE)
+      Object.assign(f, { result: "rule", note: `使える書体を全部描き比べても重なりの良さが${MIN_SCORE}に届かず、手本の字を見つけられない(一番良い書体で${ceiling})。一番近い書体で描く決まり(12/16)` });
+  }
   return { findings, template: next, fixes, pairs };
 };
 
@@ -1426,15 +1491,28 @@ const runTests = async (params: { template: ReferenceTemplate; file: StyleRefere
       console.info(`[再現テスト] 型に無かった縦の箱${compare.boxes!.length}つ・札(${layout.names.map((n) => n.label).join("・")})${compare.topic ? `・番号「${compare.topic.format}」` : ""}を、手本の画素から測って足しました`);
     }
   }
+  // 型に入れ物が無い写真(有名人の手本の芸能人の写真など)は、写真を出す入れ物を足す。用意した写真が無い時は何も出さない(12/16 内藤さん)
+  if (!start.photo) {
+    const photos = texts.filter((item) => item.part === "other" && /写真|画像/.test(item.text));
+    const shots = new Set(photos.map((item) => item.seconds)).size;
+    if (shots >= 3) {
+      const xPercent = round1(middle(photos.map((item) => item.xPercent)));
+      const yPercent = round1(middle(photos.map((item) => item.yPercent)));
+      // 大きさは、手本の読み取りが中心しか返さないので決まった値(幅36%・高さ20%)
+      start = { ...structuredClone(start), photo: { xPercent, yPercent, widthPercent: 36, heightPercent: 20 } };
+      console.info(`[再現テスト] 型に無かった写真の入れ物(横${xPercent}%・縦${yPercent}%)を足しました。用意した写真が無い時は何も出しません`);
+    }
+  }
   const material = materialOf(texts, times, duration, start);
   const server = await serveFile(file);
   const rounds: ReproRound[] = [];
   let template = start;
   const fontsTried = new Set<string>();
+  const fontCeiling = new Map<string, number>();
   let best = { template, different: Infinity, round: 0 };
   try {
     for (let test = 1; test <= MAX_TESTS; test++) {
-      const result = await testOnce({ template, material, texts, frames, src: server.url, fontsTried });
+      const result = await testOnce({ template, material, texts, frames, src: server.url, fontsTried, fontCeiling });
       const sheet = path.join(folder, `${test}回目_左が手本・中が再現・右が描いた物だけ.png`);
       await writeSheet(sheet, result.pairs, frames).catch((error: unknown) => console.warn("[再現テスト] 見比べる絵を残せませんでした", error));
       const different = differencesOf(result.findings);

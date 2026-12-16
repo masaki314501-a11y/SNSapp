@@ -222,8 +222,22 @@ export type ReferenceTemplate = {
      */
     marker?: { color: string; strokeWidthPx: number; diameterRatio?: number; centerFromTopRatio?: number };
   };
+  /**
+   * 手本から測った時だけ: 写真を出す入れ物(有名人の手本の、芸能人の写真の場所)。
+   * 用意した写真がある時だけ出し、無い時は何も出さない(2026-12-16 内藤さん「用意した写真があれば使って、なければこっち側でなんとかする」)。
+   */
+  photo?: { xPercent: number; yPercent: number; widthPercent: number; heightPercent: number };
   /** 最後の一言(予約への案内など)。文言は動画ごとにAIが決める。 */
-  cta?: { xPercent: number; yPercent: number; fontSizePx: number; look: TemplateTextLook; seconds: number; maxWidthPercent: number };
+  cta?: {
+    xPercent: number;
+    yPercent: number;
+    fontSizePx: number;
+    look: TemplateTextLook;
+    seconds: number;
+    maxWidthPercent: number;
+    /** 行ごとの字の大きさの倍率(手本で、行によって大きさが少し違う時。再現テストで測る)。 */
+    lineScales?: number[];
+  };
   /** 手本から測った時だけ: 締めの段(手本の終わりに、ふつうの字幕の後に続く見た目の違う字幕を、出た順に。最後の段に動画ごとの最後の一言を入れる)。 */
   ctaStages?: { text: string; look: TemplateTextLook; yPercent: number; seconds: number; fontSizePx?: number }[];
   /** 手本から測った時だけ: 手本から切り出した効果音(id は「exact:<置き場所>」、label は音の感じ)。 */
@@ -978,7 +992,8 @@ export const placeTemplateFills = (given: StepState, template: ReferenceTemplate
     const size = fitFontSize(lines.map((text) => ({ text, look: cta.look })), cta.fontSizePx, Math.max(cta.maxWidthPercent, 80));
     lines.forEach((line, index) => {
       const offset = index - (lines.length - 1) / 2;
-      texts.push(tagged(textOverlay(line, cta.look, { xPercent: cta.xPercent, yPercent: cta.yPercent + offset * lineStepPercent(size), fontSizePx: size }), start));
+      const lineSize = Math.round(size * (cta.lineScales?.[index] ?? 1));
+      texts.push(tagged(textOverlay(line, cta.look, { xPercent: cta.xPercent, yPercent: cta.yPercent + offset * lineStepPercent(size), fontSizePx: lineSize }), start));
     });
     plainCtaStart = start;
   }
