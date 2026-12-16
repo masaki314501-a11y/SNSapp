@@ -1,0 +1,548 @@
+[
+ {
+  "seconds": 0.6,
+  "part": "title",
+  "text": "将来歯が残っていない歯並び",
+  "xPercent": 50,
+  "yPercent": 12
+ },
+ {
+  "seconds": 0.6,
+  "part": "cardName",
+  "text": "ガチ危険",
+  "xPercent": 19,
+  "yPercent": 25
+ },
+ {
+  "seconds": 0.6,
+  "part": "cardName",
+  "text": "危険",
+  "xPercent": 19,
+  "yPercent": 41
+ },
+ {
+  "seconds": 0.6,
+  "part": "cardName",
+  "text": "プチ危険",
+  "xPercent": 19,
+  "yPercent": 56
+ },
+ {
+  "seconds": 0.6,
+  "part": "cardName",
+  "text": "まぁ耐え",
+  "xPercent": 19,
+  "yPercent": 72
+ },
+ {
+  "seconds": 0.6,
+  "part": "other",
+  "text": "出っ歯の文字とイラストのカード",
+  "xPercent": 64,
+  "yPercent": 61
+ },
+ {
+  "seconds": 1.8,
+  "part": "title",
+  "text": "将来歯が残っていない歯並び",
+  "xPercent": 50,
+  "yPercent": 12
+ },
+ {
+  "seconds": 1.8,
+  "part": "other",
+  "text": "出っ歯の文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 25
+ },
+ {
+  "seconds": 1.8,
+  "part": "cardName",
+  "text": "危険",
+  "xPercent": 19,
+  "yPercent": 41
+ },
+ {
+  "seconds": 1.8,
+  "part": "cardName",
+  "text": "プチ危険",
+  "xPercent": 19,
+  "yPercent": 56
+ },
+ {
+  "seconds": 1.8,
+  "part": "cardName",
+  "text": "まぁ耐え",
+  "xPercent": 19,
+  "yPercent": 72
+ },
+ {
+  "seconds": 1.8,
+  "part": "emphasis",
+  "text": "ガチ危険\nなんですね!",
+  "xPercent": 65,
+  "yPercent": 44
+ },
+ {
+  "seconds": 3,
+  "part": "title",
+  "text": "将来歯が残っていない歯並び",
+  "xPercent": 50,
+  "yPercent": 12
+ },
+ {
+  "seconds": 3,
+  "part": "other",
+  "text": "出っ歯の文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 25
+ },
+ {
+  "seconds": 3,
+  "part": "cardName",
+  "text": "危険",
+  "xPercent": 19,
+  "yPercent": 41
+ },
+ {
+  "seconds": 3,
+  "part": "cardName",
+  "text": "プチ危険",
+  "xPercent": 19,
+  "yPercent": 56
+ },
+ {
+  "seconds": 3,
+  "part": "cardName",
+  "text": "まぁ耐え",
+  "xPercent": 19,
+  "yPercent": 72
+ },
+ {
+  "seconds": 3,
+  "part": "emphasis",
+  "text": "ガチ危険\nなんですね!",
+  "xPercent": 65,
+  "yPercent": 44
+ },
+ {
+  "seconds": 10.1,
+  "part": "title",
+  "text": "将来歯が残っていない歯並び",
+  "xPercent": 50,
+  "yPercent": 12
+ },
+ {
+  "seconds": 10.1,
+  "part": "other",
+  "text": "出っ歯の文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 25
+ },
+ {
+  "seconds": 10.1,
+  "part": "cardName",
+  "text": "危険",
+  "xPercent": 19,
+  "yPercent": 41
+ },
+ {
+  "seconds": 10.1,
+  "part": "cardName",
+  "text": "プチ危険",
+  "xPercent": 19,
+  "yPercent": 56
+ },
+ {
+  "seconds": 10.1,
+  "part": "cardName",
+  "text": "まぁ耐え",
+  "xPercent": 19,
+  "yPercent": 72
+ },
+ {
+  "seconds": 10.1,
+  "part": "emphasis",
+  "text": "口が開いて前歯\n噛んでないのに",
+  "xPercent": 65,
+  "yPercent": 44
+ },
+ {
+  "seconds": 17.2,
+  "part": "title",
+  "text": "将来歯が残っていない歯並び",
+  "xPercent": 50,
+  "yPercent": 12
+ },
+ {
+  "seconds": 17.2,
+  "part": "other",
+  "text": "出っ歯の文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 25
+ },
+ {
+  "seconds": 17.2,
+  "part": "cardName",
+  "text": "危険",
+  "xPercent": 19,
+  "yPercent": 41
+ },
+ {
+  "seconds": 17.2,
+  "part": "cardName",
+  "text": "プチ危険",
+  "xPercent": 19,
+  "yPercent": 56
+ },
+ {
+  "seconds": 17.2,
+  "part": "cardName",
+  "text": "まぁ耐え",
+  "xPercent": 19,
+  "yPercent": 72
+ },
+ {
+  "seconds": 17.2,
+  "part": "emphasis",
+  "text": "細菌感染する\nみたいなね",
+  "xPercent": 66,
+  "yPercent": 44
+ },
+ {
+  "seconds": 24.3,
+  "part": "title",
+  "text": "将来歯が残っていない歯並び",
+  "xPercent": 50,
+  "yPercent": 12
+ },
+ {
+  "seconds": 24.3,
+  "part": "other",
+  "text": "出っ歯の文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 25
+ },
+ {
+  "seconds": 24.3,
+  "part": "cardName",
+  "text": "危険",
+  "xPercent": 19,
+  "yPercent": 41
+ },
+ {
+  "seconds": 24.3,
+  "part": "cardName",
+  "text": "プチ危険",
+  "xPercent": 19,
+  "yPercent": 56
+ },
+ {
+  "seconds": 24.3,
+  "part": "other",
+  "text": "すきっ歯の文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 72
+ },
+ {
+  "seconds": 24.3,
+  "part": "emphasis",
+  "text": "単純に\nすきっ歯でしょ?",
+  "xPercent": 65,
+  "yPercent": 44
+ },
+ {
+  "seconds": 31.4,
+  "part": "title",
+  "text": "将来歯が残っていない歯並び",
+  "xPercent": 50,
+  "yPercent": 12
+ },
+ {
+  "seconds": 31.4,
+  "part": "other",
+  "text": "出っ歯の文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 25
+ },
+ {
+  "seconds": 31.4,
+  "part": "cardName",
+  "text": "危険",
+  "xPercent": 19,
+  "yPercent": 41
+ },
+ {
+  "seconds": 31.4,
+  "part": "cardName",
+  "text": "プチ危険",
+  "xPercent": 19,
+  "yPercent": 56
+ },
+ {
+  "seconds": 31.4,
+  "part": "other",
+  "text": "すきっ歯の文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 72
+ },
+ {
+  "seconds": 31.4,
+  "part": "emphasis",
+  "text": "歯並びもまぁ○○○",
+  "xPercent": 64,
+  "yPercent": 46
+ },
+ {
+  "seconds": 38.5,
+  "part": "title",
+  "text": "将来歯が残っていない歯並び",
+  "xPercent": 50,
+  "yPercent": 12
+ },
+ {
+  "seconds": 38.5,
+  "part": "other",
+  "text": "出っ歯の文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 25
+ },
+ {
+  "seconds": 38.5,
+  "part": "cardName",
+  "text": "危険",
+  "xPercent": 19,
+  "yPercent": 41
+ },
+ {
+  "seconds": 38.5,
+  "part": "other",
+  "text": "ガタガタの文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 56
+ },
+ {
+  "seconds": 38.5,
+  "part": "other",
+  "text": "すきっ歯の文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 72
+ },
+ {
+  "seconds": 38.5,
+  "part": "emphasis",
+  "text": "ガタガタ\nだけだったら",
+  "xPercent": 65,
+  "yPercent": 44
+ },
+ {
+  "seconds": 45.6,
+  "part": "title",
+  "text": "将来歯が残っていない歯並び",
+  "xPercent": 50,
+  "yPercent": 12
+ },
+ {
+  "seconds": 45.6,
+  "part": "other",
+  "text": "出っ歯の文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 25
+ },
+ {
+  "seconds": 45.6,
+  "part": "cardName",
+  "text": "危険",
+  "xPercent": 19,
+  "yPercent": 41
+ },
+ {
+  "seconds": 45.6,
+  "part": "other",
+  "text": "ガタガタの文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 56
+ },
+ {
+  "seconds": 45.6,
+  "part": "other",
+  "text": "すきっ歯の文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 72
+ },
+ {
+  "seconds": 45.6,
+  "part": "emphasis",
+  "text": "虫歯のリスク\nだけだから",
+  "xPercent": 65,
+  "yPercent": 44
+ },
+ {
+  "seconds": 52.7,
+  "part": "title",
+  "text": "将来歯が残っていない歯並び",
+  "xPercent": 50,
+  "yPercent": 12
+ },
+ {
+  "seconds": 52.7,
+  "part": "other",
+  "text": "出っ歯の文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 25
+ },
+ {
+  "seconds": 52.7,
+  "part": "other",
+  "text": "深い\n噛み合わせの文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 41
+ },
+ {
+  "seconds": 52.7,
+  "part": "other",
+  "text": "ガタガタの文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 56
+ },
+ {
+  "seconds": 52.7,
+  "part": "other",
+  "text": "すきっ歯の文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 72
+ },
+ {
+  "seconds": 52.7,
+  "part": "emphasis",
+  "text": "大体歯が\n悪くなるってさ",
+  "xPercent": 65,
+  "yPercent": 44
+ },
+ {
+  "seconds": 59.8,
+  "part": "title",
+  "text": "将来歯が残っていない歯並び",
+  "xPercent": 50,
+  "yPercent": 12
+ },
+ {
+  "seconds": 59.8,
+  "part": "other",
+  "text": "出っ歯の文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 25
+ },
+ {
+  "seconds": 59.8,
+  "part": "other",
+  "text": "深い\n噛み合わせの文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 41
+ },
+ {
+  "seconds": 59.8,
+  "part": "other",
+  "text": "ガタガタの文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 56
+ },
+ {
+  "seconds": 59.8,
+  "part": "other",
+  "text": "すきっ歯の文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 72
+ },
+ {
+  "seconds": 59.8,
+  "part": "emphasis",
+  "text": "深噛みだと\nどうなる?",
+  "xPercent": 65,
+  "yPercent": 44
+ },
+ {
+  "seconds": 67,
+  "part": "title",
+  "text": "将来歯が残っていない歯並び",
+  "xPercent": 50,
+  "yPercent": 12
+ },
+ {
+  "seconds": 67,
+  "part": "other",
+  "text": "出っ歯の文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 25
+ },
+ {
+  "seconds": 67,
+  "part": "other",
+  "text": "深い\n噛み合わせの文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 41
+ },
+ {
+  "seconds": 67,
+  "part": "other",
+  "text": "ガタガタの文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 56
+ },
+ {
+  "seconds": 67,
+  "part": "other",
+  "text": "すきっ歯の文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 72
+ },
+ {
+  "seconds": 67,
+  "part": "emphasis",
+  "text": "上の歯がこうやって\n開いてくる",
+  "xPercent": 65,
+  "yPercent": 44
+ },
+ {
+  "seconds": 74.1,
+  "part": "title",
+  "text": "将来歯が残っていない歯並び",
+  "xPercent": 50,
+  "yPercent": 12
+ },
+ {
+  "seconds": 74.1,
+  "part": "other",
+  "text": "出っ歯の文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 25
+ },
+ {
+  "seconds": 74.1,
+  "part": "other",
+  "text": "深い\n噛み合わせの文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 41
+ },
+ {
+  "seconds": 74.1,
+  "part": "other",
+  "text": "ガタガタの文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 56
+ },
+ {
+  "seconds": 74.1,
+  "part": "other",
+  "text": "すきっ歯の文字とイラストのカード",
+  "xPercent": 19,
+  "yPercent": 72
+ },
+ {
+  "seconds": 74.1,
+  "part": "emphasis",
+  "text": "状況だけど...",
+  "xPercent": 65,
+  "yPercent": 46
+ }
+]

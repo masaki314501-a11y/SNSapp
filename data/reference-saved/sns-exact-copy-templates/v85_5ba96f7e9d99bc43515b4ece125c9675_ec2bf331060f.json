@@ -1,0 +1,196 @@
+{
+  "name": "見た目の手本",
+  "referenceIds": [
+    "5ba96f7e9d99bc43515b4ece125c9675"
+  ],
+  "kind": "none",
+  "face": {
+    "xPercent": 50,
+    "yPercent": 35,
+    "heightPercent": 20
+  },
+  "caption": {
+    "topPercent": 48,
+    "xPercent": 49.6,
+    "maxWidthPercent": 75.8,
+    "fontSize": "xlarge",
+    "sizeScale": 1.06,
+    "fontFamily": "M PLUS Rounded 1c",
+    "style": "outline",
+    "textColor": "#36AFBF",
+    "accentColor": "#F1FBFC",
+    "variants": [
+      {
+        "textColor": "#F24345",
+        "edgeColor": "#FCFAF9",
+        "fontFamily": "M PLUS Rounded 1c",
+        "examples": [
+          "その後にセラミックをしている",
+          "歯科で対応できる範囲か"
+        ]
+      },
+      {
+        "textColor": "#020202",
+        "edgeColor": "#FCFCFC",
+        "fontFamily": "Yusei Magic",
+        "examples": [
+          "僕の頭の中は少女時代で止まってます",
+          "他の箇所も"
+        ]
+      },
+      {
+        "textColor": "#020202",
+        "edgeColor": "#FDFDFD",
+        "fontFamily": "Noto Sans JP",
+        "examples": [
+          "鼻に真ん中に来るよう上顎の正中を合わせる"
+        ]
+      },
+      {
+        "textColor": "#020202",
+        "edgeColor": "#FBFBFB",
+        "fontFamily": "M PLUS Rounded 1c",
+        "examples": [
+          "昔の写真を見つけたので",
+          "共有します"
+        ]
+      },
+      {
+        "textColor": "#FCFCFC",
+        "edgeColor": "#030202",
+        "fontFamily": "Noto Serif JP",
+        "examples": [
+          "「歯では厳しい"
+        ]
+      }
+    ]
+  },
+  "emphasisStyles": [
+    {
+      "role": "【否定・注意】否定・注意(手本では「歯科以外の範囲か」「めっちゃ綺麗」のような言葉)",
+      "fontFamily": "M PLUS Rounded 1c",
+      "textColor": "#2642C5",
+      "bandColor": null,
+      "strokeColor": "#FBFDFE",
+      "scale": 1.03,
+      "sound": "exact:audio/exact-sfx/5ba96f7e9d99bc43515b4ece125c9675/cand06.wav"
+    },
+    {
+      "role": "【問いかけ・疑問】問いかけ・疑問(手本では「これ本当に!?」「俺もKARAで\n止まっている」のような言葉)",
+      "fontFamily": "Noto Serif JP",
+      "textColor": "#FCFCFC",
+      "bandColor": null,
+      "strokeColor": "#050505",
+      "scale": 1.22,
+      "sound": "exact:audio/exact-sfx/5ba96f7e9d99bc43515b4ece125c9675/cand07.wav"
+    },
+    {
+      "role": "【否定・注意】否定・注意(手本では「上顎が右にズレてる」のような言葉)",
+      "fontFamily": "M PLUS Rounded 1c",
+      "textColor": "#470678",
+      "bandColor": null,
+      "strokeColor": "#FEF7FF",
+      "scale": 1.49,
+      "sound": "exact:audio/exact-sfx/5ba96f7e9d99bc43515b4ece125c9675/cand12.wav"
+    },
+    {
+      "role": "【その他】その他(手本の86.0・86.5・87.0秒などに出ていた見た目。AIの字幕の調べに出ず、画素の見回りで見つけた)",
+      "fontFamily": "M PLUS Rounded 1c",
+      "textColor": "#F8FDFD",
+      "bandColor": null,
+      "strokeColor": "#105BBF",
+      "sound": "exact:audio/exact-sfx/5ba96f7e9d99bc43515b4ece125c9675/cand23.wav"
+    }
+  ],
+  "title": {
+    "align": "left",
+    "xPercent": 9.4,
+    "yPercent": 13.4,
+    "fontSizePx": 36,
+    "maxWidthPercent": 41.6,
+    "lineCount": 3,
+    "lines": [
+      {
+        "fontFamily": "M PLUS Rounded 1c",
+        "color": "#A89641",
+        "strokeColor": "#FCFAF3",
+        "strokeWidthPx": 5.6,
+        "outerStroke": {
+          "color": "#252525",
+          "widthPx": 5.6
+        }
+      },
+      {
+        "fontFamily": "Noto Sans JP",
+        "color": "#2A2A2A",
+        "strokeColor": "#FDFDFD",
+        "strokeWidthPx": 4.7,
+        "outerStroke": {
+          "color": "#252525",
+          "widthPx": 5.6
+        }
+      },
+      {
+        "fontFamily": "M PLUS Rounded 1c",
+        "color": "#292929",
+        "strokeColor": "#FDFCFC",
+        "strokeWidthPx": 4.7,
+        "outerStroke": {
+          "color": "#252525",
+          "widthPx": 5.1
+        },
+        "parts": [
+          {
+            "role": "テーマの重要な部分",
+            "color": "#D82D2F",
+            "strokeColor": "#FDFCFC"
+          }
+        ]
+      }
+    ],
+    "wording": "1行目に問いかけ、2行目に状況、3行目にテーマ",
+    "intro": {
+      "seconds": 5,
+      "xPercent": 50.9,
+      "yPercent": 55.2,
+      "fontSizePx": 104
+    }
+  },
+  "cta": {
+    "xPercent": 50,
+    "yPercent": 52,
+    "fontSizePx": 91,
+    "look": {
+      "fontFamily": "Kaisei Decol",
+      "color": "#FAFEFE",
+      "strokeColor": "#409AC2"
+    },
+    "seconds": 1.4,
+    "maxWidthPercent": 74
+  },
+  "emphasisShare": 0.59,
+  "sounds": [
+    {
+      "id": "exact:audio/exact-sfx/5ba96f7e9d99bc43515b4ece125c9675/cand06.wav",
+      "label": "手本で、【否定・注意】否定・注意(手本では「歯科以外の範囲か」「めっちゃ綺麗」のような言葉)の強調が出た時の音(17.6秒)"
+    },
+    {
+      "id": "exact:audio/exact-sfx/5ba96f7e9d99bc43515b4ece125c9675/cand07.wav",
+      "label": "手本で、【問いかけ・疑問】問いかけ・疑問(手本では「これ本当に!?」「俺もKARAで\n止まっている」のような言葉)の強調が出た時の音(26.3秒)"
+    },
+    {
+      "id": "exact:audio/exact-sfx/5ba96f7e9d99bc43515b4ece125c9675/cand12.wav",
+      "label": "手本で、【否定・注意】否定・注意(手本では「上顎が右にズレてる」のような言葉)の強調が出た時の音(34.45秒)"
+    },
+    {
+      "id": "exact:audio/exact-sfx/5ba96f7e9d99bc43515b4ece125c9675/cand23.wav",
+      "label": "手本で、【その他】その他(手本の86.0・86.5・87.0秒などに出ていた見た目。AIの字幕の調べに出ず、画素の見回りで見つけた)の強調が出た時の音(85.45秒)"
+    }
+  ],
+  "bgm": {
+    "src": "audio/exact-sfx/5ba96f7e9d99bc43515b4ece125c9675/bgm.wav",
+    "volume": 1
+  },
+  "sfxPerTenSeconds": 1.5,
+  "extractNote": "画面下部に参考画像と名前テロップが出るレイアウトですが、ランキング・比較ではないためkind=noneとし、下部の画像枠は抽出対象外としました。字幕は画面中央に大きく表示され、内容によって縁取りの色が細かく変わるスタイルです。"
+}

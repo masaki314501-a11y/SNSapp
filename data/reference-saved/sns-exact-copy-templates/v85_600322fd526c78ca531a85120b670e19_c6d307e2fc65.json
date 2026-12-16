@@ -1,0 +1,81 @@
+{
+  "name": "見た目の手本",
+  "referenceIds": [
+    "600322fd526c78ca531a85120b670e19"
+  ],
+  "kind": "none",
+  "face": {
+    "xPercent": 82,
+    "yPercent": 42,
+    "heightPercent": 25
+  },
+  "caption": {
+    "topPercent": 68,
+    "fromVertical": true,
+    "xPercent": 50,
+    "maxWidthPercent": 80,
+    "fontSize": "xlarge",
+    "fontFamily": "Noto Serif JP",
+    "style": "outline",
+    "textColor": "#FCFDFF",
+    "accentColor": "#000000"
+  },
+  "emphasisStyles": [
+    {
+      "role": "【その他】その他(手本では「審\n美」のような言葉)",
+      "fontFamily": "Noto Serif JP",
+      "textColor": "#FBFDFF",
+      "bandColor": null,
+      "strokeColor": "#1F1D3D",
+      "scale": 1.53
+    }
+  ],
+  "title": {
+    "align": "center",
+    "xPercent": 50,
+    "yPercent": 48.7,
+    "fontSizePx": 73,
+    "maxWidthPercent": 80,
+    "lineCount": 3,
+    "lines": [
+      {
+        "fontFamily": "Noto Serif JP",
+        "color": "#FCFDFE",
+        "glowColor": "#1F1E3D"
+      },
+      {
+        "fontFamily": "Noto Serif JP",
+        "color": "#140C09",
+        "strokeColor": "#FADFC2",
+        "strokeWidthPx": 20.5,
+        "sizeScale": 0.59
+      },
+      {
+        "fontFamily": "Noto Serif JP",
+        "color": "#FCFEFE",
+        "glowColor": "#191921",
+        "sizeScale": 2.47
+      }
+    ],
+    "wording": "右列に専門分野、中央列にスタンス、左列に名前を縦書きで配置",
+    "columns": [
+      {
+        "xPercent": 83.1,
+        "topPercent": 15.9,
+        "fontSizePx": 86
+      },
+      {
+        "xPercent": 48,
+        "topPercent": 28,
+        "fontSizePx": 86
+      },
+      {
+        "xPercent": 20.8,
+        "topPercent": 47.3,
+        "fontSizePx": 106
+      }
+    ],
+    "seconds": 4.25
+  },
+  "extractNote": "冒頭の0.5秒に出現する3列の縦書きテキストをタイトルとして読み取りました。以降のシーンで画面右側に常時1列で出る縦書きテキストをふつうの字幕として読み取っています。書体はすべて明朝体（Noto Serif JP）で、白文字に黒縁と青いグローがかかっています。"
+}

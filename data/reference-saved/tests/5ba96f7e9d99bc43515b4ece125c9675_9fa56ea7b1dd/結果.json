@@ -1,0 +1,2364 @@
+{
+ "version": 2,
+ "referenceId": "5ba96f7e9d99bc43515b4ece125c9675",
+ "at": "2026-12-16T08:49:50.618Z",
+ "seconds": 486,
+ "status": "match",
+ "rounds": [
+  {
+   "test": 1,
+   "findings": [
+    {
+     "part": "写真の入れ物",
+     "what": "中身",
+     "reference": "横48%・縦76%に写真",
+     "drawn": "用意した写真がある時だけ出す",
+     "result": "info",
+     "note": "用意した写真が無い時は何も出さない(12/16 内藤さん)"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "重なり",
+     "reference": "手本の画面で見つからない",
+     "drawn": "重なりの良さ0.45(0.5以上で同じ字)",
+     "result": "different",
+     "note": "書体・文言・行の分け方・置き場所のどれかが違う"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "重なり",
+     "reference": "手本の画面で見つからない",
+     "drawn": "重なりの良さ0.3(0.5以上で同じ字)",
+     "result": "different",
+     "note": "書体・文言・行の分け方・置き場所のどれかが違う"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "横の位置",
+     "reference": "中心28.7%",
+     "drawn": "中心24.9%",
+     "result": "different"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "縦の位置",
+     "reference": "中心16.2%",
+     "drawn": "中心15.8%",
+     "result": "different"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の118%",
+     "drawn": "100%",
+     "result": "info",
+     "note": "測る誤差: 上下で色の変わる字(明るさの幅116)"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "幅",
+     "reference": "38.7%",
+     "drawn": "31.6%",
+     "result": "info",
+     "note": "測る誤差: 上下で色の変わる字(明るさの幅116)"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "字の色",
+     "reference": "#822E30",
+     "drawn": "#292929",
+     "result": "info",
+     "note": "測る誤差: 言葉ごとに色を変える行は、2色の混ざった色しか測れない"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.69",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.57)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "縁の色",
+     "reference": "#E6D7D7",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "影(字の下の暗さ)",
+     "reference": "2",
+     "drawn": "0",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトル",
+     "what": "消える時",
+     "reference": "最後まで出ている",
+     "drawn": "最後まで出ている",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "横の位置",
+     "reference": "中心50%",
+     "drawn": "中心50.9%",
+     "result": "different"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "縦の位置",
+     "reference": "中心49.5%",
+     "drawn": "中心49.3%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "字の色",
+     "reference": "#B2A04C",
+     "drawn": "#A89641",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.57",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.78)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "縁の色",
+     "reference": "#FEFDF6",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "横の位置",
+     "reference": "中心50.1%",
+     "drawn": "中心50.9%",
+     "result": "different"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "縦の位置",
+     "reference": "中心54.9%",
+     "drawn": "中心55.2%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の95%",
+     "drawn": "100%",
+     "result": "different"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "幅",
+     "reference": "53.5%",
+     "drawn": "55%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "字の色",
+     "reference": "#2D2D2D",
+     "drawn": "#252525",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.63",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.57)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "横の位置",
+     "reference": "中心50%",
+     "drawn": "中心50.8%",
+     "result": "different"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "縦の位置",
+     "reference": "中心60.7%",
+     "drawn": "中心61.1%",
+     "result": "different"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "幅",
+     "reference": "77.6%",
+     "drawn": "80%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "字の色",
+     "reference": "#2F2D2E",
+     "drawn": "#292929",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.57",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.57)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "縁の色",
+     "reference": "#EDDBDB",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "行の分け方",
+     "reference": "12.4秒 手本2行・描いた2行 / 78.3秒 手本2行・描いた2行 / 21.8秒 手本1行・描いた1行",
+     "drawn": "3場面のうち3場面が同じ行数",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "重なり",
+     "reference": "手本の画面で見つからない",
+     "drawn": "重なりの良さ0.32(0.5以上で同じ字)",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.5に届かず、手本の字を見つけられない(一番良い書体で0.46)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "字幕",
+     "what": "横の位置",
+     "reference": "中心48.6%",
+     "drawn": "中心49.5%",
+     "result": "different"
+    },
+    {
+     "part": "字幕",
+     "what": "縦の位置",
+     "reference": "中心58.1%",
+     "drawn": "中心50.8%",
+     "result": "different"
+    },
+    {
+     "part": "字幕",
+     "what": "字の大きさ",
+     "reference": "描いた字の103%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "幅",
+     "reference": "68%",
+     "drawn": "65.2%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の色",
+     "reference": "#31B2C4",
+     "drawn": "#33B3C7",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.74",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.46)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "字幕",
+     "what": "縁の色",
+     "reference": "#EEFEFF",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "縁の太さ",
+     "reference": "7.5px",
+     "drawn": "6.5px",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "影(字の下の暗さ)",
+     "reference": "-18",
+     "drawn": "-8",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "横の位置",
+     "reference": "中心49.9%",
+     "drawn": "中心50%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "縦の位置",
+     "reference": "中心49.1%",
+     "drawn": "中心49.5%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "幅",
+     "reference": "47.5%",
+     "drawn": "44.9%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "字の色",
+     "reference": "#FAFDFF",
+     "drawn": "#FAFEFE",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.6",
+     "result": "different"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "縁の太さ",
+     "reference": "8.5px",
+     "drawn": "7.5px",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "重なり",
+     "reference": "手本の画面で見つからない",
+     "drawn": "重なりの良さ0.45(0.5以上で同じ字)",
+     "result": "different",
+     "note": "書体・文言・行の分け方・置き場所のどれかが違う"
+    },
+    {
+     "part": "最後の一言",
+     "what": "出る時",
+     "reference": "106.1秒から",
+     "drawn": "106.4秒から",
+     "result": "ok"
+    },
+    {
+     "part": "置いた物",
+     "what": "画面の端からの余白",
+     "reference": "型の位置(手本どおり)",
+     "drawn": "「「この歯になりたい!」」縦49.3→49.8%・91→83px / 「「この歯になりたい!」」縦11.1→11.8%・36→36px / 「よく聞かれる」縦55.2→55.2%・91→83px / 「よく聞かれる」縦13.4→14.2%・36→36px",
+     "result": "rule",
+     "note": "四方10%の線の内側に寄せる決まり(11/30)"
+    }
+   ],
+   "fixes": [
+    "タイトル1行目の書体 M PLUS Rounded 1c → Noto Sans JP(重なりの良さ 0.51 → 0.78)",
+    "タイトルの字の大きさ 36px → 42px",
+    "タイトルの位置 横9.4%・縦13.4% → 横13.2%・縦13.9%",
+    "冒頭のタイトル 104px・縦55.2% → 104px・縦55%",
+    "冒頭のタイトルの行ごとの大きさ 1・1・1 → 1・0.95・0.95、縁の太さ 1・1・1 → 1・1・1",
+    "字幕の位置 横49.6%・上端48% → 横48.7%・上端55.3%",
+    "最後の一言の書体 Kaisei Decol → Noto Serif JP(重なりの良さ 0.53 → 0.83)",
+    "最後の一言 91px・横50%・縦52% → 91px・横49.8%・縦51.6%"
+   ],
+   "sheet": "/Users/naito/SNSapp/data/reference-templates/tests/5ba96f7e9d99bc43515b4ece125c9675_9fa56ea7b1dd/1回目_左が手本・中が再現・右が描いた物だけ.png"
+  },
+  {
+   "test": 2,
+   "findings": [
+    {
+     "part": "写真の入れ物",
+     "what": "中身",
+     "reference": "横48%・縦76%に写真",
+     "drawn": "用意した写真がある時だけ出す",
+     "result": "info",
+     "note": "用意した写真が無い時は何も出さない(12/16 内藤さん)"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "横の位置",
+     "reference": "中心28.6%",
+     "drawn": "中心34.3%",
+     "result": "different"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縦の位置",
+     "reference": "中心10.5%",
+     "drawn": "中心11.3%",
+     "result": "different"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の104%",
+     "drawn": "100%",
+     "result": "info",
+     "note": "測る誤差: 上下で色の変わる字(明るさの幅81)"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "幅",
+     "reference": "37.5%",
+     "drawn": "35.5%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の色",
+     "reference": "#A79441",
+     "drawn": "#A89641",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.73",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.78)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縁の色",
+     "reference": "#FFFFF3",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縁の太さ",
+     "reference": "4.5px",
+     "drawn": "6.5px",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "影(字の下の暗さ)",
+     "reference": "-77",
+     "drawn": "-19",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "横の位置",
+     "reference": "中心29.2%",
+     "drawn": "中心25.9%",
+     "result": "different"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "縦の位置",
+     "reference": "中心13.2%",
+     "drawn": "中心13.9%",
+     "result": "different"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の104%",
+     "drawn": "100%",
+     "result": "info",
+     "note": "測る誤差: 上下で色の変わる字(明るさの幅162)"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "幅",
+     "reference": "26.9%",
+     "drawn": "25.6%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "字の色",
+     "reference": "#303030",
+     "drawn": "#252525",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.67",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.57)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "縁の色",
+     "reference": "#EEEEED",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "縁の太さ",
+     "reference": "3.5px",
+     "drawn": "5.5px",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "影(字の下の暗さ)",
+     "reference": "17",
+     "drawn": "-14",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "横の位置",
+     "reference": "中心28.7%",
+     "drawn": "中心31.3%",
+     "result": "different"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "縦の位置",
+     "reference": "中心16.1%",
+     "drawn": "中心16.6%",
+     "result": "different"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の103%",
+     "drawn": "100%",
+     "result": "info",
+     "note": "測る誤差: 上下で色の変わる字(明るさの幅112)"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "幅",
+     "reference": "38.4%",
+     "drawn": "36.6%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "字の色",
+     "reference": "#912D2F",
+     "drawn": "#292929",
+     "result": "info",
+     "note": "測る誤差: 言葉ごとに色を変える行は、2色の混ざった色しか測れない"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.75",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.57)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "縁の色",
+     "reference": "#EEE5E4",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "縁の太さ",
+     "reference": "33.5px",
+     "drawn": "3.5px",
+     "result": "info",
+     "note": "測る誤差: 上下で色の変わる字(明るさの幅112)"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "影(字の下の暗さ)",
+     "reference": "3",
+     "drawn": "0",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトル",
+     "what": "消える時",
+     "reference": "最後まで出ている",
+     "drawn": "最後まで出ている",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "横の位置",
+     "reference": "中心49.8%",
+     "drawn": "中心50%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "縦の位置",
+     "reference": "中心49.4%",
+     "drawn": "中心49.3%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "字の色",
+     "reference": "#A7943A",
+     "drawn": "#A89641",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.88",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "縁の色",
+     "reference": "#FFFEF6",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "縁の太さ",
+     "reference": "9.5px",
+     "drawn": "12.5px",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "横の位置",
+     "reference": "中心50%",
+     "drawn": "中心50%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "縦の位置",
+     "reference": "中心54.8%",
+     "drawn": "中心55%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の101%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "幅",
+     "reference": "53.8%",
+     "drawn": "52.1%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "字の色",
+     "reference": "#2E2D2E",
+     "drawn": "#252525",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.67",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.67)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "縁の色",
+     "reference": "#E2E2E2",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "縁の太さ",
+     "reference": "6.5px",
+     "drawn": "6.5px",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "横の位置",
+     "reference": "中心50%",
+     "drawn": "中心50%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "縦の位置",
+     "reference": "中心60.7%",
+     "drawn": "中心60.9%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の102%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "幅",
+     "reference": "77.2%",
+     "drawn": "75%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "字の色",
+     "reference": "#2F2E2E",
+     "drawn": "#292929",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.6",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.72)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "縁の色",
+     "reference": "#F9EBE8",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "縁の太さ",
+     "reference": "6.5px",
+     "drawn": "6.5px",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "行の分け方",
+     "reference": "12.4秒 手本2行・描いた2行 / 78.3秒 手本2行・描いた2行 / 21.8秒 手本1行・描いた1行",
+     "drawn": "3場面のうち3場面が同じ行数",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "重なり",
+     "reference": "手本の画面で見つからない",
+     "drawn": "重なりの良さ0.29(0.5以上で同じ字)",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.5に届かず、手本の字を見つけられない(一番良い書体で0.46)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "字幕",
+     "what": "横の位置",
+     "reference": "中心48.7%",
+     "drawn": "中心48.7%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "縦の位置",
+     "reference": "中心58.1%",
+     "drawn": "中心58.2%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の大きさ",
+     "reference": "描いた字の100%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "幅",
+     "reference": "67.8%",
+     "drawn": "66.9%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の色",
+     "reference": "#31B2C4",
+     "drawn": "#33B3C7",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.75",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.46)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "字幕",
+     "what": "縁の色",
+     "reference": "#ECFEFF",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "縁の太さ",
+     "reference": "7.5px",
+     "drawn": "6.5px",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "影(字の下の暗さ)",
+     "reference": "-17",
+     "drawn": "-8",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "横の位置",
+     "reference": "中心49.7%",
+     "drawn": "中心49.8%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "縦の位置",
+     "reference": "中心49.2%",
+     "drawn": "中心49.1%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の105%",
+     "drawn": "100%",
+     "result": "different"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "幅",
+     "reference": "47.4%",
+     "drawn": "45.6%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "字の色",
+     "reference": "#FBFDFF",
+     "drawn": "#FAFEFE",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.85",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "縁の色",
+     "reference": "#54B5DE",
+     "drawn": "#409AC2",
+     "result": "different"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "縁の太さ",
+     "reference": "8.5px",
+     "drawn": "7.5px",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "横の位置",
+     "reference": "中心50.4%",
+     "drawn": "中心48.7%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "縦の位置",
+     "reference": "中心54.6%",
+     "drawn": "中心54.4%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の100%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "幅",
+     "reference": "69.9%",
+     "drawn": "72.6%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "字の色",
+     "reference": "#FBFDFF",
+     "drawn": "#FAFEFE",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.81",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "縁の色",
+     "reference": "#59B2D9",
+     "drawn": "#409AC2",
+     "result": "different"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "縁の太さ",
+     "reference": "9.5px",
+     "drawn": "7.5px",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言",
+     "what": "出る時",
+     "reference": "106.1秒から",
+     "drawn": "106.4秒から",
+     "result": "ok"
+    },
+    {
+     "part": "置いた物",
+     "what": "画面の端からの余白",
+     "reference": "型の位置(手本どおり)",
+     "drawn": "「「この歯になりたい!」」縦49.1→49.6%・91→83px / 「「この歯になりたい!」」縦11.1→12%・42→42px / 「よく聞かれる」縦55→55%・86→79px / 「よく聞かれる」縦13.9→14.8%・42→42px",
+     "result": "rule",
+     "note": "四方10%の線の内側に寄せる決まり(11/30)"
+    }
+   ],
+   "fixes": [
+    "タイトルの字の大きさ 42px → 44px",
+    "タイトルの位置 横13.2%・縦13.9% → 横11.6%・縦13.3%(行ごとのずれ 横-4・縦-0.1・横4.9・縦0・横-0.9・縦0.1)",
+    "最後の一言の行ごとの大きさ 1・1 → 1.05・1",
+    "最後の一言の縁の色 #409AC2 → #54B5DE",
+    "最後の一言の縁の太さ なし → 8.5px"
+   ],
+   "sheet": "/Users/naito/SNSapp/data/reference-templates/tests/5ba96f7e9d99bc43515b4ece125c9675_9fa56ea7b1dd/2回目_左が手本・中が再現・右が描いた物だけ.png"
+  },
+  {
+   "test": 3,
+   "findings": [
+    {
+     "part": "写真の入れ物",
+     "what": "中身",
+     "reference": "横48%・縦76%に写真",
+     "drawn": "用意した写真がある時だけ出す",
+     "result": "info",
+     "note": "用意した写真が無い時は何も出さない(12/16 内藤さん)"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "横の位置",
+     "reference": "中心28.7%",
+     "drawn": "中心29.6%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縦の位置",
+     "reference": "中心10.5%",
+     "drawn": "中心10.4%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の95%",
+     "drawn": "100%",
+     "result": "info",
+     "note": "測る誤差: 上下で色の変わる字(明るさの幅81)"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "幅",
+     "reference": "37.5%",
+     "drawn": "37.2%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の色",
+     "reference": "#B09F4B",
+     "drawn": "#A89641",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.79",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.78)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縁の色",
+     "reference": "#FFFEF0",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縁の太さ",
+     "reference": "4.5px",
+     "drawn": "6.5px",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "影(字の下の暗さ)",
+     "reference": "-112",
+     "drawn": "-41",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "横の位置",
+     "reference": "中心28.8%",
+     "drawn": "中心29.4%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "縦の位置",
+     "reference": "中心13.2%",
+     "drawn": "中心13.2%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の98%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "幅",
+     "reference": "27.7%",
+     "drawn": "27.6%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "字の色",
+     "reference": "#2E2E2E",
+     "drawn": "#252525",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.78",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.57)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "縁の色",
+     "reference": "#E8E8E6",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "縁の太さ",
+     "reference": "9.5px",
+     "drawn": "3.5px",
+     "result": "info",
+     "note": "測る誤差: 上下で色の変わる字(明るさの幅81)"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "影(字の下の暗さ)",
+     "reference": "-16",
+     "drawn": "31",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "横の位置",
+     "reference": "中心28.7%",
+     "drawn": "中心29.6%",
+     "result": "different"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "縦の位置",
+     "reference": "中心16.2%",
+     "drawn": "中心16.2%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の101%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "幅",
+     "reference": "38.3%",
+     "drawn": "38.2%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "字の色",
+     "reference": "#942C2E",
+     "drawn": "#292929",
+     "result": "info",
+     "note": "測る誤差: 言葉ごとに色を変える行は、2色の混ざった色しか測れない"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.73",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.57)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "縁の色",
+     "reference": "#E5DDDD",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "影(字の下の暗さ)",
+     "reference": "2",
+     "drawn": "0",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトル",
+     "what": "消える時",
+     "reference": "最後まで出ている",
+     "drawn": "最後まで出ている",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "横の位置",
+     "reference": "中心49.8%",
+     "drawn": "中心50%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "縦の位置",
+     "reference": "中心49.4%",
+     "drawn": "中心49%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "字の色",
+     "reference": "#A7943A",
+     "drawn": "#A89641",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.88",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "縁の色",
+     "reference": "#FFFEF6",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "縁の太さ",
+     "reference": "9.5px",
+     "drawn": "12.5px",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "横の位置",
+     "reference": "中心49.7%",
+     "drawn": "中心49.6%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "縦の位置",
+     "reference": "中心54.8%",
+     "drawn": "中心54.9%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の101%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "幅",
+     "reference": "52.9%",
+     "drawn": "51.3%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "字の色",
+     "reference": "#2E2E2E",
+     "drawn": "#252525",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.67",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.67)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "縁の色",
+     "reference": "#EDEDEC",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "縁の太さ",
+     "reference": "5.5px",
+     "drawn": "5.5px",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "横の位置",
+     "reference": "中心50%",
+     "drawn": "中心50%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "縦の位置",
+     "reference": "中心60.7%",
+     "drawn": "中心61.2%",
+     "result": "different"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の102%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "幅",
+     "reference": "77.1%",
+     "drawn": "74.8%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "字の色",
+     "reference": "#302E2E",
+     "drawn": "#292929",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.6",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.72)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "縁の色",
+     "reference": "#F9F0EE",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "縁の太さ",
+     "reference": "6.5px",
+     "drawn": "5.5px",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "行の分け方",
+     "reference": "12.4秒 手本2行・描いた2行 / 78.3秒 手本2行・描いた2行 / 21.8秒 手本1行・描いた1行",
+     "drawn": "3場面のうち3場面が同じ行数",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "重なり",
+     "reference": "手本の画面で見つからない",
+     "drawn": "重なりの良さ0.3(0.5以上で同じ字)",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.5に届かず、手本の字を見つけられない(一番良い書体で0.46)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "字幕",
+     "what": "横の位置",
+     "reference": "中心48.7%",
+     "drawn": "中心48.7%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "縦の位置",
+     "reference": "中心58.1%",
+     "drawn": "中心58.2%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の大きさ",
+     "reference": "描いた字の100%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "幅",
+     "reference": "67.8%",
+     "drawn": "66.9%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の色",
+     "reference": "#31B2C4",
+     "drawn": "#33B3C7",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.75",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.46)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "字幕",
+     "what": "縁の色",
+     "reference": "#ECFEFF",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "縁の太さ",
+     "reference": "7.5px",
+     "drawn": "6.5px",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "影(字の下の暗さ)",
+     "reference": "-17",
+     "drawn": "-8",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "横の位置",
+     "reference": "中心49.7%",
+     "drawn": "中心49.8%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "縦の位置",
+     "reference": "中心49.2%",
+     "drawn": "中心49.1%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の99%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "幅",
+     "reference": "47.4%",
+     "drawn": "47.9%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "字の色",
+     "reference": "#FBFDFF",
+     "drawn": "#FAFEFE",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.84",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "縁の色",
+     "reference": "#51B5DD",
+     "drawn": "#54B5DE",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "縁の太さ",
+     "reference": "8.5px",
+     "drawn": "9.5px",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "横の位置",
+     "reference": "中心50.4%",
+     "drawn": "中心48.8%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "縦の位置",
+     "reference": "中心54.6%",
+     "drawn": "中心54.4%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の101%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "幅",
+     "reference": "70.1%",
+     "drawn": "72.7%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "字の色",
+     "reference": "#FBFDFF",
+     "drawn": "#FAFEFE",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.81",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "縁の色",
+     "reference": "#54AFD7",
+     "drawn": "#54B5DE",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "縁の太さ",
+     "reference": "9.5px",
+     "drawn": "9.5px",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言",
+     "what": "出る時",
+     "reference": "106.1秒から",
+     "drawn": "106.4秒から",
+     "result": "ok"
+    },
+    {
+     "part": "置いた物",
+     "what": "画面の端からの余白",
+     "reference": "型の位置(手本どおり)",
+     "drawn": "「「この歯になりたい!」」縦48.8→49.4%・91→83px / 「「この歯になりたい!」」縦10.3→12.1%・44→44px / 「よく聞かれる」縦55→55%・86→79px / 「よく聞かれる」縦13.2→15.1%・44→44px",
+     "result": "rule",
+     "note": "四方10%の線の内側に寄せる決まり(11/30)"
+    }
+   ],
+   "fixes": [
+    "タイトル1行目の字の塗り #A89641 → 上#C9B764・下#897A21",
+    "タイトルの字の大きさ 44px → 42px(行ごとの倍率 1・1.03・1.06)",
+    "タイトルの位置 横11.6%・縦13.3% → 横10.7%・縦13.3%(行ごとのずれ 横-4.2・縦0・横5.2・縦0・横-1・縦0.1)",
+    "冒頭のタイトルの行ごとの大きさ 1・0.95・0.95 → 1・0.95・0.95、縁の太さ 1・1・1 → 1・1・1"
+   ],
+   "sheet": "/Users/naito/SNSapp/data/reference-templates/tests/5ba96f7e9d99bc43515b4ece125c9675_9fa56ea7b1dd/3回目_左が手本・中が再現・右が描いた物だけ.png"
+  },
+  {
+   "test": 4,
+   "findings": [
+    {
+     "part": "写真の入れ物",
+     "what": "中身",
+     "reference": "横48%・縦76%に写真",
+     "drawn": "用意した写真がある時だけ出す",
+     "result": "info",
+     "note": "用意した写真が無い時は何も出さない(12/16 内藤さん)"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "横の位置",
+     "reference": "中心28.6%",
+     "drawn": "中心27.6%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縦の位置",
+     "reference": "中心10.5%",
+     "drawn": "中心10.5%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の103%",
+     "drawn": "100%",
+     "result": "info",
+     "note": "測る誤差: 上下で色の変わる字(明るさの幅74)"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "幅",
+     "reference": "37.5%",
+     "drawn": "35.5%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の色",
+     "reference": "#A5913B",
+     "drawn": "#A69640",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.75",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.78)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縁の色",
+     "reference": "#FFFFF2",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縁の太さ",
+     "reference": "4.5px",
+     "drawn": "6.5px",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "影(字の下の暗さ)",
+     "reference": "-84",
+     "drawn": "-27",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "横の位置",
+     "reference": "中心28.7%",
+     "drawn": "中心28.4%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "縦の位置",
+     "reference": "中心13.3%",
+     "drawn": "中心13.2%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の102%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "幅",
+     "reference": "27.8%",
+     "drawn": "27%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "字の色",
+     "reference": "#2F2F2F",
+     "drawn": "#252525",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.71",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.6775)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "縁の色",
+     "reference": "#ECECEB",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "縁の太さ",
+     "reference": "6.5px",
+     "drawn": "5.5px",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "影(字の下の暗さ)",
+     "reference": "-15",
+     "drawn": "-1",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "横の位置",
+     "reference": "中心28.6%",
+     "drawn": "中心29.1%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "縦の位置",
+     "reference": "中心16.1%",
+     "drawn": "中心16.1%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の97%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "幅",
+     "reference": "38.4%",
+     "drawn": "39.1%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "字の色",
+     "reference": "#972C2E",
+     "drawn": "#292929",
+     "result": "info",
+     "note": "測る誤差: 言葉ごとに色を変える行は、2色の混ざった色しか測れない"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.75",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.6775)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "縁の色",
+     "reference": "#E9E2E1",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "影(字の下の暗さ)",
+     "reference": "-1",
+     "drawn": "0",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトル",
+     "what": "消える時",
+     "reference": "最後まで出ている",
+     "drawn": "最後まで出ている",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "横の位置",
+     "reference": "中心49.8%",
+     "drawn": "中心50%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "縦の位置",
+     "reference": "中心49.5%",
+     "drawn": "中心49.4%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "字の色",
+     "reference": "#A9963B",
+     "drawn": "#A5953F",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.88",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル1行目",
+     "what": "縁の色",
+     "reference": "#FFFEF5",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "横の位置",
+     "reference": "中心50.1%",
+     "drawn": "中心50.1%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "縦の位置",
+     "reference": "中心54.9%",
+     "drawn": "中心54.7%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の98%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "幅",
+     "reference": "53.6%",
+     "drawn": "53.9%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "字の色",
+     "reference": "#2E2D2E",
+     "drawn": "#252525",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.66",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.6775)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "縁の色",
+     "reference": "#E7E7E6",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル2行目",
+     "what": "縁の太さ",
+     "reference": "1.5px",
+     "drawn": "13.5px",
+     "result": "info",
+     "note": "測る誤差: いつもの所の同じ行では合っている(冒頭は同じ字を大きくした物)"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "横の位置",
+     "reference": "中心50%",
+     "drawn": "中心50%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "縦の位置",
+     "reference": "中心60.7%",
+     "drawn": "中心60.7%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "幅",
+     "reference": "77%",
+     "drawn": "79.9%",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "字の色",
+     "reference": "#2F2E2E",
+     "drawn": "#292929",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.59",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.6775)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "縁の色",
+     "reference": "#F9F2EF",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "冒頭のタイトル3行目",
+     "what": "縁の太さ",
+     "reference": "6.5px",
+     "drawn": "6.5px",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "行の分け方",
+     "reference": "12.4秒 手本2行・描いた2行 / 78.3秒 手本2行・描いた2行 / 21.8秒 手本1行・描いた1行",
+     "drawn": "3場面のうち3場面が同じ行数",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "重なり",
+     "reference": "手本の画面で見つからない",
+     "drawn": "重なりの良さ0.29(0.5以上で同じ字)",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.5に届かず、手本の字を見つけられない(一番良い書体で0.46)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "字幕",
+     "what": "横の位置",
+     "reference": "中心48.7%",
+     "drawn": "中心48.7%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "縦の位置",
+     "reference": "中心58.2%",
+     "drawn": "中心58.1%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の大きさ",
+     "reference": "描いた字の99%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "幅",
+     "reference": "67.8%",
+     "drawn": "66.9%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の色",
+     "reference": "#31B0C4",
+     "drawn": "#33B3C7",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.75",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.46)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "字幕",
+     "what": "縁の色",
+     "reference": "#ECFEFF",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "縁の太さ",
+     "reference": "7.5px",
+     "drawn": "6.5px",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "影(字の下の暗さ)",
+     "reference": "-18",
+     "drawn": "-8",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "横の位置",
+     "reference": "中心49.7%",
+     "drawn": "中心49.8%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "縦の位置",
+     "reference": "中心49.2%",
+     "drawn": "中心49.1%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の99%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "幅",
+     "reference": "47.4%",
+     "drawn": "47.9%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "字の色",
+     "reference": "#FBFDFF",
+     "drawn": "#FAFEFE",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.84",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "縁の色",
+     "reference": "#51B5DD",
+     "drawn": "#54B5DE",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言1行目",
+     "what": "縁の太さ",
+     "reference": "8.5px",
+     "drawn": "9.5px",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "横の位置",
+     "reference": "中心50.4%",
+     "drawn": "中心48.8%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "縦の位置",
+     "reference": "中心54.6%",
+     "drawn": "中心54.4%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の101%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "幅",
+     "reference": "70.1%",
+     "drawn": "72.7%",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "字の色",
+     "reference": "#FBFDFF",
+     "drawn": "#FAFEFE",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.81",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "縁の色",
+     "reference": "#54AFD7",
+     "drawn": "#54B5DE",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言2行目",
+     "what": "縁の太さ",
+     "reference": "9.5px",
+     "drawn": "9.5px",
+     "result": "ok"
+    },
+    {
+     "part": "最後の一言",
+     "what": "出る時",
+     "reference": "106.1秒から",
+     "drawn": "106.4秒から",
+     "result": "ok"
+    },
+    {
+     "part": "置いた物",
+     "what": "画面の端からの余白",
+     "reference": "型の位置(手本どおり)",
+     "drawn": "「「この歯になりたい!」」縦49.2→49.7%・91→83px / 「「この歯になりたい!」」縦10.4→12%・42→42px / 「よく聞かれる」縦54.7→54.7%・89→81px / 「よく聞かれる」縦13.2→14.8%・43→43px",
+     "result": "rule",
+     "note": "四方10%の線の内側に寄せる決まり(11/30)"
+    }
+   ],
+   "fixes": [],
+   "sheet": "/Users/naito/SNSapp/data/reference-templates/tests/5ba96f7e9d99bc43515b4ece125c9675_9fa56ea7b1dd/4回目_左が手本・中が再現・右が描いた物だけ.png"
+  }
+ ],
+ "notInTemplate": [],
+ "usage": {
+  "calls": 0,
+  "yen": 0
+ },
+ "template": {
+  "name": "見た目の手本",
+  "referenceIds": [
+   "5ba96f7e9d99bc43515b4ece125c9675"
+  ],
+  "kind": "none",
+  "face": {
+   "xPercent": 50,
+   "yPercent": 35,
+   "heightPercent": 20
+  },
+  "caption": {
+   "topPercent": 55.22,
+   "xPercent": 48.71,
+   "maxWidthPercent": 75.8,
+   "fontSize": "xlarge",
+   "sizeScale": 1.09,
+   "fontFamily": "M PLUS Rounded 1c",
+   "style": "outline",
+   "textColor": "#36AFBF",
+   "accentColor": "#F1FBFC",
+   "variants": [
+    {
+     "textColor": "#F24345",
+     "edgeColor": "#FCFAF9",
+     "fontFamily": "M PLUS Rounded 1c",
+     "examples": [
+      "その後にセラミックをしている",
+      "歯科で対応できる範囲か"
+     ]
+    },
+    {
+     "textColor": "#020202",
+     "edgeColor": "#FCFCFC",
+     "fontFamily": "Yusei Magic",
+     "examples": [
+      "僕の頭の中は少女時代で止まってます",
+      "他の箇所も"
+     ]
+    },
+    {
+     "textColor": "#020202",
+     "edgeColor": "#FDFDFD",
+     "fontFamily": "Noto Sans JP",
+     "examples": [
+      "鼻に真ん中に来るよう上顎の正中を合わせる"
+     ]
+    },
+    {
+     "textColor": "#020202",
+     "edgeColor": "#FBFBFB",
+     "fontFamily": "M PLUS Rounded 1c",
+     "examples": [
+      "昔の写真を見つけたので",
+      "共有します"
+     ]
+    },
+    {
+     "textColor": "#FCFCFC",
+     "edgeColor": "#030202",
+     "fontFamily": "Noto Serif JP",
+     "examples": [
+      "「歯では厳しい"
+     ]
+    }
+   ]
+  },
+  "emphasisStyles": [
+   {
+    "role": "【否定・注意】否定・注意(手本では「歯科以外の範囲か」「めっちゃ綺麗」のような言葉)",
+    "fontFamily": "M PLUS Rounded 1c",
+    "textColor": "#2642C5",
+    "bandColor": null,
+    "strokeColor": "#FBFDFE",
+    "scale": 1.03,
+    "sound": "exact:audio/exact-sfx/5ba96f7e9d99bc43515b4ece125c9675/cand06.wav"
+   },
+   {
+    "role": "【問いかけ・疑問】問いかけ・疑問(手本では「これ本当に!?」「俺もKARAで\n止まっている」のような言葉)",
+    "fontFamily": "Noto Serif JP",
+    "textColor": "#FCFCFC",
+    "bandColor": null,
+    "strokeColor": "#050505",
+    "scale": 1.22,
+    "sound": "exact:audio/exact-sfx/5ba96f7e9d99bc43515b4ece125c9675/cand07.wav"
+   },
+   {
+    "role": "【否定・注意】否定・注意(手本では「上顎が右にズレてる」のような言葉)",
+    "fontFamily": "M PLUS Rounded 1c",
+    "textColor": "#470678",
+    "bandColor": null,
+    "strokeColor": "#FEF7FF",
+    "scale": 1.49,
+    "sound": "exact:audio/exact-sfx/5ba96f7e9d99bc43515b4ece125c9675/cand12.wav"
+   },
+   {
+    "role": "【その他】その他(手本の86.0・86.5・87.0秒などに出ていた見た目。AIの字幕の調べに出ず、画素の見回りで見つけた)",
+    "fontFamily": "M PLUS Rounded 1c",
+    "textColor": "#F8FDFD",
+    "bandColor": null,
+    "strokeColor": "#105BBF",
+    "sound": "exact:audio/exact-sfx/5ba96f7e9d99bc43515b4ece125c9675/cand23.wav"
+   }
+  ],
+  "title": {
+   "align": "left",
+   "xPercent": 10.73,
+   "yPercent": 13.28,
+   "fontSizePx": 42,
+   "maxWidthPercent": 41.7,
+   "lineCount": 3,
+   "lines": [
+    {
+     "fontFamily": "Noto Sans JP",
+     "color": "#A89641",
+     "strokeColor": "#FCFAF3",
+     "strokeWidthPx": 5.6,
+     "outerStroke": {
+      "color": "#252525",
+      "widthPx": 5.6
+     },
+     "gradient": {
+      "top": "#C9B764",
+      "bottom": "#897A21"
+     }
+    },
+    {
+     "fontFamily": "Noto Sans JP",
+     "color": "#2A2A2A",
+     "strokeColor": "#FDFDFD",
+     "strokeWidthPx": 4.7,
+     "outerStroke": {
+      "color": "#252525",
+      "widthPx": 5.6
+     },
+     "sizeScale": 1.03
+    },
+    {
+     "fontFamily": "M PLUS Rounded 1c",
+     "color": "#292929",
+     "strokeColor": "#FDFCFC",
+     "strokeWidthPx": 4.7,
+     "outerStroke": {
+      "color": "#252525",
+      "widthPx": 5.1
+     },
+     "parts": [
+      {
+       "role": "テーマの重要な部分",
+       "color": "#D82D2F",
+       "strokeColor": "#FDFCFC"
+      }
+     ],
+     "sizeScale": 1.06
+    }
+   ],
+   "wording": "1行目に問いかけ、2行目に状況、3行目にテーマ",
+   "intro": {
+    "seconds": 5,
+    "xPercent": 50.07,
+    "yPercent": 54.99,
+    "fontSizePx": 104,
+    "lineScales": [
+     1,
+     0.95,
+     0.95
+    ],
+    "strokeScales": [
+     1,
+     1,
+     1
+    ],
+    "lineDy": [
+     0.39,
+     0,
+     -0.47
+    ]
+   },
+   "lineShift": [
+    {
+     "xPercent": -4.2,
+     "yPercent": -0.02
+    },
+    {
+     "xPercent": 5.16,
+     "yPercent": -0.05
+    },
+    {
+     "xPercent": -0.96,
+     "yPercent": 0.06
+    }
+   ]
+  },
+  "cta": {
+   "xPercent": 49.84,
+   "yPercent": 51.64,
+   "fontSizePx": 91,
+   "look": {
+    "fontFamily": "Noto Serif JP",
+    "color": "#FAFEFE",
+    "strokeColor": "#54B5DE",
+    "strokeWidthPx": 8.5
+   },
+   "seconds": 1.4,
+   "maxWidthPercent": 74,
+   "lineScales": [
+    1.05,
+    1
+   ]
+  },
+  "emphasisShare": 0.59,
+  "sounds": [
+   {
+    "id": "exact:audio/exact-sfx/5ba96f7e9d99bc43515b4ece125c9675/cand06.wav",
+    "label": "手本で、【否定・注意】否定・注意(手本では「歯科以外の範囲か」「めっちゃ綺麗」のような言葉)の強調が出た時の音(17.6秒)"
+   },
+   {
+    "id": "exact:audio/exact-sfx/5ba96f7e9d99bc43515b4ece125c9675/cand07.wav",
+    "label": "手本で、【問いかけ・疑問】問いかけ・疑問(手本では「これ本当に!?」「俺もKARAで\n止まっている」のような言葉)の強調が出た時の音(26.3秒)"
+   },
+   {
+    "id": "exact:audio/exact-sfx/5ba96f7e9d99bc43515b4ece125c9675/cand12.wav",
+    "label": "手本で、【否定・注意】否定・注意(手本では「上顎が右にズレてる」のような言葉)の強調が出た時の音(34.45秒)"
+   },
+   {
+    "id": "exact:audio/exact-sfx/5ba96f7e9d99bc43515b4ece125c9675/cand23.wav",
+    "label": "手本で、【その他】その他(手本の86.0・86.5・87.0秒などに出ていた見た目。AIの字幕の調べに出ず、画素の見回りで見つけた)の強調が出た時の音(85.45秒)"
+   }
+  ],
+  "bgm": {
+   "src": "audio/exact-sfx/5ba96f7e9d99bc43515b4ece125c9675/bgm.wav",
+   "volume": 1
+  },
+  "sfxPerTenSeconds": 1.5,
+  "photo": {
+   "xPercent": 48,
+   "yPercent": 76,
+   "widthPercent": 36,
+   "heightPercent": 20
+  }
+ }
+}

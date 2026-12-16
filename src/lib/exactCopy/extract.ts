@@ -2,7 +2,7 @@
  * 工程順の生成で使う、見た目の手本の型の読み取り(手本の画面から測る)。
  * 古い作り方(src/lib/editSteps/templateExtract.ts。2026-12-15に削除)の写しから始め、直しはこちらに入れてきた。
  */
-import { REFERENCE_STORE_DIR } from "@/lib/referenceStore";
+import { REFERENCE_STORE_DIR, readStoredText, writeStoredText } from "@/lib/referenceStore";
 import { Type, type Part, type Schema } from "@google/genai";
 import { RenderInternals } from "@remotion/renderer";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -4635,14 +4635,16 @@ const referenceFingerprint = async (file: StyleReferenceFile): Promise<string> =
 
 /** 型が使う効果音・BGMのファイル(public/audio/exact-sfx の下)が全部あるか。 */
 export const soundFilesPresent = (template: unknown, root = path.join(process.cwd(), "public")): boolean => {
-  const paths = JSON.stringify(template).match(/audio\/exact-sfx\/[^"]+/g) ?? [];
+  // 型の bgm(手本から切り出した曲)は動画に使っていないので見ない。bgm.wav はgitに入れないので、本番には無い(2026-12-16)
+  const used = template && typeof template === "object" ? { ...(template as Record<string, unknown>), bgm: undefined } : template;
+  const paths = JSON.stringify(used).match(/audio\/exact-sfx\/[^"]+/g) ?? [];
   return paths.every((rel) => existsSync(path.join(root, rel)));
 };
 
 /** 保存した型(同じ版・段階・手本)。無い・壊れている・効果音が消えている・REFERENCE_REMEASURE=1 の時は null。 */
 const savedTemplate = async (key: string): Promise<ReferenceTemplate | null> => {
   if (process.env.REFERENCE_REMEASURE === "1") return null;
-  const text = await readFile(cachePath(key), "utf8").catch(() => null);
+  const text = await readStoredText(cachePath(key));
   if (!text) return null;
   try {
     const parsed = JSON.parse(text) as ReferenceTemplate & { extractNote?: string };
@@ -4796,8 +4798,7 @@ export const extractReferenceTemplate = (
       console.warn("[exactCopy] 手本の効果音を型に入れられませんでした", error);
       return measured;
     });
-    await mkdir(CACHE_DIR, { recursive: true }).catch(() => undefined);
-    await writeFile(cachePath(key), JSON.stringify({ ...template, extractNote: raw.note }, null, 2)).catch(() => undefined);
+    await writeStoredText(cachePath(key), JSON.stringify({ ...template, extractNote: raw.note }, null, 2)).catch(() => undefined);
     return template;
   })().catch((error: unknown) => {
     console.warn("[referenceTemplate] 見た目の手本の型を読み取れませんでした", error);

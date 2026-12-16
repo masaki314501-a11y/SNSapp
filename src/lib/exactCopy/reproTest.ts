@@ -14,7 +14,7 @@ import { estimateOverlayBox, estimateTextWidthPx } from "@video/shared/textWrap"
 import { buildStandardVideoProps } from "@/lib/standardVideoProps";
 import { getServeUrl } from "@/lib/remotion/bundle";
 import { getBrowserInstance } from "@/lib/remotion/browser";
-import { REFERENCE_STORE_DIR } from "@/lib/referenceStore";
+import { REFERENCE_STORE_DIR, readStoredText, writeStoredText } from "@/lib/referenceStore";
 import { nearestCaptionColor } from "@/lib/editSteps/captionPalette";
 import { drawGrid, encodePng } from "@/lib/editSteps/gridImage";
 import type { StepState } from "@/lib/editSteps/logic";
@@ -1966,12 +1966,12 @@ const runTests = async (params: { template: ReferenceTemplate; file: StyleRefere
   const closingTime = closingTestTime(params.template, duration);
   const times = [...testTimes(duration), ...(closingTime !== null ? [closingTime] : [])];
   const textsFile = path.join(TESTS_DIR, `${referenceId}_文言_v${TEXTS_VERSION}.json`);
-  const savedTexts = await readFile(textsFile, "utf8").then((text) => textsParse.parse({ items: JSON.parse(text) }).items).catch(() => null);
+  const savedTexts = await readStoredText(textsFile).then((text) => text ?? Promise.reject(new Error("無し"))).then((text) => textsParse.parse({ items: JSON.parse(text) }).items).catch(() => null);
   let texts = savedTexts ?? (await readTexts(file, times));
   // 前に読んだ文言に最後の場面が無ければ、その1枚だけ読み足す
   if (savedTexts && closingTime !== null && !savedTexts.some((item) => Math.abs(item.seconds - closingTime) < 0.05))
     texts = [...savedTexts, ...(await readTexts(file, [closingTime]))];
-  if (texts !== savedTexts) await writeFile(textsFile, JSON.stringify(texts, null, 1));
+  if (texts !== savedTexts) await writeStoredText(textsFile, JSON.stringify(texts, null, 1));
   // 型に入れ物が無い、縦に積んだ箱(看護師の手本の札の付いた2つの箱と問題の番号)は、手本の画素から測って型に足す(2026-12-16 内藤さん「型に足りない場所を足す」)
   let start = params.template;
   const layout = start.kind === "none" ? stackedLayoutOf(texts) : null;
@@ -2096,6 +2096,6 @@ const runTests = async (params: { template: ReferenceTemplate; file: StyleRefere
     usage: await usageBetween(started, ended, { tag: `再現テスト_${referenceId}` }),
     template: best.template,
   };
-  await writeFile(path.join(folder, "結果.json"), JSON.stringify(result, null, 1));
+  await writeStoredText(path.join(folder, "結果.json"), JSON.stringify(result, null, 1));
   return result;
 };

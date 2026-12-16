@@ -1,0 +1,583 @@
+{
+ "version": 2,
+ "referenceId": "600322fd526c78ca531a85120b670e19",
+ "at": "2026-12-16T09:20:24.352Z",
+ "seconds": 72,
+ "status": "match",
+ "rounds": [
+  {
+   "test": 1,
+   "findings": [
+    {
+     "part": "タイトル1行目",
+     "what": "横の位置",
+     "reference": "中心83.8%",
+     "drawn": "中心83.2%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縦の位置",
+     "reference": "中心34.2%",
+     "drawn": "中心29.3%",
+     "result": "different"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の136%",
+     "drawn": "100%",
+     "result": "info",
+     "note": "測る誤差: 上下で色の変わる字(明るさの幅180)"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "幅",
+     "reference": "10.2%",
+     "drawn": "7.9%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の色",
+     "reference": "#F9FCFF",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.62",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.65)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縁の色",
+     "reference": "#1E1C3F",
+     "drawn": "#111023",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縁の太さ",
+     "reference": "7.5px",
+     "drawn": "7.5px",
+     "result": "info",
+     "note": "光と混ざるので合否に入れない"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "影(字の下の暗さ)",
+     "reference": "-22",
+     "drawn": "-22",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "重なり",
+     "reference": "手本の画面で見つからない",
+     "drawn": "重なりの良さ0.13(0.5以上で同じ字)",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.5に届かず、手本の字を見つけられない(一番良い書体で0.23)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "横の位置",
+     "reference": "中心19.9%",
+     "drawn": "中心20.9%",
+     "result": "different"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "縦の位置",
+     "reference": "中心63.5%",
+     "drawn": "中心58.2%",
+     "result": "different"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の150%",
+     "drawn": "100%",
+     "result": "info",
+     "note": "測る誤差: 上下で色の変わる字(明るさの幅220)"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "幅",
+     "reference": "13.7%",
+     "drawn": "9.5%",
+     "result": "info",
+     "note": "測る誤差: 上下で色の変わる字(明るさの幅220)"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "字の色",
+     "reference": "#FAFCFD",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.54",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.65)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "縁の色",
+     "reference": "#1C1A3D",
+     "drawn": "#0D0D12",
+     "result": "info",
+     "note": "測る誤差: 光のある字は、縁の色に光が混ざる"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "影(字の下の暗さ)",
+     "reference": "26",
+     "drawn": "-32",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトル",
+     "what": "消える時",
+     "reference": "4.1秒で消える",
+     "drawn": "4.3秒で消える",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "文言",
+     "reference": "選んだ場面に、ふつうの字幕が出ていない",
+     "drawn": "-",
+     "result": "info",
+     "note": "手本にふつうの字幕が無いので、字幕の見た目は手本で確かめられていない"
+    }
+   ],
+   "fixes": [
+    "タイトル1・3行目の書体 Noto Serif JP → Shippori Mincho(重なりの良さ 0.58 → 0.65)",
+    "タイトル1列目 横83.1%・上端15.9%・86px → 横83.8%・上端15.9%・117px",
+    "タイトル3列目 横20.8%・上端47.3%・106px → 横19.8%・上端47.2%・159px"
+   ],
+   "sheet": "/Users/naito/SNSapp/data/reference-templates/tests/600322fd526c78ca531a85120b670e19_0dec6d9a75b5/1回目_左が手本・中が再現・右が描いた物だけ.png"
+  },
+  {
+   "test": 2,
+   "findings": [
+    {
+     "part": "タイトル1行目",
+     "what": "横の位置",
+     "reference": "中心83.9%",
+     "drawn": "中心83.8%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縦の位置",
+     "reference": "中心34.1%",
+     "drawn": "中心34.2%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の104%",
+     "drawn": "100%",
+     "result": "different"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "幅",
+     "reference": "10.3%",
+     "drawn": "10.1%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の色",
+     "reference": "#FBFEFF",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.73",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.65)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縁の色",
+     "reference": "#19183D",
+     "drawn": "#101022",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縁の太さ",
+     "reference": "7.5px",
+     "drawn": "10.5px",
+     "result": "info",
+     "note": "光と混ざるので合否に入れない"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "影(字の下の暗さ)",
+     "reference": "-16",
+     "drawn": "-21",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "重なり",
+     "reference": "手本の画面で見つからない",
+     "drawn": "重なりの良さ0.13(0.5以上で同じ字)",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.5に届かず、手本の字を見つけられない(一番良い書体で0.23)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "横の位置",
+     "reference": "中心19.7%",
+     "drawn": "中心19.9%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "縦の位置",
+     "reference": "中心62.4%",
+     "drawn": "中心63.6%",
+     "result": "different"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の98%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "幅",
+     "reference": "13.5%",
+     "drawn": "13.6%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "字の色",
+     "reference": "#FBFDFF",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.62",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.65)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "縁の色",
+     "reference": "#141436",
+     "drawn": "#0E0E13",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "影(字の下の暗さ)",
+     "reference": "-18",
+     "drawn": "-30",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトル",
+     "what": "消える時",
+     "reference": "4.1秒で消える",
+     "drawn": "4.3秒で消える",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "文言",
+     "reference": "選んだ場面に、ふつうの字幕が出ていない",
+     "drawn": "-",
+     "result": "info",
+     "note": "手本にふつうの字幕が無いので、字幕の見た目は手本で確かめられていない"
+    },
+    {
+     "part": "置いた物",
+     "what": "画面の端からの余白",
+     "reference": "型の位置(手本どおり)",
+     "drawn": "「自由診療専門」縦34.2→34.2%・117→117px",
+     "result": "rule",
+     "note": "四方10%の線の内側に寄せる決まり(11/30)"
+    }
+   ],
+   "fixes": [
+    "タイトル1列目 横83.8%・上端15.9%・117px → 横83.8%・上端15.2%・121px",
+    "タイトル3列目 横19.8%・上端47.2%・159px → 横19.6%・上端46.5%・155px"
+   ],
+   "sheet": "/Users/naito/SNSapp/data/reference-templates/tests/600322fd526c78ca531a85120b670e19_0dec6d9a75b5/2回目_左が手本・中が再現・右が描いた物だけ.png"
+  },
+  {
+   "test": 3,
+   "findings": [
+    {
+     "part": "タイトル1行目",
+     "what": "横の位置",
+     "reference": "中心83.8%",
+     "drawn": "中心83.8%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縦の位置",
+     "reference": "中心34.1%",
+     "drawn": "中心34.1%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の100%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "幅",
+     "reference": "10.3%",
+     "drawn": "10.5%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の色",
+     "reference": "#FBFEFF",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.72",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.6699999999999999)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縁の色",
+     "reference": "#18173C",
+     "drawn": "#101022",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縁の太さ",
+     "reference": "7.5px",
+     "drawn": "10.5px",
+     "result": "info",
+     "note": "光と混ざるので合否に入れない"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "影(字の下の暗さ)",
+     "reference": "-16",
+     "drawn": "-21",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトル2行目",
+     "what": "重なり",
+     "reference": "手本の画面で見つからない",
+     "drawn": "重なりの良さ0.13(0.5以上で同じ字)",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.5に届かず、手本の字を見つけられない(一番良い書体で0.23)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "横の位置",
+     "reference": "中心19.8%",
+     "drawn": "中心19.7%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "縦の位置",
+     "reference": "中心62.5%",
+     "drawn": "中心62.4%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の101%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "幅",
+     "reference": "13.5%",
+     "drawn": "13.2%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "字の色",
+     "reference": "#FBFDFF",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.62",
+     "result": "rule",
+     "note": "使える書体を全部描き比べても重なりの良さが0.8に届かない(一番良い書体で0.6699999999999999)。一番近い書体で描く決まり(12/16)"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "縁の色",
+     "reference": "#141436",
+     "drawn": "#0E0E12",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル3行目",
+     "what": "影(字の下の暗さ)",
+     "reference": "-20",
+     "drawn": "-30",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトル",
+     "what": "消える時",
+     "reference": "4.1秒で消える",
+     "drawn": "4.3秒で消える",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "文言",
+     "reference": "選んだ場面に、ふつうの字幕が出ていない",
+     "drawn": "-",
+     "result": "info",
+     "note": "手本にふつうの字幕が無いので、字幕の見た目は手本で確かめられていない"
+    },
+    {
+     "part": "置いた物",
+     "what": "画面の端からの余白",
+     "reference": "型の位置(手本どおり)",
+     "drawn": "「自由診療専門」縦34.1→34.1%・121→121px",
+     "result": "rule",
+     "note": "四方10%の線の内側に寄せる決まり(11/30)"
+    }
+   ],
+   "fixes": [],
+   "sheet": "/Users/naito/SNSapp/data/reference-templates/tests/600322fd526c78ca531a85120b670e19_0dec6d9a75b5/3回目_左が手本・中が再現・右が描いた物だけ.png"
+  }
+ ],
+ "notInTemplate": [],
+ "usage": {
+  "calls": 0,
+  "yen": 0
+ },
+ "template": {
+  "name": "見た目の手本",
+  "referenceIds": [
+   "600322fd526c78ca531a85120b670e19"
+  ],
+  "kind": "none",
+  "face": {
+   "xPercent": 82,
+   "yPercent": 42,
+   "heightPercent": 25
+  },
+  "caption": {
+   "topPercent": 68,
+   "fromVertical": true,
+   "xPercent": 50,
+   "maxWidthPercent": 80,
+   "fontSize": "xlarge",
+   "fontFamily": "Noto Serif JP",
+   "style": "outline",
+   "textColor": "#FCFDFF",
+   "accentColor": "#000000"
+  },
+  "emphasisStyles": [
+   {
+    "role": "【その他】その他(手本では「審\n美」のような言葉)",
+    "fontFamily": "Noto Serif JP",
+    "textColor": "#FBFDFF",
+    "bandColor": null,
+    "strokeColor": "#1F1D3D",
+    "scale": 1.53
+   }
+  ],
+  "title": {
+   "align": "center",
+   "xPercent": 50,
+   "yPercent": 48.7,
+   "fontSizePx": 73,
+   "maxWidthPercent": 80,
+   "lineCount": 3,
+   "lines": [
+    {
+     "fontFamily": "Shippori Mincho",
+     "color": "#FCFDFE",
+     "glowColor": "#1F1E3D"
+    },
+    {
+     "fontFamily": "Noto Serif JP",
+     "color": "#140C09",
+     "strokeColor": "#FADFC2",
+     "strokeWidthPx": 20.5,
+     "sizeScale": 0.59
+    },
+    {
+     "fontFamily": "Shippori Mincho",
+     "color": "#FCFEFE",
+     "glowColor": "#191921",
+     "sizeScale": 2.47
+    }
+   ],
+   "wording": "右列に専門分野、中央列にスタンス、左列に名前を縦書きで配置",
+   "columns": [
+    {
+     "xPercent": 83.84,
+     "topPercent": 15.22,
+     "fontSizePx": 121
+    },
+    {
+     "xPercent": 48,
+     "topPercent": 28,
+     "fontSizePx": 86
+    },
+    {
+     "xPercent": 19.59,
+     "topPercent": 46.48,
+     "fontSizePx": 155
+    }
+   ],
+   "seconds": 4.25
+  }
+ }
+}

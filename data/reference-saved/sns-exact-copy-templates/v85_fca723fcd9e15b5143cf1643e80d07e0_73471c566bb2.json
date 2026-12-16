@@ -1,0 +1,218 @@
+{
+  "name": "見た目の手本",
+  "referenceIds": [
+    "fca723fcd9e15b5143cf1643e80d07e0"
+  ],
+  "kind": "compare",
+  "face": {
+    "xPercent": 50,
+    "yPercent": 32.5,
+    "heightPercent": 25
+  },
+  "caption": {
+    "topPercent": 48,
+    "bottomPercent": 51.6,
+    "xPercent": 49.8,
+    "maxWidthPercent": 82.1,
+    "fontSize": "xlarge",
+    "fontFamily": "M PLUS Rounded 1c",
+    "style": "outline",
+    "textColor": "#3EB7F6",
+    "accentColor": "#DCFCFA",
+    "variants": [
+      {
+        "textColor": "#FDFDFD",
+        "edgeColor": "#030203",
+        "fontFamily": "Noto Serif JP",
+        "examples": [
+          "発注までに時間がかかる",
+          "裏側は適応がある"
+        ]
+      }
+    ]
+  },
+  "emphasisStyles": [
+    {
+      "role": "【結論・決め台詞】結論・決め台詞(手本では「表側矯正」「ほぼ同じ」のような言葉)",
+      "fontFamily": "Noto Sans JP",
+      "textColor": "#FBFDFC",
+      "bandColor": null,
+      "strokeColor": "#0A5ED2",
+      "scale": 2,
+      "outerStroke": {
+        "color": "#F4F8F8",
+        "widthPx": 6.7
+      },
+      "sound": "exact:audio/exact-sfx/fca723fcd9e15b5143cf1643e80d07e0/cand01.wav"
+    },
+    {
+      "role": "【強み・おすすめ】強み・おすすめ(手本では「(フルリンガル)」「カウンセリングは\n無料実施中！」のような言葉)",
+      "fontFamily": "Noto Sans JP",
+      "textColor": "#CC2428",
+      "bandColor": null,
+      "strokeColor": "#F2EDD2",
+      "scale": 1.51
+    },
+    {
+      "role": "【強み・おすすめ】強み・おすすめ(手本では「完全オーダーメイド」のような言葉)",
+      "fontFamily": "Noto Sans JP",
+      "textColor": "#F8DC03",
+      "bandColor": null,
+      "strokeColor": "#292405",
+      "scale": 1.26,
+      "sound": "exact:audio/exact-sfx/fca723fcd9e15b5143cf1643e80d07e0/cand03.wav"
+    },
+    {
+      "role": "【強み・おすすめ】強み・おすすめ(手本では「しっかりと診断し」のような言葉)",
+      "fontFamily": "Noto Sans JP",
+      "textColor": "#39AFBF",
+      "bandColor": null,
+      "strokeColor": "#F4FCFC",
+      "scale": 1.11
+    },
+    {
+      "role": "【問いかけ・疑問】問いかけ・疑問(手本では「カウンセリングは\n無料ですか？」のような言葉)",
+      "fontFamily": "Noto Sans JP",
+      "textColor": "#010102",
+      "bandColor": null,
+      "strokeColor": "#FDFDFD",
+      "scale": 1.11,
+      "sound": "exact:audio/exact-sfx/fca723fcd9e15b5143cf1643e80d07e0/cand40.wav"
+    },
+    {
+      "role": "【問いかけ・疑問】問いかけ・疑問(手本では「どちらがおすすめ？」のような言葉)",
+      "fontFamily": "Noto Sans JP",
+      "textColor": "#FCFCFD",
+      "bandColor": null,
+      "strokeColor": "#252425",
+      "scale": 2
+    },
+    {
+      "role": "【結論・決め台詞】結論・決め台詞(手本では「裏側矯正」のような言葉)",
+      "fontFamily": "Noto Sans JP",
+      "textColor": "#1624BE",
+      "bandColor": null,
+      "strokeColor": "#FBFDFC",
+      "scale": 0.8
+    },
+    {
+      "role": "【その他】その他(手本の9.0・9.5秒などに出ていた見た目。AIの字幕の調べに出ず、画素の見回りで見つけた)",
+      "fontFamily": "M PLUS Rounded 1c",
+      "textColor": "#F7DD45",
+      "bandColor": null,
+      "strokeColor": "#382F15"
+    }
+  ],
+  "title": {
+    "align": "center",
+    "xPercent": 31,
+    "yPercent": 13,
+    "fontSizePx": 55,
+    "maxWidthPercent": 45.8,
+    "lineCount": 2,
+    "lines": [
+      {
+        "fontFamily": "Mochiy Pop One",
+        "color": "#CFDAE3",
+        "strokeColor": "#154C94",
+        "strokeWidthPx": 5.9,
+        "outerStroke": {
+          "color": "#CCD2D7",
+          "widthPx": 4.1
+        }
+      },
+      {
+        "fontFamily": "Noto Sans JP",
+        "color": "#DEDFDF",
+        "strokeColor": "#1B1B1C",
+        "strokeWidthPx": 5.3,
+        "sizeScale": 0.86
+      }
+    ],
+    "wording": "1行目にテーマ、2行目に問いかけ",
+    "intro": {
+      "seconds": 1.7,
+      "xPercent": 50,
+      "yPercent": 50,
+      "fontSizePx": 115
+    }
+  },
+  "compare": {
+    "row": {
+      "yPercent": 72.5,
+      "heightPercent": 25,
+      "leftPercent": 10,
+      "rightPercent": 90,
+      "gapPercent": 4
+    },
+    "shape": {
+      "borderColor": "#A7B8C4",
+      "borderWidthPx": 4,
+      "fillColor": "#FAFAFA",
+      "fillOpacity": 1,
+      "cornerRadiusPx": 0
+    },
+    "content": "image",
+    "name": {
+      "fontSizePx": 64,
+      "look": {
+        "fontFamily": "Noto Sans JP",
+        "color": "#020202",
+        "bandColor": "#F2F2F2"
+      },
+      "fromBottomPercent": 1.71875
+    },
+    "topic": {
+      "xPercent": 50,
+      "yPercent": 56,
+      "fontSizePx": 66,
+      "look": {
+        "fontFamily": "Noto Sans JP",
+        "color": "#020202",
+        "bandColor": "#FDFDFD"
+      }
+    },
+    "marker": {
+      "color": "#FB0101",
+      "strokeWidthPx": 10
+    }
+  },
+  "cta": {
+    "xPercent": 50,
+    "yPercent": 50,
+    "fontSizePx": 89,
+    "look": {
+      "fontFamily": "M PLUS Rounded 1c",
+      "color": "#3EB7F6",
+      "strokeColor": "#DDFCFA"
+    },
+    "seconds": 3,
+    "maxWidthPercent": 78
+  },
+  "emphasisShare": 0.52,
+  "sounds": [
+    {
+      "id": "exact:audio/exact-sfx/fca723fcd9e15b5143cf1643e80d07e0/cand01.wav",
+      "label": "手本で、【結論・決め台詞】結論・決め台詞(手本では「表側矯正」「ほぼ同じ」のような言葉)の強調が出た時の音(3.65秒)"
+    },
+    {
+      "id": "exact:audio/exact-sfx/fca723fcd9e15b5143cf1643e80d07e0/cand03.wav",
+      "label": "手本で、【強み・おすすめ】強み・おすすめ(手本では「完全オーダーメイド」のような言葉)の強調が出た時の音(8.25秒)"
+    },
+    {
+      "id": "exact:audio/exact-sfx/fca723fcd9e15b5143cf1643e80d07e0/cand40.wav",
+      "label": "手本で、【問いかけ・疑問】問いかけ・疑問(手本では「カウンセリングは\n無料ですか？」のような言葉)の強調が出た時の音(50.65秒)"
+    },
+    {
+      "id": "exact:audio/exact-sfx/fca723fcd9e15b5143cf1643e80d07e0/cand00.wav",
+      "label": "手本で、見出し・次の項目・写真が出るたびに毎回鳴らしていた音(1.7秒など)"
+    }
+  ],
+  "structureSound": "exact:audio/exact-sfx/fca723fcd9e15b5143cf1643e80d07e0/cand00.wav",
+  "bgm": {
+    "src": "audio/exact-sfx/fca723fcd9e15b5143cf1643e80d07e0/bgm.wav",
+    "volume": 1
+  },
+  "sfxPerTenSeconds": 2.3,
+  "extractNote": "タイトルの1行目と2行目で色と縁取りが異なるため、lines配列に分けて指定しました。頻出する水色文字(白縁)は要点の強調としてemphasisStylesに、白字黒縁を基本のcaptionとしています。比較カード上の白帯黒文字はcompare.topicとして抽出しました。"
+}

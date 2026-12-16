@@ -1,0 +1,2369 @@
+{
+ "version": 2,
+ "referenceId": "3472d28fb33d1e404b73e05ea03c53b4",
+ "at": "2026-12-16T11:58:56.925Z",
+ "seconds": 190,
+ "status": "match",
+ "rounds": [
+  {
+   "test": 1,
+   "findings": [
+    {
+     "part": "写真の入れ物",
+     "what": "中身",
+     "reference": "横22%・縦54%に写真",
+     "drawn": "用意した写真がある時だけ出す",
+     "result": "info",
+     "note": "用意した写真が無い時は何も出さない(12/16 内藤さん)"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "横の位置",
+     "reference": "中心49.9%",
+     "drawn": "中心35.6%",
+     "result": "different"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縦の位置",
+     "reference": "中心12.6%",
+     "drawn": "中心12.7%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の141%",
+     "drawn": "100%",
+     "result": "info",
+     "note": "測る誤差: 上下で色の変わる字(明るさの幅107)"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "幅",
+     "reference": "60.4%",
+     "drawn": "41.7%",
+     "result": "info",
+     "note": "測る誤差: 上下で色の変わる字(明るさの幅107)"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の色",
+     "reference": "#FBFB74",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.8",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縁の色",
+     "reference": "#141416",
+     "drawn": "#0C1012",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縁の太さ",
+     "reference": "6.5px",
+     "drawn": "6.5px",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "影(字の下の暗さ)",
+     "reference": "3",
+     "drawn": "0",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトル",
+     "what": "消える時",
+     "reference": "最後まで出ている",
+     "drawn": "最後まで出ている",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "行の分け方",
+     "reference": "3秒 手本1行・描いた1行 / 29.2秒 手本2行・描いた2行 / 35.8秒 手本1行・描いた1行 / 42.3秒 手本2行・描いた2行 / 62秒 手本2行・描いた2行 / 68.6秒 手本2行・描いた2行",
+     "drawn": "6場面のうち6場面が同じ行数",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "横の位置",
+     "reference": "中心69.4%",
+     "drawn": "中心68.2%",
+     "result": "different"
+    },
+    {
+     "part": "字幕",
+     "what": "縦の位置",
+     "reference": "中心60.4%",
+     "drawn": "中心62%",
+     "result": "different"
+    },
+    {
+     "part": "字幕",
+     "what": "字の大きさ",
+     "reference": "描いた字の103%",
+     "drawn": "100%",
+     "result": "different"
+    },
+    {
+     "part": "字幕",
+     "what": "幅",
+     "reference": "34.6%",
+     "drawn": "33.3%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の色",
+     "reference": "#2EB2C6",
+     "drawn": "#33B3C7",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.93",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "縁の色",
+     "reference": "#F7FFFF",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "縁の太さ",
+     "reference": "6.5px",
+     "drawn": "5.5px",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "影(字の下の暗さ)",
+     "reference": "-41",
+     "drawn": "-7",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトルの帯",
+     "what": "上の辺",
+     "reference": "9.4%",
+     "drawn": "9.4%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトルの帯",
+     "what": "下の辺",
+     "reference": "15.8%",
+     "drawn": "15.8%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1",
+     "what": "左の辺",
+     "reference": "7.6%",
+     "drawn": "7%",
+     "result": "different"
+    },
+    {
+     "part": "枠1",
+     "what": "右の辺",
+     "reference": "36%",
+     "drawn": "36.4%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1",
+     "what": "上の辺",
+     "reference": "17.5%",
+     "drawn": "17%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1",
+     "what": "下の辺",
+     "reference": "30.9%",
+     "drawn": "30.6%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2",
+     "what": "左の辺",
+     "reference": "7.6%",
+     "drawn": "7%",
+     "result": "different"
+    },
+    {
+     "part": "枠2",
+     "what": "右の辺",
+     "reference": "36%",
+     "drawn": "36.4%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2",
+     "what": "上の辺",
+     "reference": "32.4%",
+     "drawn": "32.1%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2",
+     "what": "下の辺",
+     "reference": "45.9%",
+     "drawn": "45.7%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3",
+     "what": "左の辺",
+     "reference": "7.6%",
+     "drawn": "7%",
+     "result": "different"
+    },
+    {
+     "part": "枠3",
+     "what": "右の辺",
+     "reference": "36.8%",
+     "drawn": "36.4%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3",
+     "what": "上の辺",
+     "reference": "47.4%",
+     "drawn": "47.2%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3",
+     "what": "下の辺",
+     "reference": "60.8%",
+     "drawn": "60.8%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4",
+     "what": "左の辺",
+     "reference": "7.6%",
+     "drawn": "7%",
+     "result": "different"
+    },
+    {
+     "part": "枠4",
+     "what": "右の辺",
+     "reference": "36.8%",
+     "drawn": "36.4%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4",
+     "what": "上の辺",
+     "reference": "62.3%",
+     "drawn": "62.3%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4",
+     "what": "下の辺",
+     "reference": "75.8%",
+     "drawn": "75.9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5",
+     "what": "左の辺",
+     "reference": "7.6%",
+     "drawn": "7%",
+     "result": "different"
+    },
+    {
+     "part": "枠5",
+     "what": "右の辺",
+     "reference": "36%",
+     "drawn": "36.4%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5",
+     "what": "上の辺",
+     "reference": "77.3%",
+     "drawn": "77.4%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5",
+     "what": "下の辺",
+     "reference": "90.8%",
+     "drawn": "91%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "横の位置",
+     "reference": "中心21.9%",
+     "drawn": "中心21.6%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "縦の位置",
+     "reference": "中心28.6%",
+     "drawn": "中心27.4%",
+     "result": "different"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "字の大きさ",
+     "reference": "描いた字の71%",
+     "drawn": "100%",
+     "result": "different"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "幅",
+     "reference": "6.5%",
+     "drawn": "8.9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "字の色",
+     "reference": "#000000",
+     "drawn": "#000000",
+     "result": "ok"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.88",
+     "result": "ok"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "横の位置",
+     "reference": "中心21.8%",
+     "drawn": "中心21.5%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "縦の位置",
+     "reference": "中心43.5%",
+     "drawn": "中心42.5%",
+     "result": "different"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "字の大きさ",
+     "reference": "描いた字の72%",
+     "drawn": "100%",
+     "result": "different"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "幅",
+     "reference": "6.5%",
+     "drawn": "8.7%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "字の色",
+     "reference": "#000000",
+     "drawn": "#000000",
+     "result": "ok"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.88",
+     "result": "ok"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "横の位置",
+     "reference": "中心21.8%",
+     "drawn": "中心21.5%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "縦の位置",
+     "reference": "中心58.5%",
+     "drawn": "中心57.6%",
+     "result": "different"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "字の大きさ",
+     "reference": "描いた字の73%",
+     "drawn": "100%",
+     "result": "different"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "幅",
+     "reference": "6.6%",
+     "drawn": "8.7%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "字の色",
+     "reference": "#000000",
+     "drawn": "#000000",
+     "result": "ok"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.87",
+     "result": "ok"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "横の位置",
+     "reference": "中心21.9%",
+     "drawn": "中心21.4%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "縦の位置",
+     "reference": "中心73.4%",
+     "drawn": "中心72.7%",
+     "result": "different"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "字の大きさ",
+     "reference": "描いた字の70%",
+     "drawn": "100%",
+     "result": "different"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "幅",
+     "reference": "6.1%",
+     "drawn": "8.6%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "字の色",
+     "reference": "#000000",
+     "drawn": "#000000",
+     "result": "ok"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.86",
+     "result": "ok"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "横の位置",
+     "reference": "中心22%",
+     "drawn": "中心21.8%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "縦の位置",
+     "reference": "中心88.4%",
+     "drawn": "中心87.8%",
+     "result": "different"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "字の大きさ",
+     "reference": "描いた字の71%",
+     "drawn": "100%",
+     "result": "different"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "幅",
+     "reference": "9.1%",
+     "drawn": "12.5%",
+     "result": "different"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "字の色",
+     "reference": "#000000",
+     "drawn": "#000000",
+     "result": "ok"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.85",
+     "result": "ok"
+    },
+    {
+     "part": "置いた物",
+     "what": "画面の端からの余白",
+     "reference": "型の位置(手本どおり)",
+     "drawn": "「歯の白さ別 印象解説」縦12.6→13.7%・49→49px / 「A4」縦27.2→25.7%・77→77px / 「A3」縦42.3→40.8%・77→77px / 「A2」縦57.4→55.9%・77→77px",
+     "result": "rule",
+     "note": "四方10%の線の内側に寄せる決まり(11/30)"
+    }
+   ],
+   "fixes": [
+    "タイトルの字の大きさ 70px → 69px",
+    "タイトルの位置 横35.6%・縦12.6% → 横49.9%・縦12.4%",
+    "字幕の字の大きさの倍率 1 → 1.03",
+    "字幕の幅の上限 45.9% → 46.6%",
+    "字幕の位置 横69.2%・上端55% → 横70.3%・上端53.5%",
+    "枠の並び 横21.7%・幅29.4%・縦17〜91% → 横21.8%・幅28.4%・縦17.5〜90.8%",
+    "枠の名前の大きさ 77px → 55px",
+    "枠の名前のずれ 横0%・縦0% → 横0.3%・縦0.9%",
+    "枠の名前の縁の色 #FFFFFF → #FFFFFF",
+    "枠の名前の縁の太さ なし → 4px"
+   ],
+   "sheet": "/Users/naito/SNSapp/data/reference-templates/tests/3472d28fb33d1e404b73e05ea03c53b4_12028d2f0a46/1回目_左が手本・中が再現・右が描いた物だけ.png"
+  },
+  {
+   "test": 2,
+   "findings": [
+    {
+     "part": "写真の入れ物",
+     "what": "中身",
+     "reference": "横22%・縦54%に写真",
+     "drawn": "用意した写真がある時だけ出す",
+     "result": "info",
+     "note": "用意した写真が無い時は何も出さない(12/16 内藤さん)"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "横の位置",
+     "reference": "中心50%",
+     "drawn": "中心50%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縦の位置",
+     "reference": "中心12.5%",
+     "drawn": "中心12.6%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の101%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "幅",
+     "reference": "60.4%",
+     "drawn": "58.7%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の色",
+     "reference": "#FBFB77",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.77",
+     "result": "different"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縁の色",
+     "reference": "#111316",
+     "drawn": "#0C1012",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縁の太さ",
+     "reference": "5.5px",
+     "drawn": "6.5px",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "影(字の下の暗さ)",
+     "reference": "7",
+     "drawn": "27",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトル",
+     "what": "消える時",
+     "reference": "最後まで出ている",
+     "drawn": "最後まで出ている",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "行の分け方",
+     "reference": "3秒 手本1行・描いた1行 / 29.2秒 手本2行・描いた2行 / 35.8秒 手本1行・描いた1行 / 42.3秒 手本2行・描いた2行 / 62秒 手本2行・描いた2行 / 68.6秒 手本2行・描いた2行",
+     "drawn": "6場面のうち6場面が同じ行数",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "横の位置",
+     "reference": "中心69.4%",
+     "drawn": "中心68.7%",
+     "result": "different"
+    },
+    {
+     "part": "字幕",
+     "what": "縦の位置",
+     "reference": "中心60.5%",
+     "drawn": "中心60.3%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の大きさ",
+     "reference": "描いた字の102%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "幅",
+     "reference": "35.5%",
+     "drawn": "34.4%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の色",
+     "reference": "#2EB2C6",
+     "drawn": "#33B3C7",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.93",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "縁の色",
+     "reference": "#F9FFFF",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "縁の太さ",
+     "reference": "6.5px",
+     "drawn": "5.5px",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "影(字の下の暗さ)",
+     "reference": "-44",
+     "drawn": "-8",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトルの帯",
+     "what": "上の辺",
+     "reference": "9.4%",
+     "drawn": "9.4%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトルの帯",
+     "what": "下の辺",
+     "reference": "15.8%",
+     "drawn": "15.8%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1",
+     "what": "左の辺",
+     "reference": "7.7%",
+     "drawn": "7.7%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1",
+     "what": "右の辺",
+     "reference": "36%",
+     "drawn": "36%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1",
+     "what": "上の辺",
+     "reference": "17.5%",
+     "drawn": "17.5%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1",
+     "what": "下の辺",
+     "reference": "29%",
+     "drawn": "30.9%",
+     "result": "different"
+    },
+    {
+     "part": "枠2",
+     "what": "左の辺",
+     "reference": "7.7%",
+     "drawn": "7.7%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2",
+     "what": "右の辺",
+     "reference": "36%",
+     "drawn": "36%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2",
+     "what": "上の辺",
+     "reference": "30.5%",
+     "drawn": "32.4%",
+     "result": "different"
+    },
+    {
+     "part": "枠2",
+     "what": "下の辺",
+     "reference": "45.9%",
+     "drawn": "45.9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3",
+     "what": "左の辺",
+     "reference": "7.7%",
+     "drawn": "7.7%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3",
+     "what": "右の辺",
+     "reference": "36.9%",
+     "drawn": "36%",
+     "result": "info",
+     "note": "測る誤差: ほかの枠の辺は合っている(枠は全部同じ横の所に並べる)"
+    },
+    {
+     "part": "枠3",
+     "what": "上の辺",
+     "reference": "47.4%",
+     "drawn": "47.4%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3",
+     "what": "下の辺",
+     "reference": "60.9%",
+     "drawn": "60.9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4",
+     "what": "左の辺",
+     "reference": "7.7%",
+     "drawn": "7.7%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4",
+     "what": "右の辺",
+     "reference": "36.9%",
+     "drawn": "36%",
+     "result": "info",
+     "note": "測る誤差: ほかの枠の辺は合っている(枠は全部同じ横の所に並べる)"
+    },
+    {
+     "part": "枠4",
+     "what": "上の辺",
+     "reference": "62.4%",
+     "drawn": "62.4%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4",
+     "what": "下の辺",
+     "reference": "75.8%",
+     "drawn": "75.8%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5",
+     "what": "左の辺",
+     "reference": "7.7%",
+     "drawn": "7.7%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5",
+     "what": "右の辺",
+     "reference": "36%",
+     "drawn": "36%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5",
+     "what": "上の辺",
+     "reference": "77.3%",
+     "drawn": "77.3%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5",
+     "what": "下の辺",
+     "reference": "90.8%",
+     "drawn": "90.8%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "横の位置",
+     "reference": "中心22%",
+     "drawn": "中心22.1%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "縦の位置",
+     "reference": "中心28.9%",
+     "drawn": "中心29.6%",
+     "result": "different"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "字の大きさ",
+     "reference": "描いた字の101%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "幅",
+     "reference": "9.3%",
+     "drawn": "9.1%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "字の色",
+     "reference": "#000000",
+     "drawn": "#000000",
+     "result": "ok"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.73",
+     "result": "different"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "横の位置",
+     "reference": "中心22%",
+     "drawn": "中心22.1%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "縦の位置",
+     "reference": "中心43.8%",
+     "drawn": "中心44.6%",
+     "result": "different"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "字の大きさ",
+     "reference": "描いた字の103%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "幅",
+     "reference": "9.6%",
+     "drawn": "9.1%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "字の色",
+     "reference": "#000000",
+     "drawn": "#000000",
+     "result": "ok"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.75",
+     "result": "different"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "横の位置",
+     "reference": "中心21.9%",
+     "drawn": "中心22.1%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "縦の位置",
+     "reference": "中心58.8%",
+     "drawn": "中心59.5%",
+     "result": "different"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "字の大きさ",
+     "reference": "描いた字の102%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "幅",
+     "reference": "9.3%",
+     "drawn": "9.1%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "字の色",
+     "reference": "#000000",
+     "drawn": "#000000",
+     "result": "ok"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.73",
+     "result": "different"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "横の位置",
+     "reference": "中心22.1%",
+     "drawn": "中心22.1%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "縦の位置",
+     "reference": "中心73.7%",
+     "drawn": "中心74.5%",
+     "result": "different"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "字の大きさ",
+     "reference": "描いた字の99%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "幅",
+     "reference": "8.9%",
+     "drawn": "9.1%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "字の色",
+     "reference": "#000000",
+     "drawn": "#000000",
+     "result": "ok"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.71",
+     "result": "different"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "横の位置",
+     "reference": "中心21.9%",
+     "drawn": "中心22.1%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "縦の位置",
+     "reference": "中心88.7%",
+     "drawn": "中心89.5%",
+     "result": "different"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "字の大きさ",
+     "reference": "描いた字の103%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "幅",
+     "reference": "12.2%",
+     "drawn": "11.9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "字の色",
+     "reference": "#000000",
+     "drawn": "#000000",
+     "result": "ok"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.77",
+     "result": "different"
+    },
+    {
+     "part": "置いた物",
+     "what": "画面の端からの余白",
+     "reference": "型の位置(手本どおり)",
+     "drawn": "「歯の白さ別 印象解説」縦12.4→13.5%・69→69px / 「A4」縦29.2→29%・55→54px / 「A3」縦44.2→43.6%・55→54px / 「A2」縦59.1→58.3%・55→54px",
+     "result": "rule",
+     "note": "四方10%の線の内側に寄せる決まり(11/30)"
+    }
+   ],
+   "fixes": [
+    "タイトル1行目の書体 Noto Sans JP → Noto Serif JP(重なりの良さ 0.77 → 0.8)",
+    "字幕の幅の上限 46.6% → 46.6%",
+    "字幕の位置 横70.3%・上端53.5% → 横71%・上端53.6%",
+    "枠の名前のずれ 横0.3%・縦0.9% → 横0.2%・縦0.2%",
+    "枠の名前の縁の色 #FFFFFF → #FFFFFF"
+   ],
+   "sheet": "/Users/naito/SNSapp/data/reference-templates/tests/3472d28fb33d1e404b73e05ea03c53b4_12028d2f0a46/2回目_左が手本・中が再現・右が描いた物だけ.png"
+  },
+  {
+   "test": 3,
+   "findings": [
+    {
+     "part": "写真の入れ物",
+     "what": "中身",
+     "reference": "横22%・縦54%に写真",
+     "drawn": "用意した写真がある時だけ出す",
+     "result": "info",
+     "note": "用意した写真が無い時は何も出さない(12/16 内藤さん)"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "横の位置",
+     "reference": "中心50%",
+     "drawn": "中心50%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縦の位置",
+     "reference": "中心12.5%",
+     "drawn": "中心12.6%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の100%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "幅",
+     "reference": "60.2%",
+     "drawn": "58.8%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の色",
+     "reference": "#FAF965",
+     "drawn": "#FAF96D",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.8",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縁の色",
+     "reference": "#1A1916",
+     "drawn": "#0C1012",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縁の太さ",
+     "reference": "6.5px",
+     "drawn": "6.5px",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "影(字の下の暗さ)",
+     "reference": "7",
+     "drawn": "16",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトル",
+     "what": "消える時",
+     "reference": "最後まで出ている",
+     "drawn": "最後まで出ている",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "行の分け方",
+     "reference": "3秒 手本1行・描いた1行 / 29.2秒 手本2行・描いた2行 / 35.8秒 手本1行・描いた1行 / 42.3秒 手本2行・描いた2行 / 62秒 手本2行・描いた2行 / 68.6秒 手本2行・描いた2行",
+     "drawn": "6場面のうち6場面が同じ行数",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "横の位置",
+     "reference": "中心69.4%",
+     "drawn": "中心69.1%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "縦の位置",
+     "reference": "中心60.5%",
+     "drawn": "中心60.4%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の大きさ",
+     "reference": "描いた字の101%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "幅",
+     "reference": "35.5%",
+     "drawn": "35%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の色",
+     "reference": "#2EB2C6",
+     "drawn": "#33B3C7",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.93",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "縁の色",
+     "reference": "#F7FFFF",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "縁の太さ",
+     "reference": "6.5px",
+     "drawn": "5.5px",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "影(字の下の暗さ)",
+     "reference": "-44",
+     "drawn": "-8",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトルの帯",
+     "what": "上の辺",
+     "reference": "9.4%",
+     "drawn": "9.4%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトルの帯",
+     "what": "下の辺",
+     "reference": "15.8%",
+     "drawn": "15.8%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1",
+     "what": "左の辺",
+     "reference": "7.7%",
+     "drawn": "7.7%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1",
+     "what": "右の辺",
+     "reference": "36%",
+     "drawn": "36%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1",
+     "what": "上の辺",
+     "reference": "17.5%",
+     "drawn": "17.5%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1",
+     "what": "下の辺",
+     "reference": "31.1%",
+     "drawn": "30.9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2",
+     "what": "左の辺",
+     "reference": "7.7%",
+     "drawn": "7.7%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2",
+     "what": "右の辺",
+     "reference": "36%",
+     "drawn": "36%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2",
+     "what": "上の辺",
+     "reference": "32.6%",
+     "drawn": "32.4%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2",
+     "what": "下の辺",
+     "reference": "45.9%",
+     "drawn": "45.9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3",
+     "what": "左の辺",
+     "reference": "7.7%",
+     "drawn": "7.7%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3",
+     "what": "右の辺",
+     "reference": "36.9%",
+     "drawn": "36%",
+     "result": "info",
+     "note": "測る誤差: ほかの枠の辺は合っている(枠は全部同じ横の所に並べる)"
+    },
+    {
+     "part": "枠3",
+     "what": "上の辺",
+     "reference": "47.4%",
+     "drawn": "47.4%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3",
+     "what": "下の辺",
+     "reference": "60.9%",
+     "drawn": "60.9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4",
+     "what": "左の辺",
+     "reference": "7.7%",
+     "drawn": "7.7%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4",
+     "what": "右の辺",
+     "reference": "36.9%",
+     "drawn": "36%",
+     "result": "info",
+     "note": "測る誤差: ほかの枠の辺は合っている(枠は全部同じ横の所に並べる)"
+    },
+    {
+     "part": "枠4",
+     "what": "上の辺",
+     "reference": "62.4%",
+     "drawn": "62.4%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4",
+     "what": "下の辺",
+     "reference": "75.8%",
+     "drawn": "75.8%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5",
+     "what": "左の辺",
+     "reference": "7.7%",
+     "drawn": "7.7%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5",
+     "what": "右の辺",
+     "reference": "36%",
+     "drawn": "36%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5",
+     "what": "上の辺",
+     "reference": "77.3%",
+     "drawn": "77.3%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5",
+     "what": "下の辺",
+     "reference": "90.8%",
+     "drawn": "90.8%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "横の位置",
+     "reference": "中心22%",
+     "drawn": "中心21.9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "縦の位置",
+     "reference": "中心28.7%",
+     "drawn": "中心28.6%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "幅",
+     "reference": "6.3%",
+     "drawn": "6.3%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "字の色",
+     "reference": "#000000",
+     "drawn": "#000000",
+     "result": "ok"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.8",
+     "result": "ok"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "横の位置",
+     "reference": "中心21.9%",
+     "drawn": "中心21.9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "縦の位置",
+     "reference": "中心43.5%",
+     "drawn": "中心43.5%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "字の大きさ",
+     "reference": "描いた字の101%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "幅",
+     "reference": "6.4%",
+     "drawn": "6.2%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "字の色",
+     "reference": "#000000",
+     "drawn": "#000000",
+     "result": "ok"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.82",
+     "result": "ok"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "横の位置",
+     "reference": "中心21.9%",
+     "drawn": "中心21.9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "縦の位置",
+     "reference": "中心58.5%",
+     "drawn": "中心58.5%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "字の大きさ",
+     "reference": "描いた字の98%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "幅",
+     "reference": "6.2%",
+     "drawn": "6.2%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "字の色",
+     "reference": "#000000",
+     "drawn": "#000000",
+     "result": "ok"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.81",
+     "result": "ok"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "横の位置",
+     "reference": "中心21.9%",
+     "drawn": "中心21.9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "縦の位置",
+     "reference": "中心73.4%",
+     "drawn": "中心73.5%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "字の大きさ",
+     "reference": "描いた字の96%",
+     "drawn": "100%",
+     "result": "different"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "幅",
+     "reference": "6%",
+     "drawn": "6.1%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "字の色",
+     "reference": "#000000",
+     "drawn": "#000000",
+     "result": "ok"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.83",
+     "result": "ok"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "横の位置",
+     "reference": "中心22%",
+     "drawn": "中心22.1%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "縦の位置",
+     "reference": "中心88.4%",
+     "drawn": "中心88.5%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "字の大きさ",
+     "reference": "描いた字の100%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "幅",
+     "reference": "9.2%",
+     "drawn": "9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "字の色",
+     "reference": "#000000",
+     "drawn": "#000000",
+     "result": "ok"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.8",
+     "result": "ok"
+    },
+    {
+     "part": "置いた物",
+     "what": "画面の端からの余白",
+     "reference": "型の位置(手本どおり)",
+     "drawn": "「歯の白さ別 印象解説」縦12.4→13.5%・69→69px / 「A4」縦28.4→27.2%・55→55px / 「A3」縦43.4→42.1%・55→55px / 「A2」縦58.4→57.1%・55→55px",
+     "result": "rule",
+     "note": "四方10%の線の内側に寄せる決まり(11/30)"
+    }
+   ],
+   "fixes": [
+    "字幕の幅の上限 46.6% → 46.7%",
+    "枠の名前の枠ごとの大きさ 1・1・1・1・1 → 0.97・1・1・0.96・1",
+    "枠の名前の縁の色 #FFFFFF → #FFFFFF"
+   ],
+   "sheet": "/Users/naito/SNSapp/data/reference-templates/tests/3472d28fb33d1e404b73e05ea03c53b4_12028d2f0a46/3回目_左が手本・中が再現・右が描いた物だけ.png"
+  },
+  {
+   "test": 4,
+   "findings": [
+    {
+     "part": "写真の入れ物",
+     "what": "中身",
+     "reference": "横22%・縦54%に写真",
+     "drawn": "用意した写真がある時だけ出す",
+     "result": "info",
+     "note": "用意した写真が無い時は何も出さない(12/16 内藤さん)"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "横の位置",
+     "reference": "中心50%",
+     "drawn": "中心50%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縦の位置",
+     "reference": "中心12.5%",
+     "drawn": "中心12.6%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の大きさ",
+     "reference": "描いた字の100%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "幅",
+     "reference": "60.2%",
+     "drawn": "58.8%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の色",
+     "reference": "#FAF965",
+     "drawn": "#FAF96D",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.8",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縁の色",
+     "reference": "#1A1916",
+     "drawn": "#0C1012",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "縁の太さ",
+     "reference": "6.5px",
+     "drawn": "6.5px",
+     "result": "ok"
+    },
+    {
+     "part": "タイトル1行目",
+     "what": "影(字の下の暗さ)",
+     "reference": "7",
+     "drawn": "16",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトル",
+     "what": "消える時",
+     "reference": "最後まで出ている",
+     "drawn": "最後まで出ている",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "行の分け方",
+     "reference": "3秒 手本1行・描いた1行 / 29.2秒 手本2行・描いた2行 / 35.8秒 手本1行・描いた1行 / 42.3秒 手本2行・描いた2行 / 62秒 手本2行・描いた2行 / 68.6秒 手本2行・描いた2行",
+     "drawn": "6場面のうち6場面が同じ行数",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "横の位置",
+     "reference": "中心69.4%",
+     "drawn": "中心69.2%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "縦の位置",
+     "reference": "中心60.5%",
+     "drawn": "中心60.5%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の大きさ",
+     "reference": "描いた字の101%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "幅",
+     "reference": "35.5%",
+     "drawn": "35%",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の色",
+     "reference": "#2EB2C6",
+     "drawn": "#33B3C7",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.93",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "縁の色",
+     "reference": "#F7FFFF",
+     "drawn": "#FFFFFF",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "縁の太さ",
+     "reference": "6.5px",
+     "drawn": "5.5px",
+     "result": "ok"
+    },
+    {
+     "part": "字幕",
+     "what": "影(字の下の暗さ)",
+     "reference": "-39",
+     "drawn": "-8",
+     "result": "info",
+     "note": "影はパターン1・2の決まりで決める"
+    },
+    {
+     "part": "タイトルの帯",
+     "what": "上の辺",
+     "reference": "9.4%",
+     "drawn": "9.4%",
+     "result": "ok"
+    },
+    {
+     "part": "タイトルの帯",
+     "what": "下の辺",
+     "reference": "15.8%",
+     "drawn": "15.8%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1",
+     "what": "左の辺",
+     "reference": "7.7%",
+     "drawn": "7.7%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1",
+     "what": "右の辺",
+     "reference": "36%",
+     "drawn": "36%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1",
+     "what": "上の辺",
+     "reference": "17.5%",
+     "drawn": "17.5%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1",
+     "what": "下の辺",
+     "reference": "31.1%",
+     "drawn": "30.9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2",
+     "what": "左の辺",
+     "reference": "7.7%",
+     "drawn": "7.7%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2",
+     "what": "右の辺",
+     "reference": "36%",
+     "drawn": "36%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2",
+     "what": "上の辺",
+     "reference": "32.6%",
+     "drawn": "32.4%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2",
+     "what": "下の辺",
+     "reference": "45.9%",
+     "drawn": "45.9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3",
+     "what": "左の辺",
+     "reference": "7.7%",
+     "drawn": "7.7%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3",
+     "what": "右の辺",
+     "reference": "36.9%",
+     "drawn": "36%",
+     "result": "info",
+     "note": "測る誤差: ほかの枠の辺は合っている(枠は全部同じ横の所に並べる)"
+    },
+    {
+     "part": "枠3",
+     "what": "上の辺",
+     "reference": "47.4%",
+     "drawn": "47.4%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3",
+     "what": "下の辺",
+     "reference": "60.9%",
+     "drawn": "60.9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4",
+     "what": "左の辺",
+     "reference": "7.7%",
+     "drawn": "7.7%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4",
+     "what": "右の辺",
+     "reference": "36.9%",
+     "drawn": "36%",
+     "result": "info",
+     "note": "測る誤差: ほかの枠の辺は合っている(枠は全部同じ横の所に並べる)"
+    },
+    {
+     "part": "枠4",
+     "what": "上の辺",
+     "reference": "62.4%",
+     "drawn": "62.4%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4",
+     "what": "下の辺",
+     "reference": "75.8%",
+     "drawn": "75.8%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5",
+     "what": "左の辺",
+     "reference": "7.7%",
+     "drawn": "7.7%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5",
+     "what": "右の辺",
+     "reference": "36%",
+     "drawn": "36%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5",
+     "what": "上の辺",
+     "reference": "77.3%",
+     "drawn": "77.3%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5",
+     "what": "下の辺",
+     "reference": "90.8%",
+     "drawn": "90.8%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "横の位置",
+     "reference": "中心21.9%",
+     "drawn": "中心21.9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "縦の位置",
+     "reference": "中心28.6%",
+     "drawn": "中心28.6%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "幅",
+     "reference": "6.6%",
+     "drawn": "6.1%",
+     "result": "ok"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "字の色",
+     "reference": "#000000",
+     "drawn": "#000000",
+     "result": "ok"
+    },
+    {
+     "part": "枠1の名前",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.8",
+     "result": "ok"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "横の位置",
+     "reference": "中心21.9%",
+     "drawn": "中心21.9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "縦の位置",
+     "reference": "中心43.5%",
+     "drawn": "中心43.5%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "字の大きさ",
+     "reference": "描いた字の101%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "幅",
+     "reference": "6.4%",
+     "drawn": "6.2%",
+     "result": "ok"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "字の色",
+     "reference": "#000000",
+     "drawn": "#000000",
+     "result": "ok"
+    },
+    {
+     "part": "枠2の名前",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.82",
+     "result": "ok"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "横の位置",
+     "reference": "中心21.9%",
+     "drawn": "中心21.9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "縦の位置",
+     "reference": "中心58.5%",
+     "drawn": "中心58.5%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "字の大きさ",
+     "reference": "描いた字の98%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "幅",
+     "reference": "6.2%",
+     "drawn": "6.2%",
+     "result": "ok"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "字の色",
+     "reference": "#000000",
+     "drawn": "#000000",
+     "result": "ok"
+    },
+    {
+     "part": "枠3の名前",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.81",
+     "result": "ok"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "横の位置",
+     "reference": "中心21.9%",
+     "drawn": "中心21.9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "縦の位置",
+     "reference": "中心73.4%",
+     "drawn": "中心73.5%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "字の大きさ",
+     "reference": "描いた字の99%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "幅",
+     "reference": "5.9%",
+     "drawn": "5.9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "字の色",
+     "reference": "#000000",
+     "drawn": "#000000",
+     "result": "ok"
+    },
+    {
+     "part": "枠4の名前",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.82",
+     "result": "ok"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "横の位置",
+     "reference": "中心22%",
+     "drawn": "中心22.1%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "縦の位置",
+     "reference": "中心88.4%",
+     "drawn": "中心88.5%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "字の大きさ",
+     "reference": "描いた字の100%",
+     "drawn": "100%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "幅",
+     "reference": "9.2%",
+     "drawn": "9%",
+     "result": "ok"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "字の色",
+     "reference": "#000000",
+     "drawn": "#000000",
+     "result": "ok"
+    },
+    {
+     "part": "枠5の名前",
+     "what": "字の形(書体)",
+     "reference": "重なりの良さ0.8以上",
+     "drawn": "0.8",
+     "result": "ok"
+    },
+    {
+     "part": "置いた物",
+     "what": "画面の端からの余白",
+     "reference": "型の位置(手本どおり)",
+     "drawn": "「歯の白さ別 印象解説」縦12.4→13.5%・69→69px / 「A4」縦28.5→27.2%・53→53px / 「A3」縦43.4→42.1%・55→55px / 「A2」縦58.4→57.1%・55→55px",
+     "result": "rule",
+     "note": "四方10%の線の内側に寄せる決まり(11/30)"
+    }
+   ],
+   "fixes": [],
+   "sheet": "/Users/naito/SNSapp/data/reference-templates/tests/3472d28fb33d1e404b73e05ea03c53b4_12028d2f0a46/4回目_左が手本・中が再現・右が描いた物だけ.png"
+  }
+ ],
+ "notInTemplate": [],
+ "usage": {
+  "calls": 0,
+  "yen": 0
+ },
+ "template": {
+  "name": "見た目の手本",
+  "referenceIds": [
+   "3472d28fb33d1e404b73e05ea03c53b4"
+  ],
+  "kind": "ranking",
+  "face": {
+   "xPercent": 65,
+   "yPercent": 35,
+   "heightPercent": 20
+  },
+  "caption": {
+   "topPercent": 53.7,
+   "bottomPercent": 62.7,
+   "xPercent": 71.31,
+   "maxWidthPercent": 46.7,
+   "fontSize": "large",
+   "fontFamily": "Noto Sans JP",
+   "style": "outline",
+   "textColor": "#33B1C3",
+   "accentColor": "#E8F7F9",
+   "variants": [
+    {
+     "textColor": "#F73F42",
+     "edgeColor": "#F6F6F5",
+     "fontFamily": "Noto Sans JP",
+     "examples": [
+      "ラミネートベニア",
+      "白の中に黄色が入っている"
+     ]
+    },
+    {
+     "textColor": "#F8FCFB",
+     "edgeColor": "#0D5CC6",
+     "fontFamily": "Noto Sans JP",
+     "examples": [
+      "A3はめっちゃ平均",
+      "やりすぎ感が出ない白さ"
+     ]
+    }
+   ],
+   "accentWords": {
+    "color": "#FE3E42",
+    "when": "対比する言葉や強調したい部分"
+   },
+   "sizeScale": 1.05
+  },
+  "emphasisStyles": [
+   {
+    "role": "【結論・決め台詞】結論・決め台詞(手本では「治療した感が\n出てしまう」「若干濃い」のような言葉)",
+    "fontFamily": "Noto Serif JP",
+    "textColor": "#FAFDFE",
+    "bandColor": null,
+    "strokeColor": "#010202",
+    "scale": 1.43,
+    "sound": "exact:audio/exact-sfx/3472d28fb33d1e404b73e05ea03c53b4/cand03.wav"
+   },
+   {
+    "role": "【数字・金額・期間】数字・金額・期間(手本では「ほとんど\n黄色0」のような言葉)",
+    "fontFamily": "Noto Sans JP",
+    "textColor": "#D12325",
+    "bandColor": null,
+    "strokeColor": "#F2ECD5",
+    "scale": 0.8,
+    "sound": "exact:audio/exact-sfx/3472d28fb33d1e404b73e05ea03c53b4/cand18.wav"
+   },
+   {
+    "role": "【強み・おすすめ】強み・おすすめ(手本では「清潔感のある\n白さ」のような言葉)",
+    "fontFamily": "Noto Serif JP",
+    "textColor": "#F9FDFE",
+    "bandColor": null,
+    "glowColor": "#3B76D0",
+    "scale": 1.2,
+    "sound": "exact:audio/exact-sfx/3472d28fb33d1e404b73e05ea03c53b4/cand09.wav"
+   },
+   {
+    "role": "【その他】その他(手本の43.0・43.5・44.0秒などに出ていた見た目。AIの字幕の調べに出ず、画素の見回りで見つけた)",
+    "fontFamily": "Noto Sans JP",
+    "textColor": "#2438D4",
+    "bandColor": null,
+    "strokeColor": "#EDEBD4"
+   },
+   {
+    "role": "【その他】その他(手本の72.5・73.0・73.5秒などに出ていた見た目。AIの字幕の調べに出ず、画素の見回りで見つけた)",
+    "fontFamily": "Noto Sans JP",
+    "textColor": "#E6A961",
+    "bandColor": null,
+    "strokeColor": "#FCF5E4"
+   }
+  ],
+  "title": {
+   "align": "center",
+   "xPercent": 49.88,
+   "yPercent": 12.44,
+   "fontSizePx": 69,
+   "maxWidthPercent": 63.4,
+   "lineCount": 1,
+   "lines": [
+    {
+     "fontFamily": "Noto Serif JP",
+     "color": "#FCFCFC",
+     "strokeColor": "#0C1012",
+     "strokeWidthPx": 5.8,
+     "parts": [
+      {
+       "role": "強調の言葉",
+       "color": "#FAF96D",
+       "strokeColor": "#0C1012"
+      }
+     ]
+    }
+   ],
+   "wording": "○○別 ○○解説",
+   "band": {
+    "color": "#38A1C4",
+    "topPercent": 9.4,
+    "heightPercent": 6.4,
+    "opacity": 1
+   }
+  },
+  "frames": {
+   "xPercent": 21.84,
+   "widthPercent": 28.38,
+   "topPercent": 17.47,
+   "bottomPercent": 90.79,
+   "gapPercent": 1.5,
+   "maxHeightPercent": 13.46,
+   "defaultCount": 5,
+   "shape": {
+    "borderColor": "#020202",
+    "borderWidthPx": 6,
+    "fillColor": "#A0CDD1",
+    "fillOpacity": 1,
+    "cornerRadiusPx": 25
+   },
+   "number": {
+    "format": "{n}位",
+    "fontSizePx": 24,
+    "looks": [
+     {
+      "fontFamily": "Noto Sans JP",
+      "color": "#F9FDFF"
+     }
+    ],
+    "hidden": true
+   },
+   "content": "image",
+   "label": {
+    "fontSizePx": 55,
+    "look": {
+     "fontFamily": "Noto Sans JP",
+     "color": "#000000",
+     "strokeColor": "#FFFFFF",
+     "glowColor": "#000000",
+     "strokeWidthPx": 4
+    },
+    "position": "bottom",
+    "fromStart": true,
+    "measuredSize": true,
+    "dxPercent": 0.18,
+    "dyPercent": 0.16,
+    "scales": [
+     0.97,
+     1,
+     1,
+     0.96,
+     1
+    ]
+   },
+   "popup": {
+    "xPercent": 70,
+    "yPercent": 74,
+    "widthPercent": 35,
+    "heightPercent": 18,
+    "seconds": 4.9,
+    "name": {
+     "fontSizePx": 73,
+     "look": {
+      "fontFamily": "Noto Sans JP",
+      "color": "#000101",
+      "strokeColor": "#FDFEFE"
+     },
+     "yPercent": 80
+    }
+   },
+   "placeholder": {
+    "src": "data:image/png;base64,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",
+    "top": 0.08,
+    "bottom": 0.68,
+    "inset": 0.1
+   }
+  },
+  "emphasisShare": 0.41,
+  "sounds": [
+   {
+    "id": "exact:audio/exact-sfx/3472d28fb33d1e404b73e05ea03c53b4/cand03.wav",
+    "label": "手本で、【結論・決め台詞】結論・決め台詞(手本では「治療した感が\n出てしまう」「若干濃い」のような言葉)の強調が出た時の音(6.55秒)"
+   },
+   {
+    "id": "exact:audio/exact-sfx/3472d28fb33d1e404b73e05ea03c53b4/cand18.wav",
+    "label": "手本で、【数字・金額・期間】数字・金額・期間(手本では「ほとんど\n黄色0」のような言葉)の強調が出た時の音(53.35秒)"
+   },
+   {
+    "id": "exact:audio/exact-sfx/3472d28fb33d1e404b73e05ea03c53b4/cand09.wav",
+    "label": "手本で、【強み・おすすめ】強み・おすすめ(手本では「清潔感のある\n白さ」のような言葉)の強調が出た時の音(34.6秒)"
+   },
+   {
+    "id": "exact:audio/exact-sfx/3472d28fb33d1e404b73e05ea03c53b4/cand02.wav",
+    "label": "手本で、見出し・次の項目・写真が出るたびに毎回鳴らしていた音(1.8秒など)"
+   }
+  ],
+  "structureSound": "exact:audio/exact-sfx/3472d28fb33d1e404b73e05ea03c53b4/cand02.wav",
+  "bgm": {
+   "src": "audio/exact-sfx/3472d28fb33d1e404b73e05ea03c53b4/bgm.wav",
+   "volume": 1
+  },
+  "sfxPerTenSeconds": 2.1,
+  "photo": {
+   "xPercent": 22,
+   "yPercent": 54,
+   "widthPercent": 36,
+   "heightPercent": 20
+  }
+ }
+}

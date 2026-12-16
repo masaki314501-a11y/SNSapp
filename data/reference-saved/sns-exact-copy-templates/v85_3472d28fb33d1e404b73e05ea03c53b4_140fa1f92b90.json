@@ -1,0 +1,191 @@
+{
+  "name": "見た目の手本",
+  "referenceIds": [
+    "3472d28fb33d1e404b73e05ea03c53b4"
+  ],
+  "kind": "ranking",
+  "face": {
+    "xPercent": 65,
+    "yPercent": 35,
+    "heightPercent": 20
+  },
+  "caption": {
+    "topPercent": 55,
+    "bottomPercent": 64,
+    "xPercent": 69.2,
+    "maxWidthPercent": 45.9,
+    "fontSize": "large",
+    "fontFamily": "Noto Sans JP",
+    "style": "outline",
+    "textColor": "#33B1C3",
+    "accentColor": "#E8F7F9",
+    "variants": [
+      {
+        "textColor": "#F73F42",
+        "edgeColor": "#F6F6F5",
+        "fontFamily": "Noto Sans JP",
+        "examples": [
+          "ラミネートベニア",
+          "白の中に黄色が入っている"
+        ]
+      },
+      {
+        "textColor": "#F8FCFB",
+        "edgeColor": "#0D5CC6",
+        "fontFamily": "Noto Sans JP",
+        "examples": [
+          "A3はめっちゃ平均",
+          "やりすぎ感が出ない白さ"
+        ]
+      }
+    ],
+    "accentWords": {
+      "color": "#FE3E42",
+      "when": "対比する言葉や強調したい部分"
+    }
+  },
+  "emphasisStyles": [
+    {
+      "role": "【結論・決め台詞】結論・決め台詞(手本では「治療した感が\n出てしまう」「若干濃い」のような言葉)",
+      "fontFamily": "Noto Serif JP",
+      "textColor": "#FAFDFE",
+      "bandColor": null,
+      "strokeColor": "#010202",
+      "scale": 1.43,
+      "sound": "exact:audio/exact-sfx/3472d28fb33d1e404b73e05ea03c53b4/cand03.wav"
+    },
+    {
+      "role": "【数字・金額・期間】数字・金額・期間(手本では「ほとんど\n黄色0」のような言葉)",
+      "fontFamily": "Noto Sans JP",
+      "textColor": "#D12325",
+      "bandColor": null,
+      "strokeColor": "#F2ECD5",
+      "scale": 0.8,
+      "sound": "exact:audio/exact-sfx/3472d28fb33d1e404b73e05ea03c53b4/cand18.wav"
+    },
+    {
+      "role": "【強み・おすすめ】強み・おすすめ(手本では「清潔感のある\n白さ」のような言葉)",
+      "fontFamily": "Noto Serif JP",
+      "textColor": "#F9FDFE",
+      "bandColor": null,
+      "glowColor": "#3B76D0",
+      "scale": 1.2,
+      "sound": "exact:audio/exact-sfx/3472d28fb33d1e404b73e05ea03c53b4/cand09.wav"
+    },
+    {
+      "role": "【その他】その他(手本の43.0・43.5・44.0秒などに出ていた見た目。AIの字幕の調べに出ず、画素の見回りで見つけた)",
+      "fontFamily": "Noto Sans JP",
+      "textColor": "#2438D4",
+      "bandColor": null,
+      "strokeColor": "#EDEBD4"
+    },
+    {
+      "role": "【その他】その他(手本の72.5・73.0・73.5秒などに出ていた見た目。AIの字幕の調べに出ず、画素の見回りで見つけた)",
+      "fontFamily": "Noto Sans JP",
+      "textColor": "#E6A961",
+      "bandColor": null,
+      "strokeColor": "#FCF5E4"
+    }
+  ],
+  "title": {
+    "align": "center",
+    "xPercent": 35.6,
+    "yPercent": 12.6,
+    "fontSizePx": 70,
+    "maxWidthPercent": 33.6,
+    "lineCount": 1,
+    "lines": [
+      {
+        "fontFamily": "Noto Sans JP",
+        "color": "#FDFDFD",
+        "strokeColor": "#0C1012",
+        "strokeWidthPx": 5.8
+      }
+    ],
+    "wording": "○○別 ○○解説",
+    "band": {
+      "color": "#38A1C4",
+      "topPercent": 9.4,
+      "heightPercent": 6.4,
+      "opacity": 1
+    }
+  },
+  "frames": {
+    "xPercent": 21.7,
+    "widthPercent": 29.4,
+    "topPercent": 17,
+    "bottomPercent": 91,
+    "gapPercent": 1.5,
+    "maxHeightPercent": 13.6,
+    "defaultCount": 5,
+    "shape": {
+      "borderColor": "#020202",
+      "borderWidthPx": 6,
+      "fillColor": "#DEBD98",
+      "fillOpacity": 1,
+      "cornerRadiusPx": 25
+    },
+    "number": {
+      "format": "{n}位",
+      "fontSizePx": 24,
+      "looks": [
+        {
+          "fontFamily": "Noto Sans JP",
+          "color": "#F9FDFF"
+        }
+      ]
+    },
+    "content": "image",
+    "label": {
+      "fontSizePx": 77,
+      "look": {
+        "fontFamily": "Noto Sans JP",
+        "color": "#000000",
+        "strokeColor": "#FFFFFF",
+        "glowColor": "#000000"
+      }
+    },
+    "popup": {
+      "xPercent": 70,
+      "yPercent": 74,
+      "widthPercent": 35,
+      "heightPercent": 18,
+      "seconds": 4.9,
+      "name": {
+        "fontSizePx": 73,
+        "look": {
+          "fontFamily": "Noto Sans JP",
+          "color": "#000101",
+          "strokeColor": "#FDFEFE"
+        },
+        "yPercent": 80
+      }
+    }
+  },
+  "emphasisShare": 0.41,
+  "sounds": [
+    {
+      "id": "exact:audio/exact-sfx/3472d28fb33d1e404b73e05ea03c53b4/cand03.wav",
+      "label": "手本で、【結論・決め台詞】結論・決め台詞(手本では「治療した感が\n出てしまう」「若干濃い」のような言葉)の強調が出た時の音(6.55秒)"
+    },
+    {
+      "id": "exact:audio/exact-sfx/3472d28fb33d1e404b73e05ea03c53b4/cand18.wav",
+      "label": "手本で、【数字・金額・期間】数字・金額・期間(手本では「ほとんど\n黄色0」のような言葉)の強調が出た時の音(53.35秒)"
+    },
+    {
+      "id": "exact:audio/exact-sfx/3472d28fb33d1e404b73e05ea03c53b4/cand09.wav",
+      "label": "手本で、【強み・おすすめ】強み・おすすめ(手本では「清潔感のある\n白さ」のような言葉)の強調が出た時の音(34.6秒)"
+    },
+    {
+      "id": "exact:audio/exact-sfx/3472d28fb33d1e404b73e05ea03c53b4/cand02.wav",
+      "label": "手本で、見出し・次の項目・写真が出るたびに毎回鳴らしていた音(1.8秒など)"
+    }
+  ],
+  "structureSound": "exact:audio/exact-sfx/3472d28fb33d1e404b73e05ea03c53b4/cand02.wav",
+  "bgm": {
+    "src": "audio/exact-sfx/3472d28fb33d1e404b73e05ea03c53b4/bgm.wav",
+    "volume": 1
+  },
+  "sfxPerTenSeconds": 2.1,
+  "extractNote": "手本の画面左側はランキングではなく単なる項目の羅列ですが、縦に枠を並べるフォーマットとして `frames` (kind=ranking) を使用しています。順位の数字は画面上に無いため `numberFormat` を空文字に設定し、ダミーの `numberLooks` を割り当てています。"
+}

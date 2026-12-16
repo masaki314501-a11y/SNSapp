@@ -1,0 +1,968 @@
+[
+ {
+  "seconds": 0.6,
+  "part": "title",
+  "text": "マウスピース矯正が\n向いている・向いていない人",
+  "xPercent": 50,
+  "yPercent": 14
+ },
+ {
+  "seconds": 0.6,
+  "part": "cardName",
+  "text": "向いている",
+  "xPercent": 27,
+  "yPercent": 56
+ },
+ {
+  "seconds": 0.6,
+  "part": "cardName",
+  "text": "向いていない",
+  "xPercent": 71,
+  "yPercent": 56
+ },
+ {
+  "seconds": 1.8,
+  "part": "title",
+  "text": "マウスピース矯正が\n向いている・向いていない人",
+  "xPercent": 50,
+  "yPercent": 14
+ },
+ {
+  "seconds": 1.8,
+  "part": "cardName",
+  "text": "向いている",
+  "xPercent": 27,
+  "yPercent": 56
+ },
+ {
+  "seconds": 1.8,
+  "part": "cardName",
+  "text": "向いていない",
+  "xPercent": 71,
+  "yPercent": 56
+ },
+ {
+  "seconds": 3,
+  "part": "title",
+  "text": "マウスピース矯正が\n向いている・向いていない人",
+  "xPercent": 50,
+  "yPercent": 14
+ },
+ {
+  "seconds": 3,
+  "part": "topic",
+  "text": "食べ歩",
+  "xPercent": 17,
+  "yPercent": 41
+ },
+ {
+  "seconds": 3,
+  "part": "other",
+  "text": "団子を食べる女性のイラスト",
+  "xPercent": 37,
+  "yPercent": 36
+ },
+ {
+  "seconds": 3,
+  "part": "emphasis",
+  "text": "向いていない",
+  "xPercent": 50,
+  "yPercent": 49
+ },
+ {
+  "seconds": 3,
+  "part": "cardName",
+  "text": "向いている",
+  "xPercent": 27,
+  "yPercent": 56
+ },
+ {
+  "seconds": 3,
+  "part": "cardName",
+  "text": "向いていない",
+  "xPercent": 71,
+  "yPercent": 56
+ },
+ {
+  "seconds": 10.5,
+  "part": "title",
+  "text": "マウスピース矯正が\n向いている・向いていない人",
+  "xPercent": 50,
+  "yPercent": 14
+ },
+ {
+  "seconds": 10.5,
+  "part": "topic",
+  "text": "食べ歩きが趣味",
+  "xPercent": 30,
+  "yPercent": 40
+ },
+ {
+  "seconds": 10.5,
+  "part": "emphasis",
+  "text": "食べ歩きが趣味の方は",
+  "xPercent": 50,
+  "yPercent": 48
+ },
+ {
+  "seconds": 10.5,
+  "part": "cardName",
+  "text": "向いている",
+  "xPercent": 27,
+  "yPercent": 56
+ },
+ {
+  "seconds": 10.5,
+  "part": "cardName",
+  "text": "向いていない",
+  "xPercent": 71,
+  "yPercent": 56
+ },
+ {
+  "seconds": 10.5,
+  "part": "other",
+  "text": "団子を食べる女性のイラスト",
+  "xPercent": 64,
+  "yPercent": 64
+ },
+ {
+  "seconds": 18.1,
+  "part": "title",
+  "text": "マウスピース矯正が\n向いている・向いていない人",
+  "xPercent": 50,
+  "yPercent": 14
+ },
+ {
+  "seconds": 18.1,
+  "part": "topic",
+  "text": "人前で喋る仕事",
+  "xPercent": 30,
+  "yPercent": 41
+ },
+ {
+  "seconds": 18.1,
+  "part": "emphasis",
+  "text": "5分だけ本気で喋りたいとか",
+  "xPercent": 50,
+  "yPercent": 48
+ },
+ {
+  "seconds": 18.1,
+  "part": "cardName",
+  "text": "向いている",
+  "xPercent": 27,
+  "yPercent": 56
+ },
+ {
+  "seconds": 18.1,
+  "part": "cardName",
+  "text": "向いていない",
+  "xPercent": 71,
+  "yPercent": 56
+ },
+ {
+  "seconds": 18.1,
+  "part": "other",
+  "text": "演説する男性のイラスト",
+  "xPercent": 20,
+  "yPercent": 64
+ },
+ {
+  "seconds": 18.1,
+  "part": "other",
+  "text": "団子を食べる女性のイラスト",
+  "xPercent": 64,
+  "yPercent": 64
+ },
+ {
+  "seconds": 25.6,
+  "part": "title",
+  "text": "マウスピース矯正が\n向いている・向いていない人",
+  "xPercent": 50,
+  "yPercent": 14
+ },
+ {
+  "seconds": 25.6,
+  "part": "topic",
+  "text": "コーヒーを飲む\n喫煙する",
+  "xPercent": 29,
+  "yPercent": 42
+ },
+ {
+  "seconds": 25.6,
+  "part": "emphasis",
+  "text": "吸ったり飲んだりできるけど",
+  "xPercent": 50,
+  "yPercent": 49
+ },
+ {
+  "seconds": 25.6,
+  "part": "cardName",
+  "text": "向いている",
+  "xPercent": 27,
+  "yPercent": 56
+ },
+ {
+  "seconds": 25.6,
+  "part": "cardName",
+  "text": "向いていない",
+  "xPercent": 71,
+  "yPercent": 56
+ },
+ {
+  "seconds": 25.6,
+  "part": "other",
+  "text": "演説する男性のイラスト",
+  "xPercent": 20,
+  "yPercent": 64
+ },
+ {
+  "seconds": 25.6,
+  "part": "other",
+  "text": "団子を食べる女性のイラスト",
+  "xPercent": 64,
+  "yPercent": 64
+ },
+ {
+  "seconds": 25.6,
+  "part": "other",
+  "text": "タバコとコーヒーのイラスト",
+  "xPercent": 81,
+  "yPercent": 64
+ },
+ {
+  "seconds": 33.2,
+  "part": "title",
+  "text": "マウスピース矯正が\n向いている・向いていない人",
+  "xPercent": 50,
+  "yPercent": 14
+ },
+ {
+  "seconds": 33.2,
+  "part": "topic",
+  "text": "飲酒する",
+  "xPercent": 29,
+  "yPercent": 41
+ },
+ {
+  "seconds": 33.2,
+  "part": "emphasis",
+  "text": "飲酒をするお仕事の方は",
+  "xPercent": 50,
+  "yPercent": 49
+ },
+ {
+  "seconds": 33.2,
+  "part": "cardName",
+  "text": "向いている",
+  "xPercent": 27,
+  "yPercent": 56
+ },
+ {
+  "seconds": 33.2,
+  "part": "cardName",
+  "text": "向いていない",
+  "xPercent": 71,
+  "yPercent": 56
+ },
+ {
+  "seconds": 33.2,
+  "part": "other",
+  "text": "演説する男性のイラスト",
+  "xPercent": 20,
+  "yPercent": 64
+ },
+ {
+  "seconds": 33.2,
+  "part": "other",
+  "text": "団子を食べる女性のイラスト",
+  "xPercent": 64,
+  "yPercent": 64
+ },
+ {
+  "seconds": 33.2,
+  "part": "other",
+  "text": "タバコとコーヒーのイラスト",
+  "xPercent": 81,
+  "yPercent": 64
+ },
+ {
+  "seconds": 33.2,
+  "part": "other",
+  "text": "ビールを飲む男性のイラスト",
+  "xPercent": 64,
+  "yPercent": 74
+ },
+ {
+  "seconds": 40.7,
+  "part": "title",
+  "text": "マウスピース矯正が\n向いている・向いていない人",
+  "xPercent": 50,
+  "yPercent": 14
+ },
+ {
+  "seconds": 40.7,
+  "part": "other",
+  "text": "メガネをかけた男性のイラスト",
+  "xPercent": 29,
+  "yPercent": 28
+ },
+ {
+  "seconds": 40.7,
+  "part": "topic",
+  "text": "真面目な人",
+  "xPercent": 29,
+  "yPercent": 41
+ },
+ {
+  "seconds": 40.7,
+  "part": "cardName",
+  "text": "向いている",
+  "xPercent": 27,
+  "yPercent": 56
+ },
+ {
+  "seconds": 40.7,
+  "part": "cardName",
+  "text": "向いていない",
+  "xPercent": 71,
+  "yPercent": 56
+ },
+ {
+  "seconds": 40.7,
+  "part": "other",
+  "text": "演説する男性のイラスト",
+  "xPercent": 20,
+  "yPercent": 64
+ },
+ {
+  "seconds": 40.7,
+  "part": "other",
+  "text": "団子を食べる女性のイラスト",
+  "xPercent": 64,
+  "yPercent": 64
+ },
+ {
+  "seconds": 40.7,
+  "part": "other",
+  "text": "タバコとコーヒーのイラスト",
+  "xPercent": 81,
+  "yPercent": 64
+ },
+ {
+  "seconds": 40.7,
+  "part": "other",
+  "text": "ビールを飲む男性のイラスト",
+  "xPercent": 64,
+  "yPercent": 74
+ },
+ {
+  "seconds": 48.3,
+  "part": "title",
+  "text": "マウスピース矯正が\n向いている・向いていない人",
+  "xPercent": 50,
+  "yPercent": 14
+ },
+ {
+  "seconds": 48.3,
+  "part": "topic",
+  "text": "部屋が汚い",
+  "xPercent": 29,
+  "yPercent": 41
+ },
+ {
+  "seconds": 48.3,
+  "part": "emphasis",
+  "text": "真面目じゃなさそう",
+  "xPercent": 50,
+  "yPercent": 48
+ },
+ {
+  "seconds": 48.3,
+  "part": "cardName",
+  "text": "向いている",
+  "xPercent": 27,
+  "yPercent": 56
+ },
+ {
+  "seconds": 48.3,
+  "part": "cardName",
+  "text": "向いていない",
+  "xPercent": 71,
+  "yPercent": 56
+ },
+ {
+  "seconds": 48.3,
+  "part": "other",
+  "text": "演説する男性のイラスト",
+  "xPercent": 20,
+  "yPercent": 64
+ },
+ {
+  "seconds": 48.3,
+  "part": "other",
+  "text": "メガネをかけた男性のイラスト",
+  "xPercent": 36,
+  "yPercent": 64
+ },
+ {
+  "seconds": 48.3,
+  "part": "other",
+  "text": "団子を食べる女性のイラスト",
+  "xPercent": 64,
+  "yPercent": 64
+ },
+ {
+  "seconds": 48.3,
+  "part": "other",
+  "text": "タバコとコーヒーのイラスト",
+  "xPercent": 81,
+  "yPercent": 64
+ },
+ {
+  "seconds": 48.3,
+  "part": "other",
+  "text": "ビールを飲む男性のイラスト",
+  "xPercent": 64,
+  "yPercent": 74
+ },
+ {
+  "seconds": 48.3,
+  "part": "other",
+  "text": "汚い部屋にいる女性のイラスト",
+  "xPercent": 81,
+  "yPercent": 74
+ },
+ {
+  "seconds": 55.8,
+  "part": "title",
+  "text": "マウスピース矯正が\n向いている・向いていない人",
+  "xPercent": 50,
+  "yPercent": 14
+ },
+ {
+  "seconds": 55.8,
+  "part": "topic",
+  "text": "虫歯になりやすい",
+  "xPercent": 29,
+  "yPercent": 41
+ },
+ {
+  "seconds": 55.8,
+  "part": "emphasis",
+  "text": "今まで通りに磨ける",
+  "xPercent": 50,
+  "yPercent": 48
+ },
+ {
+  "seconds": 55.8,
+  "part": "cardName",
+  "text": "向いている",
+  "xPercent": 27,
+  "yPercent": 56
+ },
+ {
+  "seconds": 55.8,
+  "part": "cardName",
+  "text": "向いていない",
+  "xPercent": 71,
+  "yPercent": 56
+ },
+ {
+  "seconds": 55.8,
+  "part": "other",
+  "text": "演説する男性のイラスト",
+  "xPercent": 20,
+  "yPercent": 64
+ },
+ {
+  "seconds": 55.8,
+  "part": "other",
+  "text": "メガネをかけた男性のイラスト",
+  "xPercent": 36,
+  "yPercent": 64
+ },
+ {
+  "seconds": 55.8,
+  "part": "other",
+  "text": "虫歯菌のイラスト",
+  "xPercent": 20,
+  "yPercent": 74
+ },
+ {
+  "seconds": 55.8,
+  "part": "other",
+  "text": "団子を食べる女性のイラスト",
+  "xPercent": 64,
+  "yPercent": 64
+ },
+ {
+  "seconds": 55.8,
+  "part": "other",
+  "text": "タバコとコーヒーのイラスト",
+  "xPercent": 81,
+  "yPercent": 64
+ },
+ {
+  "seconds": 55.8,
+  "part": "other",
+  "text": "ビールを飲む男性のイラスト",
+  "xPercent": 64,
+  "yPercent": 74
+ },
+ {
+  "seconds": 55.8,
+  "part": "other",
+  "text": "汚い部屋にいる女性のイラスト",
+  "xPercent": 81,
+  "yPercent": 74
+ },
+ {
+  "seconds": 63.4,
+  "part": "title",
+  "text": "マウスピース矯正が\n向いている・向いていない人",
+  "xPercent": 50,
+  "yPercent": 14
+ },
+ {
+  "seconds": 63.4,
+  "part": "emphasis",
+  "text": "矯正自体向いていますか？",
+  "xPercent": 50,
+  "yPercent": 49
+ },
+ {
+  "seconds": 63.4,
+  "part": "cardName",
+  "text": "向いている",
+  "xPercent": 27,
+  "yPercent": 56
+ },
+ {
+  "seconds": 63.4,
+  "part": "cardName",
+  "text": "向いていない",
+  "xPercent": 71,
+  "yPercent": 56
+ },
+ {
+  "seconds": 63.4,
+  "part": "other",
+  "text": "演説する男性のイラスト",
+  "xPercent": 20,
+  "yPercent": 64
+ },
+ {
+  "seconds": 63.4,
+  "part": "other",
+  "text": "メガネをかけた男性のイラスト",
+  "xPercent": 36,
+  "yPercent": 64
+ },
+ {
+  "seconds": 63.4,
+  "part": "other",
+  "text": "虫歯菌のイラスト",
+  "xPercent": 20,
+  "yPercent": 74
+ },
+ {
+  "seconds": 63.4,
+  "part": "other",
+  "text": "団子を食べる女性のイラスト",
+  "xPercent": 64,
+  "yPercent": 64
+ },
+ {
+  "seconds": 63.4,
+  "part": "other",
+  "text": "タバコとコーヒーのイラスト",
+  "xPercent": 81,
+  "yPercent": 64
+ },
+ {
+  "seconds": 63.4,
+  "part": "other",
+  "text": "ビールを飲む男性のイラスト",
+  "xPercent": 64,
+  "yPercent": 74
+ },
+ {
+  "seconds": 63.4,
+  "part": "other",
+  "text": "汚い部屋にいる女性のイラスト",
+  "xPercent": 81,
+  "yPercent": 74
+ },
+ {
+  "seconds": 70.9,
+  "part": "title",
+  "text": "マウスピース矯正が\n向いている・向いていない人",
+  "xPercent": 50,
+  "yPercent": 14
+ },
+ {
+  "seconds": 70.9,
+  "part": "topic",
+  "text": "アナウンサー",
+  "xPercent": 29,
+  "yPercent": 41
+ },
+ {
+  "seconds": 70.9,
+  "part": "emphasis",
+  "text": "向いている",
+  "xPercent": 50,
+  "yPercent": 48
+ },
+ {
+  "seconds": 70.9,
+  "part": "cardName",
+  "text": "向いている",
+  "xPercent": 27,
+  "yPercent": 56
+ },
+ {
+  "seconds": 70.9,
+  "part": "cardName",
+  "text": "向いていない",
+  "xPercent": 71,
+  "yPercent": 56
+ },
+ {
+  "seconds": 70.9,
+  "part": "other",
+  "text": "演説する男性のイラスト",
+  "xPercent": 20,
+  "yPercent": 64
+ },
+ {
+  "seconds": 70.9,
+  "part": "other",
+  "text": "メガネをかけた男性のイラスト",
+  "xPercent": 36,
+  "yPercent": 64
+ },
+ {
+  "seconds": 70.9,
+  "part": "other",
+  "text": "虫歯菌のイラスト",
+  "xPercent": 20,
+  "yPercent": 74
+ },
+ {
+  "seconds": 70.9,
+  "part": "other",
+  "text": "アナウンサーのイラスト",
+  "xPercent": 36,
+  "yPercent": 74
+ },
+ {
+  "seconds": 70.9,
+  "part": "other",
+  "text": "団子を食べる女性のイラスト",
+  "xPercent": 64,
+  "yPercent": 64
+ },
+ {
+  "seconds": 70.9,
+  "part": "other",
+  "text": "タバコとコーヒーのイラスト",
+  "xPercent": 81,
+  "yPercent": 64
+ },
+ {
+  "seconds": 70.9,
+  "part": "other",
+  "text": "ビールを飲む男性のイラスト",
+  "xPercent": 64,
+  "yPercent": 74
+ },
+ {
+  "seconds": 70.9,
+  "part": "other",
+  "text": "汚い部屋にいる女性のイラスト",
+  "xPercent": 81,
+  "yPercent": 74
+ },
+ {
+  "seconds": 78.4,
+  "part": "title",
+  "text": "マウスピース矯正が\n向いている・向いていない人",
+  "xPercent": 50,
+  "yPercent": 14
+ },
+ {
+  "seconds": 78.4,
+  "part": "other",
+  "text": "ラグビー選手のイラスト",
+  "xPercent": 29,
+  "yPercent": 28
+ },
+ {
+  "seconds": 78.4,
+  "part": "topic",
+  "text": "スポーツ選手",
+  "xPercent": 29,
+  "yPercent": 41
+ },
+ {
+  "seconds": 78.4,
+  "part": "emphasis",
+  "text": "ぶつかると血だらけに",
+  "xPercent": 50,
+  "yPercent": 49
+ },
+ {
+  "seconds": 78.4,
+  "part": "cardName",
+  "text": "向いている",
+  "xPercent": 27,
+  "yPercent": 56
+ },
+ {
+  "seconds": 78.4,
+  "part": "cardName",
+  "text": "向いていない",
+  "xPercent": 71,
+  "yPercent": 56
+ },
+ {
+  "seconds": 78.4,
+  "part": "other",
+  "text": "演説する男性のイラスト",
+  "xPercent": 20,
+  "yPercent": 64
+ },
+ {
+  "seconds": 78.4,
+  "part": "other",
+  "text": "メガネをかけた男性のイラスト",
+  "xPercent": 36,
+  "yPercent": 64
+ },
+ {
+  "seconds": 78.4,
+  "part": "other",
+  "text": "虫歯菌のイラスト",
+  "xPercent": 20,
+  "yPercent": 74
+ },
+ {
+  "seconds": 78.4,
+  "part": "other",
+  "text": "アナウンサーのイラスト",
+  "xPercent": 36,
+  "yPercent": 74
+ },
+ {
+  "seconds": 78.4,
+  "part": "other",
+  "text": "団子を食べる女性のイラスト",
+  "xPercent": 64,
+  "yPercent": 64
+ },
+ {
+  "seconds": 78.4,
+  "part": "other",
+  "text": "タバコとコーヒーのイラスト",
+  "xPercent": 81,
+  "yPercent": 64
+ },
+ {
+  "seconds": 78.4,
+  "part": "other",
+  "text": "ビールを飲む男性のイラスト",
+  "xPercent": 64,
+  "yPercent": 74
+ },
+ {
+  "seconds": 78.4,
+  "part": "other",
+  "text": "汚い部屋にいる女性のイラスト",
+  "xPercent": 81,
+  "yPercent": 74
+ },
+ {
+  "seconds": 86,
+  "part": "title",
+  "text": "マウスピース矯正が\n向いている・向いていない人",
+  "xPercent": 50,
+  "yPercent": 14
+ },
+ {
+  "seconds": 86,
+  "part": "closing",
+  "text": "プロフィールのリンクから\nお問い合わせください！",
+  "xPercent": 50,
+  "yPercent": 47
+ },
+ {
+  "seconds": 86,
+  "part": "cardName",
+  "text": "向いている",
+  "xPercent": 27,
+  "yPercent": 56
+ },
+ {
+  "seconds": 86,
+  "part": "cardName",
+  "text": "向いていない",
+  "xPercent": 71,
+  "yPercent": 56
+ },
+ {
+  "seconds": 86,
+  "part": "other",
+  "text": "演説する男性のイラスト",
+  "xPercent": 20,
+  "yPercent": 64
+ },
+ {
+  "seconds": 86,
+  "part": "other",
+  "text": "メガネをかけた男性のイラスト",
+  "xPercent": 36,
+  "yPercent": 64
+ },
+ {
+  "seconds": 86,
+  "part": "other",
+  "text": "虫歯菌のイラスト",
+  "xPercent": 20,
+  "yPercent": 74
+ },
+ {
+  "seconds": 86,
+  "part": "other",
+  "text": "アナウンサーのイラスト",
+  "xPercent": 36,
+  "yPercent": 74
+ },
+ {
+  "seconds": 86,
+  "part": "other",
+  "text": "ラグビー選手のイラスト",
+  "xPercent": 20,
+  "yPercent": 82
+ },
+ {
+  "seconds": 86,
+  "part": "other",
+  "text": "団子を食べる女性のイラスト",
+  "xPercent": 64,
+  "yPercent": 64
+ },
+ {
+  "seconds": 86,
+  "part": "other",
+  "text": "タバコとコーヒーのイラスト",
+  "xPercent": 81,
+  "yPercent": 64
+ },
+ {
+  "seconds": 86,
+  "part": "other",
+  "text": "ビールを飲む男性のイラスト",
+  "xPercent": 64,
+  "yPercent": 74
+ },
+ {
+  "seconds": 86,
+  "part": "other",
+  "text": "汚い部屋にいる女性のイラスト",
+  "xPercent": 81,
+  "yPercent": 74
+ },
+ {
+  "seconds": 85.5,
+  "part": "title",
+  "text": "マウスピース矯正が\n向いている・向いていない人",
+  "xPercent": 50,
+  "yPercent": 14
+ },
+ {
+  "seconds": 85.5,
+  "part": "closing",
+  "text": "プロフィールのリンクから\nお問い合わせください！",
+  "xPercent": 50,
+  "yPercent": 48
+ },
+ {
+  "seconds": 85.5,
+  "part": "cardName",
+  "text": "向いている",
+  "xPercent": 27,
+  "yPercent": 56
+ },
+ {
+  "seconds": 85.5,
+  "part": "cardName",
+  "text": "向いていない",
+  "xPercent": 71,
+  "yPercent": 56
+ },
+ {
+  "seconds": 85.5,
+  "part": "other",
+  "text": "演説する人のイラスト",
+  "xPercent": 20,
+  "yPercent": 65
+ },
+ {
+  "seconds": 85.5,
+  "part": "other",
+  "text": "考える人のイラスト",
+  "xPercent": 35,
+  "yPercent": 65
+ },
+ {
+  "seconds": 85.5,
+  "part": "other",
+  "text": "虫歯のイラスト",
+  "xPercent": 20,
+  "yPercent": 74
+ },
+ {
+  "seconds": 85.5,
+  "part": "other",
+  "text": "受付の人のイラスト",
+  "xPercent": 35,
+  "yPercent": 74
+ },
+ {
+  "seconds": 85.5,
+  "part": "other",
+  "text": "ラグビー選手のイラスト",
+  "xPercent": 20,
+  "yPercent": 82
+ },
+ {
+  "seconds": 85.5,
+  "part": "other",
+  "text": "おやつを食べる人のイラスト",
+  "xPercent": 63,
+  "yPercent": 65
+ },
+ {
+  "seconds": 85.5,
+  "part": "other",
+  "text": "タバコとコーヒーのイラスト",
+  "xPercent": 80,
+  "yPercent": 65
+ },
+ {
+  "seconds": 85.5,
+  "part": "other",
+  "text": "ビールを飲む人のイラスト",
+  "xPercent": 63,
+  "yPercent": 74
+ },
+ {
+  "seconds": 85.5,
+  "part": "other",
+  "text": "怒る人と謝る人のイラスト",
+  "xPercent": 80,
+  "yPercent": 74
+ }
+]

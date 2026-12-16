@@ -1,0 +1,79 @@
+{
+  "name": "見た目の手本",
+  "referenceIds": [
+    "522b59dcc5b261126599d49828cb41b0"
+  ],
+  "kind": "none",
+  "face": {
+    "xPercent": 50,
+    "yPercent": 28,
+    "heightPercent": 14
+  },
+  "caption": {
+    "topPercent": 69.4,
+    "box": {
+      "widthPercent": 72.2,
+      "heightPercent": 11.3,
+      "radiusPx": 0
+    },
+    "xPercent": 50,
+    "maxWidthPercent": 72.2,
+    "fontSize": "xlarge",
+    "sizeScale": 1.17,
+    "fontFamily": "Noto Sans JP",
+    "style": "pill",
+    "textColor": "#414141",
+    "accentColor": "#FDFDFD"
+  },
+  "emphasisStyles": [
+    {
+      "role": "【その他】その他(手本の26.5・27.0・27.5秒などに出ていた見た目。AIの字幕の調べに出ず、画素の見回りで見つけた)",
+      "fontFamily": "Noto Sans JP",
+      "textColor": "#0FBD59",
+      "bandColor": null,
+      "strokeColor": "#EEFEF5"
+    }
+  ],
+  "title": {
+    "align": "center",
+    "xPercent": 50.6,
+    "yPercent": 10.8,
+    "fontSizePx": 75,
+    "maxWidthPercent": 81.4,
+    "lineCount": 1,
+    "lines": [
+      {
+        "fontFamily": "Noto Sans JP",
+        "color": "#FEFDFD",
+        "strokeColor": "#070202",
+        "strokeWidthPx": 4.4
+      }
+    ],
+    "wording": "1行目にテーマと企画名"
+  },
+  "cta": {
+    "xPercent": 50,
+    "yPercent": 25,
+    "fontSizePx": 120,
+    "look": {
+      "fontFamily": "Noto Sans JP",
+      "color": "#F5FEFF"
+    },
+    "seconds": 4,
+    "maxWidthPercent": 80
+  },
+  "emphasisShare": 0,
+  "sounds": [
+    {
+      "id": "exact:audio/exact-sfx/522b59dcc5b261126599d49828cb41b0/cand05.wav",
+      "label": "手本で、見出し・次の項目・写真が出るたびに毎回鳴らしていた音(3.4秒など)"
+    }
+  ],
+  "structureSound": "exact:audio/exact-sfx/522b59dcc5b261126599d49828cb41b0/cand05.wav",
+  "bgm": {
+    "src": "audio/exact-sfx/522b59dcc5b261126599d49828cb41b0/bgm.wav",
+    "volume": 1
+  },
+  "sfxPerTenSeconds": 2.6,
+  "extractNote": "比較でもランキングでもないクイズ形式のレイアウトのため、kindをnoneとし、固定幅の帯を持つ字幕（captionとemphasisStyles）として各テキスト枠とラベルを抽出しました。"
+}

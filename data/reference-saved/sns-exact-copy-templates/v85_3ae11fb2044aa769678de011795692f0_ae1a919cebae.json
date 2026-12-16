@@ -1,0 +1,221 @@
+{
+  "name": "見た目の手本",
+  "referenceIds": [
+    "3ae11fb2044aa769678de011795692f0"
+  ],
+  "kind": "compare",
+  "face": {
+    "xPercent": 50,
+    "yPercent": 35,
+    "heightPercent": 18
+  },
+  "caption": {
+    "topPercent": 49,
+    "bottomPercent": 52.2,
+    "xPercent": 49.9,
+    "maxWidthPercent": 74.7,
+    "fontSize": "xlarge",
+    "sizeScale": 0.89,
+    "fontFamily": "Noto Sans JP",
+    "style": "outline",
+    "textColor": "#38AFC0",
+    "accentColor": "#EAF9FA"
+  },
+  "emphasisStyles": [
+    {
+      "role": "【否定・注意】否定・注意(手本では「装着しないといけない」「つけ忘れることもある」のような言葉)",
+      "fontFamily": "Reggae One",
+      "textColor": "#FBFDFE",
+      "bandColor": null,
+      "strokeColor": "#020202",
+      "scale": 1.19,
+      "sound": "exact:audio/exact-sfx/3ae11fb2044aa769678de011795692f0/cand03.wav"
+    },
+    {
+      "role": "【否定・注意】否定・注意(手本では「ぶつかると血だらけに」のような言葉)",
+      "fontFamily": "Reggae One",
+      "textColor": "#230504",
+      "bandColor": null,
+      "strokeColor": "#A0928C",
+      "scale": 1.39
+    },
+    {
+      "role": "【否定・注意】否定・注意(手本では「マウスピースに着色する」のような言葉)",
+      "fontFamily": "Yusei Magic",
+      "textColor": "#560884",
+      "bandColor": null,
+      "strokeColor": "#FAF8FD",
+      "scale": 1.29,
+      "sound": "exact:audio/exact-sfx/3ae11fb2044aa769678de011795692f0/cand13.wav"
+    },
+    {
+      "role": "【結論・決め台詞】結論・決め台詞(手本では「向いている」「今まで通りに磨ける」のような言葉)",
+      "fontFamily": "Noto Sans JP",
+      "textColor": "#DB3D3E",
+      "bandColor": null,
+      "strokeColor": "#FCFDFC",
+      "scale": 1.19,
+      "sound": "exact:audio/exact-sfx/3ae11fb2044aa769678de011795692f0/cand31.wav"
+    },
+    {
+      "role": "【結論・決め台詞】結論・決め台詞(手本では「向いていない」のような言葉)",
+      "fontFamily": "Noto Sans JP",
+      "textColor": "#423AD1",
+      "bandColor": null,
+      "strokeColor": "#F4F5F8",
+      "scale": 1.23,
+      "sound": "exact:audio/exact-sfx/3ae11fb2044aa769678de011795692f0/cand02.wav"
+    },
+    {
+      "role": "【結論・決め台詞】結論・決め台詞(手本では「向いていないです」のような言葉)",
+      "fontFamily": "Mochiy Pop One",
+      "textColor": "#A6A09E",
+      "bandColor": null,
+      "strokeColor": "#FBFCFD",
+      "scale": 1.13,
+      "sound": "exact:audio/exact-sfx/3ae11fb2044aa769678de011795692f0/cand14.wav"
+    },
+    {
+      "role": "【呼びかけ・案内】呼びかけ・案内(手本では「外すことも可能」「プロフィールのリンクから\nお問い合わせください！」のような言葉)",
+      "fontFamily": "Kaisei Decol",
+      "textColor": "#FBFCFC",
+      "bandColor": null,
+      "strokeColor": "#E29F61",
+      "scale": 1.48,
+      "sound": "exact:audio/exact-sfx/3ae11fb2044aa769678de011795692f0/cand09.wav"
+    }
+  ],
+  "title": {
+    "align": "center",
+    "xPercent": 50.4,
+    "yPercent": 13.9,
+    "fontSizePx": 65,
+    "maxWidthPercent": 75.5,
+    "lineCount": 2,
+    "lines": [
+      {
+        "fontFamily": "Mochiy Pop One",
+        "color": "#FDFDFD",
+        "strokeColor": "#070707",
+        "strokeWidthPx": 4.8
+      },
+      {
+        "fontFamily": "Mochiy Pop One",
+        "color": "#FDFDFD",
+        "strokeColor": "#070707",
+        "strokeWidthPx": 4.5
+      }
+    ],
+    "wording": "1行目にテーマ、2行目に対象者",
+    "band": {
+      "color": "#D9D9D9",
+      "topPercent": 9.2,
+      "heightPercent": 9.2,
+      "xPercent": 50,
+      "widthPercent": 79,
+      "opacity": 1
+    }
+  },
+  "compare": {
+    "row": {
+      "yPercent": 71.7,
+      "heightPercent": 37.1,
+      "leftPercent": 7.2,
+      "rightPercent": 92.4,
+      "gapPercent": 2
+    },
+    "shape": {
+      "borderColor": "#FCFCFE",
+      "borderWidthPx": 6,
+      "fillOpacity": 1,
+      "cornerRadiusPx": 20
+    },
+    "content": "image",
+    "name": {
+      "fontSizePx": 64,
+      "look": {
+        "fontFamily": "Noto Sans JP",
+        "color": "#D5383B",
+        "strokeColor": "#FEFCFA"
+      },
+      "fromBottomPercent": 33.68958333333334
+    },
+    "cards": [
+      {
+        "fill": {
+          "color": "#BB252A",
+          "opacity": 0.5
+        },
+        "nameColor": "#C3393C"
+      },
+      {
+        "fill": {
+          "color": "#9C9DEE",
+          "opacity": 0.32
+        },
+        "nameColor": "#3A45D8"
+      }
+    ],
+    "topic": {
+      "xPercent": 50,
+      "yPercent": 41,
+      "fontSizePx": 52,
+      "look": {
+        "fontFamily": "Noto Sans JP",
+        "color": "#010101",
+        "bandColor": "#FDFDFD"
+      }
+    }
+  },
+  "cta": {
+    "xPercent": 50,
+    "yPercent": 48,
+    "fontSizePx": 120,
+    "look": {
+      "fontFamily": "Kaisei Decol",
+      "color": "#F8FDFE",
+      "strokeColor": "#9EC5DF",
+      "glowColor": "#4398BF"
+    },
+    "seconds": 3.4,
+    "maxWidthPercent": 62
+  },
+  "emphasisShare": 0.43,
+  "sounds": [
+    {
+      "id": "exact:audio/exact-sfx/3ae11fb2044aa769678de011795692f0/cand03.wav",
+      "label": "手本で、【否定・注意】否定・注意(手本では「装着しないといけない」「つけ忘れることもある」のような言葉)の強調が出た時の音(6.25秒)"
+    },
+    {
+      "id": "exact:audio/exact-sfx/3ae11fb2044aa769678de011795692f0/cand13.wav",
+      "label": "手本で、【否定・注意】否定・注意(手本では「マウスピースに着色する」のような言葉)の強調が出た時の音(27.55秒)"
+    },
+    {
+      "id": "exact:audio/exact-sfx/3ae11fb2044aa769678de011795692f0/cand31.wav",
+      "label": "手本で、【結論・決め台詞】結論・決め台詞(手本では「向いている」「今まで通りに磨ける」のような言葉)の強調が出た時の音(69.5秒)"
+    },
+    {
+      "id": "exact:audio/exact-sfx/3ae11fb2044aa769678de011795692f0/cand02.wav",
+      "label": "手本で、【結論・決め台詞】結論・決め台詞(手本では「向いていない」のような言葉)の強調が出た時の音(2.95秒)"
+    },
+    {
+      "id": "exact:audio/exact-sfx/3ae11fb2044aa769678de011795692f0/cand14.wav",
+      "label": "手本で、【結論・決め台詞】結論・決め台詞(手本では「向いていないです」のような言葉)の強調が出た時の音(29.9秒)"
+    },
+    {
+      "id": "exact:audio/exact-sfx/3ae11fb2044aa769678de011795692f0/cand09.wav",
+      "label": "手本で、【呼びかけ・案内】呼びかけ・案内(手本では「外すことも可能」「プロフィールのリンクから\nお問い合わせください！」のような言葉)の強調が出た時の音(19.85秒)"
+    },
+    {
+      "id": "exact:audio/exact-sfx/3ae11fb2044aa769678de011795692f0/cand01.wav",
+      "label": "手本で、見出し・次の項目・写真が出るたびに毎回鳴らしていた音(1.85秒など)"
+    }
+  ],
+  "structureSound": "exact:audio/exact-sfx/3ae11fb2044aa769678de011795692f0/cand01.wav",
+  "bgm": {
+    "src": "audio/exact-sfx/3ae11fb2044aa769678de011795692f0/bgm.wav",
+    "volume": 1
+  },
+  "sfxPerTenSeconds": 3.1,
+  "extractNote": "タイトルの背景に透けた白い角丸四角がありますが、画面端から端までの帯ではないため band は null としました。カードの背景も薄く色がついて透けていますが、単一の塗りつぶし色ではないため fillColor は null としています。動画内で話者の言葉すべてがテロップ化されているわけではないため、時折出現する白文字を通常の caption として抽出し、色付きのものを emphasisStyles としました。また、最後に予約への案内があるようですが、手本画像に映っていないため cta は null にしています。"
+}

@@ -1,0 +1,485 @@
+[
+ {
+  "seconds": 0.6,
+  "part": "title",
+  "text": "医療用語 変換チャレンジ",
+  "xPercent": 50,
+  "yPercent": 10
+ },
+ {
+  "seconds": 0.6,
+  "part": "cardName",
+  "text": "一般用語",
+  "xPercent": 25,
+  "yPercent": 52
+ },
+ {
+  "seconds": 0.6,
+  "part": "cardName",
+  "text": "医療用語",
+  "xPercent": 25,
+  "yPercent": 69
+ },
+ {
+  "seconds": 1.8,
+  "part": "title",
+  "text": "医療用語 変換チャレンジ",
+  "xPercent": 50,
+  "yPercent": 10
+ },
+ {
+  "seconds": 1.8,
+  "part": "frameNumber",
+  "text": "1/8問",
+  "xPercent": 20,
+  "yPercent": 17
+ },
+ {
+  "seconds": 1.8,
+  "part": "cardName",
+  "text": "一般用語",
+  "xPercent": 25,
+  "yPercent": 52
+ },
+ {
+  "seconds": 1.8,
+  "part": "cardName",
+  "text": "医療用語",
+  "xPercent": 25,
+  "yPercent": 69
+ },
+ {
+  "seconds": 1.8,
+  "part": "topic",
+  "text": "転んだ",
+  "xPercent": 50,
+  "yPercent": 58
+ },
+ {
+  "seconds": 1.8,
+  "part": "topic",
+  "text": "転倒",
+  "xPercent": 50,
+  "yPercent": 75
+ },
+ {
+  "seconds": 3,
+  "part": "title",
+  "text": "医療用語 変換チャレンジ",
+  "xPercent": 50,
+  "yPercent": 10
+ },
+ {
+  "seconds": 3,
+  "part": "frameNumber",
+  "text": "1/8問",
+  "xPercent": 20,
+  "yPercent": 17
+ },
+ {
+  "seconds": 3,
+  "part": "cardName",
+  "text": "一般用語",
+  "xPercent": 25,
+  "yPercent": 52
+ },
+ {
+  "seconds": 3,
+  "part": "cardName",
+  "text": "医療用語",
+  "xPercent": 25,
+  "yPercent": 69
+ },
+ {
+  "seconds": 3,
+  "part": "topic",
+  "text": "転んだ",
+  "xPercent": 50,
+  "yPercent": 58
+ },
+ {
+  "seconds": 3,
+  "part": "other",
+  "text": "転倒と書かれた赤い丸の印",
+  "xPercent": 50,
+  "yPercent": 75
+ },
+ {
+  "seconds": 5.4,
+  "part": "title",
+  "text": "医療用語 変換チャレンジ",
+  "xPercent": 50,
+  "yPercent": 10
+ },
+ {
+  "seconds": 5.4,
+  "part": "frameNumber",
+  "text": "2/8問",
+  "xPercent": 20,
+  "yPercent": 17
+ },
+ {
+  "seconds": 5.4,
+  "part": "cardName",
+  "text": "一般用語",
+  "xPercent": 25,
+  "yPercent": 52
+ },
+ {
+  "seconds": 5.4,
+  "part": "cardName",
+  "text": "医療用語",
+  "xPercent": 25,
+  "yPercent": 69
+ },
+ {
+  "seconds": 5.4,
+  "part": "topic",
+  "text": "むくみ",
+  "xPercent": 50,
+  "yPercent": 58
+ },
+ {
+  "seconds": 5.4,
+  "part": "other",
+  "text": "浮腫と書かれた赤い丸の印",
+  "xPercent": 50,
+  "yPercent": 75
+ },
+ {
+  "seconds": 7.8,
+  "part": "title",
+  "text": "医療用語 変換チャレンジ",
+  "xPercent": 50,
+  "yPercent": 10
+ },
+ {
+  "seconds": 7.8,
+  "part": "frameNumber",
+  "text": "3/8問",
+  "xPercent": 20,
+  "yPercent": 17
+ },
+ {
+  "seconds": 7.8,
+  "part": "cardName",
+  "text": "一般用語",
+  "xPercent": 25,
+  "yPercent": 52
+ },
+ {
+  "seconds": 7.8,
+  "part": "cardName",
+  "text": "医療用語",
+  "xPercent": 25,
+  "yPercent": 69
+ },
+ {
+  "seconds": 7.8,
+  "part": "topic",
+  "text": "胃ろう",
+  "xPercent": 50,
+  "yPercent": 58
+ },
+ {
+  "seconds": 7.8,
+  "part": "topic",
+  "text": "PEG (ペグ)",
+  "xPercent": 50,
+  "yPercent": 75
+ },
+ {
+  "seconds": 10.2,
+  "part": "title",
+  "text": "医療用語 変換チャレンジ",
+  "xPercent": 50,
+  "yPercent": 10
+ },
+ {
+  "seconds": 10.2,
+  "part": "frameNumber",
+  "text": "4/8問",
+  "xPercent": 20,
+  "yPercent": 17
+ },
+ {
+  "seconds": 10.2,
+  "part": "cardName",
+  "text": "一般用語",
+  "xPercent": 25,
+  "yPercent": 52
+ },
+ {
+  "seconds": 10.2,
+  "part": "cardName",
+  "text": "医療用語",
+  "xPercent": 25,
+  "yPercent": 69
+ },
+ {
+  "seconds": 10.2,
+  "part": "topic",
+  "text": "歩く",
+  "xPercent": 50,
+  "yPercent": 58
+ },
+ {
+  "seconds": 10.2,
+  "part": "topic",
+  "text": "歩行",
+  "xPercent": 50,
+  "yPercent": 75
+ },
+ {
+  "seconds": 12.6,
+  "part": "title",
+  "text": "医療用語 変換チャレンジ",
+  "xPercent": 50,
+  "yPercent": 10
+ },
+ {
+  "seconds": 12.6,
+  "part": "frameNumber",
+  "text": "5/8問",
+  "xPercent": 20,
+  "yPercent": 17
+ },
+ {
+  "seconds": 12.6,
+  "part": "cardName",
+  "text": "一般用語",
+  "xPercent": 25,
+  "yPercent": 52
+ },
+ {
+  "seconds": 12.6,
+  "part": "cardName",
+  "text": "医療用語",
+  "xPercent": 25,
+  "yPercent": 69
+ },
+ {
+  "seconds": 12.6,
+  "part": "topic",
+  "text": "痛み",
+  "xPercent": 50,
+  "yPercent": 58
+ },
+ {
+  "seconds": 12.6,
+  "part": "topic",
+  "text": "疼痛",
+  "xPercent": 50,
+  "yPercent": 75
+ },
+ {
+  "seconds": 15.1,
+  "part": "title",
+  "text": "医療用語 変換チャレンジ",
+  "xPercent": 50,
+  "yPercent": 10
+ },
+ {
+  "seconds": 15.1,
+  "part": "frameNumber",
+  "text": "6/8問",
+  "xPercent": 20,
+  "yPercent": 17
+ },
+ {
+  "seconds": 15.1,
+  "part": "cardName",
+  "text": "一般用語",
+  "xPercent": 25,
+  "yPercent": 52
+ },
+ {
+  "seconds": 15.1,
+  "part": "cardName",
+  "text": "医療用語",
+  "xPercent": 25,
+  "yPercent": 69
+ },
+ {
+  "seconds": 15.1,
+  "part": "topic",
+  "text": "息苦しい",
+  "xPercent": 50,
+  "yPercent": 58
+ },
+ {
+  "seconds": 17.5,
+  "part": "title",
+  "text": "医療用語 変換チャレンジ",
+  "xPercent": 50,
+  "yPercent": 10
+ },
+ {
+  "seconds": 17.5,
+  "part": "frameNumber",
+  "text": "6/8問",
+  "xPercent": 20,
+  "yPercent": 17
+ },
+ {
+  "seconds": 17.5,
+  "part": "cardName",
+  "text": "一般用語",
+  "xPercent": 25,
+  "yPercent": 52
+ },
+ {
+  "seconds": 17.5,
+  "part": "cardName",
+  "text": "医療用語",
+  "xPercent": 25,
+  "yPercent": 69
+ },
+ {
+  "seconds": 17.5,
+  "part": "topic",
+  "text": "息苦しい",
+  "xPercent": 50,
+  "yPercent": 58
+ },
+ {
+  "seconds": 17.5,
+  "part": "other",
+  "text": "呼吸苦と書かれた赤い丸の印",
+  "xPercent": 50,
+  "yPercent": 75
+ },
+ {
+  "seconds": 19.9,
+  "part": "title",
+  "text": "医療用語 変換チャレンジ",
+  "xPercent": 50,
+  "yPercent": 10
+ },
+ {
+  "seconds": 19.9,
+  "part": "frameNumber",
+  "text": "7/8問",
+  "xPercent": 20,
+  "yPercent": 17
+ },
+ {
+  "seconds": 19.9,
+  "part": "cardName",
+  "text": "一般用語",
+  "xPercent": 25,
+  "yPercent": 52
+ },
+ {
+  "seconds": 19.9,
+  "part": "cardName",
+  "text": "医療用語",
+  "xPercent": 25,
+  "yPercent": 69
+ },
+ {
+  "seconds": 19.9,
+  "part": "topic",
+  "text": "擦り傷",
+  "xPercent": 50,
+  "yPercent": 58
+ },
+ {
+  "seconds": 19.9,
+  "part": "other",
+  "text": "擦過傷と書かれた赤い丸の印",
+  "xPercent": 50,
+  "yPercent": 75
+ },
+ {
+  "seconds": 22.3,
+  "part": "title",
+  "text": "医療用語 変換チャレンジ",
+  "xPercent": 50,
+  "yPercent": 10
+ },
+ {
+  "seconds": 22.3,
+  "part": "frameNumber",
+  "text": "8/8問",
+  "xPercent": 20,
+  "yPercent": 17
+ },
+ {
+  "seconds": 22.3,
+  "part": "cardName",
+  "text": "一般用語",
+  "xPercent": 25,
+  "yPercent": 52
+ },
+ {
+  "seconds": 22.3,
+  "part": "cardName",
+  "text": "医療用語",
+  "xPercent": 25,
+  "yPercent": 69
+ },
+ {
+  "seconds": 22.3,
+  "part": "topic",
+  "text": "熱が出た",
+  "xPercent": 50,
+  "yPercent": 58
+ },
+ {
+  "seconds": 22.3,
+  "part": "topic",
+  "text": "発熱",
+  "xPercent": 50,
+  "yPercent": 75
+ },
+ {
+  "seconds": 24.7,
+  "part": "title",
+  "text": "医療用語 変換チャレンジ",
+  "xPercent": 50,
+  "yPercent": 10
+ },
+ {
+  "seconds": 24.7,
+  "part": "frameNumber",
+  "text": "8/8問",
+  "xPercent": 20,
+  "yPercent": 17
+ },
+ {
+  "seconds": 24.7,
+  "part": "emphasis",
+  "text": "全問正解",
+  "xPercent": 50,
+  "yPercent": 45
+ },
+ {
+  "seconds": 27.1,
+  "part": "closing",
+  "text": "＼ 気になる方は ／\n公式LINEから！",
+  "xPercent": 50,
+  "yPercent": 47
+ },
+ {
+  "seconds": 27.1,
+  "part": "other",
+  "text": "QRコード",
+  "xPercent": 50,
+  "yPercent": 67
+ },
+ {
+  "seconds": 28.7,
+  "part": "closing",
+  "text": "＼ 気になる方は\n公式LINEから！ ／",
+  "xPercent": 50,
+  "yPercent": 48
+ },
+ {
+  "seconds": 28.7,
+  "part": "other",
+  "text": "QRコード",
+  "xPercent": 50,
+  "yPercent": 67
+ }
+]

@@ -1,6 +1,6 @@
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { AwsClient } from "aws4fetch";
+import { r2Store } from "./r2";
 import { z } from "zod";
 
 /**
@@ -41,33 +41,7 @@ const catalogSchema = z.array(libraryImageSchema);
 
 export const libraryImageSrc = (image: Pick<LibraryImage, "file">): string => `${LIBRARY_SRC_PREFIX}${image.file}`;
 
-const r2 = (() => {
-  const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET } = process.env;
-  if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET) return null;
-  const client = new AwsClient({
-    accessKeyId: R2_ACCESS_KEY_ID,
-    secretAccessKey: R2_SECRET_ACCESS_KEY,
-    service: "s3",
-    region: "auto",
-  });
-  const urlOf = (key: string) => `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${R2_BUCKET}/${key}`;
-  return {
-    get: async (key: string): Promise<Buffer | null> => {
-      const res = await client.fetch(urlOf(key));
-      if (res.status === 404) return null;
-      if (!res.ok) throw new Error(`R2から読めませんでした(${res.status})`);
-      return Buffer.from(await res.arrayBuffer());
-    },
-    put: async (key: string, body: Buffer | string, contentType: string): Promise<void> => {
-      const res = await client.fetch(urlOf(key), {
-        method: "PUT",
-        body: typeof body === "string" ? body : new Uint8Array(body),
-        headers: { "Content-Type": contentType },
-      });
-      if (!res.ok) throw new Error(`R2に保存できませんでした(${res.status})`);
-    },
-  };
-})();
+const r2 = r2Store;
 
 const parseCatalog = (text: string | null | undefined): LibraryImage[] => {
   if (!text) return [];

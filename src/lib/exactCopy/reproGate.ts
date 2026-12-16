@@ -1,5 +1,6 @@
-import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { appendFile, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { readStoredText, writeStoredText } from "@/lib/referenceStore";
 import type { ReferenceTemplate } from "@/lib/editSteps/template";
 import type { StyleReferenceFile } from "@/lib/editSteps/ai";
 import { referenceIdOf } from "./extract";
@@ -36,7 +37,9 @@ const acceptFile = (referenceId: string, hash: string) => path.join(TESTS_DIR, `
 
 export const readResult = async (referenceId: string, hash: string): Promise<ReproResult | null> => {
   try {
-    const result = JSON.parse(await readFile(resultFile(referenceId, hash), "utf8")) as ReproResult;
+    const text = await readStoredText(resultFile(referenceId, hash));
+    if (text === null) return null;
+    const result = JSON.parse(text) as ReproResult;
     return result.version === REPRO_VERSION ? result : null;
   } catch {
     return null;
@@ -103,12 +106,13 @@ export const passReproduction = async (template: ReferenceTemplate, file: StyleR
     notes.set(id, "再現テストは、動画ファイルの手本だけ(この手本ではしていません)");
     return template;
   }
-  if (!canDraw()) {
-    notes.set(id, "この環境では絵を描けないので、再現テストをしていません");
-    return template;
-  }
   const hash = hashOf(template);
   let result = await readResult(id, hash);
+  // 本番のサーバーは絵を描けないので、保存してある結果(手元・リポジトリ・R2)だけ使う(2026-12-16)
+  if (!result && !canDraw()) {
+    notes.set(id, "この環境では絵を描けないので、再現テストをしていません(保存した結果もありません)");
+    return template;
+  }
   if (!result) {
     const key = `${id}_${hash}`;
     const task =
@@ -126,7 +130,7 @@ export const passReproduction = async (template: ReferenceTemplate, file: StyleR
     notes.set(id, `手本の再現テスト: ${result.rounds.length}回で、手本と違う所が0になりました`);
     return result.template;
   }
-  const accepted = await readFile(acceptFile(id, hash), "utf8").catch(() => null);
+  const accepted = await readStoredText(acceptFile(id, hash));
   if (accepted !== null) {
     notes.set(id, `手本の再現テスト: 違う所が${left.length}つ残ったまま、承知のうえで進めました(${left.join("、")})`);
     return result.template;
@@ -141,8 +145,7 @@ export const acceptMismatch = async (referencePath: string): Promise<boolean> =>
   const hash = stopped.get(id);
   const result = hash ? await readResult(id, hash) : null;
   if (!hash || !result) return false;
-  await mkdir(path.dirname(acceptFile(id, hash)), { recursive: true });
-  await writeFile(acceptFile(id, hash), `${new Date().toISOString()}\n${remainingDifferences(result).join("\n")}\n`);
+  await writeStoredText(acceptFile(id, hash), `${new Date().toISOString()}\n${remainingDifferences(result).join("\n")}\n`);
   const at = new Date();
   await appendFile(REPRO_LOG, `- ${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())} 手本 ${id}: 残った違い${remainingDifferences(result).length}つを承知で、本番に進めた\n\n`).catch(() => undefined);
   return true;

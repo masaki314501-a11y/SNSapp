@@ -1,0 +1,611 @@
+[
+ {
+  "seconds": 0.6,
+  "part": "title",
+  "text": "矯正治療\nどちらがおすすめ？",
+  "xPercent": 50,
+  "yPercent": 49
+ },
+ {
+  "seconds": 0.6,
+  "part": "other",
+  "text": "表側矯正のイラスト",
+  "xPercent": 27,
+  "yPercent": 68
+ },
+ {
+  "seconds": 0.6,
+  "part": "cardName",
+  "text": "表側矯正",
+  "xPercent": 27,
+  "yPercent": 78
+ },
+ {
+  "seconds": 0.6,
+  "part": "other",
+  "text": "裏側矯正のイラスト",
+  "xPercent": 72,
+  "yPercent": 68
+ },
+ {
+  "seconds": 0.6,
+  "part": "cardName",
+  "text": "裏側矯正",
+  "xPercent": 72,
+  "yPercent": 78
+ },
+ {
+  "seconds": 1.8,
+  "part": "title",
+  "text": "矯正治療\nどちらがおすすめ？",
+  "xPercent": 31,
+  "yPercent": 12
+ },
+ {
+  "seconds": 1.8,
+  "part": "topic",
+  "text": "価格",
+  "xPercent": 49,
+  "yPercent": 55
+ },
+ {
+  "seconds": 1.8,
+  "part": "other",
+  "text": "表側矯正のイラスト",
+  "xPercent": 27,
+  "yPercent": 68
+ },
+ {
+  "seconds": 1.8,
+  "part": "cardName",
+  "text": "表側矯正",
+  "xPercent": 27,
+  "yPercent": 78
+ },
+ {
+  "seconds": 1.8,
+  "part": "other",
+  "text": "裏側矯正のイラスト",
+  "xPercent": 72,
+  "yPercent": 68
+ },
+ {
+  "seconds": 1.8,
+  "part": "cardName",
+  "text": "裏側矯正",
+  "xPercent": 72,
+  "yPercent": 78
+ },
+ {
+  "seconds": 3,
+  "part": "title",
+  "text": "矯正治療\nどちらがおすすめ？",
+  "xPercent": 31,
+  "yPercent": 12
+ },
+ {
+  "seconds": 3,
+  "part": "emphasis",
+  "text": "安いのは表側なので",
+  "xPercent": 50,
+  "yPercent": 47
+ },
+ {
+  "seconds": 3,
+  "part": "topic",
+  "text": "価格",
+  "xPercent": 49,
+  "yPercent": 55
+ },
+ {
+  "seconds": 3,
+  "part": "other",
+  "text": "表側矯正のイラスト",
+  "xPercent": 27,
+  "yPercent": 68
+ },
+ {
+  "seconds": 3,
+  "part": "cardName",
+  "text": "表側矯正",
+  "xPercent": 27,
+  "yPercent": 78
+ },
+ {
+  "seconds": 3,
+  "part": "other",
+  "text": "裏側矯正のイラスト",
+  "xPercent": 72,
+  "yPercent": 68
+ },
+ {
+  "seconds": 3,
+  "part": "cardName",
+  "text": "裏側矯正",
+  "xPercent": 72,
+  "yPercent": 78
+ },
+ {
+  "seconds": 7.9,
+  "part": "title",
+  "text": "矯正治療\nどちらがおすすめ？",
+  "xPercent": 31,
+  "yPercent": 12
+ },
+ {
+  "seconds": 7.9,
+  "part": "emphasis",
+  "text": "裏側だと",
+  "xPercent": 50,
+  "yPercent": 48
+ },
+ {
+  "seconds": 7.9,
+  "part": "topic",
+  "text": "治療までのスピード",
+  "xPercent": 50,
+  "yPercent": 55
+ },
+ {
+  "seconds": 7.9,
+  "part": "other",
+  "text": "表側矯正のイラスト",
+  "xPercent": 27,
+  "yPercent": 68
+ },
+ {
+  "seconds": 7.9,
+  "part": "cardName",
+  "text": "表側矯正",
+  "xPercent": 27,
+  "yPercent": 78
+ },
+ {
+  "seconds": 7.9,
+  "part": "other",
+  "text": "裏側矯正のイラスト",
+  "xPercent": 72,
+  "yPercent": 68
+ },
+ {
+  "seconds": 7.9,
+  "part": "cardName",
+  "text": "裏側矯正",
+  "xPercent": 72,
+  "yPercent": 78
+ },
+ {
+  "seconds": 12.7,
+  "part": "title",
+  "text": "矯正治療\nどちらがおすすめ？",
+  "xPercent": 31,
+  "yPercent": 12
+ },
+ {
+  "seconds": 12.7,
+  "part": "emphasis",
+  "text": "表側矯正",
+  "xPercent": 50,
+  "yPercent": 48
+ },
+ {
+  "seconds": 12.7,
+  "part": "topic",
+  "text": "治療までのスピード",
+  "xPercent": 50,
+  "yPercent": 55
+ },
+ {
+  "seconds": 12.7,
+  "part": "other",
+  "text": "赤い丸印",
+  "xPercent": 27,
+  "yPercent": 71
+ },
+ {
+  "seconds": 12.7,
+  "part": "other",
+  "text": "表側矯正のイラスト",
+  "xPercent": 27,
+  "yPercent": 68
+ },
+ {
+  "seconds": 12.7,
+  "part": "cardName",
+  "text": "表側矯正",
+  "xPercent": 27,
+  "yPercent": 78
+ },
+ {
+  "seconds": 12.7,
+  "part": "other",
+  "text": "裏側矯正のイラスト",
+  "xPercent": 72,
+  "yPercent": 68
+ },
+ {
+  "seconds": 12.7,
+  "part": "cardName",
+  "text": "裏側矯正",
+  "xPercent": 72,
+  "yPercent": 78
+ },
+ {
+  "seconds": 17.6,
+  "part": "title",
+  "text": "矯正治療\nどちらがおすすめ？",
+  "xPercent": 31,
+  "yPercent": 12
+ },
+ {
+  "seconds": 17.6,
+  "part": "emphasis",
+  "text": "表側ができない方は",
+  "xPercent": 50,
+  "yPercent": 48
+ },
+ {
+  "seconds": 17.6,
+  "part": "topic",
+  "text": "適応症例",
+  "xPercent": 50,
+  "yPercent": 55
+ },
+ {
+  "seconds": 17.6,
+  "part": "other",
+  "text": "表側矯正のイラスト",
+  "xPercent": 27,
+  "yPercent": 68
+ },
+ {
+  "seconds": 17.6,
+  "part": "cardName",
+  "text": "表側矯正",
+  "xPercent": 27,
+  "yPercent": 78
+ },
+ {
+  "seconds": 17.6,
+  "part": "other",
+  "text": "裏側矯正のイラスト",
+  "xPercent": 72,
+  "yPercent": 68
+ },
+ {
+  "seconds": 17.6,
+  "part": "cardName",
+  "text": "裏側矯正",
+  "xPercent": 72,
+  "yPercent": 78
+ },
+ {
+  "seconds": 22.4,
+  "part": "title",
+  "text": "矯正治療\nどちらがおすすめ？",
+  "xPercent": 31,
+  "yPercent": 12
+ },
+ {
+  "seconds": 22.4,
+  "part": "topic",
+  "text": "先生のおすすめ",
+  "xPercent": 50,
+  "yPercent": 55
+ },
+ {
+  "seconds": 22.4,
+  "part": "other",
+  "text": "表側矯正のイラスト",
+  "xPercent": 27,
+  "yPercent": 68
+ },
+ {
+  "seconds": 22.4,
+  "part": "cardName",
+  "text": "表側矯正",
+  "xPercent": 27,
+  "yPercent": 78
+ },
+ {
+  "seconds": 22.4,
+  "part": "other",
+  "text": "裏側矯正のイラスト",
+  "xPercent": 72,
+  "yPercent": 68
+ },
+ {
+  "seconds": 22.4,
+  "part": "cardName",
+  "text": "裏側矯正",
+  "xPercent": 72,
+  "yPercent": 78
+ },
+ {
+  "seconds": 27.3,
+  "part": "title",
+  "text": "矯正治療\nどちらがおすすめ？",
+  "xPercent": 31,
+  "yPercent": 12
+ },
+ {
+  "seconds": 27.3,
+  "part": "emphasis",
+  "text": "さっきまでの解説は？",
+  "xPercent": 50,
+  "yPercent": 48
+ },
+ {
+  "seconds": 27.3,
+  "part": "topic",
+  "text": "先生のおすすめ",
+  "xPercent": 50,
+  "yPercent": 55
+ },
+ {
+  "seconds": 27.3,
+  "part": "other",
+  "text": "表側矯正のイラスト",
+  "xPercent": 27,
+  "yPercent": 68
+ },
+ {
+  "seconds": 27.3,
+  "part": "cardName",
+  "text": "表側矯正",
+  "xPercent": 27,
+  "yPercent": 78
+ },
+ {
+  "seconds": 27.3,
+  "part": "other",
+  "text": "裏側矯正のイラスト",
+  "xPercent": 72,
+  "yPercent": 68
+ },
+ {
+  "seconds": 27.3,
+  "part": "cardName",
+  "text": "裏側矯正",
+  "xPercent": 72,
+  "yPercent": 78
+ },
+ {
+  "seconds": 32.1,
+  "part": "title",
+  "text": "矯正治療\nどちらがおすすめ？",
+  "xPercent": 31,
+  "yPercent": 12
+ },
+ {
+  "seconds": 32.1,
+  "part": "emphasis",
+  "text": "扱ってない\n歯医者が多い",
+  "xPercent": 50,
+  "yPercent": 46
+ },
+ {
+  "seconds": 32.1,
+  "part": "topic",
+  "text": "先生のおすすめ",
+  "xPercent": 50,
+  "yPercent": 55
+ },
+ {
+  "seconds": 32.1,
+  "part": "other",
+  "text": "歯の治療経過の写真",
+  "xPercent": 50,
+  "yPercent": 77
+ },
+ {
+  "seconds": 37,
+  "part": "title",
+  "text": "矯正治療\nどちらがおすすめ？",
+  "xPercent": 31,
+  "yPercent": 12
+ },
+ {
+  "seconds": 37,
+  "part": "emphasis",
+  "text": "表裏で仕上がりに",
+  "xPercent": 50,
+  "yPercent": 48
+ },
+ {
+  "seconds": 37,
+  "part": "topic",
+  "text": "先生のおすすめ",
+  "xPercent": 50,
+  "yPercent": 55
+ },
+ {
+  "seconds": 37,
+  "part": "other",
+  "text": "表側矯正のイラスト",
+  "xPercent": 27,
+  "yPercent": 68
+ },
+ {
+  "seconds": 37,
+  "part": "cardName",
+  "text": "表側矯正",
+  "xPercent": 27,
+  "yPercent": 78
+ },
+ {
+  "seconds": 37,
+  "part": "other",
+  "text": "裏側矯正のイラスト",
+  "xPercent": 72,
+  "yPercent": 68
+ },
+ {
+  "seconds": 37,
+  "part": "cardName",
+  "text": "裏側矯正",
+  "xPercent": 72,
+  "yPercent": 78
+ },
+ {
+  "seconds": 41.8,
+  "part": "title",
+  "text": "矯正治療\nどちらがおすすめ？",
+  "xPercent": 31,
+  "yPercent": 12
+ },
+ {
+  "seconds": 41.8,
+  "part": "emphasis",
+  "text": "裏側でもできる症例なら",
+  "xPercent": 50,
+  "yPercent": 48
+ },
+ {
+  "seconds": 41.8,
+  "part": "topic",
+  "text": "先生のおすすめ",
+  "xPercent": 50,
+  "yPercent": 55
+ },
+ {
+  "seconds": 41.8,
+  "part": "other",
+  "text": "表側矯正のイラスト",
+  "xPercent": 27,
+  "yPercent": 68
+ },
+ {
+  "seconds": 41.8,
+  "part": "cardName",
+  "text": "表側矯正",
+  "xPercent": 27,
+  "yPercent": 78
+ },
+ {
+  "seconds": 41.8,
+  "part": "other",
+  "text": "裏側矯正のイラスト",
+  "xPercent": 72,
+  "yPercent": 68
+ },
+ {
+  "seconds": 41.8,
+  "part": "cardName",
+  "text": "裏側矯正",
+  "xPercent": 72,
+  "yPercent": 78
+ },
+ {
+  "seconds": 46.7,
+  "part": "title",
+  "text": "矯正治療\nどちらがおすすめ？",
+  "xPercent": 31,
+  "yPercent": 12
+ },
+ {
+  "seconds": 46.7,
+  "part": "emphasis",
+  "text": "治療期間も目立たない",
+  "xPercent": 50,
+  "yPercent": 48
+ },
+ {
+  "seconds": 46.7,
+  "part": "topic",
+  "text": "先生のおすすめ",
+  "xPercent": 50,
+  "yPercent": 55
+ },
+ {
+  "seconds": 46.7,
+  "part": "other",
+  "text": "表側矯正のイラスト",
+  "xPercent": 27,
+  "yPercent": 68
+ },
+ {
+  "seconds": 46.7,
+  "part": "cardName",
+  "text": "表側矯正",
+  "xPercent": 27,
+  "yPercent": 78
+ },
+ {
+  "seconds": 46.7,
+  "part": "other",
+  "text": "裏側矯正のイラスト",
+  "xPercent": 72,
+  "yPercent": 68
+ },
+ {
+  "seconds": 46.7,
+  "part": "cardName",
+  "text": "裏側矯正",
+  "xPercent": 72,
+  "yPercent": 78
+ },
+ {
+  "seconds": 51.6,
+  "part": "title",
+  "text": "矯正治療\nどちらがおすすめ？",
+  "xPercent": 31,
+  "yPercent": 12
+ },
+ {
+  "seconds": 51.6,
+  "part": "closing",
+  "text": "プロフィールリンクから\nご予約ください！",
+  "xPercent": 50,
+  "yPercent": 49
+ },
+ {
+  "seconds": 51.6,
+  "part": "other",
+  "text": "表側矯正のイラスト",
+  "xPercent": 27,
+  "yPercent": 68
+ },
+ {
+  "seconds": 51.6,
+  "part": "cardName",
+  "text": "表側矯正",
+  "xPercent": 27,
+  "yPercent": 78
+ },
+ {
+  "seconds": 51.6,
+  "part": "other",
+  "text": "裏側矯正のイラスト",
+  "xPercent": 72,
+  "yPercent": 68
+ },
+ {
+  "seconds": 51.6,
+  "part": "cardName",
+  "text": "裏側矯正",
+  "xPercent": 72,
+  "yPercent": 78
+ },
+ {
+  "seconds": 56.4,
+  "part": "other",
+  "text": "検索窓の画像",
+  "xPercent": 50,
+  "yPercent": 57
+ },
+ {
+  "seconds": 56.1,
+  "part": "other",
+  "text": "TikTokロゴ",
+  "xPercent": 50,
+  "yPercent": 40
+ },
+ {
+  "seconds": 56.1,
+  "part": "other",
+  "text": "@seishokai_hara",
+  "xPercent": 50,
+  "yPercent": 57
+ }
+]
