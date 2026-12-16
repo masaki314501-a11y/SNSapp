@@ -12,7 +12,6 @@ import {
   referenceCaptionY,
   toReferenceLayout,
   placeMainFootage,
-  removeLongSilences,
   removeRanges,
   smoothJoins,
   splitByCaptions,
@@ -65,24 +64,6 @@ describe("工程ごとの編集(機械でやる工程)", () => {
     expect(ranges(segments)).toEqual([
       [0, 3],
       [4.5, 10],
-    ]);
-  });
-
-  it("4. 0.5秒以上の無音を、前後に少し余白を残して切る(短い間は残す)", () => {
-    const { segments, count } = removeLongSilences(
-      [seg(0, 10)],
-      [
-        [0, 2],
-        [2.3, 4],
-        [6, 9],
-      ],
-      newKey
-    );
-    // 2〜2.3秒の間(0.3秒)は残し、4〜6秒と9秒〜最後の無音を切る
-    expect(count).toBe(2);
-    expect(ranges(segments)).toEqual([
-      [0, 4.12],
-      [5.88, 9.12],
     ]);
   });
 

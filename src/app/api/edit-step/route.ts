@@ -22,7 +22,6 @@ import {
   framingToMatch,
   referenceCaptionY,
   placeMainFootage,
-  removeLongSilences,
   removeRanges,
   smoothJoins,
   splitByCaptions,
@@ -53,7 +52,6 @@ import {
   findMistakes,
   identifySpeakers,
   pickEmphasis,
-  pickNormalCaptionLooks,
   pickLibraryImages,
   pickRemovals,
   proofreadTexts,
@@ -72,28 +70,6 @@ import { FALLBACK_CAPTION_COLORS, FALLBACK_CAPTION_EDGE, SPEAKER_CAPTION_EDGE, c
 import { ReproMismatchError, reproNoteOf } from "@/lib/exactCopy/reproGate";
 import { measureCaptionColorsOf } from "@/lib/exactCopy/extract";
 import { usesCaptionRgb, usesFullTextStyle } from "@/lib/exactCopy/experimentSwitch";
-
-/** ふつうの字幕を、型の別の見た目・大事な言葉の色で使い分けるか(2026-12-08 午前の版。訂正で使わない)。 */
-const NORMAL_CAPTION_VARIANTS = false;
-
-/** 2つの色のRGBの差の合計。 */
-const colorGap = (a: string, b: string): number => {
-  const rgb = (value: string) => [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16));
-  const x = rgb(a.toUpperCase());
-  const y = rgb(b.toUpperCase());
-  return x.reduce((sum, v, i) => sum + Math.abs(v - y[i]), 0);
-};
-
-/** 5色のうち、使っていない色で一番近い色(無ければ一番近い色)。 */
-const nearestUnusedCaptionColor = (hex: string, used: string[]): string => {
-  const rgb = (value: string) => [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16));
-  const target = rgb(hex.toUpperCase());
-  const free = FALLBACK_CAPTION_COLORS.filter((color) => !used.includes(color));
-  if (free.length === 0) return nearestCaptionColor(hex);
-  return [...free].sort(
-    (a, b) => rgb(a).reduce((sum, v, i) => sum + Math.abs(v - target[i]), 0) - rgb(b).reduce((sum, v, i) => sum + Math.abs(v - target[i]), 0)
-  )[0];
-};
 
 /** 再現テストの結果を説明に書く工程(タイトル・枠を置く工程)。 */
 const REPRO_NOTE_KIND = 8;
@@ -264,14 +240,6 @@ export async function POST(request: Request) {
             state: { ...state, segments: removeRanges(segments, snapped, newKey) },
             note: cuts.length > 0 ? `言い間違い・詰まりを${cuts.length}か所カットしました` : "言い間違い・詰まりは見つかりませんでした",
             details: cuts.map((cut) => `${fmt(cut.start)}〜${fmt(cut.end)} ${cut.reason}「${cut.text}」`),
-          };
-        }
-        case 4: {
-          const { spans } = await analyzeSpeechActivity(video.absolutePath);
-          const result = removeLongSilences(segments, spans, newKey);
-          return {
-            state: { ...state, segments: result.segments },
-            note: result.count > 0 ? `長い無音を${result.count}か所・合計${fmt(result.removedSeconds)}削除しました` : "長い無音はありませんでした",
           };
         }
         case 5: {
@@ -647,60 +615,15 @@ export async function POST(request: Request) {
                   captionLayout: { ...(state.captionLayout ?? {}), textColor: paletteFill },
                 }
               : {};
-          // 2026-12-08 MASAKIさん: 通常テロップは、内容に合わせて見た目を使い分け(手本の通常テロップの2つ目の見た目など)、大事な言葉や数字だけ色を変える。
-          // 色はどれも決めた5色(縁は白)から選ぶ(絶対の決まり。強調テロップには付けない)
-          // 2026-12-08 MASAKIさんの訂正: 通常テロップは水色・白い縁のまま(字幕ごとの色替え・言葉の色替えはしない)。色が変わるのは強調テロップだけ。
-          // 型には通常テロップの別の見た目も記録しておく(W-1)が、この工程では使わない
-          const styled = NORMAL_CAPTION_VARIANTS && (template || hasReference) ? await (async () => {
-            // 型の別の見た目のうち、いつもの字幕と同じ色(書体だけ違う)・字と縁を逆にしただけの物は、5色にすると同じ見た目なので使わない
-            const near = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && nearestCaptionColor(a) === nearestCaptionColor(b) && colorGap(a, b) <= 80;
-            const mainEdge = template?.caption.accentColor;
-            const variants = (template?.caption.variants ?? []).filter(
-              (variant) => !near(variant.textColor, template?.caption.textColor) && !(near(variant.textColor, mainEdge) && near(variant.edgeColor, template?.caption.textColor))
-            );
-            const variantColors: string[] = [];
-            for (const variant of variants) variantColors.push(nearestUnusedCaptionColor(variant.textColor, [paletteFill, ...variantColors]));
-            // 色を変える言葉の色は、いつもの色・別の見た目の色のどれとも違う色(同じ色だと字幕の中で見分けられない)
-            const accentColor = nearestUnusedCaptionColor(template?.caption.accentWords?.color ?? "#FF4B4B", [paletteFill, ...variantColors]);
-            // 切れ目をまたいで同じ字幕が続く所は1つにまとめて渡す
-            const runs: number[][] = [];
-            captioned.forEach((segment, i) => {
-              if (!segment.caption.trim()) return;
-              const last = runs[runs.length - 1];
-              if (last && last[last.length - 1] === i - 1 && captioned[i - 1].caption === segment.caption) last.push(i);
-              else runs.push([i]);
-            });
-            const chosen = await pickNormalCaptionLooks({
-              captions: runs.map((run) => captioned[run[0]].caption),
-              variants: variants.map((variant) => ({ examples: variant.examples })),
-              accentWhen: template?.caption.accentWords?.when ?? null,
-            }).catch((error) => {
-              console.warn("[edit-step 5] ふつうの字幕の見た目を選べなかったので、いつもの見た目だけにします", error);
-              return { looks: [], words: [] };
-            });
-            const next = [...captioned];
-            for (const look of chosen.looks) for (const i of runs[look.index]) next[i] = { ...next[i], captionTextColor: variantColors[look.variant - 1] };
-            for (const word of chosen.words)
-              for (const i of runs[word.index]) next[i] = { ...next[i], captionWordColors: [...(next[i].captionWordColors ?? []), { word: word.word, color: accentColor }] };
-            return {
-              segments: next,
-              note: `${chosen.looks.length > 0 ? `。${chosen.looks.length}個は手本の通常テロップの別の見た目(${[...new Set(chosen.looks.map((look) => variantColors[look.variant - 1]))].join("・")})` : ""}${chosen.words.length > 0 ? `。大事な言葉${chosen.words.length}個を ${accentColor} にしました` : ""}`,
-              details: [
-                ...chosen.looks.map((look) => `別の見た目 ${variantColors[look.variant - 1]}: 「${captioned[runs[look.index][0]].caption.replace(/\n/g, "")}」`),
-                ...chosen.words.map((word) => `色を変えた言葉 ${accentColor}: 「${word.word}」(「${captioned[runs[word.index][0]].caption.replace(/\n/g, "")}」)`),
-              ],
-            };
-          })() : null;
           return {
-            state: { ...state, ...baseLook, segments: styled?.segments ?? bySpeaker?.segments ?? captioned },
-            note: `字幕を${captioned.filter((segment) => segment.caption.trim()).length}個入れました(位置は工程${stepOfKind(7)}で固定${bySpeaker ? `。字の色は話す人ごと(縁は白): ${bySpeaker.speakers.map((speaker) => `${speaker.id}=${speakerColorName(speaker.color)}`).join("・")}${bySpeaker.failed ? "(話す人を見分けられず、1人として扱いました)" : ""}` : template || hasReference ? `。${plainLook && plainLook.textColor !== paletteFill ? `字は手本のまま ${plainLook.textColor}、${plainLook.style === "pill" ? "板" : "縁"}は ${plainLook.accentColor}` : `色は白い縁と決めた5色から ${paletteFill}`}(手本の字幕の色 ${template?.caption.textColor ?? measuredColors?.fill ?? "測れず"} )` : ""}${styled?.note ?? ""})${replacements.size > 0 ? `。話すのが速い所の${replacements.size}個は、読める長さに短くしました` : ""}${hidden > 0 ? `。冒頭の${introSeconds}秒は、見た目の手本の型どおりタイトルだけを大きく出すので、その間の字幕${hidden}個は出しません` : ""}`,
+            state: { ...state, ...baseLook, segments: bySpeaker?.segments ?? captioned },
+            note: `字幕を${captioned.filter((segment) => segment.caption.trim()).length}個入れました(位置は工程${stepOfKind(7)}で固定${bySpeaker ? `。字の色は話す人ごと(縁は白): ${bySpeaker.speakers.map((speaker) => `${speaker.id}=${speakerColorName(speaker.color)}`).join("・")}${bySpeaker.failed ? "(話す人を見分けられず、1人として扱いました)" : ""}` : template || hasReference ? `。${plainLook && plainLook.textColor !== paletteFill ? `字は手本のまま ${plainLook.textColor}、${plainLook.style === "pill" ? "板" : "縁"}は ${plainLook.accentColor}` : `色は白い縁と決めた5色から ${paletteFill}`}(手本の字幕の色 ${template?.caption.textColor ?? measuredColors?.fill ?? "測れず"} )` : ""})${replacements.size > 0 ? `。話すのが速い所の${replacements.size}個は、読める長さに短くしました` : ""}${hidden > 0 ? `。冒頭の${introSeconds}秒は、見た目の手本の型どおりタイトルだけを大きく出すので、その間の字幕${hidden}個は出しません` : ""}`,
             details: [
               ...(bySpeaker?.speakers ?? []).map(
                 (speaker) =>
                   `話す人 ${speaker.id}(${{ female: "女性", male: "男性", unknown: "性別不明" }[speaker.gender]}・${{ performer: "出演者", camera: "カメラマン", host: "司会進行" }[speaker.role]}): ${speakerColorName(speaker.color)} ${speaker.color}、字幕${speaker.count}個。見分け方: ${speaker.how || "なし"}`
               ),
               ...[...replacements].map(([before, after]) => `「${before.replace(/\n/g, "")}」→「${after.replace(/\n/g, "")}」`),
-              ...(styled?.details ?? []),
             ],
           };
         }
@@ -759,7 +682,6 @@ export async function POST(request: Request) {
             // 2026-12-04 MASAKIさんとの打ち合わせ: 強調の工程では手本を見せない・参考にしない。強調する言葉と見た目は、
             // ツールの書体・色の中からAIが文言に合う物を選ぶ(手本の型の強調の見た目・役目・色替えの言葉は渡さない)
             references: [],
-            emphasisShare: null,
             // 2026-12-04: 完成動画とクセ帳は、型が無い時だけ付ける
             withExamples: !template,
             // 2026-12-04 MASAKIさん: 強調の見た目は、ツールの文字スタイル170個(TEXT_STYLE_PRESETS)から文言・意味に合う物を選ぶ(型があっても同じ)

@@ -3221,3 +3221,18 @@ AD-1 を見本の画面(同じ種類の文字を置いた1枚)で確かめた結
 - 本番と同じ条件(空の一時フォルダー・NODE_ENV=production)で試した: 8つとも型を読み、再現テストの結果を読み、「n回で違う所が0」の直した型が返った。効果音の確かめも8つとも通った
 - 新しい型を手元で合格させた後は `npx vite-node -c vitest.config.ts scripts/save-reference-templates.ts` で写してコミットする
 - テスト: vitest 318 通過・tsc 0
+
+### 12/16 使われていないコードの削除(内藤さん。ピースさん経由)
+- やり方: 消す前に、名前の読み元を中身の検索(grep)で全部見て、呼ばれる道があるかを確かめた。型のJSONに保存してある値(emphasisShare・bgm・caption.variants・caption.accentWords)は消していない(作る所もそのまま。型の中身と保存の名前は変わらない)
+- 消した物:
+  - ふつうの字幕の見た目分け: `NORMAL_CAPTION_VARIANTS`(false の定数)・工程5の見た目分けの処理・`NORMAL_CAPTION_PROMPT`・`pickNormalCaptionLooks`・それだけが使う `colorGap`・`nearestUnusedCaptionColor`(型の caption.variants・caption.accentWords を工程で読む所はここだけだった)
+  - 工程6の強調のAIの、色を変える言葉の入り口(`accentWordsWhen`・その追記の文・答えの accents の処理)。工程6からは一度も渡していなかった(追記の文はいつも空)
+  - 強調の割合の受け渡し(`emphasisShare: null`)と、`EMPHASIS_PROMPT` の割合の分かれ道。いつも「数は決めずに、中身で選ぶ」の文だったので、その文だけにした。前の版と新しい版の指示文を8通りで比べ、8通りとも1文字も変わらない
+  - 0.5秒以上の無音を切る処理(`removeLongSilences`・工程の処理の元の4番・そのテスト)。工程の一覧に元の4番が無く、呼ばれる道が無かった
+  - 色彩検定の色の置き換えの残り: 段階の切り替え(`sns-color-stage` を読む所・保存の名前に付く印)・使っていない `toPccs` の読み込み。置き換えの処理は12/1に外してあった。生成の記録の版の印(regenerate-steps.ts)も
+- 消さなかった物(使われていた):
+  - 工程6の baseLook・emphasisLook(指示文・答え・当てる所): 手本が1つも無い時は baseLook がふつうの字幕の書体・縁の見た目になる。emphasisLook は `sns-1204-pattern` を A にした時(文字スタイルを全部は反映しないパターン)だけ強調の見た目になる。型がある時・いつもの切り替え(C)では答えは使われない
+  - 強調のAIの答えの形(Geminiに送る答えの形)の accents・baseLook・emphasisLook の欄: Geminiへ送る物を変えないため、そのまま
+  - 色の基準の確かめ(`colorStandard.ts`・`pccs.ts`。工程10のチェック項目)
+  - 再現テストの、通常テロップの別の見た目(caption.variants)を比べる所
+- テスト: vitest 317 通過(無音のテスト1つを消した分だけ減った)・tsc 0

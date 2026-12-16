@@ -195,7 +195,7 @@ const sections: { step: string; title: string; intro: string; items: Section[] }
         title: "強調する字幕と、その文字スタイルを決める",
         when: "字幕の一覧と、工程3で置いた物を伝える(手本は見せない)",
         calls: await capture(() =>
-          ai.pickEmphasis({ ...VIDEO, captions: CAPTIONS, objectColors: [], objects: { kind: "frames", layout: "ranking", frameCount: 3 }, references: [], emphasisShare: null, withExamples: false, textStyles: TEXT_STYLE_CHOICES, plateCaptions: false })
+          ai.pickEmphasis({ ...VIDEO, captions: CAPTIONS, objectColors: [], objects: { kind: "frames", layout: "ranking", frameCount: 3 }, references: [], withExamples: false, textStyles: TEXT_STYLE_CHOICES, plateCaptions: false })
         ),
       },
       {

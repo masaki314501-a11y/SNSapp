@@ -310,9 +310,7 @@ const genLog = async (genre: string, label: string, started: Date, result: strin
   if (!stage) return;
   const src = await readFile("/Users/naito/SNSapp/src/lib/exactCopy/extract.ts", "utf8");
   const version = src.match(/EXTRACT_VERSION = (\d+)/)?.[1] ?? "?";
-  const os = await import("node:os");
-  const cs = (await readFile(path.join(os.tmpdir(), "sns-color-stage"), "utf8").catch(() => "")).trim();
-  const ver = cs ? `${version}_c${cs}` : version;
+  const ver = version;
   const ref = label.includes("正解") ? "正解" : "いつもの";
   const text = await readFile(GEN_LOG, "utf8");
   const same = text.split("\n").filter((l) => { const c = l.split("|").map((x) => x.trim()); return c[2] === genre && c[3] === ref && c[4] === stage; }).length;

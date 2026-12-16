@@ -5,10 +5,9 @@
 import { REFERENCE_STORE_DIR, readStoredText, writeStoredText } from "@/lib/referenceStore";
 import { Type, type Part, type Schema } from "@google/genai";
 import { RenderInternals } from "@remotion/renderer";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { existsSync, readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
-import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
 import { CAPTION_FONT_SIZE_SCALE, type CaptionFontFamily } from "@video/shared/schema";
@@ -26,7 +25,6 @@ import {
   type StyleReferenceFile,
 } from "@/lib/editSteps/ai";
 import { drawGrid, encodePng } from "@/lib/editSteps/gridImage";
-import { toPccs } from "@/lib/editSteps/pccs";
 import { colorsNotInPalette, missedLooks, ReferencePalette, RGB_RULE, snapToReference } from "./palette";
 import { bestLook, MIN_MATCH_SCORE } from "./drawMatch";
 import { findTitleLayers, stableImageOf, type TitleBox, type TitleLineLayers } from "./stableTitle";
@@ -62,21 +60,6 @@ import { captionChangeTimes, cutReferenceSounds, matchReferenceSounds, screenCha
 const EXTRACT_VERSION = 85;
 const CACHE_DIR = path.join(REFERENCE_STORE_DIR, "sns-exact-copy-templates");
 
-/**
- * 色の進め方の段階(内藤さん11/30の順番: ①RGBで測るだけで生成 → だめなら②色彩検定PCCSを足して生成)。
- * 段階ごとに分けて生成し、見比べるための切り替え。os.tmpdir()/sns-color-stage の中身が「1」の時だけ①(PCCSの置き換えを切る)。
- * ファイルが無い時は②(今まで通り)。アプリを止めずに切り替えられるよう、型を作るたびに読む。
- */
-const COLOR_STAGE_FILE = path.join(os.tmpdir(), "sns-color-stage");
-const colorStageText = (): string => {
-  try {
-    return readFileSync(COLOR_STAGE_FILE, "utf8").trim();
-  } catch {
-    return "";
-  }
-};
-/** 中身が「1」で始まる時は①。「1b」「2b」のように書くと、その段階の型を別に作り直せる(中身が無い時・ファイルが無い時は②)。 */
-export const colorStage = (): 1 | 2 => (colorStageText().startsWith("1") ? 1 : 2);
 /** 完成型(凍結した型)の置き場所。手本ごとに1つ。 */
 /** 色を測るための絵の大きさ。 */
 const SAMPLE_WIDTH = 540;
@@ -4708,7 +4691,7 @@ export const extractReferenceTemplate = (
   const referencePath = referencePaths[0];
   if (!file || !referencePath) return Promise.resolve(null);
   const id = referenceIdOf(referencePath);
-  const baseKey = `v${EXTRACT_VERSION}${colorStageText() ? `_c${colorStageText().replace(/[^0-9a-z]/gi, "")}` : ""}${patternKeySuffix()}${promptKeySuffix()}_${id}`;
+  const baseKey = `v${EXTRACT_VERSION}${patternKeySuffix()}${promptKeySuffix()}_${id}`;
   if (options.fresh) memory.delete(baseKey);
   const running = memory.get(baseKey);
   if (running) return running;

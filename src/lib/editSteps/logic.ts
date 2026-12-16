@@ -159,39 +159,6 @@ export const removeRanges = (
   });
 };
 
-/** 長い無音とみなす長さ(秒)と、無音を切る時に言葉の前後へ残す余白(秒)。 */
-const LONG_SILENCE_SECONDS = 0.5;
-const SILENCE_PAD_SECONDS = 0.12;
-
-/** 4. 説明の間にある長い無音部分を削除する: 話している区間の間が0.5秒以上空いている所を、前後に少し余白を残して切る。 */
-export const removeLongSilences = (
-  segments: ProjectSegment[],
-  spans: SpeechSpan[],
-  newKey: () => string
-): { segments: ProjectSegment[]; count: number; removedSeconds: number } => {
-  const gaps: { start: number; end: number }[] = [];
-  for (const segment of segments) {
-    const inside = spans
-      .filter(([start, end]) => end > segment.startFromSeconds && start < segmentEnd(segment))
-      .map(([start, end]): SpeechSpan => [Math.max(start, segment.startFromSeconds), Math.min(end, segmentEnd(segment))]);
-    for (let i = 0; i + 1 < inside.length; i++) {
-      const gapStart = inside[i][1] + SILENCE_PAD_SECONDS;
-      const gapEnd = inside[i + 1][0] - SILENCE_PAD_SECONDS;
-      if (inside[i + 1][0] - inside[i][1] >= LONG_SILENCE_SECONDS && gapEnd > gapStart) gaps.push({ start: gapStart, end: gapEnd });
-    }
-    // 最後に話し終えてからクリップの終わりまでの無音も切る
-    const last = inside.at(-1);
-    if (last && segmentEnd(segment) - last[1] >= LONG_SILENCE_SECONDS) {
-      gaps.push({ start: last[1] + SILENCE_PAD_SECONDS, end: segmentEnd(segment) });
-    }
-  }
-  return {
-    segments: removeRanges(segments, gaps, newKey),
-    count: gaps.length,
-    removedSeconds: round2(gaps.reduce((sum, gap) => sum + gap.end - gap.start, 0)),
-  };
-};
-
 /** 話し終えてから切るまでに残す間の上限(秒)。 */
 const MAX_TAIL_AFTER_SPEECH_SECONDS = 0.15;
 /** これより短いクリップは、つないだ時に一瞬のちらつきになるので外す(秒)。 */

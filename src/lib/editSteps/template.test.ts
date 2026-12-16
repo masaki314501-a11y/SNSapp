@@ -486,8 +486,8 @@ describe("2026-12-13 カードに絵をためていく手本", () => {
 
 describe("2026-12-13 板の手本の用語", () => {
   it("ふつうの字幕が板の手本の時だけ、項目名・用語を強調に選ばせない", () => {
-    expect(EMPHASIS_PROMPT(["DM", "糖尿病"], "", { kind: "none" }, false, null, true)).toContain("どちらも板の中に出すので選ばない");
-    expect(EMPHASIS_PROMPT(["DM", "糖尿病"], "", { kind: "none" }, false, null)).toContain("1つ目から最後まで全部選ぶ");
+    expect(EMPHASIS_PROMPT(["DM", "糖尿病"], "", { kind: "none" }, false, true)).toContain("どちらも板の中に出すので選ばない");
+    expect(EMPHASIS_PROMPT(["DM", "糖尿病"], "", { kind: "none" }, false)).toContain("1つ目から最後まで全部選ぶ");
   });
 });
 

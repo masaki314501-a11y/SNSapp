@@ -915,8 +915,6 @@ export const EMPHASIS_PROMPT = (
   objectColorsLine = "",
   objects: PlacedObjects = { kind: "none" },
   hasReferences = false,
-  /** 見た目の手本の字幕のうち、強調していた割合(0〜1)。null は「数は中身で決める」(内藤さん12/1: 手本の割合に合わせない)。 */
-  emphasisShare?: number | null,
   /** 手本のふつうの字幕が板(四角い帯)の上の字か。その時は、項目名・用語とその答えを板の中に残す(2026-12-13)。 */
   plateCaptions = false
 ) => `
@@ -930,13 +928,7 @@ ${plateCaptions
 - 板の中に残した項目名の字幕の番号を、1つ目から最後まで全部、plateItems に答える(説明・答えだけの字幕は入れない)。`
   : `- ランキングや「〇選」のように項目を順に挙げていく動画では、項目名(順位・用語・商品名など、挙げていく物の名前)の
   字幕を、1つ目から最後まで全部選ぶ。項目の説明・答えの字幕は選ばない。`}
-- それ以外の動画では、見ている人に一番残したい言葉が入った字幕(答え・数字・結論・本音やオチの一言)を、${
-  emphasisShare !== undefined && emphasisShare !== null
-    ? `見た目の手本と同じ割合で選ぶ。手本は字幕の${Math.round(emphasisShare * 100)}%を強調していたので、この動画の字幕${captions.length}個なら、およそ${Math.max(1, Math.round(captions.length * emphasisShare))}個を選ぶ(少なすぎも多すぎもしない。話題ごとに偏らせず、どの話題にも同じくらい入れる。比べる物・項目の名前を言った字幕も数に入る)`
-    : emphasisShare === null
-      ? "数は決めずに、中身で選ぶ(手本の割合には合わせない。強調するべき言葉が多ければ多く、少なければ少なくてよい)"
-      : "全体の3割までで選ぶ"
-}。
+- それ以外の動画では、見ている人に一番残したい言葉が入った字幕(答え・数字・結論・本音やオチの一言)を、数は決めずに、中身で選ぶ(手本の割合には合わせない。強調するべき言葉が多ければ多く、少なければ少なくてよい)。
 - 説明・つなぎ・前置き・締めのあいさつの字幕は選ばない。
 - 効果を言い切る言葉(「絶対治る」「痛くない」など)を含む字幕は選ばない。
 
@@ -975,10 +967,6 @@ export const pickEmphasis = async (input: {
   references?: StyleReferenceFile[];
   /** 見た目の手本の型の、強調した字幕の見た目の種類(役割)。2つ以上ある時は、選んだ字幕ごとにどれを使うかも決めてもらう。 */
   emphasisRoles?: string[];
-  /** 見た目の手本の字幕で、大事な言葉だけ色を変えている時の、どんな言葉に使っているか(字幕ごとに色を変える言葉も選んでもらう)。 */
-  accentWordsWhen?: string;
-  /** 見た目の手本の字幕のうち、強調していた割合(0〜1。手本から測った時だけ)。 */
-  emphasisShare?: number | null;
   /** 完成動画とクセ帳を付けるか(2026-12-04: 型が無い時だけ付ける)。省くと付ける。 */
   withExamples?: boolean;
   /** 強調の見た目を選ぶ、ツールの文字スタイルの一覧(2026-12-04。あれば emphasisRoles の代わりに、この中から番号で選ばせる)。 */
@@ -988,8 +976,6 @@ export const pickEmphasis = async (input: {
   /** カメラマン・司会進行が話した字幕の番号(0始まり)。強調にしない(2026-12-15 内藤さん)。 */
   staffIndexes?: number[];
 }): Promise<{
-  /** 色だけ変える言葉(index は0始まりの字幕の番号。word は字幕の中にある言葉)。 */
-  accents: { index: number; word: string }[];
   /** style は emphasisRoles の番号(0始まり。種類が1つ以下なら0)。 */
   picks: { index: number; reason: string; style: number; tone: "positive" | "negative" }[];
   look: CaptionLook;
@@ -1028,11 +1014,6 @@ export const pickEmphasis = async (input: {
           .map((role, index) => `${index + 1}: ${role}`)
           .join("\n")}\n【色の意味】は、上司の完成動画16本でその色を何に使っていたかです。字幕の文の意味が【色の意味】に合う種類を選んでください(役目の名前と食い違う時は【色の意味】を優先。悪い話に赤・良い結論に紫のような、意味と逆の色は使わない)。迷ったら1。`
       : "";
-  const accentNote = input.accentWordsWhen
-    ? `\n\n【見た目の手本の字幕は、ふつうの字幕の中で大事な言葉だけ色を変えています(手本で色を変えている言葉: ${input.accentWordsWhen})】
-強調テロップに選ばなかった字幕のうち、同じような言葉がある字幕では、その言葉を accents に入れてください(index=字幕の番号、word=字幕の中の言葉をそのまま。1つの字幕に1つまで、2〜8文字)。
-色を変える字幕は、手本と同じくらいの割合にする(手本で多ければ多く。迷ったら、ふつうの字幕の3〜4割)。`
-    : "";
   const result = await askJson({
     model: STEP_MODEL,
     label: "強調テロップ",
@@ -1042,7 +1023,7 @@ export const pickEmphasis = async (input: {
       ...guide,
       ...references,
       { text: "【ここから、今回編集する動画】" },
-      { text: EMPHASIS_PROMPT(captions, colorsLine, input.objects, references.length > 0, input.emphasisShare, input.plateCaptions) + rolesNote + accentNote + staffNote },
+      { text: EMPHASIS_PROMPT(captions, colorsLine, input.objects, references.length > 0, input.plateCaptions) + rolesNote + staffNote },
     ],
     schema: {
       type: Type.OBJECT,
@@ -1185,17 +1166,8 @@ export const pickEmphasis = async (input: {
           return [{ frame: mark.frame, index }];
         })
       : [];
-  // 色だけ変える言葉: 手本にある時だけ。強調に選んだ字幕・範囲外・字幕に無い言葉は外す
-  const accents = input.accentWordsWhen
-    ? result.accents.flatMap((accent) => {
-        const index = accent.index - 1;
-        const word = accent.word.trim();
-        if (index < 0 || index >= captions.length || seen.has(index) || word.length < 2 || !captions[index].replace(/\n/g, "").includes(word)) return [];
-        return [{ index, word }];
-      })
-    : [];
   const plateItems = input.plateCaptions ? [...new Set(result.plateItems.map((item) => item - 1))].filter((index) => index >= 0 && index < captions.length && !seen.has(index)) : [];
-  return { picks, accents, look: { base: result.baseLook, emphasis: result.emphasisLook }, lookReason: result.lookReason, frameItems, figureItems, marks, plateItems };
+  return { picks, look: { base: result.baseLook, emphasis: result.emphasisLook }, lookReason: result.lookReason, frameItems, figureItems, marks, plateItems };
 };
 
 /** 画像の棚から、項目に合う画像を選ばせる指示文。 */
@@ -1370,62 +1342,6 @@ export const pickRemovals = async (input: {
 
 /** 見た目の手本から型を読み取る処理(src/lib/exactCopy/extract.ts)でも使う部品。 */
 export { STEP_MODEL, askJson, client as geminiClient, referenceMedia, FONT_VALUES, FONT_HINTS, color as colorParse, nullableColor as nullableColorParse, colorSchema, nullableColorSchema };
-
-/** 2026-12-08 MASAKIさん: ふつうの字幕の見た目の使い分けと、色を変える大事な言葉を選ぶ指示文。 */
-export const NORMAL_CAPTION_PROMPT = (input: {
-  captions: string[];
-  variants: { examples: string[] }[];
-  accentWhen: string | null;
-}) => `
-次は、ショート動画のふつうの字幕(通常テロップ)を順に並べたものです(番号: 字幕)。
-${input.captions.map((caption, index) => `${index + 1}: ${caption.replace(/\n/g, "")}`).join("\n")}
-
-ふつうの字幕の見た目と、字幕の中で色を変える言葉を、話の中身に合わせて決めてください(強調テロップは別に決めるので、ここでは選ばない)。
-- ふつうの字幕の見た目は、いつもの見た目(0番)${input.variants.length > 0 ? `のほかに、次の見た目があります。手本では、次のような字幕に使っていました。\n${input.variants.map((variant, index) => `  ${index + 1}番: ${variant.examples.map((example) => `「${example}」`).join("") || "(例なし)"}`).join("\n")}\n  手本の使い方に合う字幕だけ、その番号を looks に入れる(いつもの見た目の字幕は入れない)。` : "だけです(looks は空)。"}
-- 字幕の中の大事な言葉や数字(${input.accentWhen ?? "数字・金額・期間・割合、治療や商品の名前、結論の言葉"})だけ、色を変えます。
-  色を変える言葉は、字幕の文字のとおりに words へ入れる(1つの字幕に1つまで。字幕まるごとは入れない)。大事な言葉が無い字幕は入れない。
-  不要な所には付けない。
-`.trim();
-
-/** 2026-12-08: ふつうの字幕ごとの見た目(variant 1〜)と、色を変える言葉を選ぶ(番号は0始まりで返す)。 */
-export const pickNormalCaptionLooks = async (input: {
-  captions: string[];
-  variants: { examples: string[] }[];
-  accentWhen: string | null;
-}): Promise<{ looks: { index: number; variant: number }[]; words: { index: number; word: string }[] }> => {
-  if (input.captions.length === 0) return { looks: [], words: [] };
-  const result = await askJson({
-    model: STEP_MODEL,
-    label: "ふつうの字幕の見た目",
-    parts: [{ text: NORMAL_CAPTION_PROMPT(input) }],
-    schema: {
-      type: Type.OBJECT,
-      properties: {
-        looks: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { index: { type: Type.NUMBER }, variant: { type: Type.NUMBER } }, required: ["index", "variant"] } },
-        words: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { index: { type: Type.NUMBER }, word: { type: Type.STRING } }, required: ["index", "word"] } },
-      },
-      required: ["looks", "words"],
-    },
-    parse: z.object({
-      looks: z.array(z.object({ index: z.number(), variant: z.number() })).default([]),
-      words: z.array(z.object({ index: z.number(), word: z.string() })).default([]),
-    }),
-  });
-  const valid = (index: number) => Number.isInteger(index) && index >= 1 && index <= input.captions.length;
-  return {
-    looks: result.looks
-      .filter((look) => valid(look.index) && Number.isInteger(look.variant) && look.variant >= 1 && look.variant <= input.variants.length)
-      .map((look) => ({ index: look.index - 1, variant: look.variant })),
-    // 字幕の中に無い言葉・字幕まるごとは外す
-    words: result.words
-      .filter((word) => valid(word.index))
-      .map((word) => ({ index: word.index - 1, word: word.word.trim() }))
-      .filter((word) => {
-        const plain = input.captions[word.index].replace(/\s/g, "");
-        return word.word.length > 0 && plain.includes(word.word.replace(/\s/g, "")) && word.word.replace(/\s/g, "") !== plain;
-      }),
-  };
-};
 
 /** 工程5の、話す人を見分ける指示文。 */
 export const SPEAKERS_PROMPT = (lines: { index: number; start: number; end: number; text: string }[]) => `
