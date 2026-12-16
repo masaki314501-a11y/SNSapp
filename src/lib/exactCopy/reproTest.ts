@@ -23,6 +23,7 @@ import {
   buildTemplateObjects,
   placeTemplateFills,
   plainCaptionLook,
+  plainTitle,
   templateCaption,
   templateCardBoxes,
   templateFrameBoxes,
@@ -63,6 +64,8 @@ const FONT_RETRY_SCORE = 0.72;
  * 前は書体を合否に入れておらず、この症状の手本でタイトルが丸い書体のまま「違い0」で通っていた)。
  */
 export const SHAPE_PASS = 0.8;
+/** 字の中の明るさの幅がこれより大きい字は、上下で色の変わる字(グラデーション。ランキングの金・銀の番号)。型は1色でしか描けない。 */
+const GRADIENT_SPREAD = 60;
 
 const round1 = (v: number) => Math.round(v * 10) / 10;
 const round2 = (v: number) => Math.round(v * 100) / 100;
@@ -416,7 +419,7 @@ export const propsFor = (template: ReferenceTemplate, material: Material, shot: 
 
 // ---------- 比べる ----------
 
-type TextMeasure = { score: number; /** 行全体の幅の倍率(字の詰め方の違いも入る)。 */ span: number; /** 実際に描いた字の大きさ(px)。 */ fontPx?: number; dx: number; dy: number; sx: number; sy: number; ink: Rgb; edge: Rgb | null; edgeWidth: number | null; below: number | null; drawn: { ink: Rgb; edge: Rgb | null; edgeWidth: number; below: number | null; box: PxBox } };
+type TextMeasure = { score: number; /** 行全体の幅の倍率(字の詰め方の違いも入る)。 */ span: number; /** 実際に描いた字の大きさ(px)。 */ fontPx?: number; dx: number; dy: number; sx: number; sy: number; ink: Rgb; edge: Rgb | null; edgeWidth: number | null; below: number | null; ring?: Rgb | null; inkSpread?: number; drawn: { ink: Rgb; edge: Rgb | null; edgeWidth: number; below: number | null; box: PxBox } };
 const middle = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor((values.length - 1) / 2)];
 const white = (rgb: Rgb): Rgb => rgbOf(whitenMeasured(hexOf(rgb)));
 
@@ -495,12 +498,24 @@ const compareText = (part: string, m: TextMeasure, options: { otherColors?: stri
     row("字の色", hexOf(m.ink), hexOf(m.drawn.ink), inkGap <= LIMITS.color),
     row("字の形(書体)", `重なりの良さ${SHAPE_PASS}以上`, `${round2(m.score)}`, m.score >= SHAPE_PASS),
   ];
+  // 上下で色の変わる字は、描いた1色の字と一部しか重ならず、大きさ・縁を測り損ねる(12/16 ランキングの金の「1位」を123%・縁を暗い色と測った。
+  // 手本の「1位」と「4位」は同じ大きさで、どちらも白い縁)。字の色は型が1色でしか描けないので違いのまま
+  if ((m.inkSpread ?? 0) > GRADIENT_SPREAD)
+    for (const r of rows) if ((r.what === "字の大きさ" || r.what === "幅") && r.result === "different") Object.assign(r, { result: "info", note: `測る誤差: 上下で色の変わる字(明るさの幅${m.inkSpread})` });
   if (!options.plate) {
     const bothEdges = m.edge && m.drawn.edge;
-    rows.push(row("縁の色", m.edge ? hexOf(m.edge) : "縁なし", m.drawn.edge ? hexOf(m.drawn.edge) : "縁なし", bothEdges ? colorGapRgb(white(m.edge!), white(m.drawn.edge!)) <= LIMITS.color : !m.edge && !m.drawn.edge));
+    // 手本で縁が見えなくても、字のすぐ外側が描いた縁と同じ色なら、縁と後ろ(明るい壁など)を見分けられないだけ(12/16 境界の精査)
+    const hidden = !m.edge && m.drawn.edge && m.ring && colorGapRgb(white(m.ring), white(m.drawn.edge)) <= LIMITS.color;
+    rows.push(
+      hidden
+        ? { part, what: "縁の色", reference: `縁と見分けられない(字のまわり ${hexOf(m.ring!)})`, drawn: hexOf(m.drawn.edge!), result: "info", note: "測る誤差: 手本の字のまわりが描いた縁と同じ色" }
+        : row("縁の色", m.edge ? hexOf(m.edge) : "縁なし", m.drawn.edge ? hexOf(m.drawn.edge) : "縁なし", bothEdges ? colorGapRgb(white(m.edge!), white(m.drawn.edge!)) <= LIMITS.color : !m.edge && !m.drawn.edge)
+    );
     if (bothEdges && m.edgeWidth !== null)
       rows.push(options.glow ? { part, what: "縁の太さ", reference: `${round1(m.edgeWidth)}px`, drawn: `${round1(m.drawn.edgeWidth)}px`, result: "info", note: "光と混ざるので合否に入れない" } : row("縁の太さ", `${round1(m.edgeWidth)}px`, `${round1(m.drawn.edgeWidth)}px`, Math.abs(m.edgeWidth - m.drawn.edgeWidth) <= Math.max(LIMITS.edgePx, m.drawn.edgeWidth * LIMITS.edgeRatio)));
     // 影はパターン1・2の決まりで付けたり外したりするので、数字だけ残す
+    if ((m.inkSpread ?? 0) > GRADIENT_SPREAD)
+      for (const r of rows) if ((r.what === "縁の色" || r.what === "縁の太さ") && r.result === "different") Object.assign(r, { result: "info", note: `測る誤差: 上下で色の変わる字(明るさの幅${m.inkSpread})` });
     if (m.below !== null) rows.push({ part, what: "影(字の下の暗さ)", reference: `${m.below}`, drawn: m.drawn.below === null ? "測れない" : `${m.drawn.below}`, result: "info", note: "影はパターン1・2の決まりで決める" });
   }
   return rows;
@@ -638,7 +653,8 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
 
   // ----- タイトル -----
   const titleShots = bodyShots.length > 3 ? [bodyShots[0], bodyShots[Math.floor(bodyShots.length / 3)], bodyShots[Math.floor((bodyShots.length * 2) / 3)]] : bodyShots;
-  const writtenLines = material.title.split("\n").filter(Boolean);
+  // 言葉ごとに色を変える行は、手本の画素から読んだ印({1:言葉})が付いていることがある。字を探す時は印を外した文言
+  const writtenLines = material.title.split("\n").filter(Boolean).map(plainTitle);
   if (writtenLines.length === 0) findings.push({ part: "タイトル", what: "文言", reference: "手本の場面からタイトルを読めない", drawn: `${template.title.lines.length}行`, result: "different" });
   else if (writtenLines.length !== template.title.lines.length)
     findings.push({ part: "タイトル", what: "行の数", reference: `${writtenLines.length}行`, drawn: `${template.title.lines.length}行の型`, result: "different" });
@@ -707,12 +723,14 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
   const byText = (overlays: TextOverlay[], line: string) => overlays.find((o) => o.text === line);
   const titleLook = (index: number) => next.title.lines[Math.min(index, next.title.lines.length - 1)];
   /** 行ごとの見た目(色・縁)を直す。 */
-  const fixLook = (part: string, look: { color: string; strokeColor?: string; strokeWidthPx?: number; glowColor?: string }, m: TextMeasure, plate: boolean) => {
-    if (colorGapRgb(white(m.ink), white(m.drawn.ink)) > LIMITS.color) {
+  const fixLook = (part: string, look: { color: string; strokeColor?: string; strokeWidthPx?: number; glowColor?: string; parts?: unknown[] }, m: TextMeasure, plate: boolean) => {
+    // 言葉ごとに色を変える行(2色の行)は、測った色が2色の混ざった色なので、行の色は直さない
+    // (12/16 有名人の手本で、黒の行に赤い言葉の3行目を、混ざった色 #822E30 に書き換えていた)
+    if (!look.parts?.length && colorGapRgb(white(m.ink), white(m.drawn.ink)) > LIMITS.color) {
       change(`${part}の字の色 ${look.color} → ${hexOf(m.ink)}`);
       look.color = hexOf(m.ink);
     }
-    if (plate) return;
+    if (plate || (m.inkSpread ?? 0) > GRADIENT_SPREAD) return;
     if (m.edge && (!m.drawn.edge || colorGapRgb(white(m.edge), white(m.drawn.edge)) > LIMITS.color)) {
       // 光のある字は、縁の色と光の色が混ざって見える。描いた時の混ざり方の分を足し引きする
       const own = look.strokeColor && look.glowColor && m.drawn.edge ? rgbOf(look.strokeColor) : null;
@@ -724,7 +742,9 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
         look.strokeWidthPx = round1(Math.min(40, Math.max(1, m.edgeWidth ?? 4)));
         change(`${part}の縁の太さ なし → ${look.strokeWidthPx}px`);
       }
-    } else if (!m.edge && m.drawn.edge && look.strokeColor) {
+    } else if (!m.edge && m.drawn.edge && look.strokeColor && !(m.ring && colorGapRgb(white(m.ring), white(m.drawn.edge)) <= LIMITS.color)) {
+      // 手本の字のすぐ外側が描いた縁と同じ色の時は、縁があっても後ろ(明るい壁など)と見分けられないだけなので外さない
+      // (12/16 有名人の手本で、白い縁を外して黒い字だけになり、手本の3行目の黒い字と取り違えた)
       change(`${part}の縁 ${look.strokeColor} → なし`);
       delete look.strokeColor;
       delete look.strokeWidthPx;
@@ -752,6 +772,55 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
         entry.m = null;
       }
     }
+    // 言葉ごとに色を変える行: 手本の画素で、字ごとに色の付いた言葉か見て、テストで描くタイトルに印を付ける(型は変えない)
+    // (12/16 有名人の手本の3行目「矯正モデル」が赤・「の芸能人」が黒。印が無いと全部1色で描き、冒頭の大きい字で見つからなかった)
+    const markedLines = material.title.split("\n").filter(Boolean);
+    let marked = false;
+    for (const [i, { m }] of measured.entries()) {
+      const parts = template.title.lines[i]?.parts;
+      if (!parts?.length || !m || !placedRight(m) || /\{\d+:/.test(markedLines[i] ?? "")) continue;
+      const reference = await frames.at(titleShots[0].seconds);
+      const chars = Array.from(writtenLines[i]);
+      const em = chars.map((c) => (/[ -~｡-ﾟ]/.test(c) ? 0.55 : 1));
+      const total = em.reduce((a, b) => a + b, 0);
+      const box = m.drawn.box;
+      // 手本での行の左端: 描いた行の真ん中を、測ったずれだけ動かし、測った倍率で広げた幅の半分だけ左
+      const width = (box.x1 - box.x0) * m.sx;
+      const x0 = (box.x0 + box.x1) / 2 + (m.dx / 100) * W - width / 2;
+      const half = ((box.y1 - box.y0) * m.sy) / 2;
+      const yc = (box.y0 + box.y1) / 2 + (m.dy / 100) * H;
+      const y0 = Math.round(yc - half);
+      const y1 = Math.round(yc + half);
+      const partColor = rgbOf(parts[0].color);
+      const baseColor = rgbOf(template.title.lines[i].color);
+      let at = 0;
+      const isPart = chars.map((_, k) => {
+        const from = Math.round(x0 + (at / total) * width);
+        at += em[k];
+        const to = Math.round(x0 + (at / total) * width);
+        let p = 0;
+        let b = 0;
+        for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++)
+          for (let x = Math.max(0, from); x < Math.min(W, to); x++) {
+            const idx = (y * W + x) * 3;
+            const rgb: Rgb = [reference.pixels[idx], reference.pixels[idx + 1], reference.pixels[idx + 2]];
+            if (colorGapRgb(rgb, partColor) < 70) p++;
+            else if (colorGapRgb(rgb, baseColor) < 70) b++;
+          }
+        return p > b;
+      });
+      if (!isPart.some(Boolean) || isPart.every(Boolean)) continue;
+      let line = "";
+      chars.forEach((c, k) => {
+        if (isPart[k] && !isPart[k - 1]) line += "{1:";
+        line += c;
+        if (isPart[k] && !isPart[k + 1]) line += "}";
+      });
+      markedLines[i] = line;
+      marked = true;
+      console.info(`[再現テスト] タイトル${i + 1}行目の色を変える言葉を手本の画素から読んだ: ${line}`);
+    }
+    if (marked) material.title = markedLines.join("\n");
     measured.forEach(({ list, m }, i) => {
       const part = `タイトル${i + 1}行目`;
       if (!m) {
@@ -761,10 +830,11 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
       const onBand = Boolean(template.title.band);
       // 画面の内側の線(幅8割)で縮めて描いている行は、手本の方が大きくても、大きさ・幅は決まりで違う(冒頭のタイトルと同じ。11/30)
       const capped = (m.fontPx ?? 0) > 0 && estimateTextWidthPx(writtenLines[i], m.fontPx!) >= VIDEO_WIDTH * 0.8 - 1 && sizeOf(m) > 1;
+      const twoColors = Boolean(template.title.lines[i]?.parts?.length);
       findings.push(
-        ...compareText(part, m, { text: writtenLines[i], glow: Boolean(titleLook(i).glowColor), otherColors: titleLook(i).parts?.map((p) => p.color), plate: onBand && !titleLook(i).strokeColor }).map((f) =>
-          capped && (f.what === "字の大きさ" || f.what === "幅") && f.result === "different" ? { ...f, result: "rule" as const, note: "描く字は画面の内側の線(幅8割)に収まる大きさまで縮める決まり(11/30)" } : f
-        )
+        ...compareText(part, m, { text: writtenLines[i], glow: Boolean(titleLook(i).glowColor), otherColors: titleLook(i).parts?.map((p) => p.color), plate: onBand && !titleLook(i).strokeColor })
+          .map((f) => (capped && (f.what === "字の大きさ" || f.what === "幅") && f.result === "different" ? { ...f, result: "rule" as const, note: "描く字は画面の内側の線(幅8割)に収まる大きさまで縮める決まり(11/30)" } : f))
+          .map((f) => (twoColors && f.what === "字の色" && f.result === "different" ? { ...f, result: "info" as const, note: "測る誤差: 言葉ごとに色を変える行は、2色の混ざった色しか測れない" } : f))
       );
       if (i < next.title.lines.length) fixLook(part, next.title.lines[i], m, onBand && !titleLook(i).strokeColor);
     });
@@ -801,7 +871,18 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     if (good.length > 0 && !template.title.columns?.length) {
       const sizes = good.map(({ m }) => sizeOf(m));
       const base = sizes[0];
-      if (sizes.some((s) => Math.abs(s - 1) > LIMITS.size / 2)) {
+      // 画面の内側の線(幅8割)に当たっている行があると、全体の大きさを上げても描く字は大きくならない。
+      // その時は、当たっていない行だけを行ごとの倍率で直す(12/16 ランキングの手本で、1行目が109%のまま「48px → 48px」を繰り返した)
+      const atCap = good.filter(({ m, i }) => (m.fontPx ?? 0) > 0 && estimateTextWidthPx(writtenLines[i], m.fontPx!) >= VIDEO_WIDTH * 0.8 - 1);
+      if (atCap.length > 0 && good.length > atCap.length) {
+        for (const { m, i } of good) {
+          const line = next.title.lines[i];
+          if (!line || atCap.some((c) => c.i === i) || Math.abs(sizeOf(m) - 1) <= LIMITS.size) continue;
+          const before = line.sizeScale ?? 1;
+          line.sizeScale = round2(Math.min(2, Math.max(0.5, before * sizeOf(m))));
+          change(`タイトル${i + 1}行目の大きさの倍率 ${before} → ${line.sizeScale}(${atCap.map((c) => c.i + 1).join("・")}行目が画面の内側の線に当たっているので、行ごとに直す)`);
+        }
+      } else if (sizes.some((s) => Math.abs(s - 1) > LIMITS.size / 2)) {
         const before = next.title.fontSizePx;
         next.title.fontSizePx = Math.round(Math.min(160, Math.max(24, (good[0].m.fontPx! / (template.title.lines[good[0].i]?.sizeScale ?? 1)) * base)));
         good.forEach(({ m, i }) => {
@@ -878,7 +959,7 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     const capped = writtenLines.map((line, i) => (measured[i]?.fontPx ?? 0) > 0 && estimateTextWidthPx(line, measured[i]!.fontPx!) >= VIDEO_WIDTH * 0.8 - 1);
     // 冒頭の字は、いつもの所の字を大きくした物(手本も同じ字)。縁の色・太さは、いつもの所の同じ行で合っていれば、
     // 冒頭で違って見えるのは後ろ(暗い服など)で縁を測り損ねた誤差として数えない(12/16 有名人の手本で、白い縁が「縁なし」と測れた)
-    const usualOk = (i: number, what: string) => findings.some((f) => f.part === `タイトル${i + 1}行目` && f.what === what && f.result === "ok");
+    const usualOk = (i: number, what: string) => findings.some((f) => f.part === `タイトル${i + 1}行目` && f.what === what && f.result !== "different");
     measured.forEach((m, i) => {
       if (!m) findings.push(noMatch(`冒頭のタイトル${i + 1}行目`, 0));
       else
@@ -1309,8 +1390,27 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     const list = (key: "left" | "right") => shifts.flatMap((s) => (s[key] !== null ? [s[key]!] : []));
     const l = list("left").length > 0 ? middle(list("left")) : 0;
     const r = list("right").length > 0 ? middle(list("right")) : 0;
-    const t = shifts[0].top ?? 0;
+    // 1つ目の枠の上の辺だけが、ほかの枠の上の辺と逆の向きに1%より大きくずれている時は、上にある物(タイトルの帯)の辺と取り違えている
+    // (12/16 ランキングの手本で、枠1の上の辺を直すたびに 16.6% → 15.2% → 13.9% と上へ逃げた。手本の枠1の上の辺は約17.5%)
+    const otherTops = shifts.slice(1).flatMap((s) => (s.top !== null ? [s.top] : []));
+    const topConfused = shifts[0].top !== null && otherTops.length >= 2 && Math.sign(shifts[0].top) !== Math.sign(middle(otherTops)) && Math.abs(shifts[0].top - middle(otherTops)) > 1;
+    if (topConfused) {
+      const row = findings.find((f) => f.part === "枠1" && f.what === "上の辺");
+      if (row) Object.assign(row, { result: "info", note: "測る誤差: ほかの枠の上の辺と逆の向きにずれている(上のタイトルの帯の辺と取り違え)" });
+    }
+    const t = topConfused ? 0 : (shifts[0].top ?? 0);
     const b = shifts[shifts.length - 1].bottom ?? 0;
+    // 枠と枠のすき間: 内側の辺(上の枠の下の辺と、下の枠の上の辺)のずれの差の真ん中
+    // (12/16 ランキングの手本は、すき間約1.8%・型は約1%で、内側の辺が直らないまま残っていた)
+    const gaps = shifts.slice(0, -1).flatMap((s, i) => (s.bottom !== null && shifts[i + 1].top !== null ? [shifts[i + 1].top! - s.bottom] : []));
+    const g = gaps.length > 0 ? middle(gaps) : 0;
+    if (Math.abs(g) > LIMITS.rectPercent && !([l, r, t, b].some((v) => Math.abs(v) > LIMITS.rectPercent))) {
+      const frame = next.frames!;
+      const before = frame.gapPercent;
+      frame.gapPercent = round2(Math.max(0, frame.gapPercent + g));
+      frame.maxHeightPercent = round2((frame.bottomPercent - frame.topPercent - frame.gapPercent * (count - 1)) / count);
+      change(`枠のすき間 ${round1(before)}% → ${round1(frame.gapPercent)}%`);
+    }
     if ([l, r, t, b].some((v) => Math.abs(v) > LIMITS.rectPercent)) {
       const frame = next.frames!;
       const before = `横${round1(frame.xPercent)}%・幅${round1(frame.widthPercent)}%・縦${round1(frame.topPercent)}〜${round1(boxes[boxes.length - 1].yPercent + boxes[0].heightPercent / 2)}%`;
@@ -1341,7 +1441,9 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
       measured.every(({ m }) => placedRight(m))
     );
     measured.forEach(({ items, m }, i) => (m ? findings.push(...compareText(`枠${i + 1}の番号`, m).filter((f) => f.result !== "info")) : findings.push(noMatch(`枠${i + 1}の番号`, Math.max(0, ...items.map((x) => x.score))))));
-    const good = measured.flatMap(({ m }, i) => (m ? [{ m, i }] : []));
+    // 上下で色の変わる番号(金・銀)は大きさを測り損ねるので、大きさ・位置は1色の番号で直す
+    const flat = measured.flatMap(({ m }, i) => (m && (m.inkSpread ?? 0) <= GRADIENT_SPREAD ? [{ m, i }] : []));
+    const good = flat.length > 0 ? flat : measured.flatMap(({ m }, i) => (m ? [{ m, i }] : []));
     if (good.length > 0) {
       const s = middle(good.map(({ m }) => sizeOf(m)));
       const number = next.frames!.number;

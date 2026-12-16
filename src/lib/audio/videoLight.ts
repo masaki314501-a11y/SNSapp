@@ -33,7 +33,7 @@ const grayFrame = async (absoluteVideoPath: string, seconds: number): Promise<Ui
     logLevel: "error",
     binariesDirectory: null,
     cancelSignal: undefined,
-    options: { encoding: "buffer", maxBuffer: 16 * 1024 * 1024 },
+    options: { encoding: "buffer", maxBuffer: 16 * 1024 * 1024, stripFinalNewline: false },
   });
   return new Uint8Array(result.stdout as unknown as Buffer);
 };

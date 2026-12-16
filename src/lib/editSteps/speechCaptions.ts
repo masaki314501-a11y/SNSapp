@@ -251,7 +251,7 @@ const readPcm = async (absoluteVideoPath: string): Promise<Int16Array> => {
     logLevel: "error",
     binariesDirectory: null,
     cancelSignal: undefined,
-    options: { encoding: "buffer", maxBuffer: 1024 * 1024 * 1024 },
+    options: { encoding: "buffer", maxBuffer: 1024 * 1024 * 1024, stripFinalNewline: false },
   });
   const wav = result.stdout as unknown as Buffer;
   const at = wav.indexOf("data") + 8;

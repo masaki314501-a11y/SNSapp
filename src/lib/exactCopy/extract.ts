@@ -407,7 +407,8 @@ const callFf = (bin: "ffmpeg" | "ffprobe", args: string[]) =>
     logLevel: "error",
     binariesDirectory: null,
     cancelSignal: undefined,
-    options: { encoding: "buffer", maxBuffer: 64 * 1024 * 1024 },
+    // 最後の改行を削らない(画素をそのまま受け取るので、最後のバイトが10の時に1バイト足りなくなった。12/16 インプラントの手本の2.8秒)
+    options: { encoding: "buffer", maxBuffer: 64 * 1024 * 1024, stripFinalNewline: false },
   });
 
 export const durationOf = async (absolutePath: string): Promise<number> => {

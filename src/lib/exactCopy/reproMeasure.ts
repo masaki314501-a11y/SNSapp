@@ -322,7 +322,7 @@ export const lookAt = (
   reference: Raster,
   glyphs: Glyphs,
   place: Placement
-): { ink: Rgb; edge: Rgb | null; edgeWidth: number | null; below: number | null } => {
+): { ink: Rgb; edge: Rgb | null; edgeWidth: number | null; below: number | null; /** 字のすぐ外側の真ん中の色(縁が無いと見た時も)。 */ ring: Rgb | null; /** 字の中の明るさの幅(上から1割と9割の差。上下で色の変わる字は大きい)。 */ inkSpread: number } => {
   const cx = (glyphs.box.x0 + glyphs.box.x1) / 2;
   const cy = (glyphs.box.y0 + glyphs.box.y1) / 2;
   const pick = (x: number, y: number): Rgb | null => {
@@ -335,6 +335,8 @@ export const lookAt = (
   const inkValues = thin(inside.length >= 60 ? inside : glyphs.ink, 4000).flatMap(([x, y]) => pick(x, y) ?? []);
   const toRgb = (flat: number[]): Rgb[] => Array.from({ length: flat.length / 3 }, (_, i) => [flat[i * 3], flat[i * 3 + 1], flat[i * 3 + 2]]);
   const ink = medianRgb(toRgb(inkValues as number[]));
+  const lights = toRgb(inkValues as number[]).map((rgb) => (rgb[0] + rgb[1] + rgb[2]) / 3).sort((a, b) => a - b);
+  const inkSpread = lights.length > 20 ? Math.round(lights[Math.floor(lights.length * 0.9)] - lights[Math.floor(lights.length * 0.1)]) : 0;
   const scale = (place.sx + place.sy) / 2;
   const points = glyphs.around.flatMap((p) => {
     const rgb = pick(p.x, p.y);
@@ -354,7 +356,7 @@ export const lookAt = (
   const w = edgeWidth ?? 0;
   const close = light(w + 3, w + 8);
   const away = light(w + 16, REACH);
-  return { ink, edge, edgeWidth, below: close !== null && away !== null ? Math.round(close - away) : null };
+  return { ink, edge, edgeWidth, below: close !== null && away !== null ? Math.round(close - away) : null, ring: center, inkSpread };
 };
 
 /** 四角(板・帯・カード・枠)の1辺: 何枚かの絵を平均し、辺の方向に色が変わる強さを、辺の前後 reach px で並べる。 */

@@ -38,7 +38,7 @@ const callFf = (args: string[]) =>
     logLevel: "error",
     binariesDirectory: null,
     cancelSignal: undefined,
-    options: { encoding: "buffer", maxBuffer: 256 * 1024 * 1024 },
+    options: { encoding: "buffer", maxBuffer: 256 * 1024 * 1024, stripFinalNewline: false },
   });
 
 const fitError = (base: Uint8Array, img: Uint8Array, s: number, fx: number, fy: number): number => {

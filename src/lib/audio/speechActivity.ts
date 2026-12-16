@@ -108,7 +108,7 @@ export const analyzeSpeechActivity = async (absoluteVideoPath: string): Promise<
     binariesDirectory: null,
     cancelSignal: undefined,
     // encoding: "buffer" で、出力を文字ではなく生のバイト列のまま受け取る(型は文字のままなので直す)
-    options: { encoding: "buffer", maxBuffer: 512 * 1024 * 1024 },
+    options: { encoding: "buffer", maxBuffer: 512 * 1024 * 1024, stripFinalNewline: false },
   });
   const { levels, noiseFloorDb } = measureLevels(pcmFromWav(result.stdout as unknown as Buffer));
   const activity: SpeechActivity = { levels, noiseFloorDb, spans: detectSpeechSpans(levels, noiseFloorDb) };
