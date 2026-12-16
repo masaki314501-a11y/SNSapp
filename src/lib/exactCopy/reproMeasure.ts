@@ -65,7 +65,8 @@ const thin = <T,>(items: T[], max: number): T[] => (items.length <= max ? items 
  * 無地の上に描いた絵(drawn)と、何も描いていない絵(blank)の違う所のうち、fill の色の所を「字」、そのまわりを「縁・外側」として取り出す。
  * 字が見つからなければ null。
  */
-export const glyphsOf = (drawn: Raster, blank: Raster, area: PxBox, fill: string): Glyphs | null => {
+/** fill: 字の色。言葉ごとに色を変える行は、全部の色を渡す(どれかに近い画素を字とする)。 */
+export const glyphsOf = (drawn: Raster, blank: Raster, area: PxBox, fill: string | string[]): Glyphs | null => {
   const { width, height } = drawn;
   const x0 = Math.max(0, Math.floor(area.x0 - REACH));
   const y0 = Math.max(0, Math.floor(area.y0 - REACH));
@@ -74,7 +75,7 @@ export const glyphsOf = (drawn: Raster, blank: Raster, area: PxBox, fill: string
   const w = x1 - x0;
   const h = y1 - y0;
   if (w < 4 || h < 4) return null;
-  const target = rgbOf(fill);
+  const targets = (Array.isArray(fill) ? fill : [fill]).map(rgbOf);
   const far = 1e6;
   const dist = new Float32Array(w * h).fill(far);
   const ink: [number, number][] = [];
@@ -82,7 +83,7 @@ export const glyphsOf = (drawn: Raster, blank: Raster, area: PxBox, fill: string
   for (let y = Math.max(y0, Math.floor(area.y0)); y < Math.min(y1, area.y1); y++)
     for (let x = Math.max(x0, Math.floor(area.x0)); x < Math.min(x1, area.x1); x++) {
       const rgb = at(drawn, x, y);
-      if (colorGapRgb(rgb, target) > 40 || colorGapRgb(rgb, at(blank, x, y)) < 12) continue;
+      if (targets.every((target) => colorGapRgb(rgb, target) > 40) || colorGapRgb(rgb, at(blank, x, y)) < 12) continue;
       dist[(y - y0) * w + x - x0] = 0;
       ink.push([x, y]);
       box.x0 = Math.min(box.x0, x);
@@ -322,7 +323,7 @@ export const lookAt = (
   reference: Raster,
   glyphs: Glyphs,
   place: Placement
-): { ink: Rgb; edge: Rgb | null; edgeWidth: number | null; below: number | null; /** 字のすぐ外側の真ん中の色(縁が無いと見た時も)。 */ ring: Rgb | null; /** 字の中の明るさの幅(上から1割と9割の差。上下で色の変わる字は大きい)。 */ inkSpread: number } => {
+): { ink: Rgb; edge: Rgb | null; edgeWidth: number | null; below: number | null; /** 字のすぐ外側の真ん中の色(縁が無いと見た時も)。 */ ring: Rgb | null; /** 字の中の明るさの幅(上から1割と9割の差。上下で色の変わる字は大きい)。 */ inkSpread: number; /** 字の上3割・下3割の色。 */ inkTop: Rgb | null; inkBottom: Rgb | null; /** 字の画素のうち、縁から3画素より内の画素の割合(線の太さの目安)。 */ innerShare: number } => {
   const cx = (glyphs.box.x0 + glyphs.box.x1) / 2;
   const cy = (glyphs.box.y0 + glyphs.box.y1) / 2;
   const pick = (x: number, y: number): Rgb | null => {
@@ -336,6 +337,8 @@ export const lookAt = (
   const toRgb = (flat: number[]): Rgb[] => Array.from({ length: flat.length / 3 }, (_, i) => [flat[i * 3], flat[i * 3 + 1], flat[i * 3 + 2]]);
   const ink = medianRgb(toRgb(inkValues as number[]));
   const lights = toRgb(inkValues as number[]).map((rgb) => (rgb[0] + rgb[1] + rgb[2]) / 3).sort((a, b) => a - b);
+  const inner = inside.length >= 60 ? inside : glyphs.ink;
+  const span = Math.max(1, glyphs.box.y1 - glyphs.box.y0);
   const inkSpread = lights.length > 20 ? Math.round(lights[Math.floor(lights.length * 0.9)] - lights[Math.floor(lights.length * 0.1)]) : 0;
   const scale = (place.sx + place.sy) / 2;
   const points = glyphs.around.flatMap((p) => {
@@ -348,6 +351,14 @@ export const lookAt = (
   // 字のすぐ外側が、半分より多くそろった色の時だけ「縁がある」とする(縁の無い字では、後ろの映像の色がばらばら)
   const edge = center && near.filter((p) => colorGapRgb(p.rgb, center) < 70).length / near.length >= 0.45 && colorGapRgb(center, ink) > 50 ? center : null;
   const edgeWidth = edge ? widthOfEdge(points, edge) : null;
+  // 字の上3割・下3割の色。手本の書体が少し違うと、字の形の外(縁)の画素も拾うので、縁の色に近い画素は除く
+  // (12/16 有名人のタイトル2行目: 白い縁の黒い字で、白い縁の画素が混ざり、上#8B8C8B・下#2F2F2Fの塗りを入れていた。手本の画では黒一色)
+  const band = (from: number, to: number) => {
+    const values = toRgb(thin(inner.filter(([, y]) => (y - glyphs.box.y0) / span >= from && (y - glyphs.box.y0) / span <= to), 1500).flatMap(([x, y]) => pick(x, y) ?? []) as number[]).filter((rgb) => !edge || colorGapRgb(rgb, edge) > 60);
+    return values.length >= 10 ? medianRgb(values) : null;
+  };
+  const inkTop = band(0, 0.3);
+  const inkBottom = band(0.7, 1);
   // 影: 字の下側の、縁のすぐ外の明るさ − もっと外の明るさ(マイナスなら暗い影)
   const light = (from: number, to: number) => {
     const values = points.filter((p) => p.y > glyphs.box.y1 - (glyphs.box.y1 - glyphs.box.y0) * 0.15 && p.d >= from && p.d < to).map((p) => (p.rgb[0] + p.rgb[1] + p.rgb[2]) / 3);
@@ -356,7 +367,7 @@ export const lookAt = (
   const w = edgeWidth ?? 0;
   const close = light(w + 3, w + 8);
   const away = light(w + 16, REACH);
-  return { ink, edge, edgeWidth, below: close !== null && away !== null ? Math.round(close - away) : null, ring: center, inkSpread };
+  return { ink, edge, edgeWidth, below: close !== null && away !== null ? Math.round(close - away) : null, ring: center, inkSpread, inkTop, inkBottom, innerShare: Math.round((inside.length / Math.max(1, glyphs.ink.length)) * 100) / 100 };
 };
 
 /** 四角(板・帯・カード・枠)の1辺: 何枚かの絵を平均し、辺の方向に色が変わる強さを、辺の前後 reach px で並べる。 */

@@ -82,6 +82,16 @@ const OverlayText: React.FC<{ overlay: TextOverlay; fontFamilyStack: string; obj
     fontWeight: 900,
     lineHeight: 1.2,
   };
+  // 上から下へ色の変わる塗り(背景を字の形に切り抜く)。縁・外側の線の層はそのまま
+  const gradientFill: React.CSSProperties = overlay.fillGradient
+    ? {
+        backgroundImage: `linear-gradient(180deg, ${overlay.fillGradient.top}, ${overlay.fillGradient.bottom})`,
+        WebkitBackgroundClip: "text",
+        backgroundClip: "text",
+        color: "transparent",
+        WebkitTextFillColor: "transparent",
+      }
+    : {};
   // edge: 縁の層(字の色は縁の色)。outer: 外側の線の層。どちらでもなければ塗りの層
   const renderLines = (layer: "fill" | "edge" | "outer") =>
     lines.map((line, index) => (
@@ -147,7 +157,7 @@ const OverlayText: React.FC<{ overlay: TextOverlay; fontFamilyStack: string; obj
             <span aria-hidden style={layerStyle(strokeColor, edgeWidthPx, textShadow)}>
               {renderLines("edge")}
             </span>
-            <span style={{ ...baseText, position: "relative", display: "block" }}>{renderLines("fill")}</span>
+            <span style={{ ...baseText, position: "relative", display: "block", ...gradientFill }}>{renderLines("fill")}</span>
           </span>
         ) : preset ? (
           <span style={{ display: "inline-block", clipPath }}>

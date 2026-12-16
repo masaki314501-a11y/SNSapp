@@ -242,6 +242,8 @@ export const textOverlaySchema = z.object({
   parts: z.array(z.object({ text: z.string(), color: zColor(), strokeColor: zColor().optional() })).optional(),
   /** 縁の外側のもう1本の線(手本のタイトルの「白い字・青い縁・外に細い白の線」等)。 */
   outerStroke: z.object({ color: zColor(), widthPx: z.number().min(1).max(30) }).optional(),
+  /** 字の塗りを上から下へ変える色(手本のランキングの金・銀の「1位」「2位」)。ある時は color の代わりに使う。 */
+  fillGradient: z.object({ top: zColor(), bottom: zColor() }).optional(),
   /**
    * 文字のスタイル(textStylePresets.tsのid)。指定した時は、色・縁取り・光・帯・書体の代わりにスタイルの見た目で描く。
    */

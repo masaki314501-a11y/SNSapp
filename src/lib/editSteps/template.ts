@@ -37,6 +37,8 @@ export type TemplateTextLook = {
   parts?: { role: string; color: string; strokeColor?: string }[];
   /** タイトルの行の、1行目に対する字の大きさの倍(手本の「1行目は小さい問いかけ、2〜3行目は大きいテーマ」など)。 */
   sizeScale?: number;
+  /** 字の塗りを上から下へ変える色(手本から測った時だけ。ランキングの金・銀の番号)。 */
+  gradient?: { top: string; bottom: string };
 };
 
 /** 箱(中心の位置と大きさ。画面に対する%)。 */
@@ -174,6 +176,8 @@ export type ReferenceTemplate = {
       looks: TemplateTextLook[];
       /** 手本の再現テストで大きさを測った(枠の高さの4割で頭打ちにせず、この大きさで描く)。 */
       measuredSize?: boolean;
+      /** 順位ごとの大きさの倍率(手本で順位によって少し違う時。再現テストで測る)。 */
+      scales?: number[];
       /** 枠の左下の決まった所からのずれ(%。再現テストで測る)。 */
       dxPercent?: number;
       dyPercent?: number;
@@ -339,6 +343,7 @@ export const textOverlay = (
   ...(look.bandColor ? { backgroundColor: look.bandColor } : {}),
   ...(look.glowColor ? { glowColor: look.glowColor } : {}),
   ...(look.outerStroke ? { outerStroke: look.outerStroke } : {}),
+  ...(look.gradient ? { fillGradient: look.gradient } : {}),
   ...(look.fontFamily ? { fontFamily: look.fontFamily } : {}),
   rotationDeg: 0,
   animation: "fade",
@@ -632,7 +637,10 @@ export const buildTemplateObjects = (params: {
       shapes.push(shapeOf(box, frames.shape));
       const label = frames.number.format.replace("{n}", String(index + 1));
       const look = frames.number.looks[Math.min(index, frames.number.looks.length - 1)];
-      const size = frames.number.measuredSize ? frames.number.fontSizePx : Math.min(frames.number.fontSizePx, Math.round((box.heightPercent / 100) * VIDEO_HEIGHT * 0.4));
+      const size = Math.round(
+        (frames.number.measuredSize ? frames.number.fontSizePx : Math.min(frames.number.fontSizePx, Math.round((box.heightPercent / 100) * VIDEO_HEIGHT * 0.4))) *
+          (frames.number.scales?.[index] ?? 1)
+      );
       const width = (widthEm(label, look) * size * 100) / VIDEO_WIDTH;
       const left = box.xPercent - box.widthPercent / 2;
       const bottom = box.yPercent + box.heightPercent / 2;
