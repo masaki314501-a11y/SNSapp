@@ -12,6 +12,9 @@ import { isStyleReferencePath, resolveStyleReference } from "@/lib/styleReferenc
 import { analyzeSpeechActivity, snapToQuiet } from "@/lib/audio/speechActivity";
 import { transcribeCaptions } from "@/lib/gemini/transcribeCaptions";
 import { transcribeBySpeech } from "@/lib/editSteps/speechCaptions";
+import { listenToCaptions } from "@/lib/editSteps/speechMatch";
+import { checkImageLabels } from "@/lib/editSteps/imageMatch";
+import { detectClipFaces } from "@/lib/editSteps/faceTrack";
 import type { ProjectSegment } from "@/lib/videoProject";
 import {
   applyEmphasis,
@@ -39,7 +42,7 @@ import {
 } from "@/lib/editSteps/logic";
 import { captionBandHeight } from "@/lib/editSteps/logic";
 import { keepCaptionsClear } from "@/lib/editSteps/captionClear";
-import { buildTemplateObjects, isColorless, plainCaptionLook, plainTitle, effectiveKind, pileCardName, pilesPictures, placeTemplateFills, templateCaption, templateSounds, TOPIC_FRAME, type ReferenceTemplate } from "@/lib/editSteps/template";
+import { buildTemplateObjects, isColorless, plainCaptionLook, plainTitle, effectiveKind, imageLabelsOf, pileCardName, pilesPictures, placeTemplateFills, templateCaption, templateSounds, TOPIC_FRAME, type ReferenceTemplate } from "@/lib/editSteps/template";
 import { findReferenceTemplate } from "@/lib/editSteps/templateStore";
 import { gridStillsOf } from "@/lib/exactCopy/extract";
 import { collectSfxEvents, pickEmphasisSfx, placeSfx } from "@/lib/editSteps/sfxPlan";
@@ -142,6 +145,9 @@ const segmentRanges = (segments: ProjectSegment[]) =>
  * 工程ごとの編集(編集マニュアルの1〜11)を1つ実行する。今の状態(state)を受け取り、その工程を済ませた状態と、
  * 何をしたかの説明(先方の確認用)を返す。前の工程の結果を土台にするので、工程は1から順に呼ぶ。
  */
+/** 字幕を避けるための顔を測る間隔(完成の動画の秒)。 */
+const CLIP_FACE_EVERY_SECONDS = 1.5;
+
 export async function POST(request: Request) {
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
@@ -501,8 +507,19 @@ export async function POST(request: Request) {
                   )
                 )
               : CLIP_CAPTION_MAX_CHARS;
-          const phrases = await transcribeBySpeech(video.absolutePath, activity, undefined, captionMaxChars).catch(async (error) => {
-            console.warn("[edit-step 9] 声のかたまりごとの書き起こしに失敗したので、動画まるごとで書き起こします", error);
+          // 2026-12-17: AIの呼び出しが1回失敗しただけで動画まるごとの書き起こしに移り、日韓の字幕が声より大きく遅れた
+          // (まるごとの書き起こしは秒数がAIの答えのままで、話の前半の言葉が動画全体に引き伸ばされた)。間をおいて2回まで頼み直してから移る
+          let wholeVideo = false;
+          const bySpeech = async (attempt: number): Promise<Awaited<ReturnType<typeof transcribeBySpeech>>> =>
+            transcribeBySpeech(video.absolutePath, activity, undefined, captionMaxChars).catch(async (error) => {
+              if (attempt >= 3) throw error;
+              console.warn(`[edit-step 9] 声のかたまりごとの書き起こしに失敗したので、${30 * attempt}秒おいて頼み直します(${attempt}回目)`, error);
+              await new Promise((resolve) => setTimeout(resolve, 30_000 * attempt));
+              return bySpeech(attempt + 1);
+            });
+          const phrases = await bySpeech(1).catch(async (error) => {
+            wholeVideo = true;
+            console.warn("[edit-step 9] 声のかたまりごとの書き起こしに3回失敗したので、動画まるごとで書き起こします", error);
             const transcribed = await transcribeCaptions({
               absoluteVideoPath: video.absolutePath,
               mimeType: video.mimeType,
@@ -615,9 +632,40 @@ export async function POST(request: Request) {
                   captionLayout: { ...(state.captionLayout ?? {}), textColor: paletteFill },
                 }
               : {};
+          // クリップごとの顔(2026-12-17 ピース: 有名人の6.7秒で、うつむいた顔のあご・口元に字幕がかかった。工程6の顔は全部のクリップで1つの値)。
+          // 字幕のあるクリップの真ん中の場面で測り、字幕を顔から避ける所(captionClear.ts)と工程10の確かめで使う
+          const withFaces = await (async () => {
+            const list = bySpeaker?.segments ?? captioned;
+            // 費用を抑えるため、完成の動画で1.5秒ごとにまとめ、まとまりの真ん中のクリップの場面で1回だけ測る(1回約0.25円)
+            const groups: (typeof list)[] = [];
+            let groupStart = 0;
+            let at = 0;
+            for (const segment of list) {
+              const from = at;
+              at += segment.durationInSeconds;
+              if (!segment.caption.trim()) continue;
+              const last = groups[groups.length - 1];
+              if (last && from - groupStart < CLIP_FACE_EVERY_SECONDS) last.push(segment);
+              else {
+                groups.push([segment]);
+                groupStart = from;
+              }
+            }
+            const middles = groups.map((group) => group[Math.floor(group.length / 2)]);
+            const faces = await detectClipFaces(video.absolutePath, middles.map((segment) => segment.startFromSeconds + segment.durationInSeconds / 2)).catch(() => middles.map(() => null));
+            const byKey = new Map(groups.flatMap((group, i) => group.map((segment) => [segment.key, faces[i]] as const)));
+            return list.map((segment) => {
+              const face = byKey.get(segment.key);
+              if (face) return { ...segment, faceSeen: face };
+              if (segment.faceSeen === undefined) return segment;
+              const rest = { ...segment };
+              delete rest.faceSeen;
+              return rest;
+            });
+          })();
           return {
-            state: { ...state, ...baseLook, segments: bySpeaker?.segments ?? captioned },
-            note: `字幕を${captioned.filter((segment) => segment.caption.trim()).length}個入れました(位置は工程${stepOfKind(7)}で固定${bySpeaker ? `。字の色は話す人ごと(縁は白): ${bySpeaker.speakers.map((speaker) => `${speaker.id}=${speakerColorName(speaker.color)}`).join("・")}${bySpeaker.failed ? "(話す人を見分けられず、1人として扱いました)" : ""}` : template || hasReference ? `。${plainLook && plainLook.textColor !== paletteFill ? `字は手本のまま ${plainLook.textColor}、${plainLook.style === "pill" ? "板" : "縁"}は ${plainLook.accentColor}` : `色は白い縁と決めた5色から ${paletteFill}`}(手本の字幕の色 ${template?.caption.textColor ?? measuredColors?.fill ?? "測れず"} )` : ""})${replacements.size > 0 ? `。話すのが速い所の${replacements.size}個は、読める長さに短くしました` : ""}${hidden > 0 ? `。冒頭の${introSeconds}秒は、見た目の手本の型どおりタイトルだけを大きく出すので、その間の字幕${hidden}個は出しません` : ""}`,
+            state: { ...state, ...baseLook, segments: withFaces },
+            note: `字幕を${captioned.filter((segment) => segment.caption.trim()).length}個入れました(位置は工程${stepOfKind(7)}で固定${bySpeaker ? `。字の色は話す人ごと(縁は白): ${bySpeaker.speakers.map((speaker) => `${speaker.id}=${speakerColorName(speaker.color)}`).join("・")}${bySpeaker.failed ? "(話す人を見分けられず、1人として扱いました)" : ""}` : template || hasReference ? `。${plainLook && plainLook.textColor !== paletteFill ? `字は手本のまま ${plainLook.textColor}、${plainLook.style === "pill" ? "板" : "縁"}は ${plainLook.accentColor}` : `色は白い縁と決めた5色から ${paletteFill}`}(手本の字幕の色 ${template?.caption.textColor ?? measuredColors?.fill ?? "測れず"} )` : ""})${replacements.size > 0 ? `。話すのが速い所の${replacements.size}個は、読める長さに短くしました` : ""}${hidden > 0 ? `。冒頭の${introSeconds}秒は、見た目の手本の型どおりタイトルだけを大きく出すので、その間の字幕${hidden}個は出しません` : ""}${wholeVideo ? "。声のかたまりごとの書き起こしがAIの不調で3回失敗したので、動画まるごとで書き起こしました(字幕の時刻が声とずれていることがあります。工程10の聞き直しで確かめます)" : ""}`,
             details: [
               ...(bySpeaker?.speakers ?? []).map(
                 (speaker) =>
@@ -756,15 +804,7 @@ export async function POST(request: Request) {
               ? buildTemplateObjects({ template, title: state.templateTitle, frameCount: usedFrames, kind })
               : null;
           // 枠・カードの中身が絵の型では、項目ごとに画像の棚から合う絵を選ぶ(合う物が無ければ、項目名の文字にする)
-          const wantsImages =
-            (kind === "ranking" && template?.frames?.content === "image") || (kind === "compare" && template?.compare?.content === "image");
-          const imageLabels = wantsImages
-            ? [...new Set(frameFills.filter((fill) => kind === "ranking" || fill.frame !== TOPIC_FRAME).filter((fill, _, all) => {
-                const first = all.find((other) => other.frame === fill.frame) === fill;
-                // 絵をためていく手本では、カードの名前ではなく、後から足す話題に絵を付ける
-                return kind === "ranking" || (pilesPictures(template?.compare) ? pileCardName(frameFills, fill.frame - 1, state.templateTitle ?? "", rects.length)?.fill !== fill : first);
-              }).map((fill) => fill.label))]
-            : [];
+          const imageLabels = imageLabelsOf({ template, kind, frameFills, title: state.templateTitle ?? "", frameCount: rects.length });
           const library = imageLabels.length > 0 ? await loadImageLibrary().catch(() => []) : [];
           // 項目名と同じ名前の絵が棚にあれば、AIに聞かずにそれを使う(AIの呼び出しが一時的に失敗すると、全部が文字になっていた)。
           // 残りだけAIに選ばせ、AIが失敗しても、名前が同じ物は残す
@@ -945,7 +985,31 @@ export async function POST(request: Request) {
             // (そのまま渡すと、AIが「直前の字幕と重複している」と誤って指摘していた)
             ...captionRuns(segments).map((run) => ({ kind: "字幕" as const, text: run.text })),
           ];
-          const found = await proofreadTexts({ absolutePath: video.absolutePath, mimeType: video.mimeType, texts });
+          // 字幕ごとに音を聞き直す(誤字の確かめと同時に。元の動画の秒で切る)
+          const outStarts = new Map<string, number>();
+          segments.reduce((at, segment) => (outStarts.set(segment.key, at), at + segment.durationInSeconds), 0);
+          const listenRuns = captionRuns(segments).map((run) => {
+            const first = run.segments[0];
+            const last = run.segments[run.segments.length - 1];
+            return { at: outStarts.get(first.key) ?? 0, start: first.startFromSeconds, end: last.startFromSeconds + last.durationInSeconds, caption: run.text };
+          });
+          // 枠・カードの絵が項目の言葉に合っているか(絵を入れる型の時だけ。工程6と同じ選び方の項目)
+          const checkKind = template ? effectiveKind(state, template) : "none";
+          const imageLabels = imageLabelsOf({
+            template,
+            kind: checkKind,
+            frameFills: state.frameFills ?? [],
+            title: state.templateTitle ?? "",
+            frameCount: state.globalShapes.filter((shape) => shape.kind === "rect" && !shape.decorative).length,
+          });
+          const [found, heardCaptions, imageChecks] = await Promise.all([
+            proofreadTexts({ absolutePath: video.absolutePath, mimeType: video.mimeType, texts }),
+            listenToCaptions(video.absolutePath, listenRuns).catch((error: unknown) => {
+              console.warn("[edit-step 14] 字幕の聞き直しに失敗しました", error);
+              return null;
+            }),
+            imageLabels.length > 0 ? checkImageLabels(imageLabels, state.fillImageSrcs ?? {}) : Promise.resolve(undefined),
+          ]);
           // 誤字・脱字は、AIが出した正しい書き方に自動で直す(直した所はチェックの結果に出す)。
           // 直すのは一部だけの小さな物だけ。文字のほとんどを書き換える物や、文字の中に見つからない物は、候補として残す
           const fixedTypos = found.filter(isSmallTypoFix);
@@ -979,6 +1043,8 @@ export async function POST(request: Request) {
             bgmFade: state.bgm ? { fadeInSeconds: state.bgm.fadeInSeconds, fadeOutSeconds: state.bgm.fadeOutSeconds } : undefined,
             typos,
             fixedTypos,
+            heardCaptions,
+            imageChecks,
             zone: parsed.data.zone,
             targetSeconds: parsed.data.targetSeconds ?? null,
             globalImages: parsed.data.globalImages,

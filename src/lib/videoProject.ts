@@ -76,6 +76,8 @@ export type ProjectSegment = {
   images?: ImageOverlay[];
   /** このクリップの顔の位置(自動編集が書く)。 */
   faceBox?: FaceBox;
+  /** このクリップの真ん中の場面で測った顔(うつむき・横向きも含む。字幕を顔から避ける時に使う。2026-12-17 faceTrack.ts)。 */
+  faceSeen?: FaceBox;
   /** このクリップだけテロップの位置を変える(顔に重なるのを避ける等)。 */
   clipCaptionPosition?: CaptionPosition;
   /** このクリップだけ字幕を上下にずらす(%。+で下)。顔・画面の物に重なる時に自動編集が書く(captionClear.ts)。 */

@@ -142,6 +142,8 @@ export type ReferenceTemplate = {
     lineShift?: { xPercent: number; yPercent: number }[];
     /** 手本の再現テストで測った、タイトル(と帯)が消えてから動画の終わりまでの秒(手本で最後まで出ていれば無し)。 */
     hideBeforeEndSeconds?: number;
+    /** 手本の再現テストで測った、タイトル(と帯)が出始める秒(手本で冒頭から出ていれば無し。2026-12-17 有名人の手本は約2秒から出る)。 */
+    startSeconds?: number;
     /** 冒頭に、画面の真ん中あたりへ大きく出してから、いつもの位置へ縮みながら動く。 */
     intro?: {
       seconds: number;
@@ -783,6 +785,27 @@ const captionSeconds = (state: StepState, key: string): number => {
 /** 比べるカードで、見出し(今の話題)を入れる番号。カードの番号(1〜)と重ならないよう、大きな番号にする。 */
 export const TOPIC_FRAME = 9;
 
+/**
+ * 枠・カードの中身が絵の型で、絵を付ける項目の名前(工程6で画像の棚から選ぶ物と、工程10で確かめる物。同じ選び方にする)。
+ * 絵をためていく手本では、カードの名前ではなく、後から足す話題に絵を付ける。
+ */
+export const imageLabelsOf = (params: { template: ReferenceTemplate | null | undefined; kind: ReferenceTemplate["kind"]; frameFills: FrameFill[]; title: string; frameCount: number }): string[] => {
+  const { template, kind, frameFills } = params;
+  const wantsImages = (kind === "ranking" && template?.frames?.content === "image") || (kind === "compare" && template?.compare?.content === "image");
+  if (!wantsImages) return [];
+  return [
+    ...new Set(
+      frameFills
+        .filter((fill) => kind === "ranking" || fill.frame !== TOPIC_FRAME)
+        .filter((fill, _, all) => {
+          const first = all.find((other) => other.frame === fill.frame) === fill;
+          return kind === "ranking" || (pilesPictures(template?.compare) ? pileCardName(frameFills, fill.frame - 1, params.title, params.frameCount)?.fill !== fill : first);
+        })
+        .map((fill) => fill.label)
+    ),
+  ];
+};
+
 /** 動画の長さ(秒)。 */
 const totalSeconds = (state: StepState) => state.segments.reduce((sum, segment) => sum + segment.durationInSeconds, 0);
 
@@ -807,6 +830,27 @@ const hideTitleBeforeEnd = (state: StepState, template: ReferenceTemplate): Step
   };
 };
 
+/** 手本でタイトル(と帯)が途中から出ていれば、同じ秒から出す(再現テストで測った startSeconds がある時だけ)。 */
+const delayTitleStart = (state: StepState, template: ReferenceTemplate): StepState => {
+  const from = template.title?.startSeconds;
+  if (!from || template.title.intro) return state;
+  const lines = new Set((state.templateTitle ?? "").split("\n").map((line) => plainTitle(line).trim()).filter(Boolean));
+  const joined = [...lines].join("");
+  const delay = <T extends { startOffsetSeconds?: number; durationInSeconds?: number }>(item: T): T => {
+    const start = item.startOffsetSeconds ?? 0;
+    if (start >= from) return item;
+    if (item.durationInSeconds === undefined) return { ...item, startOffsetSeconds: from };
+    const rest = start + item.durationInSeconds - from;
+    // 出始める前に消える物(冒頭だけの物)はそのまま
+    return rest < 0.2 ? item : { ...item, startOffsetSeconds: from, durationInSeconds: round2(rest) };
+  };
+  return {
+    ...state,
+    globalOverlays: state.globalOverlays.map((overlay) => (!overlay.tag && (lines.has(overlay.text) || overlay.text === joined) ? delay(overlay) : overlay)),
+    globalShapes: state.globalShapes.map((shape) => (shape.decorative && template.title.band && (shape.widthPercent ?? 0) >= 90 ? delay(shape) : shape)),
+  };
+};
+
 /**
  * 10・12・14. 型どおりに、枠・カードへ項目を入れ、丸・最後の一言を置く(前に入れた物は外して入れ直す)。
  * ランキング: 項目を言った時に、手本どおり大きく出してから枠へ入れる(絵が無ければ項目名の文字)。
@@ -814,7 +858,7 @@ const hideTitleBeforeEnd = (state: StepState, template: ReferenceTemplate): Step
  * 選ばれた方の絵に丸(言い切った字幕の間だけ)。
  */
 export const placeTemplateFills = (given: StepState, template: ReferenceTemplate): StepState => {
-  const state = hideTitleBeforeEnd(given, template);
+  const state = delayTitleStart(hideTitleBeforeEnd(given, template), template);
   const base = state.globalOverlays.filter((overlay) => overlay.tag !== TEMPLATE_FILL_TAG && overlay.tag !== CTA_STAGE_TAG);
   const fills = state.frameFills ?? [];
   const kind = effectiveKind(state, template);

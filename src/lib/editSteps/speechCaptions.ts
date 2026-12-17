@@ -29,7 +29,7 @@ const MIN_PHRASE_SECONDS = 0.6;
 const HOLD_GAP_SECONDS = 1;
 /** 1回にAIへ聞かせる音の数。 */
 const CHUNKS_PER_REQUEST = 40;
-const SAMPLE_RATE = 16000;
+export const SAMPLE_RATE = 16000;
 
 export type SpeechChunk = { start: number; end: number; spans: [number, number][] };
 
@@ -226,7 +226,7 @@ export const phrasesFromChunks = (
 };
 
 /** 16bitの音の生データを、WAVの形にする。 */
-const toWav = (pcm: Int16Array): Buffer => {
+export const toWav = (pcm: Int16Array): Buffer => {
   const header = Buffer.alloc(44);
   header.write("RIFF", 0);
   header.writeUInt32LE(36 + pcm.length * 2, 4);
@@ -243,7 +243,7 @@ const toWav = (pcm: Int16Array): Buffer => {
   return Buffer.concat([header, Buffer.from(pcm.buffer, pcm.byteOffset, pcm.length * 2)]);
 };
 
-const readPcm = async (absoluteVideoPath: string): Promise<Int16Array> => {
+export const readPcm = async (absoluteVideoPath: string): Promise<Int16Array> => {
   const result = await RenderInternals.callFf({
     bin: "ffmpeg",
     args: ["-v", "error", "-i", absoluteVideoPath, "-vn", "-ac", "1", "-ar", String(SAMPLE_RATE), "-c:a", "pcm_s16le", "-f", "wav", "-"],

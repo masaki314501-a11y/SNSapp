@@ -547,6 +547,53 @@ const compareRect = (part: string, box: TemplateBox, shift: ReturnType<typeof re
   }));
 };
 
+/** 場面ごとに測った辺のずれの、真ん中の値(半分以上の場面で辺が見つからない辺は null)。 */
+export const medianRectShift = (list: { left: number | null; right: number | null; top: number | null; bottom: number | null }[]) => {
+  const mid = (values: (number | null)[]): number | null => {
+    const found = values.filter((v): v is number => v !== null).sort((a, b) => a - b);
+    if (found.length === 0 || found.length * 2 < values.length) return null;
+    const half = Math.floor(found.length / 2);
+    return found.length % 2 ? found[half] : (found[half - 1] + found[half]) / 2;
+  };
+  return { left: mid(list.map((s) => s.left)), right: mid(list.map((s) => s.right)), top: mid(list.map((s) => s.top)), bottom: mid(list.map((s) => s.bottom)) };
+};
+
+/**
+ * 横に並べたカード同士の、上の辺・下の辺・高さ・幅のそろい(2026-12-17 ピース)。手本の辺(描いた辺+ずれ)と描いた辺の、
+ * 1枚目のカードとの差を比べる。手本でそろっていて、描いた方がそろっていなければ違い。
+ */
+export const compareCardEvenness = (boxes: TemplateBox[], shifts: { left: number | null; right: number | null; top: number | null; bottom: number | null }[]): Finding[] => {
+  const sides = (box: TemplateBox) => ({ top: box.yPercent - box.heightPercent / 2, bottom: box.yPercent + box.heightPercent / 2, width: box.widthPercent, height: box.heightPercent });
+  const drawn = boxes.map(sides);
+  const reference = boxes.map((box, i) => {
+    const d = drawn[i];
+    const s = shifts[i];
+    if (!s || s.top === null || s.bottom === null) return null;
+    const width = s.left !== null && s.right !== null ? d.width + s.right - s.left : null;
+    return { top: d.top + s.top, bottom: d.bottom + s.bottom, height: d.height + s.bottom - s.top, width };
+  });
+  const findings: Finding[] = [];
+  const first = reference[0];
+  for (let i = 1; i < boxes.length; i++) {
+    const ref = reference[i];
+    if (!first || !ref) continue;
+    for (const key of ["top", "bottom", "height", "width"] as const) {
+      const r = ref[key] !== null && first[key] !== null ? ref[key]! - first[key]! : null;
+      if (r === null) continue;
+      const d = drawn[i][key] - drawn[0][key];
+      const name = { top: "上の辺の差", bottom: "下の辺の差", height: "高さの差", width: "幅の差" }[key];
+      findings.push({
+        part: "カードの大きさのそろい",
+        what: `カード${i + 1}とカード1の${name}`,
+        reference: `${round1(r)}%`,
+        drawn: `${round1(d)}%`,
+        result: Math.abs(r - d) <= LIMITS.rectPercent ? "ok" : "different",
+      });
+    }
+  }
+  return findings;
+};
+
 export type Frames = { at: (seconds: number) => Promise<Raster> };
 
 /** 手本で、その文字がいつまで出ているか(秒)。今の場所に重ねたまま、重なりが続く所を0.1秒まで調べる。最後まで出ていれば null。 */
@@ -952,7 +999,9 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     // 消える時: 手本で、いつまで出ているか
     const lead = good[0];
     if (lead) {
-      const shot = titleShots[0];
+      // 手本でタイトルが読めた最初の場面で測る(途中から出るタイトルは、本文の最初の場面には無い)
+      const titleSeen = params.texts.filter((item) => item.part === "title").map((item) => item.seconds);
+      const shot = titleShots.find((candidate) => titleSeen.some((seconds) => Math.abs(seconds - candidate.seconds) < 0.05)) ?? titleShots[0];
       const { raster, props } = await objectsAt(shot);
       const overlay = byText((props.globalOverlays ?? []).filter((o) => activeAt(o, shot.seconds)), writtenLines[lead.i]);
       const glyphs = overlay && glyphsOf(raster, blank, areaOf(overlay), overlay.color);
@@ -971,6 +1020,26 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
             delete next.title.seconds;
           } else next.title.hideBeforeEndSeconds = round1(material.duration - gone);
           change(`タイトルが消える時 ${label(drawnEnd)} → ${label(gone)}`);
+        }
+        // 出始める時(2026-12-17 ピース: 有名人の手本は、0.6秒・1.8秒の場面にタイトルが無く、3秒から出ていたのに測っていなかった)。
+        // 手本の文言でタイトルが最初に読めた場面が、一番早い場面より後なら、そこから前へたどる
+        if (!template.title.intro) {
+          const titleTimes = params.texts.filter((item) => item.part === "title").map((item) => item.seconds);
+          const firstTitle = titleTimes.length > 0 ? Math.min(...titleTimes) : null;
+          const earliest = Math.min(...params.texts.map((item) => item.seconds));
+          if (firstTitle !== null) {
+            const found = firstTitle > earliest + 0.05 ? await firstShown(frames, firstTitle, (reference) => score(reference) >= lead.m.score * 0.6) : 0;
+            const appear = found < 0.3 ? 0 : round1(found);
+            const drawnStart = template.title.startSeconds ?? 0;
+            const sameStart = Math.abs(appear - drawnStart) <= LIMITS.seconds;
+            const startLabel = (value: number) => (value === 0 ? "冒頭から出ている" : `${round1(value)}秒から出る`);
+            findings.push({ part: "タイトル", what: "出始める時", reference: startLabel(appear), drawn: startLabel(drawnStart), result: sameStart ? "ok" : "different" });
+            if (!sameStart) {
+              if (appear === 0) delete next.title.startSeconds;
+              else next.title.startSeconds = appear;
+              change(`タイトルが出始める時 ${startLabel(drawnStart)} → ${startLabel(appear)}`);
+            }
+          }
         }
       }
     }
@@ -1265,11 +1334,18 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     const { raster } = await objectsAt(shots[0]);
     const references = await Promise.all(shots.slice(0, 8).map((shot) => frames.at(shot.seconds)));
     const count = Math.max(2, material.cardNames.length);
-    const shifts = templateCardBoxes(template.compare, count).map((box, i) => {
-      const shift = rectShift(references, raster, box);
+    const cardBoxes = templateCardBoxes(template.compare, count);
+    // 横に並べたカードは、場面ごとに辺を測り、真ん中の値を取る(2026-12-17 日韓: 8場面の画素を平均してから測ると、
+    // 一部の場面だけに重なる赤い丸・話題の札の白を辺と取り違え、手本では同じ高さ(上端60.4%)の2枚を58.1%と59.7%と測った。
+    // 型にカードごとのずれが入り、日本のカードだけ高さが約7%大きく描かれた)。縦に積んだ箱は今まで通り
+    const perShot = !template.compare.boxes?.length;
+    const shifts = cardBoxes.map((box, i) => {
+      const shift = perShot ? medianRectShift(references.map((reference) => rectShift([reference], raster, box))) : rectShift(references, raster, box);
       findings.push(...compareRect(`カード${i + 1}`, box, shift));
       return shift;
     });
+    // カード同士の大きさのそろい: 手本のカードの上下の辺がそろっていれば、描いたカードもそろっていること
+    if (perShot && cardBoxes.length >= 2) findings.push(...compareCardEvenness(cardBoxes, shifts));
     const row = { ...template.compare.row };
     const avg = (values: (number | null)[]) => {
       const list = values.filter((v): v is number => v !== null);

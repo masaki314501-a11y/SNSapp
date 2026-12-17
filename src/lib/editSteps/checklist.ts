@@ -5,6 +5,9 @@ import { findTextStylePreset } from "@video/shared/textStylePresets";
 import type { ProjectSegment } from "@/lib/videoProject";
 import { captionBox } from "./screenBoxes";
 import { captionRuns, MIN_CAPTION_SECONDS, READ_CHARS_PER_SECOND, type SpeechSpan, type StepState } from "./logic";
+import type { HeardCaption } from "./speechMatch";
+import type { ImageLabelCheck } from "./imageMatch";
+import { captionsOverFaces } from "./captionClear";
 
 /**
  * 工程12「チェック」: 編集時チェック項目(と、原稿チェックのうち完成動画で確かめられる物)を確かめる。
@@ -72,6 +75,14 @@ export const SAFE_ZONES = {
   ad: { label: "広告", left: 7, right: 84, top: 10, bottom: 70 },
 } as const;
 export type SafeZoneKind = keyof typeof SAFE_ZONES;
+/** 聞き直しで、時刻のずれ(前後の字幕の言葉が聞こえる)がこの数以上なら「満たしていない」。 */
+const SPEECH_SHIFT_NG = 2;
+/** 聞き直しで、合わない字幕がこの割合を超えたら「満たしていない」。 */
+const SPEECH_OFF_NG_SHARE = 0.3;
+/** 同じ横の並びとみなす、カードの真ん中の高さの差(画面の%)。 */
+const CARD_ROW_Y = 6;
+/** 並ぶカードの幅・高さの差がこれを超えたら、そろっていない(画面の%)。 */
+const CARD_SIZE_GAP = 1;
 /** 声が出ていると見なす、字幕1つあたりの話している時間(秒)。 */
 const MIN_SPOKEN_SECONDS = 0.2;
 /** 画像の棚(AIが作った画像・使ってよい画像を貯めた所)の画像の場所。 */
@@ -151,6 +162,10 @@ export type ChecklistInput = {
   hasBgm: boolean;
   /** BGMの音量が上がり切るまで・下がり切るまでの秒数(BGMがある時)。 */
   bgmFade?: { fadeInSeconds: number; fadeOutSeconds: number };
+  /** 字幕ごとに音を聞き直した結果(speechMatch.ts。null=AIに頼めず確かめられなかった・undefined=確かめない)。 */
+  heardCaptions?: HeardCaption[] | null;
+  /** 枠・カードの絵と項目の言葉の確かめ(imageMatch.ts。絵を入れる型の時だけ。undefined=確かめない)。 */
+  imageChecks?: ImageLabelCheck[];
   /** AIが見つけた誤字・脱字の候補(nullは確かめていない)。 */
   typos?: { text: string; wrong: string; correct: string; reason: string }[] | null;
   /** 自動で直した誤字・脱字(結果に出す)。 */
@@ -200,6 +215,102 @@ export const runChecklist = (input: ChecklistInput): { state: StepState; items: 
         ? `全${runs.length}個の字幕が、声が出ている間に出ています`
         : `声が出ていない所に出ている字幕: ${silentCaptions.map((s) => `「${s.caption.replace(/\n/g, "")}」`).join(" / ")}。下の「工程9からやり直す」を押すと、字幕を入れ直します`,
   });
+
+  // 字幕の文と、その間の声(2026-12-17 ピース。日韓で字幕が声より大きく遅れていたのに、声が出ているかだけを見ていて通っていた)
+  const heard = input.heardCaptions;
+  if (heard !== undefined) {
+    const off = (heard ?? []).filter((item) => item.result !== "ok");
+    const shifted = off.filter((item) => item.result === "shift");
+    add({
+      id: "speech-match",
+      group: "基本",
+      label: "字幕の文と、その時の声が合っているか(音を聞き直して比べる)",
+      // 短い音だけを聞かせるので、AIの聞き違いが1割ほど出る(12/17 有名人で44個中12個。「槇原さん」を「麦わらさん」など)。
+      // 時刻のずれが2つ以上か、合わない字幕が3割を超えた時だけ「満たしていない」、それより少なければ目で確かめる
+      status: heard === null ? "review" : off.length === 0 ? "ok" : shifted.length >= SPEECH_SHIFT_NG || off.length > heard.length * SPEECH_OFF_NG_SHARE ? "ng" : "review",
+      detail:
+        heard === null
+          ? "AIに頼めず、聞き直せませんでした。再生して、字幕と声が合っているかを目で確かめてください"
+          : off.length === 0
+            ? `全${heard.length}個の字幕で、聞こえた言葉と字幕の文が合っています`
+            : `聞こえた言葉と合わない字幕が${off.length}個(うち、前後の字幕の言葉が聞こえる=時刻のずれ${shifted.length}個): ` +
+              off
+                .slice(0, 8)
+                .map((item) => `${fmt(item.at)}「${item.caption.replace(/\n/g, "")}」→ 聞こえた言葉「${item.heard || "(声なし)"}」${item.neighbor ? `(${item.neighbor.side}の字幕に近い)` : ""}`)
+                .join(" / ") +
+              (off.length > 8 ? ` ほか${off.length - 8}個` : "") +
+              "。AIの聞き違いのこともあるので、再生して確かめてください。字幕がずれている時は、下の「工程9からやり直す」を押すと字幕を入れ直します",
+    });
+  }
+
+  // 枠・カードの絵(2026-12-17 鈴木さん「画像が文言に適していない」・ピース「このワード・NG習慣の枠の絵が入っていない」)
+  const imageChecks = input.imageChecks;
+  if (imageChecks && imageChecks.length > 0) {
+    const missing = imageChecks.filter((item) => item.result === "missing");
+    const mismatch = imageChecks.filter((item) => item.result === "mismatch");
+    const unchecked = imageChecks.filter((item) => item.result === "unchecked");
+    add({
+      id: "image-label",
+      group: "クオリティ",
+      label: "枠・カードに、項目の言葉に合う絵が入っているか",
+      status: missing.length + mismatch.length > 0 ? "ng" : unchecked.length > 0 ? "review" : "ok",
+      detail:
+        missing.length + mismatch.length + unchecked.length === 0
+          ? `全${imageChecks.length}個の項目に、言葉に合う絵が入っています`
+          : [
+              missing.length > 0 ? `絵が入っていない項目(手本の型は絵を入れる): ${missing.map((item) => `「${item.label}」`).join("・")}` : "",
+              mismatch.length > 0 ? `言葉に合わない絵: ${mismatch.map((item) => `「${item.label}」→ 絵は${item.seen ?? "?"}(${item.reason ?? ""})`).join(" / ")}` : "",
+              unchecked.length > 0 ? `確かめられなかった項目: ${unchecked.map((item) => `「${item.label}」(${item.reason ?? ""})`).join("・")}` : "",
+            ]
+              .filter(Boolean)
+              .join("。"),
+    });
+  }
+
+  // 横に並ぶカードの大きさのそろい(2026-12-17 ピース: 日韓で、日本のカードだけ高さが約7%大きかった。下の端はそろっていた)
+  const cards = state.globalShapes.filter((shape) => shape.kind === "rect" && !shape.decorative && shape.widthPercent < 60);
+  const rows: (typeof cards)[] = [];
+  for (const card of [...cards].sort((a, b) => a.xPercent - b.xPercent)) {
+    const row = rows.find((list) => Math.abs(list[0].yPercent - card.yPercent) < CARD_ROW_Y && Math.abs(list[0].heightPercent - card.heightPercent) < list[0].heightPercent * 0.5 && list.every((other) => Math.abs(other.xPercent - card.xPercent) > other.widthPercent / 2));
+    if (row) row.push(card);
+    else rows.push([card]);
+  }
+  const uneven = rows
+    .filter((row) => row.length >= 2)
+    .flatMap((row) =>
+      row.slice(1).flatMap((card, i) => {
+        const dh = card.heightPercent - row[0].heightPercent;
+        const dw = card.widthPercent - row[0].widthPercent;
+        return Math.abs(dh) > CARD_SIZE_GAP || Math.abs(dw) > CARD_SIZE_GAP
+          ? [`左から1枚目と${i + 2}枚目: 幅${row[0].widthPercent.toFixed(1)}%と${card.widthPercent.toFixed(1)}%・高さ${row[0].heightPercent.toFixed(1)}%と${card.heightPercent.toFixed(1)}%`]
+          : [];
+      })
+    );
+  if (rows.some((row) => row.length >= 2))
+    add({
+      id: "card-size",
+      group: "クオリティ",
+      label: "横に並ぶカード・枠の大きさがそろっているか",
+      status: uneven.length === 0 ? "ok" : "ng",
+      detail: uneven.length === 0 ? `横に並ぶカード・枠は、幅と高さがそろっています(差は画面の${CARD_SIZE_GAP}%以内)` : `大きさの違うカード: ${uneven.join(" / ")}`,
+    });
+
+  // 字幕が顔にかかっていないか(2026-12-17 ピース: 有名人の6.7秒で、うつむいた顔のあご・口元に字幕がかかっていた)。
+  // クリップごとに測った顔(うつむき・横向きも含む)で確かめる。測っていないクリップは工程6の顔
+  const measuredFaces = segments.some((segment) => segment.faceSeen);
+  if (measuredFaces || segments.some((segment) => segment.faceBox)) {
+    const over = captionsOverFaces(state, { fontSize: input.look.fontSize, captionStyle: input.look.captionStyle });
+    add({
+      id: "caption-face",
+      group: "クオリティ",
+      label: "字幕が顔にかかっていないか(うつむき・横向きの顔も)",
+      status: over.length === 0 ? "ok" : "ng",
+      detail:
+        over.length === 0
+          ? `字幕は顔にかかっていません(${measuredFaces ? "クリップごとに測った顔" : "動画全体で測った顔"}で確かめました)`
+          : `顔にかかっている字幕${over.length}個: ${over.slice(0, 8).map((item) => `${fmt(item.at)}「${item.caption}」`).join(" / ")}${over.length > 8 ? ` ほか${over.length - 8}個` : ""}。編集画面で、その字幕の位置を動かしてください`,
+    });
+  }
 
   const shortCaptions = runs
     .filter((run) => run.durationInSeconds < Math.max(MIN_CAPTION_SECONDS, run.text.replace(/\s/g, "").length / READ_CHARS_PER_SECOND))

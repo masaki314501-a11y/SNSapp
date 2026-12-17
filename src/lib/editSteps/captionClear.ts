@@ -113,7 +113,9 @@ export const keepCaptionsClear = (state: StepState, look: { fontSize: CaptionFon
       return rest;
     };
     if (!area) return reset();
-    const face = segment.faceBox ? faceOnScreen(segment.faceBox, state.framing, segment.zoom) : null;
+    // クリップごとに測った顔があれば、それを使う(うつむき・横向きで顔が動いた所も避ける)
+    const faceAt = segment.faceSeen ?? segment.faceBox;
+    const face = faceAt ? faceOnScreen(faceAt, state.framing, segment.zoom) : null;
     const faceBox = face
       ? (() => {
           const w = face.right - face.left;
@@ -156,4 +158,33 @@ export const keepCaptionsClear = (state: StepState, look: { fontSize: CaptionFon
     return { ...segment, captionShiftPercent: shift };
   });
   return changed ? { ...state, segments } : state;
+};
+
+/**
+ * ずらした後の字幕が、クリップごとに測った顔(faceSeen。無ければ faceBox)に、まだ重なっている所(工程10の確かめ。2026-12-17 ピース)。
+ * 顔の範囲は字幕を避ける時と同じく少し詰め、TOUCH より小さい重なりは数えない。
+ */
+export const captionsOverFaces = (state: StepState, look: { fontSize: CaptionFontSize; captionStyle: CaptionStyle }): { at: number; caption: string; overlap: number; measured: boolean }[] => {
+  if (state.captionYPercent === null) return [];
+  const found: { at: number; caption: string; overlap: number; measured: boolean }[] = [];
+  let at = 0;
+  for (const segment of state.segments) {
+    const from = at;
+    at += segment.durationInSeconds;
+    const faceAt = segment.faceSeen ?? segment.faceBox;
+    if (!faceAt || segment.captionHidden || segment.clipCaptionPosition) continue;
+    const fontSize = segment.clipFontSize ?? state.captionFontSize ?? look.fontSize;
+    const captionStyle = segment.clipCaptionStyle ?? state.captionLook?.captionStyle ?? look.captionStyle;
+    const area = captionArea(segment, { yPercent: state.captionYPercent, layout: state.captionLayout, fontSize, captionStyle });
+    if (!area) continue;
+    const shift = segment.captionShiftPercent ?? 0;
+    const box = { ...area, top: area.top + shift, bottom: area.bottom + shift };
+    const face = faceOnScreen(faceAt, state.framing, segment.zoom);
+    const w = face.right - face.left;
+    const h = face.bottom - face.top;
+    const trimmed = { left: face.left + w * FACE_TRIM, right: face.right - w * FACE_TRIM, top: face.top + h * FACE_TRIM, bottom: face.bottom - h * FACE_TRIM };
+    const overlap = overlapArea(box, trimmed);
+    if (overlap > TOUCH) found.push({ at: Math.round(from * 10) / 10, caption: segment.caption.replace(/\n/g, ""), overlap: Math.round(overlap * 10) / 10, measured: segment.faceSeen !== undefined });
+  }
+  return found;
 };
