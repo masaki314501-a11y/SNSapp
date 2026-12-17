@@ -2,6 +2,7 @@ import type { StyleReferenceFile } from "./ai";
 import type { ReferenceTemplate } from "./template";
 import { extractReferenceTemplate, referenceIdOf } from "@/lib/exactCopy/extract";
 import { addReproNote, passReproduction } from "@/lib/exactCopy/reproGate";
+import { openTemplateIssues } from "@/lib/exactCopy/templateIssues";
 import { readEditedTemplate } from "@/lib/exactCopy/editedTemplate";
 import { noTemplate } from "@/lib/exactCopy/experimentSwitch";
 
@@ -28,6 +29,10 @@ export const findReferenceTemplate = async (
   // 2026-12-14 ピースさん・MASAKIさん: 型を作った後、本番の生成に入る前に、必ず手本の再現テストを通す(合わなければ ReproMismatchError で止まる)
   const passed = template && (await passReproduction(template, references[0], referencePaths[0]));
   if (!passed || options.edits === false) return passed;
+  // 2026-12-17: この型に、人が見つけた直っていない悪い所があれば、工程の説明に出す(悪い所リスト。templateIssues.ts)
+  const issues = await openTemplateIssues(referenceIdOf(referencePaths[0])).catch(() => []);
+  if (issues.length > 0)
+    addReproNote(referencePaths[0], `この型には、直っていない悪い所が${issues.length}件あります(${issues.slice(0, 3).map((issue) => issue.text.replace(/。/g, "、")).join(" / ")}${issues.length > 3 ? " ほか" : ""})`);
   // 2026-12-16 内藤さん「ユーザーが求める型のほうがいい」: 型のプレビュー画面で人が直して保存した型があれば、そちらを使う
   const edited = await readEditedTemplate(referenceIdOf(referencePaths[0]));
   if (!edited?.template) return passed;

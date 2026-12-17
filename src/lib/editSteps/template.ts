@@ -118,6 +118,8 @@ export type ReferenceTemplate = {
   };
   /** 強調した字幕の見た目(1つ目がふだん使う物。手本に何種類かあれば役割ごとに)。 */
   emphasisStyles: TemplateEmphasisStyle[];
+  /** 型を作る流れを2回(違えば3回)まわして突き合わせた時の、回ごとの秒と違った所(ブレ)。2026-12-17 鈴木さんの提案。 */
+  measureWobble?: { runs: number; seconds: number[]; items: { path: string; values: unknown[]; chosen: unknown; spread?: number }[] };
   title: {
     align: "left" | "center";
     /** 中央寄せは中心、左寄せは左端の横位置(%)。 */

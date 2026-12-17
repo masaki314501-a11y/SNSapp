@@ -58,6 +58,8 @@ export const reproNoteOf = (referencePath: string): string | undefined => notes.
 export const addReproNote = (referencePath: string, text: string): void => {
   const id = referenceIdOf(referencePath);
   const had = notes.get(id);
+  // 同じ文は2度足さない(型は工程ごとに読み直すので、同じ説明が何度も付いていた)
+  if (had?.split("。").includes(text)) return;
   notes.set(id, had ? `${had}。${text}` : text);
 };
 

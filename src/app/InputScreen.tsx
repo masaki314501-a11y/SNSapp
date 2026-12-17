@@ -22,6 +22,7 @@ import { WaitTime } from "@/components/WaitTime";
 import { toFriendlyErrorMessage } from "@/lib/friendlyError";
 import { resumeStepOf } from "@/lib/editSteps/client";
 import styles from "./input.module.css";
+import { TemplateIssuesPanel } from "./create/template/TemplateIssuesPanel";
 
 /**
  * 使い方マニュアル(public/docs/manual)。Claudeを持っていない人も、アプリと同じID・パスワードで開けるよう、アプリの中に置く。
@@ -284,6 +285,8 @@ export const InputScreen: React.FC = () => {
                 型を見る・直す
               </Link>
             ) : null}
+            {/* 2026-12-17: この手本の型に、直っていない悪い所があれば、作る前に出す */}
+            {reference?.path && !reading ? <TemplateIssuesPanel referencePath={reference.path} compact /> : null}
           </Slot>
           <Slot
             label="作る動画"

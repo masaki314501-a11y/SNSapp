@@ -27,6 +27,7 @@ import {
 import { drawGrid, encodePng } from "@/lib/editSteps/gridImage";
 import { colorsNotInPalette, missedLooks, ReferencePalette, RGB_RULE, snapToReference } from "./palette";
 import { bestLook, MIN_MATCH_SCORE } from "./drawMatch";
+import { MEASURE_RUNS, settleMeasurements, wobbleOf } from "./measureSettle";
 import { findTitleLayers, stableImageOf, type TitleBox, type TitleLineLayers } from "./stableTitle";
 import { commonTelop, isTelopLook, measureTelopAt, measureTelopBothSizes } from "./telopPixels";
 import { toReferenceLayout } from "@/lib/editSteps/logic";
@@ -4702,85 +4703,114 @@ export const extractReferenceTemplate = (
       console.info(`[exactCopy] 同じ手本の型を保存から読みました(手本を測るAIは使わない): ${cachePath(key)}`);
       return saved;
     }
-    const duration = file.kind === "video" ? await durationOf(file.absolutePath).catch(() => 0) : 0;
-    // 2026-12-04 実験: ①を外す時は、場面の絵を渡さない(experimentSwitch.ts)
-    const stillTimes = withoutStills() ? [] : file.kind === "video" ? stillTimesOf(duration) : [];
-    const stills: Part[] = [];
-    for (const seconds of stillTimes) {
-      const png = await stillAt(file, seconds).catch(() => null);
-      if (!png) continue;
-      stills.push({ text: `【${seconds.toFixed(1)}秒の場面】` }, { inlineData: { mimeType: "image/png", data: png.toString("base64") } });
-    }
-    const media = await referenceMedia(geminiClient(), [file]);
-    const ask = () => askJson({
-      model: STEP_MODEL,
-      label: "見た目の手本の型",
-      timeoutMs: EXTRACT_TIMEOUT_MS,
-      parts: [{ text: RGB_RULE }, ...media, ...stills, { text: applyPromptVariant(TEMPLATE_EXTRACT_PROMPT(stillTimes)) }],
-      schema: RESPONSE_SCHEMA,
-      parse: RESPONSE_PARSE,
-    });
-    // 2026-12-13: 動画の手本は3回聞いて、ほかの答えと一番そろっている答えを使う(1回だと、看護師の手本でタイトルを1行と答えたり4行と答えたりした)。
-    // 型は手本ごとに1度作ると保存して使い回すので、聞く回数が増えるのは最初の1度だけ
-    const settledAnswers = await Promise.allSettled(Array.from({ length: file.kind === "video" ? TEMPLATE_VOTES : 1 }, ask));
-    const answers = settledAnswers.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
-    if (answers.length === 0) throw (settledAnswers[0] as PromiseRejectedResult).reason;
-    const raw = structuredClone(answers[mostAgreedIndex(answers)]);
-    if (answers.length > 1)
-      console.info(`[exactCopy] 型を${answers.length}回聞いた: ${answers.map((a, i) => `${i + 1}回目 ${a.kind}・タイトル${a.title.lines.length}行・字幕の上端${a.caption.topPercent}%${a.compare ? `・カード縦${a.compare.yPercent - a.compare.heightPercent / 2}〜${a.compare.yPercent + a.compare.heightPercent / 2}%` : ""}`).join(" / ")} → ${mostAgreedIndex(answers) + 1}回目を使う`);
-    const debugRaw = JSON.stringify({ ...raw, frames: undefined });
-    const withIntro = await checkIntro(raw, file, duration).catch(() => raw);
-    const withCta = await checkCta(withIntro, file, duration).catch(() => withIntro);
-    // AIが冒頭の大きなタイトルを見落とした時は、画素から探して入れる(色と書体を確かめる場面の秒も、これで正しくなる)
-    if (!withCta.title.intro && !withCta.title.vertical) {
-      const stable = await measureStableTitle(withCta, file, 7).catch(() => null);
-      if (stable?.intro) {
-        withCta.title.intro = stable.intro;
-        console.info(`[exactCopy] 冒頭の大きなタイトル: AIの答えは無し → 画面から 0〜${stable.intro.seconds}秒・中心(${stable.intro.xPercent},${stable.intro.yPercent})・字の高さ${stable.intro.charHeightPercent}%`);
+    // 2026-12-17 鈴木さんの提案(MASAKIさん承知): 型を作る流れを2回まわして比べる。同じ所はそのまま、違った所は3回目を測り、
+    // 数字は真ん中の値・言葉は多数決にする。違った所(ブレ)は型の measureWobble に残す
+    const measureOnce = async (): Promise<{ template: ReferenceTemplate; snapped: Awaited<ReturnType<typeof refineLooks>>; note: string | undefined }> => {
+      // 前の回の書体の比べを持ち越さない(回ごとに別に測る)
+      captionFontConfirmed.delete(file.absolutePath);
+      for (const k of [...titleFontScores.keys()]) if (k.startsWith(`${file.absolutePath}:`)) titleFontScores.delete(k);
+      const duration = file.kind === "video" ? await durationOf(file.absolutePath).catch(() => 0) : 0;
+      // 2026-12-04 実験: ①を外す時は、場面の絵を渡さない(experimentSwitch.ts)
+      const stillTimes = withoutStills() ? [] : file.kind === "video" ? stillTimesOf(duration) : [];
+      const stills: Part[] = [];
+      for (const seconds of stillTimes) {
+        const png = await stillAt(file, seconds).catch(() => null);
+        if (!png) continue;
+        stills.push({ text: `【${seconds.toFixed(1)}秒の場面】` }, { inlineData: { mimeType: "image/png", data: png.toString("base64") } });
+      }
+      const media = await referenceMedia(geminiClient(), [file]);
+      const ask = () => askJson({
+        model: STEP_MODEL,
+        label: "見た目の手本の型",
+        timeoutMs: EXTRACT_TIMEOUT_MS,
+        parts: [{ text: RGB_RULE }, ...media, ...stills, { text: applyPromptVariant(TEMPLATE_EXTRACT_PROMPT(stillTimes)) }],
+        schema: RESPONSE_SCHEMA,
+        parse: RESPONSE_PARSE,
+      });
+      // 2026-12-13: 動画の手本は3回聞いて、ほかの答えと一番そろっている答えを使う(1回だと、看護師の手本でタイトルを1行と答えたり4行と答えたりした)。
+      // 型は手本ごとに1度作ると保存して使い回すので、聞く回数が増えるのは最初の1度だけ
+      const settledAnswers = await Promise.allSettled(Array.from({ length: file.kind === "video" ? TEMPLATE_VOTES : 1 }, ask));
+      const answers = settledAnswers.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
+      if (answers.length === 0) throw (settledAnswers[0] as PromiseRejectedResult).reason;
+      const raw = structuredClone(answers[mostAgreedIndex(answers)]);
+      if (answers.length > 1)
+        console.info(`[exactCopy] 型を${answers.length}回聞いた: ${answers.map((a, i) => `${i + 1}回目 ${a.kind}・タイトル${a.title.lines.length}行・字幕の上端${a.caption.topPercent}%${a.compare ? `・カード縦${a.compare.yPercent - a.compare.heightPercent / 2}〜${a.compare.yPercent + a.compare.heightPercent / 2}%` : ""}`).join(" / ")} → ${mostAgreedIndex(answers) + 1}回目を使う`);
+      const debugRaw = JSON.stringify({ ...raw, frames: undefined });
+      const withIntro = await checkIntro(raw, file, duration).catch(() => raw);
+      const withCta = await checkCta(withIntro, file, duration).catch(() => withIntro);
+      // AIが冒頭の大きなタイトルを見落とした時は、画素から探して入れる(色と書体を確かめる場面の秒も、これで正しくなる)
+      if (!withCta.title.intro && !withCta.title.vertical) {
+        const stable = await measureStableTitle(withCta, file, 7).catch(() => null);
+        if (stable?.intro) {
+          withCta.title.intro = stable.intro;
+          console.info(`[exactCopy] 冒頭の大きなタイトル: AIの答えは無し → 画面から 0〜${stable.intro.seconds}秒・中心(${stable.intro.xPercent},${stable.intro.yPercent})・字の高さ${stable.intro.charHeightPercent}%`);
+        }
+      }
+      const surveyed = await surveyCaptions(withCta, file, duration).catch(() => withCta);
+      if (process.env.EXACT_COPY_DEBUG) console.info(`[exactCopy] AIの答え: ${debugRaw}`);
+      const snapped = await refineLooks(surveyed, file);
+      const titleLines = snapped.title.lines;
+      const matchOf = (i: number) => titleFontScores.get(`${file.absolutePath}:title${i + 1}`);
+      const scoreOf = (i: number) => matchOf(i)?.score ?? 0;
+      // タイトルの書体は、読んだ答えと、描いて比べて一番近かった書体の多数決にする(拡大した絵の1回の答えだけだと、看護師の手本で Mochiy Pop One になった)
+      titleLines.forEach((line, i) => {
+        const drawn = matchOf(i)?.font;
+        if (answers.length < 2 || drawn === line.fontFamily) return;
+        const votes = [...answers.filter((a) => a.title.lines.length === titleLines.length).map((a) => a.title.lines[i].fontFamily), line.fontFamily, ...(drawn ? [drawn] : [])];
+        const counts = [...new Set(votes)].map((font) => ({ font, n: votes.filter((v) => v === font).length })).sort((a, b) => b.n - a.n || Number(b.font === "Noto Sans JP") - Number(a.font === "Noto Sans JP"));
+        if (counts[0].font === line.fontFamily) return;
+        console.info(`[exactCopy] タイトル${i + 1}行目の書体: ${line.fontFamily} → ${counts[0].font}(${counts.map((c) => `${c.font} ${c.n}票`).join("・")})`);
+        titleLines[i] = { ...line, fontFamily: counts[0].font };
+      });
+      // 同じ色・同じ縁のタイトルの行は、同じ書体にする(似かたが一番高い行の書体。マウスピースの手本で、同じ書体の2行が別々の書体になった)
+      titleLines.forEach((line, i) => {
+        const alike = titleLines
+          .map((other, k) => ({ other, k }))
+          .filter(({ other }) => hexNear(other.color, line.color) && (other.strokeColor === line.strokeColor || hexNear(other.strokeColor, line.strokeColor)));
+        const lead = alike.reduce((a, b) => (scoreOf(b.k) > scoreOf(a.k) ? b : a));
+        if (scoreOf(lead.k) > scoreOf(i) && lead.other.fontFamily !== line.fontFamily) {
+          console.info(`[exactCopy] タイトル${i + 1}行目の書体: ${line.fontFamily} → ${lead.other.fontFamily}(同じ色の${lead.k + 1}行目に合わせた)`);
+          titleLines[i] = { ...line, fontFamily: lead.other.fontFamily };
+        }
+      });
+      // 書体を描いて比べても決まらなかった字幕は、読んだ答えの多数決にする(1回ごとに Noto Sans JP・M PLUS Rounded 1c・Mochiy Pop One と変わった)
+      if (!captionFontConfirmed.has(file.absolutePath) && answers.length > 1) {
+        const surveyFont = surveyed.caption.look.fontFamily;
+        const votes = [...answers.map((a) => a.caption.look.fontFamily), surveyFont, surveyFont, snapped.caption.look.fontFamily];
+        const counts = [...new Set(votes)].map((font) => ({ font, n: votes.filter((v) => v === font).length })).sort((a, b) => b.n - a.n || Number(b.font === "Noto Sans JP") - Number(a.font === "Noto Sans JP"));
+        if (counts[0].font !== snapped.caption.look.fontFamily) console.info(`[exactCopy] 字幕の書体: ${snapped.caption.look.fontFamily} → ${counts[0].font}(${counts.map((c) => `${c.font} ${c.n}票`).join("・")})`);
+        snapped.caption.look = { ...snapped.caption.look, fontFamily: counts[0].font };
+      }
+      await measureVerticalTitle(snapped, surveyed, file, duration).catch((error: unknown) => console.warn("[exactCopy] 縦書きのタイトルを測れませんでした", error));
+      await measureCaptionPlate(snapped, file).catch((error: unknown) => console.warn("[exactCopy] 字幕の板を測れませんでした", error));
+      const measured = toReferenceTemplate(snapped, { name: "見た目の手本", referenceIds: [id] });
+      return { template: measured, snapped, note: raw.note };
+    };
+    const started = Date.now();
+    const runs: (Awaited<ReturnType<typeof measureOnce>> & { seconds: number })[] = [];
+    const runOnce = async () => {
+      const at = Date.now();
+      const result = await measureOnce();
+      runs.push({ ...result, seconds: Math.round((Date.now() - at) / 1000) });
+    };
+    await runOnce();
+    if (file.kind === "video" && MEASURE_RUNS >= 2) {
+      await runOnce().catch((error: unknown) => console.warn("[exactCopy] 型の2回目の測りに失敗したので、1回目の型を使います", error));
+      if (runs.length >= 2 && wobbleOf(runs.map((run) => run.template)).length > 0) {
+        await runOnce().catch((error: unknown) => console.warn("[exactCopy] 型の3回目の測りに失敗しました", error));
       }
     }
-    const surveyed = await surveyCaptions(withCta, file, duration).catch(() => withCta);
-    if (process.env.EXACT_COPY_DEBUG) console.info(`[exactCopy] AIの答え: ${debugRaw}`);
-    const snapped = await refineLooks(surveyed, file);
-    const titleLines = snapped.title.lines;
-    const matchOf = (i: number) => titleFontScores.get(`${file.absolutePath}:title${i + 1}`);
-    const scoreOf = (i: number) => matchOf(i)?.score ?? 0;
-    // タイトルの書体は、読んだ答えと、描いて比べて一番近かった書体の多数決にする(拡大した絵の1回の答えだけだと、看護師の手本で Mochiy Pop One になった)
-    titleLines.forEach((line, i) => {
-      const drawn = matchOf(i)?.font;
-      if (answers.length < 2 || drawn === line.fontFamily) return;
-      const votes = [...answers.filter((a) => a.title.lines.length === titleLines.length).map((a) => a.title.lines[i].fontFamily), line.fontFamily, ...(drawn ? [drawn] : [])];
-      const counts = [...new Set(votes)].map((font) => ({ font, n: votes.filter((v) => v === font).length })).sort((a, b) => b.n - a.n || Number(b.font === "Noto Sans JP") - Number(a.font === "Noto Sans JP"));
-      if (counts[0].font === line.fontFamily) return;
-      console.info(`[exactCopy] タイトル${i + 1}行目の書体: ${line.fontFamily} → ${counts[0].font}(${counts.map((c) => `${c.font} ${c.n}票`).join("・")})`);
-      titleLines[i] = { ...line, fontFamily: counts[0].font };
-    });
-    // 同じ色・同じ縁のタイトルの行は、同じ書体にする(似かたが一番高い行の書体。マウスピースの手本で、同じ書体の2行が別々の書体になった)
-    titleLines.forEach((line, i) => {
-      const alike = titleLines
-        .map((other, k) => ({ other, k }))
-        .filter(({ other }) => hexNear(other.color, line.color) && (other.strokeColor === line.strokeColor || hexNear(other.strokeColor, line.strokeColor)));
-      const lead = alike.reduce((a, b) => (scoreOf(b.k) > scoreOf(a.k) ? b : a));
-      if (scoreOf(lead.k) > scoreOf(i) && lead.other.fontFamily !== line.fontFamily) {
-        console.info(`[exactCopy] タイトル${i + 1}行目の書体: ${line.fontFamily} → ${lead.other.fontFamily}(同じ色の${lead.k + 1}行目に合わせた)`);
-        titleLines[i] = { ...line, fontFamily: lead.other.fontFamily };
-      }
-    });
-    // 書体を描いて比べても決まらなかった字幕は、読んだ答えの多数決にする(1回ごとに Noto Sans JP・M PLUS Rounded 1c・Mochiy Pop One と変わった)
-    if (!captionFontConfirmed.has(file.absolutePath) && answers.length > 1) {
-      const surveyFont = surveyed.caption.look.fontFamily;
-      const votes = [...answers.map((a) => a.caption.look.fontFamily), surveyFont, surveyFont, snapped.caption.look.fontFamily];
-      const counts = [...new Set(votes)].map((font) => ({ font, n: votes.filter((v) => v === font).length })).sort((a, b) => b.n - a.n || Number(b.font === "Noto Sans JP") - Number(a.font === "Noto Sans JP"));
-      if (counts[0].font !== snapped.caption.look.fontFamily) console.info(`[exactCopy] 字幕の書体: ${snapped.caption.look.fontFamily} → ${counts[0].font}(${counts.map((c) => `${c.font} ${c.n}票`).join("・")})`);
-      snapped.caption.look = { ...snapped.caption.look, fontFamily: counts[0].font };
-    }
-    await measureVerticalTitle(snapped, surveyed, file, duration).catch((error: unknown) => console.warn("[exactCopy] 縦書きのタイトルを測れませんでした", error));
-    await measureCaptionPlate(snapped, file).catch((error: unknown) => console.warn("[exactCopy] 字幕の板を測れませんでした", error));
-    const measured = toReferenceTemplate(snapped, { name: "見た目の手本", referenceIds: [id] });
-    const template = await addReferenceSounds(measured, snapped, file, id).catch((error: unknown) => {
+    const settled = settleMeasurements(runs.map((run) => run.template));
+    const merged: ReferenceTemplate =
+      runs.length >= 2 ? { ...settled.template, measureWobble: { runs: runs.length, seconds: runs.map((run) => run.seconds), items: settled.wobble } } : runs[0].template;
+    // 手本の効果音は、突き合わせた後に1回だけ切り出す(回ごとに切り出すと、同じ名前のファイルを後の回が上書きする)
+    const template = await addReferenceSounds(merged, runs[0].snapped, file, id).catch((error: unknown) => {
       console.warn("[exactCopy] 手本の効果音を型に入れられませんでした", error);
-      return measured;
+      return merged;
     });
+    if (runs.length >= 2)
+      console.info(`[exactCopy] 型を${runs.length}回測った(${runs.map((run) => `${run.seconds}秒`).join("・")}・合わせて${Math.round((Date.now() - started) / 1000)}秒)。違った所${settled.wobble.length}: ${settled.wobble.slice(0, 12).map((item) => `${item.path}=${item.values.map((v) => JSON.stringify(v)).join("/")}→${JSON.stringify(item.chosen)}`).join("・")}`);
+    const raw = { note: runs[0].note };
     await writeStoredText(cachePath(key), JSON.stringify({ ...template, extractNote: raw.note }, null, 2)).catch(() => undefined);
     return template;
   })().catch((error: unknown) => {

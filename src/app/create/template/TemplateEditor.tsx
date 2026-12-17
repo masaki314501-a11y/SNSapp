@@ -8,6 +8,7 @@ import { CAPTION_FONT_FAMILY_OPTIONS, CAPTION_FONT_SIZE_OPTIONS } from "@video/s
 import type { ReferenceTemplate } from "@/lib/editSteps/template";
 import { propsFor, type Material } from "@/lib/exactCopy/templateScene";
 import { toFriendlyErrorMessage } from "@/lib/friendlyError";
+import { TemplateIssuesPanel } from "./TemplateIssuesPanel";
 
 /**
  * 型のプレビューと、手で直す画面(2026-12-16 内藤さん。スマホ優先・縦1列)。
@@ -252,6 +253,9 @@ export const TemplateEditor: React.FC<{ referencePath: string }> = ({ referenceP
         {loaded.note ? `。${loaded.note}` : ""}
       </p>
 
+      {/* 直っていない悪い所を、最初に目に入る所へ(全部の一覧と書き足しは下) */}
+      <TemplateIssuesPanel referencePath={referencePath} compact />
+
       {/* 上: プレビュー(手本の動画の上に型を重ねる。顔の印は画面の上だけ) */}
       {props ? (
         <div className="step-stage" style={{ position: "relative" }}>
@@ -384,6 +388,9 @@ export const TemplateEditor: React.FC<{ referencePath: string }> = ({ referenceP
       </div>
 
       {message ? <p className="text-sm">{message}</p> : null}
+
+      {/* 型ごとの悪い所リスト(人が見つけた物。直るまで残す) */}
+      <TemplateIssuesPanel referencePath={referencePath} />
 
       {/* 一番下: 保存と戻す(スマホで押しやすいよう、画面の下に固定) */}
       <div className="fixed inset-x-0 bottom-0 flex justify-center gap-2 p-3" style={{ background: "var(--background)", borderTop: "1px solid var(--border)" }}>
