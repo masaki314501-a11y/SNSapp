@@ -159,3 +159,16 @@ describe("fitIntoGuide(編集画面のガイドの内側の線に収める)", ()
   });
 });
 
+
+describe("枠と同じ大きさの飾り(話している枠の赤い線)", () => {
+  it("黒い枠と一緒に横にも動く(12/17 このワード)", async () => {
+    const { fitIntoGuide } = await import("./guide");
+    const frame = { kind: "rect" as const, xPercent: 19.6, yPercent: 41.25, widthPercent: 25.6, heightPercent: 13.5, borderColor: "#030305", borderWidthPx: 8, fillOpacity: 1, startOffsetSeconds: 0, cornerRadiusPx: 0, animation: "fade" as const };
+    const red = { ...frame, borderColor: "#F00103", decorative: true, startOffsetSeconds: 5 };
+    const fitted = fitIntoGuide({ globalShapes: [frame, red], clips: [] });
+    const [black, active] = fitted.globalShapes!;
+    expect(black.xPercent).not.toBe(19.6);
+    expect(active.xPercent).toBe(black.xPercent);
+    expect(active.widthPercent).toBe(black.widthPercent);
+  });
+});

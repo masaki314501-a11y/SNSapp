@@ -1,0 +1,95 @@
+import { createHash } from "node:crypto";
+import { GoogleGenAI } from "@google/genai";
+import "@/lib/gemini/usageLog";
+import { runWithGeminiRateLimit } from "@/lib/gemini/rateLimiter";
+import { isRetryableApiError, toFriendlyGeminiError } from "@/lib/gemini/geminiErrors";
+import { addToImageLibrary, libraryImageSrc, loadImageLibrary } from "@/lib/imageLibrary";
+
+/**
+ * 枠・カードの絵で、画像の棚に合う絵が無い項目の絵を作る(2026-12-17 ピース: このワード・NG習慣で、枠の絵が全部出なかった)。
+ * 10月に作った仕組み(cc29389。11/8 に前の自動編集と一緒に消した)を、枠の絵だけに使う形で戻した。
+ * - 医療・歯の話なので、写真のようには描かず、やさしい色のイラストにする(本物の症例写真に見せない)
+ * - 作った絵は、項目の名前で画像の棚に足す。次から同じ名前の項目は、作らずに棚の絵を使う(1枚あたり約6円)
+ * - 文字は入れない(動画側で項目名を重ねるため)
+ */
+export const FILL_IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-image";
+/** 指示文を変えたら上げる(前の指示で作った絵と分けるため)。 */
+const PROMPT_VERSION = 1;
+const TIMEOUT_MS = 120_000;
+const MAX_ATTEMPTS = 2;
+
+export const FILL_IMAGE_PROMPT = (label: string, topic: string) =>
+  `縦型ショート動画の、画面の左に並ぶ小さな四角い枠の中に入れる絵を1枚作ってください。
+描く内容: 「${label}」を表す絵(動画の話題: ${topic})
+画風: 清潔感のある、やさしい色のフラットなイラスト。写真のようなリアルな描き方はしない。背景は白か淡い単色。
+- 枠は小さく、数秒しか映らない。「${label}」が一目でわかるよう、特徴を大げさなくらいはっきり、画面の真ん中に大きく描く。関係ない物は省いて単純にする
+- 歯・口の話なら、その歯や口元そのものを描く。言葉に動物・物の名前が比喩として入っていても、その動物や物は描かない
+- 文字・数字・記号・ロゴは一切入れない(動画側で文字を重ねるため)
+- 画面は正方形。描く物は、上下左右に1割ほどの余白を残して、全体が画面の中に収まるようにする
+- 枠線や飾りは付けない`;
+
+const EXTENSION_BY_MIME: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+
+const generateOne = async (label: string, topic: string): Promise<{ buffer: Buffer; extension: string }> => {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error("GEMINI_API_KEYが未設定です");
+  const ai = new GoogleGenAI({ apiKey });
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    try {
+      const response = await runWithGeminiRateLimit(() =>
+        Promise.race([
+          ai.models.generateContent({
+            model: FILL_IMAGE_MODEL,
+            contents: [{ role: "user", parts: [{ text: FILL_IMAGE_PROMPT(label, topic) }] }],
+            config: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "1:1", imageSize: "1K" } },
+          }),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Gemini API timeout")), TIMEOUT_MS)),
+        ])
+      );
+      const image = response.candidates?.[0]?.content?.parts?.find((part) => part.inlineData?.data)?.inlineData;
+      if (!image?.data) throw new Error("絵が返ってきませんでした");
+      return { buffer: Buffer.from(image.data, "base64"), extension: EXTENSION_BY_MIME[image.mimeType ?? ""] ?? "png" };
+    } catch (error) {
+      lastError = error;
+      if (isRetryableApiError(error) && attempt < MAX_ATTEMPTS) {
+        await new Promise((resolve) => setTimeout(resolve, 8_000 * attempt));
+        continue;
+      }
+    }
+  }
+  throw toFriendlyGeminiError(lastError);
+};
+
+/**
+ * 絵の無い項目の絵を作り、棚に足して { 項目名: 絵の場所 } を返す。作れなかった項目は入れない(文字のまま)。
+ * 同じ項目名・同じ話題で前に作った絵があれば、作らずに使う。
+ */
+export const makeFillImages = async (labels: string[], topic: string): Promise<{ srcs: Record<string, string>; made: number; reused: number; failed: string[] }> => {
+  const library = await loadImageLibrary().catch(() => []);
+  const result: Record<string, string> = {};
+  let made = 0;
+  let reused = 0;
+  const failed: string[] = [];
+  await Promise.all(
+    labels.map(async (label) => {
+      const id = createHash("sha256").update(`fill v${PROMPT_VERSION} ${FILL_IMAGE_MODEL} ${label} ${topic}`).digest("hex").slice(0, 32);
+      const known = library.find((image) => image.id === id);
+      if (known) {
+        result[label] = libraryImageSrc(known);
+        reused++;
+        return;
+      }
+      try {
+        const { buffer, extension } = await generateOne(label, topic);
+        const image = await addToImageLibrary({ id, name: label, description: `「${label}」を表すイラスト(話題: ${topic})。作った絵`, style: "illustration" }, buffer, extension);
+        result[label] = libraryImageSrc(image);
+        made++;
+      } catch (error) {
+        console.warn(`[枠の絵] 「${label}」の絵を作れませんでした(文字のままにします)`, error);
+        failed.push(label);
+      }
+    })
+  );
+  return { srcs: result, made, reused, failed };
+};

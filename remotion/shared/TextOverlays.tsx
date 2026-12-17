@@ -79,7 +79,7 @@ const OverlayText: React.FC<{ overlay: TextOverlay; fontFamilyStack: string; obj
     fontFamily: overlay.fontFamily ? resolveFontFamilyStack(overlay.fontFamily) : fontFamilyStack,
     fontStyle: overlay.italic ? "italic" : undefined,
     fontSize: fontSizePx,
-    fontWeight: 900,
+    fontWeight: overlay.fontWeight ?? 900,
     lineHeight: 1.2,
   };
   // 上から下へ色の変わる塗り(背景を字の形に切り抜く)。縁・外側の線の層はそのまま
@@ -191,7 +191,7 @@ const OverlayText: React.FC<{ overlay: TextOverlay; fontFamilyStack: string; obj
               fontFamily: overlay.fontFamily ? resolveFontFamilyStack(overlay.fontFamily) : fontFamilyStack,
               fontStyle: overlay.italic ? "italic" : undefined,
               fontSize: fontSizePx,
-              fontWeight: 900,
+              fontWeight: overlay.fontWeight ?? 900,
               lineHeight: 1.2,
               textShadow,
             }}

@@ -40,6 +40,13 @@ type Lists = {
   images: ImageOverlay[];
 };
 
+/**
+ * 横幅の広い飾り(タイトルの後ろの帯など)。横は動かさず縦だけ寄せる。
+ * 枠と同じ大きさの飾り(話している枠の赤い線)は、枠と一緒に横も動かす
+ * (12/17 見比べ: このワードで、黒い枠だけ右へ寄り、赤い枠が左に残って二重に見えた)。
+ */
+const isWideDecoration = (shape: ShapeOverlay) => Boolean(shape.decorative) && shape.widthPercent >= 60;
+
 const boxesOf = ({ texts, shapes, images }: Lists): BoxPercent[] => [
   ...texts.filter((text) => text.text.trim().length > 0).flatMap((text) => [
     estimateOverlayBox(text),
@@ -48,7 +55,7 @@ const boxesOf = ({ texts, shapes, images }: Lists): BoxPercent[] => [
   // 画面の端から端までの飾り(タイトルの後ろの帯)は、横は数えない(縦だけ数える)
   ...shapes.flatMap((shape) => {
     const box = shapeBox(shape);
-    return shape.decorative ? [{ ...box, left: 50, right: 50 }] : [box];
+    return isWideDecoration(shape) ? [{ ...box, left: 50, right: 50 }] : [box];
   }),
   ...images.flatMap((image) => [imageBox(image), ...(image.moveFrom ? [imageBox({ ...image, ...image.moveFrom })] : [])]),
 ];
@@ -131,7 +138,7 @@ const fitText = (fit: Fit, text: TextOverlay, from: Fit = fit): TextOverlay => (
 });
 
 const fitShape = (fit: Fit, shape: ShapeOverlay): ShapeOverlay =>
-  shape.decorative
+  isWideDecoration(shape)
     ? { ...shape, yPercent: mapY(fit, shape.yPercent), heightPercent: size(fit, shape.heightPercent, 1) }
     : {
         ...shape,

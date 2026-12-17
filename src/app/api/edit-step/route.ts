@@ -13,6 +13,7 @@ import { analyzeSpeechActivity, snapToQuiet } from "@/lib/audio/speechActivity";
 import { transcribeCaptions } from "@/lib/gemini/transcribeCaptions";
 import { transcribeBySpeech } from "@/lib/editSteps/speechCaptions";
 import { listenToCaptions } from "@/lib/editSteps/speechMatch";
+import { makeFillImages } from "@/lib/editSteps/fillImage";
 import { checkImageLabels } from "@/lib/editSteps/imageMatch";
 import { detectClipFaces } from "@/lib/editSteps/faceTrack";
 import type { ProjectSegment } from "@/lib/videoProject";
@@ -22,6 +23,7 @@ import {
   chinCaptionY,
   emphasisEffects,
   framingForFace,
+  clearOfFrameColumn,
   framingToMatch,
   referenceCaptionY,
   placeMainFootage,
@@ -276,7 +278,10 @@ export async function POST(request: Request) {
           if (!face) return { state: { ...state, framing: null }, note: "顔が見つからなかったため、拡大しませんでした" };
           const target = template ? (referenceFace ?? template.face) : (await readReferenceLayout(await resolveReferences()))?.face;
           if (target) {
-            const matched = framingToMatch(face, target, { sizeFirst: Boolean(template) });
+            const sized = framingToMatch(face, target, { sizeFirst: Boolean(template) });
+            // 型に横に並ぶ枠の列があれば、顔がその列にかからない所まで寄せる(12/17 ランキングで空の枠が顔に重なった)
+            const column = template?.frames ? { left: template.frames.xPercent - template.frames.widthPercent / 2, right: template.frames.xPercent + template.frames.widthPercent / 2 } : null;
+            const matched = column && (column.right <= 50 || column.left >= 50) ? clearOfFrameColumn(face, sized, target, column) : sized;
             return {
               state: { ...state, framing: matched, segments: segments.map((segment) => ({ ...segment, faceBox: face })) },
               note: matched
@@ -828,12 +833,16 @@ export async function POST(request: Request) {
             const pick = restPicks[restIndex++] ?? null;
             return pick !== null && takenByName.has(pick) ? null : pick;
           });
-          const fillImageSrcs = Object.fromEntries(
+          const pickedSrcs = Object.fromEntries(
             imageLabels.flatMap((label, i) => {
               const pick = imagePicks[i];
               return pick !== null && pick !== undefined && library[pick] ? [[label, libraryImageSrc(library[pick])] as const] : [];
             })
           );
+          // 棚に合う絵が無い項目は、絵を作って棚に足す(12/17 ピース: このワード・NG習慣で枠の絵が全部出なかった)。作れなければ文字のまま
+          const missingLabels = imageLabels.filter((label) => !pickedSrcs[label]);
+          const madeImages = missingLabels.length > 0 && process.env.FILL_IMAGE_GENERATION !== "0" ? await makeFillImages(missingLabels, (state.templateTitle ?? "").replace(/\n/g, " ")) : null;
+          const fillImageSrcs: Record<string, string> = { ...pickedSrcs, ...(madeImages?.srcs ?? {}) };
           // 図に、話に合わせて部品を足す(その中身を言う字幕の時から最後まで出す)
           const figure: FigureDraft | null = state.figure
             ? {
@@ -871,7 +880,7 @@ export async function POST(request: Request) {
                 ? [`枠に入れた項目: ${[...frameFills].sort((a, b) => a.frame - b.frame).map((fill) => `${fill.frame}「${fill.label}」`).join("・")}`]
                 : []),
               ...(imageLabels.length > 0
-                ? [`枠・カードの絵: ${imageLabels.map((label) => `「${label}」${fillImageSrcs[label] ? "→画像の棚の絵" : "→合う絵が無いので文字"}`).join("・")}`]
+                ? [`枠・カードの絵: ${imageLabels.map((label) => `「${label}」${pickedSrcs[label] ? "→画像の棚の絵" : fillImageSrcs[label] ? "→作った絵" : "→合う絵が無いので文字"}`).join("・")}${madeImages ? `(絵を作った${madeImages.made}枚・前に作った絵を使った${madeImages.reused}枚${madeImages.failed.length ? `・作れなかった${madeImages.failed.length}枚` : ""})` : ""}`]
                 : []),
               ...(templateMarks.length > 0
                 ? [`選ばれた方の丸: ${templateMarks.map((mark) => `カード${mark.frame}(「${segments.find((segment) => segment.key === mark.key)?.caption.replace(/\n/g, "") ?? ""}」の間)`).join("・")}`]

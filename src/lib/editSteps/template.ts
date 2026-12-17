@@ -21,6 +21,8 @@ import type { FrameFill, StepState } from "./logic";
 /** 文字の見た目。 */
 export type TemplateTextLook = {
   fontFamily?: CaptionFontFamily;
+  /** 字の太さ(書かなければ900)。再現テストで、細めの方が手本に重なった時だけ400。 */
+  fontWeight?: 400 | 900;
   color: string;
   strokeColor?: string;
   strokeWidthPx?: number;
@@ -369,6 +371,7 @@ export const textOverlay = (
   ...(look.outerStroke ? { outerStroke: look.outerStroke } : {}),
   ...(look.gradient ? { fillGradient: look.gradient } : {}),
   ...(look.fontFamily ? { fontFamily: look.fontFamily } : {}),
+  ...(look.fontWeight ? { fontWeight: look.fontWeight } : {}),
   rotationDeg: 0,
   animation: "fade",
   textAlign: "center",
@@ -592,12 +595,19 @@ export const buildTemplateObjects = (params: {
     // 手本より行が多い時は、増えた行の分だけ帯を上下に広げる(真ん中は同じ所)
     const extraLines = title.columns?.length ? 0 : Math.max(0, items.length - title.lines.length);
     const grow = extraLines * lineStepPercent(fontSizePx);
+    // 帯より文字が広い時は、手本の帯と文字の幅の差と同じだけ余白を取って帯を広げる(画面の幅まで)
+    // (12/17 見比べ: このワードで、手本より2文字多いタイトルが白い帯の左右からはみ出した)
+    // 描いた字の幅は見積もり(1字1文字分)の約0.9倍(このワードの生成: 15字・63pxで画面の78.5%)。少し広めに0.92を掛ける
+    const textWidth = Math.max(0, ...items.map(({ text, look }) => (estimateTextWidthPx(text, fontSizePx * scaleOf(look)) * 0.92 * 100) / VIDEO_WIDTH));
+    const measuredBand = title.band.widthPercent ?? 100;
+    const bandMargin = Math.max(5, measuredBand - title.maxWidthPercent);
+    const bandWidth = measuredBand >= 100 ? 100 : round2(Math.min(100, Math.max(measuredBand, textWidth + bandMargin)));
     shapes.push(
       shapeOf(
         {
           xPercent: title.band.xPercent ?? 50,
           yPercent: title.band.topPercent + title.band.heightPercent / 2,
-          widthPercent: title.band.widthPercent ?? 100,
+          widthPercent: bandWidth,
           heightPercent: title.band.heightPercent + grow,
         },
         // 手本から測った透けない度合い(測っていない型は今まで通り透けない帯)
@@ -769,6 +779,22 @@ export const fillStartSeconds = (state: StepState): ((fill: Pick<FrameFill, "key
   };
 };
 
+/** from〜until の間で、順位(「1位」)を言う字幕が出る秒(出力の秒)。無ければ undefined。 */
+export const rankSaidSeconds = (state: StepState, rankText: string, from: number, until: number): number | undefined => {
+  const rank = rankText.replace(/\s/g, "").match(/\d+位/)?.[0];
+  if (!rank) return undefined;
+  let t = 0;
+  for (const segment of state.segments) {
+    const at = t;
+    t += segment.durationInSeconds;
+    if (at < from - 0.01) continue;
+    if (at >= until) return undefined;
+    const text = (segment.caption ?? "").replace(/\s/g, "").replace(/[０-９]/g, (d) => String.fromCharCode(d.charCodeAt(0) - 0xfee0));
+    if (new RegExp(`(^|[^0-9])${rank}`).test(text)) return at;
+  }
+  return undefined;
+};
+
 /** その字幕(と、カットの切れ目の後に同じ字幕が続くクリップ。出し直しの動きをしない物)を出している長さ(秒)。 */
 const captionSeconds = (state: StepState, key: string): number => {
   const index = state.segments.findIndex((segment) => segment.key === key);
@@ -898,7 +924,10 @@ export const placeTemplateFills = (given: StepState, template: ReferenceTemplate
       const nextStart = placed[index + 1]?.start ?? lastPopupEnd;
       // 手本で項目ごとに測った長さがあれば、出た順に同じ番目の長さを使う(手本は項目ごとに1〜18秒と違う)。足りない分は真ん中の値
       const measured = frames.popup?.itemSeconds?.[index] ?? frames.popup?.seconds ?? 0;
-      const popupSeconds = frames.popup ? Math.max(0.6, Math.min(measured, nextStart - start)) : 0;
+      // 項目の途中で順位を言う字幕(「圧倒的に1位」)があれば、その時に枠へ入れる(12/17 見比べ: 1位と言っているのに1位の枠が空だった)。
+      // 名前より前に順位を言う話し方(手本の「第5位、…」)は、名前が出る前なので使わない
+      const rankSaid = /位/.test(frameNumberText(frames, 0)) ? rankSaidSeconds(state, `${fill.frame}位`, start + 0.6, nextStart) : undefined;
+      const popupSeconds = frames.popup ? Math.max(0.6, Math.min(measured, nextStart - start, rankSaid !== undefined ? rankSaid - start : Infinity)) : 0;
       // 名前は、手本で次の項目まで残していれば次の項目まで(最後は締めの前まで)、そうでなければ写真と一緒に消す
       const nameEnd = frames.popup?.nameUntilNext ? Math.max(start + popupSeconds, nextStart) : start + popupSeconds;
       // 番号の代わりの枠の言葉は、項目を言った時に消す(このワードの手本)

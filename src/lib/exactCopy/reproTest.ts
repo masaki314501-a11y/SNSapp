@@ -42,8 +42,9 @@ import { usageBetween, type Usage } from "./reproUsage";
  * 1. 手本に出ている文言を読む(AIを1回だけ使う)。2. 手本の動画を素材に、同じ文言・同じ秒で、本番と同じ部品で描く。
  * 3. 手本の画面と重ねて、色・位置・大きさ・縁・影・消える時・字幕の幅と位置を数字で比べる。
  * 4. 違った分だけ型の数字を自動で直し、もう一度試す(MAX_TESTS回まで)。合わなければ本番に進ませない(reproGate.ts)。
+ * 版3(2026-12-17): カードの辺を場面ごとの真ん中の値で測る・カードのそろい・タイトルの出始め・枠の名前の細めの字を足した。前の結果は使わずに試し直す。
  */
-export const REPRO_VERSION = 2;
+export const REPRO_VERSION = 3;
 /** 手本の文言を読んだ答えの版(合格ラインを変えても、文言は読み直さない)。 */
 const TEXTS_VERSION = 1;
 /** テストの回数の上限。 */
@@ -697,7 +698,17 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     return all;
   };
   /** 字の形が手本とよく重ならない所は、使える書体を全部で描き比べ、はっきり良く重なる書体があれば型をそれにする。 */
-  const swapFont = async (part: string, covers: string[], score: number, current: string | undefined, draw: (font: CaptionFontFamily) => Promise<TextMeasure | null>, apply: (font: CaptionFontFamily) => void, aligned = false) => {
+  const swapFont = async (
+    part: string,
+    covers: string[],
+    score: number,
+    current: string | undefined,
+    draw: (font: CaptionFontFamily) => Promise<TextMeasure | null>,
+    apply: (font: CaptionFontFamily) => void,
+    aligned = false,
+    /** 細めの字(Noto Sans JP の太さ400)も描き比べる所(12/17 このワードの枠の名前: 手本は中くらいの太さで、太さ900の書体より細い丸ゴシックの方が重なっていた)。 */
+    thin?: { draw: () => Promise<TextMeasure | null>; apply: (on: boolean) => void }
+  ) => {
     // 2026-12-15: 重なりが良く見えても、毎回すべての書体で描き比べる(丸い書体でも0.72を超えて、試さないまま残っていた)
     // 2026-12-16: 位置・大きさが合った後に、もう1度だけ描き比べる(この症状の手本で、大きさが89%ずれていた1回目の値で
     // Noto Sans JP 0.85 を選び、合った後は同じ書体で0.77・0.72だった)
@@ -715,7 +726,7 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     if (!aligned && params.fontsTried.has(part)) return;
     params.fontsTried.add(part);
     if (aligned) params.fontsTried.add(settled);
-    let best = { font: current as CaptionFontFamily, score };
+    let best: { font: CaptionFontFamily; score: number; thin?: boolean } = { font: current as CaptionFontFamily, score };
     const tried: string[] = [`${current ?? "決まっていない"} ${round2(score)}`];
     for (const { value } of CAPTION_FONT_FAMILY_OPTIONS) {
       if (value === current) continue;
@@ -723,11 +734,16 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
       tried.push(`${value} ${m ? m.score : "測れない"}`);
       if (m && m.score > best.score) best = { font: value, score: m.score };
     }
+    if (thin) {
+      const m = await thin.draw().catch(() => null);
+      tried.push(`Noto Sans JP(細め400) ${m ? m.score : "測れない"}`);
+      if (m && m.score > best.score) best = { font: "Noto Sans JP", score: m.score, thin: true };
+    }
     console.info(`[再現テスト] ${part}の書体の描き比べ: ${tried.join("・")}`);
     for (const cover of covers) params.fontCeiling.set(cover, best.score);
     // 合格の重なり(SHAPE_PASS)を超える書体があれば、差が小さくても替える
     const crosses = best.score >= SHAPE_PASS && score < SHAPE_PASS;
-    if (best.font === current || (best.score < score + 0.04 && !crosses)) return;
+    if ((best.font === current && !best.thin) || (best.score < score + 0.04 && !crosses)) return;
     // どの書体も同じ字とみなせる所(MIN_SCORE)まで重ならない時は、差は測る誤差の内なので替えない
     // (2026-12-16 看護師の手本の細いペン書きの締めで、0.33 → 0.37 の差だけで極太の書体に替わっていた)
     if (best.score < MIN_SCORE) {
@@ -735,8 +751,9 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
       return;
     }
     apply(best.font);
+    thin?.apply(Boolean(best.thin));
     if (current) params.fontSwaps.set(part, { font: current as CaptionFontFamily, score });
-    change(`${part}の書体 ${current ?? "決まっていない"} → ${best.font}(重なりの良さ ${round2(score)} → ${best.score})`);
+    change(`${part}の書体 ${current ?? "決まっていない"} → ${best.font}${best.thin ? "(細め400)" : ""}(重なりの良さ ${round2(score)} → ${best.score})`);
   };
   /** 型を少し変えて、1つの文字だけを描いて測る(書体の描き比べ用)。 */
   const measureChanged = async (edit: (t: ReferenceTemplate) => void, shot: Shot, line: string, hint?: Hint) => {
@@ -1683,7 +1700,21 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
           return list.length === names.length ? { ...list[0], score: round2(Math.min(...list.map((m) => m.score))) } : null;
         },
         (font) => void (next.frames!.label.look.fontFamily = font),
-        measured.every(({ m }) => placedRight(m))
+        measured.every(({ m }) => placedRight(m)),
+        {
+          draw: async () => {
+            const list: TextMeasure[] = [];
+            for (const item of tagged) {
+              const m = await measureChanged((t) => void Object.assign(t.frames!.label.look, { fontFamily: "Noto Sans JP", fontWeight: 400 }), item.shots[0], item.name);
+              if (m) list.push(m);
+            }
+            return list.length === names.length ? { ...list[0], score: round2(Math.min(...list.map((m) => m.score))) } : null;
+          },
+          apply: (on) => {
+            if (on) next.frames!.label.look.fontWeight = 400;
+            else delete next.frames!.label.look.fontWeight;
+          },
+        }
       );
       measured.forEach(({ list, m }, i) => (m ? findings.push(...compareText(`枠${i + 1}の名前`, m, { glow: Boolean(frameLabel.look.glowColor) }).filter((f) => f.result !== "info")) : findings.push(noMatch(`枠${i + 1}の名前`, Math.max(0, ...list.map((x) => x.score))))));
       const good = measured.flatMap(({ m }) => (m ? [m] : []));

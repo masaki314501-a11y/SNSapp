@@ -232,6 +232,8 @@ export const textOverlaySchema = z.object({
   glowColor: zColor().optional(),
   /** 斜体にする(タイトルの小見出し等)。 */
   italic: z.boolean().optional(),
+  /** 字の太さ(書かなければ900)。手本の見出しが中くらいの太さの時に400(2026-12-17 このワードの枠の名前)。 */
+  fontWeight: z.union([z.literal(400), z.literal(900)]).optional(),
   /** 縦書きにする(手本のタイトルが縦書きの時)。改行はせず、縦に収まる大きさまで字を小さくする。 */
   vertical: z.boolean().optional(),
   /** 複数行の時の行のそろえ方。省略時は中央。左上のタイトルは左にそろえる。 */

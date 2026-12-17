@@ -303,6 +303,38 @@ export const framingToMatch = (
 };
 
 /**
+ * 横に並ぶ枠の列(ランキングの左の列など)に顔がかかる時、かからなくなるまで拡大を足す(1.5倍まで)。
+ * 12/17 見比べ: ランキングで、顔の大きさの比(1.13倍)だけでは顔を手本の位置(右寄り)まで動かせず、空の1位の枠が顔の左端に重なった。
+ * 手本では枠と顔は重ならないので、大きさより重ならないことを先にする。縦の目標は同じ倍率で届く所まで。
+ * column は枠の列の左端・右端(%)。顔の幅の5%分(パンチの寄りで広がる分)と1%の間をあける。
+ */
+export const clearOfFrameColumn = (
+  face: FaceBox,
+  framing: VideoFraming | null,
+  target: { xPercent: number; yPercent: number },
+  column: { left: number; right: number }
+): VideoFraming | null => {
+  const onLeft = column.right <= 50;
+  const clear = (scale: number, focusX: number) => {
+    const center = focusX + (face.xPercent - focusX) * scale;
+    const half = (face.widthPercent * scale * 1.1) / 2;
+    return onLeft ? center - half >= column.right + 1 : center + half <= column.left - 1;
+  };
+  const start = framing?.scale ?? 1;
+  if (clear(start, framing?.focusXPercent ?? 50)) return framing;
+  const focusOf = (scale: number, position: number, goal: number) => Math.min(100, Math.max(0, (scale * position - goal) / (scale - 1)));
+  for (let scale = Math.max(1.01, start); scale <= MAX_POSITION_SCALE + 1e-9; scale += 0.01) {
+    // 枠から離す向きへ、届くだけ動かす(左の列なら右の端、右の列なら左の端を中心に拡大)
+    const focusX = onLeft ? 0 : 100;
+    if (clear(scale, focusX)) {
+      const goalX = onLeft ? Math.max(target.xPercent, column.right + 1 + (face.widthPercent * scale * 1.1) / 2) : Math.min(target.xPercent, column.left - 1 - (face.widthPercent * scale * 1.1) / 2);
+      return { scale: round2(scale), focusXPercent: round2(focusOf(scale, face.xPercent, goalX)), focusYPercent: round2(focusOf(scale, face.yPercent, target.yPercent)) };
+    }
+  }
+  return framing;
+};
+
+/**
  * 字幕を顎からどれだけ下げるか(%)と、字幕の下端の限界(%。下の決まった位置と同じ)。
  * 2026-12-15 内藤さん「テロップの初期位置は、演者の顎先から下に0.5cm下げたところ。どの動画にも使う決め」(同じ日に1cmから0.5cmに変更)。
  * 0.5cmは、縦の動画をスマホの幅いっぱいに見た時(画面の高さがおよそ12〜13cm)の0.5cmで、画面の高さの4%(約77px)。
