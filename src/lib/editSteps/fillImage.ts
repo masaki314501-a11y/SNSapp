@@ -30,7 +30,15 @@ export const FILL_IMAGE_PROMPT = (label: string, topic: string) =>
 
 const EXTENSION_BY_MIME: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
 
-const generateOne = async (label: string, topic: string): Promise<{ buffer: Buffer; extension: string }> => {
+/**
+ * その項目を話した字幕の文(2026-12-19 MASAKIさん: 「硬いもの」が、硬い物で割れた歯の絵になった)。
+ * 上の指示文は変えずに、後ろへ別の段として足す。
+ */
+export const SPOKEN_PART = (label: string, spoken: string) =>
+  `この「${label}」は、動画の中で次のように話されています: 「${spoken}」
+話している意味に合う絵にしてください(言葉だけを見て別の意味に取らない)。`;
+
+const generateOne = async (label: string, topic: string, spoken?: string): Promise<{ buffer: Buffer; extension: string }> => {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEYが未設定です");
   const ai = new GoogleGenAI({ apiKey });
@@ -41,7 +49,7 @@ const generateOne = async (label: string, topic: string): Promise<{ buffer: Buff
         Promise.race([
           ai.models.generateContent({
             model: FILL_IMAGE_MODEL,
-            contents: [{ role: "user", parts: [{ text: FILL_IMAGE_PROMPT(label, topic) }] }],
+            contents: [{ role: "user", parts: [{ text: FILL_IMAGE_PROMPT(label, topic) }, ...(spoken ? [{ text: SPOKEN_PART(label, spoken) }] : [])] }],
             config: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "1:1", imageSize: "1K" } },
           }),
           new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Gemini API timeout")), TIMEOUT_MS)),
@@ -65,7 +73,16 @@ const generateOne = async (label: string, topic: string): Promise<{ buffer: Buff
  * 絵の無い項目の絵を作り、棚に足して { 項目名: 絵の場所 } を返す。作れなかった項目は入れない(文字のまま)。
  * 同じ項目名・同じ話題で前に作った絵があれば、作らずに使う。
  */
-export const makeFillImages = async (labels: string[], topic: string): Promise<{ srcs: Record<string, string>; made: number; reused: number; failed: string[] }> => {
+export const makeFillImages = async (
+  labels: string[],
+  topic: string,
+  options: {
+    /** 項目ごとの、その項目を話した字幕の文。 */
+    spoken?: Record<string, string>;
+    /** 作り直し(確かめで合わなかった絵の代わり)。前に作った絵を使わず、別の絵として作る。 */
+    remake?: boolean;
+  } = {}
+): Promise<{ srcs: Record<string, string>; made: number; reused: number; failed: string[] }> => {
   const library = await loadImageLibrary().catch(() => []);
   const result: Record<string, string> = {};
   let made = 0;
@@ -73,7 +90,10 @@ export const makeFillImages = async (labels: string[], topic: string): Promise<{
   const failed: string[] = [];
   await Promise.all(
     labels.map(async (label) => {
-      const id = createHash("sha256").update(`fill v${PROMPT_VERSION} ${FILL_IMAGE_MODEL} ${label} ${topic}`).digest("hex").slice(0, 32);
+      const spoken = options.spoken?.[label]?.trim() || undefined;
+      // 字幕の文を渡す時・作り直しの時は、前に作った絵と別の絵にする(渡さない時は前と同じ名前で、前に作った絵を使う)
+      const extra = `${spoken ? ` spoken:${spoken}` : ""}${options.remake ? " remake" : ""}`;
+      const id = createHash("sha256").update(`fill v${PROMPT_VERSION} ${FILL_IMAGE_MODEL} ${label} ${topic}${extra}`).digest("hex").slice(0, 32);
       const known = library.find((image) => image.id === id);
       if (known) {
         result[label] = libraryImageSrc(known);
@@ -81,8 +101,12 @@ export const makeFillImages = async (labels: string[], topic: string): Promise<{
         return;
       }
       try {
-        const { buffer, extension } = await generateOne(label, topic);
-        const image = await addToImageLibrary({ id, name: label, description: `「${label}」を表すイラスト(話題: ${topic})。作った絵`, style: "illustration" }, buffer, extension);
+        const { buffer, extension } = await generateOne(label, topic, spoken);
+        const image = await addToImageLibrary(
+          { id, name: label, description: `「${label}」を表すイラスト(話題: ${topic}${spoken ? `・話した文: ${spoken}` : ""})。作った絵`, style: "illustration" },
+          buffer,
+          extension
+        );
         result[label] = libraryImageSrc(image);
         made++;
       } catch (error) {

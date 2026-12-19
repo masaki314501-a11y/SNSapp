@@ -236,3 +236,16 @@ export const soundsPerTenSeconds = (sounds: CutSound[], screen: number[]): numbe
   const real = sounds.filter((sound) => screenChangedAt(screen, sound.start)).length;
   return Math.round((real / duration) * 100) / 10;
 };
+
+/**
+ * 手本の字幕1つが出ている長さ(秒): 字幕の所(上端 topPercent から下へ)の絵が切り替わる間の長さの、短い方から4分の3の所。
+ * 字幕をまとめる時の長さの上限に使う(2026-12-19 MASAKIさん 案3「まとめる長さは手本の字幕1つの長さに合わせる」)。
+ * 切り替わりは強調の跳ねる動きなども拾うので、真ん中の値より長い方を使う。切り替わりが6回未満なら null。
+ * 5つの手本で測った値: このワード1.35・日韓2.3・有名人1.85・NG習慣2.8・ランキング1.65秒。
+ */
+export const referenceCaptionSeconds = async (absolutePath: string, topPercent: number): Promise<number | null> => {
+  const changes = await captionChangeTimes(absolutePath, Math.max(0, topPercent - 6), topPercent + 16);
+  const gaps = changes.slice(1).map((change, i) => change - changes[i]).sort((a, b) => a - b);
+  if (gaps.length < 5) return null;
+  return Math.round(gaps[Math.floor(gaps.length * 0.75)] * 100) / 100;
+};

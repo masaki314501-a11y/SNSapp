@@ -12,9 +12,11 @@ import { isStyleReferencePath, resolveStyleReference } from "@/lib/styleReferenc
 import { analyzeSpeechActivity, snapToQuiet } from "@/lib/audio/speechActivity";
 import { transcribeCaptions } from "@/lib/gemini/transcribeCaptions";
 import { transcribeBySpeech } from "@/lib/editSteps/speechCaptions";
+import { referenceCaptionSeconds } from "@/lib/exactCopy/referenceSounds";
 import { listenToCaptions } from "@/lib/editSteps/speechMatch";
 import { makeFillImages } from "@/lib/editSteps/fillImage";
 import { checkImageLabels } from "@/lib/editSteps/imageMatch";
+import { settleFillImages, spokenOfFills } from "@/lib/editSteps/fillImageCheck";
 import { detectClipFaces } from "@/lib/editSteps/faceTrack";
 import type { ProjectSegment } from "@/lib/videoProject";
 import {
@@ -514,9 +516,15 @@ export async function POST(request: Request) {
               : CLIP_CAPTION_MAX_CHARS;
           // 2026-12-17: AIの呼び出しが1回失敗しただけで動画まるごとの書き起こしに移り、日韓の字幕が声より大きく遅れた
           // (まるごとの書き起こしは秒数がAIの答えのままで、話の前半の言葉が動画全体に引き伸ばされた)。間をおいて2回まで頼み直してから移る
+          // 声の短い字幕を隣とまとめる時の長さの上限は、手本の字幕1つの長さ(2026-12-19 案3)。測れない時は2秒
+          const captionReference = template ? (await resolveReferences()).find((file) => file.kind === "video") : undefined;
+          const mergedMaxSeconds =
+            captionReference && template
+              ? await referenceCaptionSeconds(captionReference.absolutePath, template.caption.topPercent).catch(() => null)
+              : null;
           let wholeVideo = false;
           const bySpeech = async (attempt: number): Promise<Awaited<ReturnType<typeof transcribeBySpeech>>> =>
-            transcribeBySpeech(video.absolutePath, activity, undefined, captionMaxChars).catch(async (error) => {
+            transcribeBySpeech(video.absolutePath, activity, undefined, captionMaxChars, mergedMaxSeconds ?? undefined).catch(async (error) => {
               if (attempt >= 3) throw error;
               console.warn(`[edit-step 9] 声のかたまりごとの書き起こしに失敗したので、${30 * attempt}秒おいて頼み直します(${attempt}回目)`, error);
               await new Promise((resolve) => setTimeout(resolve, 30_000 * attempt));
@@ -841,8 +849,19 @@ export async function POST(request: Request) {
           );
           // 棚に合う絵が無い項目は、絵を作って棚に足す(12/17 ピース: このワード・NG習慣で枠の絵が全部出なかった)。作れなければ文字のまま
           const missingLabels = imageLabels.filter((label) => !pickedSrcs[label]);
-          const madeImages = missingLabels.length > 0 && process.env.FILL_IMAGE_GENERATION !== "0" ? await makeFillImages(missingLabels, (state.templateTitle ?? "").replace(/\n/g, " ")) : null;
-          const fillImageSrcs: Record<string, string> = { ...pickedSrcs, ...(madeImages?.srcs ?? {}) };
+          // 2026-12-19 MASAKIさん: 絵を作る時は、その項目を話した字幕の文も渡す。置く前に絵を確かめ、合わなければ1回だけ作り直す
+          const fillTopic = (state.templateTitle ?? "").replace(/\n/g, " ");
+          const spoken = spokenOfFills(frameFills, segments);
+          const canMake = process.env.FILL_IMAGE_GENERATION !== "0";
+          const madeImages = missingLabels.length > 0 && canMake ? await makeFillImages(missingLabels, fillTopic, { spoken }) : null;
+          const settledImages = await settleFillImages({
+            labels: imageLabels,
+            srcs: { ...pickedSrcs, ...(madeImages?.srcs ?? {}) },
+            made: new Set(Object.keys(madeImages?.srcs ?? {})),
+            check: checkImageLabels,
+            make: (labels, remake) => (canMake ? makeFillImages(labels, fillTopic, { spoken, remake }) : Promise.resolve({ srcs: {} })),
+          });
+          const fillImageSrcs: Record<string, string> = settledImages.srcs;
           // 図に、話に合わせて部品を足す(その中身を言う字幕の時から最後まで出す)
           const figure: FigureDraft | null = state.figure
             ? {
@@ -880,7 +899,7 @@ export async function POST(request: Request) {
                 ? [`枠に入れた項目: ${[...frameFills].sort((a, b) => a.frame - b.frame).map((fill) => `${fill.frame}「${fill.label}」`).join("・")}`]
                 : []),
               ...(imageLabels.length > 0
-                ? [`枠・カードの絵: ${imageLabels.map((label) => `「${label}」${pickedSrcs[label] ? "→画像の棚の絵" : fillImageSrcs[label] ? "→作った絵" : "→合う絵が無いので文字"}`).join("・")}${madeImages ? `(絵を作った${madeImages.made}枚・前に作った絵を使った${madeImages.reused}枚${madeImages.failed.length ? `・作れなかった${madeImages.failed.length}枚` : ""})` : ""}`]
+                ? [`枠・カードの絵: ${imageLabels.map((label) => `「${label}」${!fillImageSrcs[label] ? "→合う絵が無いので文字" : fillImageSrcs[label] === pickedSrcs[label] ? "→画像の棚の絵" : "→作った絵"}`).join("・")}${madeImages ? `(絵を作った${madeImages.made}枚・前に作った絵を使った${madeImages.reused}枚${madeImages.failed.length ? `・作れなかった${madeImages.failed.length}枚` : ""})` : ""}`, ...settledImages.notes]
                 : []),
               ...(templateMarks.length > 0
                 ? [`選ばれた方の丸: ${templateMarks.map((mark) => `カード${mark.frame}(「${segments.find((segment) => segment.key === mark.key)?.caption.replace(/\n/g, "") ?? ""}」の間)`).join("・")}`]

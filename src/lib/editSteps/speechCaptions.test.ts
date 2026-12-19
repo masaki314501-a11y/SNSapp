@@ -1,30 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { groupSpeechChunks, phrasesFromChunks, splitLongSpans } from "./speechCaptions";
+import { groupSpeechChunks, mergeShortVoiced, phrasesFromChunks, splitLongSpans } from "./speechCaptions";
 import { reattachDanglingStarts, splitLongCaption } from "./speechCaptions";
 
 describe("工程9 字幕の秒数を音から測る", () => {
-  it("0.4秒以上の間でかたまりを分け、短いかたまりは次とつなげる", () => {
+  it("0.2秒以上の間でかたまりを分け、0.6秒より短いかたまりは次とつなげる。3秒を超えてはつながない", () => {
     const chunks = groupSpeechChunks([
       [0, 2],
-      [2.2, 3],
-      [3.6, 3.9],
-      [4, 6],
-      [7, 9],
+      [2.1, 2.5],
+      [2.8, 3],
+      [3.5, 5],
+      [6, 6.3],
+      [6.4, 9.5],
     ]);
     expect(chunks.map((c) => [c.start, c.end])).toEqual([
-      [0, 3],
-      [3.6, 6],
-      [7, 9],
+      [0, 2.5],
+      [2.8, 5],
+      [6, 6.3],
+      [6.4, 9.5],
     ]);
   });
 
-  it("4秒を超えて続く話は、中のいちばん静かな所で分ける", () => {
+  it("3秒を超えて続く話は、中のいちばん静かな所で分ける", () => {
     const levels = new Float32Array(1000).fill(-20);
     levels[500] = -60;
     expect(splitLongSpans([[0, 9]], levels)).toEqual([
       [0, 2.5],
       [2.5, 5],
-      [5, 9],
+      [5, 7],
+      [7, 9],
     ]);
   });
 
@@ -45,15 +48,17 @@ describe("工程9 字幕の秒数を音から測る", () => {
     expect(phrasesFromChunks(chunks, [[]])).toEqual([]);
   });
 
-  it("0.6秒未満の字幕は、隣との境目をずらして0.6秒にする。ずらせない時だけ空白を入れてまとめる", () => {
-    const chunks = groupSpeechChunks([[1, 4]]);
-    // 文字数で分けると「八重歯」は短すぎる → 次との境目をずらす
-    const shifted = phrasesFromChunks(chunks, [["八重歯", "八重歯は2位ですねこれは多いです"]]);
-    expect(shifted.map((p) => p.text)).toEqual(["八重歯", "八重歯は2位ですねこれは多いです"]);
-    expect(shifted[0].end - shifted[0].start).toBeGreaterThanOrEqual(0.6 - 1e-9);
-    // かたまりが短く、ずらせない時はまとめる
-    const short = groupSpeechChunks([[1, 2]]);
-    expect(phrasesFromChunks(short, [["八重歯", "2位"]]).map((p) => p.text)).toEqual(["八重歯　2位"]);
+  it("声が0.8秒未満の字幕は、2行に入り手本の字幕の長さ以内なら隣とまとめる。まとめられない時は引き伸ばさない", () => {
+    const spans: [number, number][] = [[0, 2]];
+    const phrases = [
+      { start: 0, end: 0.5, text: "八重歯" },
+      { start: 0.5, end: 2, text: "2位ですね" },
+    ];
+    expect(mergeShortVoiced(phrases, spans, 14, 2.3)).toEqual([{ start: 0, end: 2, text: "八重歯　2位ですね" }]);
+    // 手本の字幕1つの長さ(1.5秒)を超える時はまとめず、0.5秒のまま
+    expect(mergeShortVoiced(phrases, spans, 14, 1.5)).toEqual(phrases);
+    // 2行(8文字)に入らない時もまとめない
+    expect(mergeShortVoiced(phrases, spans, 8, 2.3)).toEqual(phrases);
   });
 });
 

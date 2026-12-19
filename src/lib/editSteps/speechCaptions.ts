@@ -15,26 +15,32 @@ import { CLIP_CAPTION_MAX_CHARS } from "@/lib/gemini/textUtils";
 import { phraseEnds } from "@video/shared/textWrap";
 import type { CaptionPhrase } from "./logic";
 
+// 2026-12-19 MASAKIさん(案2): かたまりを細かくし、1つのかたまりの字幕を1〜2個にする。
+// 前(0.4・1.2・6秒)は、1つのかたまり(平均4〜5秒)に字幕が平均3〜5個入り、字幕の出始めの74〜81%を文字数の割合で推し量っていた
 /** これ以上の間で、かたまりを分ける(秒)。 */
-const BREAK_GAP_SECONDS = 0.4;
+const BREAK_GAP_SECONDS = 0.2;
 /** これより短いかたまりは、次とつなげる(1語だけの字幕がぱっと消えないように)。 */
-const MIN_CHUNK_SECONDS = 1.2;
+const MIN_CHUNK_SECONDS = 0.6;
 /** これより長くなったら、短い間でも分ける(秒)。 */
-const MAX_CHUNK_SECONDS = 6;
+const MAX_CHUNK_SECONDS = 3;
 /** 字幕は声の少し前に出す(秒)。 */
 const LEAD_SECONDS = 0.05;
-/** 字幕を出しておく最短の時間(秒)。これより短い字幕は隣とまとめる。 */
+/** 声がこれより短い字幕は、2行に入り、手本の字幕1つの長さを超えなければ、隣とまとめる(秒。2026-12-19 案3)。 */
+export const SHORT_VOICE_SECONDS = 0.8;
+/** 手本の字幕1つの長さが分からない時の、まとめた字幕の長さの上限(秒)。 */
+const DEFAULT_MERGED_SECONDS = 2;
+/** 前の字幕の続きの語を次へ移す時、前に残す最短の時間(秒)。 */
 const MIN_PHRASE_SECONDS = 0.6;
 /** 次の字幕までの間がこれより短ければ、字幕を出したままにする(秒)。 */
 const HOLD_GAP_SECONDS = 1;
-/** 1回にAIへ聞かせる音の数。 */
-const CHUNKS_PER_REQUEST = 40;
+/** 1回にAIへ聞かせる音の数(2026-12-19 かたまりを細かくしたので40→80。1本の話を分けずに聞かせる)。 */
+const CHUNKS_PER_REQUEST = 80;
 export const SAMPLE_RATE = 16000;
 
 export type SpeechChunk = { start: number; end: number; spans: [number, number][] };
 
-/** 切れ目なく続く話は、この長さを超えたら、いちばん静かな所で分ける(秒)。 */
-const MAX_SPAN_SECONDS = 4;
+/** 切れ目なく続く話は、この長さを超えたら、いちばん静かな所で分ける(秒。かたまりの最長に合わせて 4→3)。 */
+const MAX_SPAN_SECONDS = 3;
 
 /**
  * 長く続く話している区間を、中のいちばん静かな所(10msごとの音の大きさが一番小さい所)で分ける。
@@ -175,12 +181,51 @@ export const splitLongCaption = (text: string, maxChars: number): string[] => {
   return [...splitLongCaption(text.slice(0, cut).trim(), maxChars), ...splitLongCaption(text.slice(cut).trim(), maxChars)].filter(Boolean);
 };
 
+/**
+ * 声が短い(0.8秒未満)字幕を、隣の字幕とまとめる(2026-12-19 MASAKIさん 案3)。
+ * まとめるのは、2行に入り(maxChars 以内)、まとめた長さが手本の字幕1つの長さ(mergedMaxSeconds)以内の時だけ。
+ * 前と次のどちらともまとめられる時は、まとめた長さが短い方。まとめられない字幕はそのまま
+ * (前は0.6秒に引き伸ばし、隣の字幕の言葉がその時間に入っていた)。間に空白を入れる(そのままつなぐと「八重歯八重歯は2位です」のように読めなかった)
+ */
+export const mergeShortVoiced = (phrases: CaptionPhrase[], spans: [number, number][], maxChars: number, mergedMaxSeconds: number): CaptionPhrase[] => {
+  const result = phrases.map((phrase) => ({ ...phrase }));
+  const voiced = (phrase: CaptionPhrase) => spans.reduce((sum, [a, b]) => sum + Math.max(0, Math.min(b, phrase.end) - Math.max(a, phrase.start)), 0);
+  const fits = (first: CaptionPhrase, second: CaptionPhrase) =>
+    second.start - first.end < HOLD_GAP_SECONDS &&
+    [...first.text].length + 1 + [...second.text].length <= maxChars &&
+    second.end - first.start <= mergedMaxSeconds;
+  for (let i = 0; i < result.length; i++) {
+    const phrase = result[i];
+    if (voiced(phrase) >= SHORT_VOICE_SECONDS) continue;
+    const prev = result[i - 1];
+    const next = result[i + 1];
+    const withPrev = prev && fits(prev, phrase) ? phrase.end - prev.start : Infinity;
+    const withNext = next && fits(phrase, next) ? next.end - phrase.start : Infinity;
+    if (withPrev === Infinity && withNext === Infinity) continue;
+    if (withNext <= withPrev) {
+      next.start = phrase.start;
+      next.text = `${phrase.text}　${next.text}`;
+      result.splice(i, 1);
+      i -= 1;
+    } else {
+      prev.end = phrase.end;
+      prev.text = `${prev.text}　${phrase.text}`;
+      result.splice(i, 1);
+      i -= 2;
+    }
+    if (i < -1) i = -1;
+  }
+  return result;
+};
+
 /** かたまりと、かたまりごとの字幕から、字幕のかたまり(元の動画の秒)を作る。 */
 export const phrasesFromChunks = (
   chunks: SpeechChunk[],
   textsByChunk: string[][],
   levels?: Float32Array,
-  maxChars = CLIP_CAPTION_MAX_CHARS
+  maxChars = CLIP_CAPTION_MAX_CHARS,
+  /** まとめた字幕の長さの上限(手本の字幕1つの長さ。秒)。 */
+  mergedMaxSeconds = DEFAULT_MERGED_SECONDS
 ): CaptionPhrase[] => {
   let phrases: CaptionPhrase[] = [];
   chunks.forEach((chunk, i) => {
@@ -192,32 +237,7 @@ export const phrasesFromChunks = (
     });
   });
   phrases = reattachDanglingStarts(phrases, maxChars);
-  // 出ている時間が短すぎる字幕(0.6秒未満)は、隣の字幕との境目を少しずらして0.6秒にする(ぱっと消えて読めないので)。
-  // ずらすと隣が短くなりすぎる時だけ、隣とまとめる(間に空白を入れる。そのままつなぐと「八重歯八重歯は2位です」のように読めなかった)
-  for (let i = 0; i < phrases.length; i++) {
-    const phrase = phrases[i];
-    const need = MIN_PHRASE_SECONDS - (phrase.end - phrase.start);
-    if (need <= 0) continue;
-    const next = phrases[i + 1];
-    const prev = phrases[i - 1];
-    const joinsNext = next !== undefined && Math.abs(next.start - phrase.end) < 0.01;
-    const joinsPrev = prev !== undefined && Math.abs(phrase.start - prev.end) < 0.01;
-    if (joinsNext && next.end - next.start - need >= MIN_PHRASE_SECONDS) {
-      phrase.end += need;
-      next.start = phrase.end;
-    } else if (joinsPrev && prev.end - prev.start - need >= MIN_PHRASE_SECONDS) {
-      phrase.start -= need;
-      prev.end = phrase.start;
-    } else if (joinsNext && (!joinsPrev || next.end - next.start <= prev.end - prev.start)) {
-      next.start = phrase.start;
-      next.text = `${phrase.text}　${next.text}`;
-      phrases.splice(i--, 1);
-    } else if (joinsPrev) {
-      prev.end = phrase.end;
-      prev.text = `${prev.text}　${phrase.text}`;
-      phrases.splice(i--, 1);
-    }
-  }
+  phrases = mergeShortVoiced(phrases, chunks.flatMap((chunk) => chunk.spans), maxChars, mergedMaxSeconds);
   // 次の字幕までの短い間は、字幕を出したままにする
   for (let i = 0; i + 1 < phrases.length; i++) {
     if (phrases[i + 1].start - phrases[i].end < HOLD_GAP_SECONDS) phrases[i].end = phrases[i + 1].start;
@@ -286,7 +306,9 @@ export const transcribeBySpeech = async (
   /** 字幕にした文(確かめる時用)。 */
   onHeard?: (heard: { start: number; end: number; heard: string }[]) => void,
   /** 1つの字幕の文字数の上限(手本の型の字幕の幅で2行に入る量)。 */
-  maxChars = CLIP_CAPTION_MAX_CHARS
+  maxChars = CLIP_CAPTION_MAX_CHARS,
+  /** まとめた字幕の長さの上限(手本の字幕1つの長さ。秒)。 */
+  mergedMaxSeconds = DEFAULT_MERGED_SECONDS
 ): Promise<CaptionPhrase[]> => {
   const chunks = groupSpeechChunks(activity.spans, activity.levels);
   if (chunks.length === 0) return [];
@@ -343,5 +365,5 @@ export const transcribeBySpeech = async (
     });
   }
   onHeard?.(chunks.map((chunk, i) => ({ start: chunk.start, end: chunk.end, heard: textsByChunk[i].join(" / ") })));
-  return phrasesFromChunks(chunks, textsByChunk, activity.levels, maxChars);
+  return phrasesFromChunks(chunks, textsByChunk, activity.levels, maxChars, mergedMaxSeconds);
 };
