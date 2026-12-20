@@ -44,7 +44,7 @@ import { usageBetween, type Usage } from "./reproUsage";
  * 4. 違った分だけ型の数字を自動で直し、もう一度試す(MAX_TESTS回まで)。合わなければ本番に進ませない(reproGate.ts)。
  * 版3(2026-12-17): カードの辺を場面ごとの真ん中の値で測る・カードのそろい・タイトルの出始め・枠の名前の細めの字を足した。前の結果は使わずに試し直す。
  */
-export const REPRO_VERSION = 3;
+export const REPRO_VERSION = 4;
 /** 手本の文言を読んだ答えの版(合格ラインを変えても、文言は読み直さない)。 */
 const TEXTS_VERSION = 1;
 /** テストの回数の上限。 */
@@ -1573,7 +1573,8 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     // (12/16 ランキングの手本は、すき間約1.8%・型は約1%で、内側の辺が直らないまま残っていた)
     const gaps = shifts.slice(0, -1).flatMap((s, i) => (s.bottom !== null && shifts[i + 1].top !== null ? [shifts[i + 1].top! - s.bottom] : []));
     const g = gaps.length > 0 ? middle(gaps) : 0;
-    if (Math.abs(g) > LIMITS.rectPercent && !([l, r, t, b].some((v) => Math.abs(v) > LIMITS.rectPercent))) {
+    const gapFix = Math.abs(g) > LIMITS.rectPercent && !([l, r, t, b].some((v) => Math.abs(v) > LIMITS.rectPercent));
+    if (gapFix) {
       const frame = next.frames!;
       const before = frame.gapPercent;
       frame.gapPercent = round2(Math.max(0, frame.gapPercent + g));
@@ -1589,6 +1590,25 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
       frame.bottomPercent = round2(boxes[boxes.length - 1].yPercent + boxes[0].heightPercent / 2 + b);
       frame.maxHeightPercent = round2((frame.bottomPercent - frame.topPercent - frame.gapPercent * (count - 1)) / count);
       change(`枠の並び ${before} → 横${round1(frame.xPercent)}%・幅${round1(frame.widthPercent)}%・縦${round1(frame.topPercent)}〜${round1(frame.bottomPercent)}%`);
+    } else if (!gapFix) {
+      // 並び全体とすき間は合っていて、枠ごとに上下の辺がずれている時(手本の枠の高さが1つずつ違う。12/20 NG習慣の手本は上から11.0・12.9・14.9・13.4・12.8%):
+      // 枠ごとのずれで直す(測る誤差に印を付けた辺は動かさない)
+      const frame = next.frames!;
+      const edges = boxes.map((_, i) => ({ ...(frame.edges?.[i] ?? {}) }));
+      const moved: string[] = [];
+      shifts.forEach((shift, i) => {
+        for (const [key, what] of [["top", "上の辺"], ["bottom", "下の辺"]] as const) {
+          const v = shift[key];
+          const row = findings.find((f) => f.part === `枠${i + 1}` && f.what === what);
+          if (v === null || Math.abs(v) <= LIMITS.rectPercent || row?.result !== "different") continue;
+          edges[i][key] = round2((edges[i][key] ?? 0) + v);
+          moved.push(`枠${i + 1}の${what} ${round1(v)}%`);
+        }
+      });
+      if (moved.length > 0) {
+        frame.edges = edges;
+        change(`枠ごとの辺のずれ ${moved.join("・")}`);
+      }
     }
     // 番号の無い手本(NG習慣)は番号を比べない。番号の代わりの枠の言葉(このワード)は、その言葉を比べる
     if (!template.frames.number.hidden) {
@@ -1660,6 +1680,15 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
         number.dxPercent = round2((number.dxPercent ?? 0) + ndx);
         number.dyPercent = round2((number.dyPercent ?? 0) + ndy);
         change(`枠の番号のずれ(枠の左下から) ${before} → 横${round1(number.dxPercent)}%・縦${round1(number.dyPercent)}%`);
+      } else {
+        // 全体の真ん中は合っていて、一部の順位の縦の位置だけずれている時は、順位ごとのずれで直す(12/20 このワードの手本の枠4の言葉 72% / 72.6%)
+        const dys = labels.map((_, i) => number.dys?.[i] ?? 0);
+        const moved = measured.flatMap(({ m }, i) => (m && Math.abs(m.dy) > LIMITS.yPercent ? [i] : []));
+        for (const i of moved) dys[i] = round2(dys[i] + measured[i].m!.dy);
+        if (moved.length > 0) {
+          number.dys = dys;
+          change(`枠の番号の順位ごとの縦のずれ ${moved.map((i) => `枠${i + 1} ${round1(dys[i])}%`).join("・")}`);
+        }
       }
       // 順位ごとの見た目は別々に持つ(足りない順位は最後の見た目を写す。4位と5位が同じ見た目を共有し、4位の直しで5位の縁が揺れていた。12/16)
       while (number.looks.length < labels.length && number.looks.length > 0) number.looks.push(structuredClone(number.looks[number.looks.length - 1]));
@@ -1749,6 +1778,15 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
           label.dxPercent = round2((label.dxPercent ?? 0) + dx);
           label.dyPercent = round2((label.dyPercent ?? 0) + dy);
           change(`枠の名前のずれ ${before} → 横${round1(label.dxPercent)}%・縦${round1(label.dyPercent)}%`);
+        } else {
+          // 全体の真ん中は合っていて、一部の枠の名前の縦の位置だけずれている時は、枠ごとのずれで直す(12/20 このワードの手本の枠1・2の名前が0.6%上)
+          const dys = measured.map((_, i) => label.dys?.[i] ?? 0);
+          const moved = measured.flatMap(({ m }, i) => (m && Math.abs(m.dy) > LIMITS.yPercent ? [i] : []));
+          for (const i of moved) dys[i] = round2(dys[i] + measured[i].m!.dy);
+          if (moved.length > 0) {
+            label.dys = dys;
+            change(`枠の名前の枠ごとの縦のずれ ${moved.map((i) => `枠${i + 1} ${round1(dys[i])}%`).join("・")}`);
+          }
         }
         // 色は、全部の枠の真ん中の明るさの物(細い黒い字は、枠ごとに #303030〜#565656 と測れ方がばらつく。12/16 このワード)
         const bright = (m: TextMeasure) => m.ink[0] + m.ink[1] + m.ink[2];

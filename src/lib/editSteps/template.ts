@@ -174,6 +174,11 @@ export type ReferenceTemplate = {
     maxHeightPercent: number;
     /** AIが数を決められなかった時の枠の数。 */
     defaultCount: number;
+    /**
+     * 枠ごとの上下の辺のずれ(%。上の枠から順。再現テストで測る。2026-12-20)。
+     * 手本の枠の高さが1つずつ違う時(NG習慣の手本は上から11.0・12.9・14.9・13.4・12.8%)、同じ高さで並べた後に、この分だけ辺を動かす。
+     */
+    edges?: { top?: number; bottom?: number }[];
     shape: TemplateShape;
     /** 番号。{n}を番号に置き換える(例「{n}位」)。枠の左下に置く。looks は順位ごとの見た目(足りない順位は最後の見た目)。 */
     number: {
@@ -187,6 +192,8 @@ export type ReferenceTemplate = {
       /** 枠の左下の決まった所からのずれ(%。再現テストで測る)。 */
       dxPercent?: number;
       dyPercent?: number;
+      /** 順位ごとの縦のずれ(%。dyPercent に足す。再現テストで測る。2026-12-20) */
+      dys?: number[];
       /** 手本に番号が無い(再現テストで、手本の文言に番号が1つも無かった)。 */
       hidden?: boolean;
       /**
@@ -211,7 +218,7 @@ export type ReferenceTemplate = {
      * position があれば、枠の上(top)・下(bottom)の内側に置き、絵があっても出す(NG習慣の手本の「A4」、このワードの手本の「出っ歯」)。
      * fromStart なら、項目を言う前(動画の始め)から出す。dyPercent は決まった所からの縦のずれ(再現テストで測る)。
      */
-    label: { fontSizePx: number; look: TemplateTextLook; position?: "top" | "bottom"; fromStart?: boolean; measuredSize?: boolean; dxPercent?: number; dyPercent?: number; /** 枠ごとの大きさの倍率(再現テストで測る)。 */ scales?: number[] };
+    label: { fontSizePx: number; look: TemplateTextLook; position?: "top" | "bottom"; fromStart?: boolean; measuredSize?: boolean; dxPercent?: number; dyPercent?: number; /** 枠ごとの大きさの倍率(再現テストで測る)。 */ scales?: number[]; /** 枠ごとの縦のずれ(%。dyPercent に足す。再現テストで測る。2026-12-20) */ dys?: number[] };
     /** 項目を言った時に、まずこの所に大きく出してから、縮みながら枠へ入る(無ければ、いきなり枠に出す)。 */
     popup?: TemplateBox & { seconds: number; itemSeconds?: number[]; nameUntilNext?: boolean; name?: { fontSizePx: number; look: TemplateTextLook; yPercent: number } };
   };
@@ -433,12 +440,11 @@ export const lineStepPercent = (fontSizePx: number) => ((fontSizePx * LINE_HEIGH
 export const templateFrameBoxes = (frames: NonNullable<ReferenceTemplate["frames"]>, count: number): TemplateBox[] => {
   const n = Math.max(1, count);
   const height = Math.min(frames.maxHeightPercent, (frames.bottomPercent - frames.topPercent - frames.gapPercent * (n - 1)) / n);
-  return Array.from({ length: n }, (_, i) => ({
-    xPercent: frames.xPercent,
-    yPercent: frames.topPercent + height / 2 + i * (height + frames.gapPercent),
-    widthPercent: frames.widthPercent,
-    heightPercent: height,
-  }));
+  return Array.from({ length: n }, (_, i) => {
+    const top = frames.topPercent + i * (height + frames.gapPercent) + (frames.edges?.[i]?.top ?? 0);
+    const bottom = frames.topPercent + i * (height + frames.gapPercent) + height + (frames.edges?.[i]?.bottom ?? 0);
+    return { xPercent: frames.xPercent, yPercent: (top + bottom) / 2, widthPercent: frames.widthPercent, heightPercent: bottom - top };
+  });
 };
 
 /** 枠の番号の文字(枠ごとに決まった言葉があればその言葉。足りない枠は最後の言葉)。 */
@@ -685,7 +691,7 @@ export const buildTemplateObjects = (params: {
       if (frames.number.position === "center") {
         // 枠の真ん中(幅に収まるよう縮める)
         const fitted = Math.min(size, fitFontSize([{ text: label, look }], size, box.widthPercent - 4, 16));
-        overlays.push(textOverlay(label, look, { xPercent: box.xPercent + (frames.number.dxPercent ?? 0), yPercent: box.yPercent + (frames.number.dyPercent ?? 0), fontSizePx: fitted }));
+        overlays.push(textOverlay(label, look, { xPercent: box.xPercent + (frames.number.dxPercent ?? 0), yPercent: box.yPercent + (frames.number.dyPercent ?? 0) + (frames.number.dys?.[index] ?? 0), fontSizePx: fitted }));
         return;
       }
       const width = (widthEm(label, look) * size * 100) / VIDEO_WIDTH;
@@ -694,7 +700,7 @@ export const buildTemplateObjects = (params: {
       overlays.push(
         textOverlay(label, look, {
           xPercent: left + 1.5 + width / 2 + (frames.number.dxPercent ?? 0),
-          yPercent: bottom - ((size * 0.65) / VIDEO_HEIGHT) * 100 - 0.4 + (frames.number.dyPercent ?? 0),
+          yPercent: bottom - ((size * 0.65) / VIDEO_HEIGHT) * 100 - 0.4 + (frames.number.dyPercent ?? 0) + (frames.number.dys?.[index] ?? 0),
           fontSizePx: size,
         })
       );
@@ -963,7 +969,7 @@ export const placeTemplateFills = (given: StepState, template: ReferenceTemplate
             ? rect.yPercent + rect.heightPercent / 2 - labelHalf - 0.8
             : rect.yPercent - rect.heightPercent * 0.1;
       const labelText = () =>
-        tagged(textOverlay(fill.label, label.look, { xPercent: rect.xPercent + (label.dxPercent ?? 0), yPercent: labelY + (label.dyPercent ?? 0), fontSizePx: labelSize }), label.fromStart ? 0 : start);
+        tagged(textOverlay(fill.label, label.look, { xPercent: rect.xPercent + (label.dxPercent ?? 0), yPercent: labelY + (label.dyPercent ?? 0) + (label.dys?.[fill.frame - 1] ?? 0), fontSizePx: labelSize }), label.fromStart ? 0 : start);
       // 名前を枠の上・下に置く手本は、絵があっても名前を出す
       if (src && label.position) texts.push(labelText());
       if (src) {
