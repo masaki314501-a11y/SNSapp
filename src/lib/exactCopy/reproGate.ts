@@ -108,19 +108,21 @@ const writeLogs = async (result: ReproResult) => {
 /** サーバーで絵を描けるか(本番のサーバーにはブラウザが入っていないので、テストできない)。 */
 const canDraw = () => process.env.NODE_ENV !== "production";
 
-/** 再現テストを通った型を返す。合わなければ ReproMismatchError。 */
-export const passReproduction = async (template: ReferenceTemplate, file: StyleReferenceFile, referencePath: string): Promise<ReferenceTemplate> => {
+/** 再現テストの結果と、「違いを承知で進む」の印があるか(テストできない時は result が null)。止めない。 */
+export type ReproOutcome = { result: ReproResult | null; accepted: boolean; hash: string };
+
+export const testReproduction = async (template: ReferenceTemplate, file: StyleReferenceFile, referencePath: string): Promise<ReproOutcome> => {
   const id = referenceIdOf(referencePath);
+  const hash = hashOf(template);
   if (file.kind !== "video") {
     notes.set(id, "再現テストは、動画ファイルの手本だけ(この手本ではしていません)");
-    return template;
+    return { result: null, accepted: false, hash };
   }
-  const hash = hashOf(template);
   let result = await readResult(id, hash);
   // 本番のサーバーは絵を描けないので、保存してある結果(手元・リポジトリ・R2)だけ使う(2026-12-16)
   if (!result && !canDraw()) {
     notes.set(id, "この環境では絵を描けないので、再現テストをしていません(保存した結果もありません)");
-    return template;
+    return { result: null, accepted: false, hash };
   }
   if (!result) {
     const key = `${id}_${hash}`;
@@ -134,18 +136,45 @@ export const passReproduction = async (template: ReferenceTemplate, file: StyleR
     running.set(key, task);
     result = await task;
   }
+  const accepted = result.status !== "match" && (await readStoredText(acceptFile(id, hash))) !== null;
+  return { result, accepted, hash };
+};
+
+/** テストの結果から、通った型を返す。合わず、承知の印も無ければ ReproMismatchError。 */
+export const gateOf = (outcome: ReproOutcome, template: ReferenceTemplate, referencePath: string): ReferenceTemplate => {
+  const id = referenceIdOf(referencePath);
+  const { result, accepted, hash } = outcome;
+  if (!result) return template;
   const left = remainingDifferences(result);
   if (result.status === "match") {
     notes.set(id, `手本の再現テスト: ${result.rounds.length}回で、手本と違う所が0になりました`);
     return result.template;
   }
-  const accepted = await readStoredText(acceptFile(id, hash));
-  if (accepted !== null) {
+  if (accepted) {
     notes.set(id, `手本の再現テスト: 違う所が${left.length}つ残ったまま、承知のうえで進めました(${left.join("、")})`);
     return result.template;
   }
   stopped.set(id, hash);
   throw new ReproMismatchError(id, result);
+};
+
+/** 再現テストを通った型を返す。合わなければ ReproMismatchError。 */
+export const passReproduction = async (template: ReferenceTemplate, file: StyleReferenceFile, referencePath: string): Promise<ReferenceTemplate> =>
+  gateOf(await testReproduction(template, file, referencePath), template, referencePath);
+
+/**
+ * 再現テストで直した型を、次の土台として使う時(2026-12-21 型を育てる形)。直した型にもテストの結果を引き継ぐ
+ * (同じ型をもう一度テストしない)。直す前の型に「違いを承知で進む」の印があれば、残った違いが増えていない時だけ引き継ぐ。
+ */
+export const adoptResult = async (referenceId: string, template: ReferenceTemplate, from: ReproResult, fromAccepted: boolean): Promise<void> => {
+  const hash = hashOf(template);
+  if (await readResult(referenceId, hash)) return;
+  const counts = from.rounds.map((round) => round.findings.filter((f) => f.result === "different").length);
+  const best = from.rounds[counts.lastIndexOf(Math.min(...counts))];
+  const adopted: ReproResult = { ...from, rounds: best ? [best] : [], template };
+  await writeStoredText(resultFile(referenceId, hash), JSON.stringify(adopted, null, 1));
+  if (fromAccepted && from.status !== "match")
+    await writeStoredText(acceptFile(referenceId, hash), `${new Date().toISOString()}\n(直す前の型の印を引き継いだ)\n${remainingDifferences(adopted).join("\n")}\n`);
 };
 
 /** 「違いを承知で進む」の印を付ける。テストで止まっている型だけ。 */

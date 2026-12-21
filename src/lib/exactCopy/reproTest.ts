@@ -16,6 +16,7 @@ import { getBrowserInstance } from "@/lib/remotion/browser";
 import { REFERENCE_STORE_DIR, readStoredText, writeStoredText } from "@/lib/referenceStore";
 import { nearestCaptionColor } from "@/lib/editSteps/captionPalette";
 import { drawGrid, encodePng } from "@/lib/editSteps/gridImage";
+import { mergeMeasured, templateKeyOfPart, templateKeysOfDifferences } from "./templateParts";
 import {
   frameNumberText,
   plainCaptionLook,
@@ -44,7 +45,7 @@ import { usageBetween, type Usage } from "./reproUsage";
  * 4. 違った分だけ型の数字を自動で直し、もう一度試す(MAX_TESTS回まで)。合わなければ本番に進ませない(reproGate.ts)。
  * 版3(2026-12-17): カードの辺を場面ごとの真ん中の値で測る・カードのそろい・タイトルの出始め・枠の名前の細めの字を足した。前の結果は使わずに試し直す。
  */
-export const REPRO_VERSION = 4;
+export const REPRO_VERSION = 5;
 /** 手本の文言を読んだ答えの版(合格ラインを変えても、文言は読み直さない)。 */
 const TEXTS_VERSION = 1;
 /** テストの回数の上限。 */
@@ -2151,7 +2152,15 @@ const runTests = async (params: { template: ReferenceTemplate; file: StyleRefere
       if (different.length === 0 || result.fixes.length === 0 || test === MAX_TESTS || test - best.round >= 2) break;
       rounds[rounds.length - 1].fixes = result.fixes;
       console.info(`[再現テスト] 直した所: ${result.fixes.join("・")}`);
-      template = result.template;
+      // 2026-12-21 型を育てる形: この回で違いのあった項目の直しだけを採る(合っていた項目は前の回の型のまま。違いがどの項目か分からない時は全部採る)
+      const parts = different.map(describeFinding);
+      const keys = templateKeysOfDifferences(parts);
+      const mapped = parts.every((text) => templateKeyOfPart(text) !== null);
+      if (mapped) {
+        const kept = (Object.keys(result.template) as (keyof ReferenceTemplate)[]).filter((key) => !keys.includes(key) && JSON.stringify(result.template[key]) !== JSON.stringify(template[key]));
+        if (kept.length > 0) console.info(`[再現テスト] 違いの無かった項目(${kept.join("・")})の直しは採らず、前の回のままにしました`);
+        template = mergeMeasured(template, result.template, keys);
+      } else template = result.template;
     }
   } finally {
     server.close();

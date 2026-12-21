@@ -4612,7 +4612,7 @@ const addReferenceSounds = async (template: ReferenceTemplate, raw: ExtractedTem
  * 手本ファイルの印(中身のハッシュ)。中身が1バイトでも違えば印も変わり、測り直しになる。
  * 更新時刻は使わない(同じ手本を入れ直すたびに変わり、使い回しが効かなくなるため)。
  */
-const referenceFingerprint = async (file: StyleReferenceFile): Promise<string> => {
+export const referenceFingerprint = async (file: StyleReferenceFile): Promise<string> => {
   const source = await readFile(file.absolutePath).catch(() => Buffer.from(`none:${Date.now()}`));
   return createHash("sha1").update(source).digest("hex").slice(0, 12);
 };
