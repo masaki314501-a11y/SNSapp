@@ -12,6 +12,7 @@ import { breakIntoLines, estimateOverlayBox, estimateTextWidthPx, type BoxPercen
 import type { ProjectSegment } from "@/lib/videoProject";
 import type { StepState } from "./logic";
 import { faceOnScreen } from "./screenBoxes";
+import { findTextStylePreset } from "../../../remotion/shared/textStylePresets";
 
 /** 描く側(AnimatedCaption.tsx)と同じ値。 */
 const GUIDE_SIDE_PX = 70;
@@ -48,17 +49,33 @@ export const captionArea = (
   const widthPx = Math.min(usable, estimateTextWidthPx(lines.join("\n"), fontPx)) + (pill ? 64 : 0);
   // 字幕の真ん中は、左右の余白の内側の真ん中
   const middle = ((side.left + (VIDEO_WIDTH - side.right)) / 2 / VIDEO_WIDTH) * 100;
-  const half = (widthPx / VIDEO_WIDTH) * 50;
+  // 文字スタイルの外側の縁・影の分(2026-12-21: 太い縁の強調の字幕が、見積もりより外へはみ出して、下の絵に触れていた)
+  const preset = emphasis && !emphasis.band ? findTextStylePreset(emphasis.textStyleId) : undefined;
+  const edgePx = preset ? fontPx * (Math.max(0, ...preset.strokes.map(([, ratio]) => ratio)) + Math.max(0, ...(preset.shadows ?? []).map((shadow) => (shadow.size ?? 0) + Math.max(Math.abs(shadow.dx), Math.abs(shadow.dy))))) : 0;
+  const half = ((widthPx + edgePx * 2) / VIDEO_WIDTH) * 50;
+  const edgeY = (edgePx / VIDEO_HEIGHT) * 100;
   const top =
     layout?.centerPercent !== undefined
       ? layout.centerPercent - heightPercent / 2
       : layout?.bottomPercent !== undefined
         ? layout.bottomPercent - heightPercent
         : look.yPercent;
-  return { left: middle - half, right: middle + half, top, bottom: top + heightPercent };
+  return { left: middle - half, right: middle + half, top: top - edgeY, bottom: top + heightPercent + edgeY };
 };
 
-type Obstacle = { box: BoxPercent; from: number; to: number; weight: number };
+type Obstacle = {
+  box: BoxPercent;
+  from: number;
+  to: number;
+  weight: number;
+  /** 短い間だけ出る物(項目を言った時の大きな絵・その名前)。字幕を縮めても重なる時は、こちらを動かす。 */
+  movable?: { list: "templateImages" | "globalOverlays"; index: number };
+};
+
+/** これより短く出る物は、字幕の代わりに動かしてよい(秒)。 */
+const MOVABLE_SECONDS = 3;
+/** 物を動かしてよい幅(画面の高さの%)。 */
+const MAX_OBJECT_MOVE = 8;
 
 const shapeBox = (item: { xPercent: number; yPercent: number; widthPercent: number; heightPercent: number }): BoxPercent => ({
   left: item.xPercent - item.widthPercent / 2,
@@ -75,12 +92,18 @@ const timed = (item: { startOffsetSeconds?: number; durationInSeconds?: number }
 /** 画面に出ている物(字幕以外)。画面の端から端までの帯(タイトルの後ろの帯)は、字幕が帯の上に来ない限り関係ないが、重なれば避ける。 */
 const obstaclesOf = (state: StepState, end: number): Obstacle[] => {
   const list: Obstacle[] = [];
-  const texts: TextOverlay[] = [...state.globalOverlays, ...(state.figureTexts ?? [])];
-  for (const overlay of texts) list.push({ box: estimateOverlayBox(overlay), ...timed(overlay, end), weight: 1 });
+  const movable = (item: { durationInSeconds?: number }) => item.durationInSeconds !== undefined && item.durationInSeconds <= MOVABLE_SECONDS;
+  state.globalOverlays.forEach((overlay, index) =>
+    list.push({ box: estimateOverlayBox(overlay), ...timed(overlay, end), weight: 1, ...(movable(overlay) ? { movable: { list: "globalOverlays" as const, index } } : {}) })
+  );
+  for (const overlay of state.figureTexts ?? []) list.push({ box: estimateOverlayBox(overlay), ...timed(overlay, end), weight: 1 });
   const shapes: ShapeOverlay[] = [...state.globalShapes, ...(state.templateShapes ?? [])];
   for (const shape of shapes) list.push({ box: shapeBox(shape), ...timed(shape, end), weight: 1 });
-  const images: ImageOverlay[] = [...(state.templateImages ?? []), ...(state.figureImages ?? [])];
-  for (const image of images) list.push({ box: shapeBox({ ...image, heightPercent: image.heightPercent ?? image.widthPercent * (VIDEO_WIDTH / VIDEO_HEIGHT) }), ...timed(image, end), weight: 1 });
+  const imageBox = (image: ImageOverlay) => shapeBox({ ...image, heightPercent: image.heightPercent ?? image.widthPercent * (VIDEO_WIDTH / VIDEO_HEIGHT) });
+  (state.templateImages ?? []).forEach((image, index) =>
+    list.push({ box: imageBox(image), ...timed(image, end), weight: 1, ...(movable(image) ? { movable: { list: "templateImages" as const, index } } : {}) })
+  );
+  for (const image of state.figureImages ?? []) list.push({ box: imageBox(image), ...timed(image, end), weight: 1 });
   return list.filter((item) => item.to - item.from > 0.05);
 };
 
@@ -100,6 +123,8 @@ export const keepCaptionsClear = (state: StepState, look: { fontSize: CaptionFon
   const obstacles = obstaclesOf(state, end);
   let at = 0;
   let changed = false;
+  /** 動かす物(短い間だけ出る物)と、動かす幅(%。+で下)。 */
+  const moves = new Map<Obstacle, number>();
   const segments = state.segments.map((segment) => {
     const from = at;
     at += segment.durationInSeconds;
@@ -135,10 +160,43 @@ export const keepCaptionsClear = (state: StepState, look: { fontSize: CaptionFon
       if (c < best.cost - 0.01) best = { scale: Math.round(scale * 100) / 100, cost: c };
       if (c <= TOUCH) break;
     }
-    if (best.scale === 1 || (best.cost > TOUCH && best.cost > start * 0.5)) return settle(undefined);
+    if (best.cost <= TOUCH) return settle(best.scale);
+    // 縮めても重なる時(下の端を固定した字幕は、縮めても下の端が動かない): 字幕は動かさず、短い間だけ出る物の方を、重ならない所まで動かす
+    const area = areaAt(1)!;
+    const fixable = here.filter((item) => overlapArea(area, item.box) > 0);
+    if (fixable.length > 0 && fixable.every((item) => item.movable)) {
+      const middle = (area.top + area.bottom) / 2;
+      const wanted = fixable.map((item) => ((item.box.top + item.box.bottom) / 2 >= middle ? area.bottom - item.box.top + 0.3 : -(item.box.bottom - area.top + 0.3)));
+      const move = wanted.reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), 0);
+      if (Math.abs(move) <= MAX_OBJECT_MOVE && wanted.every((w) => Math.sign(w) === Math.sign(move))) {
+        for (const item of fixable) moves.set(item, Math.round(move * 10) / 10);
+        return settle(undefined);
+      }
+    }
+    if (best.scale === 1 || best.cost > start * 0.5) return settle(undefined);
     return settle(best.scale);
   });
-  return changed ? { ...state, segments } : state;
+  if (moves.size === 0) return changed ? { ...state, segments } : state;
+  // 動かす物と、同じ時に出る短い物(大きな絵とその名前)をそろえて動かす。大きな絵から枠へ縮んで入る絵の出発点も同じだけ動かす
+  const starts = new Map<number, number>();
+  for (const [item, move] of moves) {
+    const list = item.movable!.list === "templateImages" ? state.templateImages ?? [] : state.globalOverlays;
+    const start = list[item.movable!.index].startOffsetSeconds ?? 0;
+    starts.set(Math.round(start * 100), move);
+  }
+  const moveOf = (item: { startOffsetSeconds?: number; durationInSeconds?: number }) =>
+    item.durationInSeconds !== undefined && item.durationInSeconds <= MOVABLE_SECONDS ? starts.get(Math.round((item.startOffsetSeconds ?? 0) * 100)) : undefined;
+  const moved = (state.templateImages ?? []).map((image) => ({ image, move: moveOf(image) }));
+  const templateImages = moved.map(({ image, move }) => {
+    if (move !== undefined) return { ...image, yPercent: Math.round((image.yPercent + move) * 100) / 100 };
+    const source = image.moveFrom ? moved.find((other) => other.move !== undefined && Math.abs(other.image.xPercent - image.moveFrom!.xPercent) < 0.5 && Math.abs(other.image.yPercent - image.moveFrom!.yPercent) < 0.5) : undefined;
+    return source && image.moveFrom ? { ...image, moveFrom: { ...image.moveFrom, yPercent: Math.round((image.moveFrom.yPercent + source.move!) * 100) / 100 } } : image;
+  });
+  const globalOverlays = state.globalOverlays.map((overlay) => {
+    const move = moveOf(overlay);
+    return move !== undefined ? { ...overlay, yPercent: Math.round((overlay.yPercent + move) * 100) / 100 } : overlay;
+  });
+  return { ...state, segments, templateImages, globalOverlays };
 };
 
 /**

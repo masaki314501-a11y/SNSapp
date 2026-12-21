@@ -36,8 +36,8 @@ describe("字幕を顔と物に重ねない(12/16 鈴木さん)", () => {
       captionYPercent: 60,
       globalShapes: [],
       globalOverlays: [],
-      // 2〜4秒だけ、字幕のすぐ下に写真
-      templateImages: [{ src: "x.png", xPercent: 50, yPercent: 66, widthPercent: 40, heightPercent: 8, startOffsetSeconds: 2, durationInSeconds: 2 } as never],
+      // 2秒から、字幕のすぐ下にずっと出ている写真(短い間だけ出る物ではないので動かさない)
+      templateImages: [{ src: "x.png", xPercent: 50, yPercent: 66, widthPercent: 40, heightPercent: 8, startOffsetSeconds: 2, durationInSeconds: 10 } as never],
     };
     const before = captionArea(state.segments[1], { yPercent: 60, layout: undefined, ...look })!;
     expect(before.bottom).toBeGreaterThan(62);
@@ -61,5 +61,28 @@ describe("字幕を顔と物に重ねない(12/16 鈴木さん)", () => {
     };
     const next = keepCaptionsClear(state, look);
     expect(next.segments[0].captionShiftPercent).toBeUndefined();
+  });
+
+  it("2026-12-21〜 下の端を固定した字幕に、短い間だけ出る大きな絵が重なる時は、字幕でなく絵(と名前・枠へ入る絵の出発点)を下へ動かす", () => {
+    const state: StepState = {
+      segments: [segment({ key: "a", durationInSeconds: 2 })],
+      framing: null,
+      captionYPercent: 42,
+      captionLayout: { bottomPercent: 49, maxWidthPercent: 53 },
+      globalShapes: [],
+      globalOverlays: [{ text: "お口ゆすいで", startOffsetSeconds: 0.5, durationInSeconds: 1.5, xPercent: 65, yPercent: 53, fontSizePx: 69 } as never],
+      templateImages: [
+        { src: "x.png", xPercent: 65, yPercent: 61, widthPercent: 40, heightPercent: 25, startOffsetSeconds: 0.5, durationInSeconds: 1.5 } as never,
+        { src: "x.png", xPercent: 20, yPercent: 27, widthPercent: 25, heightPercent: 10, startOffsetSeconds: 2, moveFrom: { xPercent: 65, yPercent: 61, widthPercent: 40, heightPercent: 25 } } as never,
+      ],
+    };
+    const next = keepCaptionsClear(state, look);
+    expect(next.segments[0].captionShiftPercent).toBeUndefined();
+    const move = next.templateImages![0].yPercent - 61;
+    expect(move).toBeGreaterThan(0);
+    expect(move).toBeLessThanOrEqual(8);
+    expect(next.globalOverlays[0].yPercent).toBeCloseTo(53 + move, 5);
+    expect(next.templateImages![1].moveFrom!.yPercent).toBeCloseTo(61 + move, 5);
+    expect(next.templateImages![1].yPercent).toBe(27);
   });
 });
