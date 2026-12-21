@@ -71,7 +71,7 @@ import { libraryImageSrc, loadImageLibrary } from "@/lib/imageLibrary";
 import { isSmallTypoFix, isWhiteOrBlack, runChecklist, type CheckItem } from "@/lib/editSteps/checklist";
 import { CAPTION_FONT_FAMILY_OPTIONS, type CaptionFontFamily } from "@video/shared/schema";
 import { EDIT_STEPS, kindOfStep, stepOfKind } from "@/lib/editSteps/steps";
-import { TEXT_STYLE_CHOICES, TONE_NAME, textStyleNumber } from "@/lib/editSteps/textStyleCatalog";
+import { TEXT_STYLE_CHOICES, TONE_NAME, distinctTextStyle, textStyleNumber } from "@/lib/editSteps/textStyleCatalog";
 import { explainStepError } from "@/lib/editSteps/stepErrors";
 import { FALLBACK_CAPTION_COLORS, FALLBACK_CAPTION_EDGE, SPEAKER_CAPTION_EDGE, captionRunsOf, nearestCaptionColor, speakerColorName, speakerColorsOf } from "@/lib/editSteps/captionPalette";
 import { ReproMismatchError, reproNoteOf } from "@/lib/exactCopy/reproGate";
@@ -781,9 +781,14 @@ export async function POST(request: Request) {
           });
           // 選んだ文字スタイルの id で描く(同じ字幕が続くクリップもそろえる。帯にすると文字スタイルが使われないので、帯は外す)
           const styleOfKey = new Map<string, string>();
+          // 2026-12-21 鈴木さん「強調もマイナスもない」: ふつうの字幕の色に近すぎる文字スタイルは、色の離れた物に替える(textStyleCatalog.ts)
+          const swappedStyles: string[] = [];
           for (const pick of picks) {
-            const styleId = TEXT_STYLE_CHOICES[pick.style]?.id;
-            if (!styleId) continue;
+            const chosenId = TEXT_STYLE_CHOICES[pick.style]?.id;
+            if (!chosenId) continue;
+            const plain = withCaption[pick.index];
+            const styleId = distinctTextStyle(chosenId, [plain.captionTextColor ?? state.captionLayout?.textColor ?? "", chosen.base.accentColor]);
+            if (styleId !== chosenId) swappedStyles.push(`「${plain.caption.replace(/\n/g, "")}」の文字スタイル${textStyleNumber(chosenId)}は、ふつうの字幕の色に近いので${textStyleNumber(styleId)}にした`);
             for (const key of withContinuedKeys(segments, new Set([withCaption[pick.index].key]))) styleOfKey.set(key, styleId);
           }
           const fullTextStyle = usesFullTextStyle();
@@ -907,7 +912,8 @@ export async function POST(request: Request) {
               `ふつうの字幕の見た目: 書体「${fontLabel(chosen.base.fontFamily)}」・${chosen.base.style === "outline" ? "縁取り" : "帯"}${chosen.base.accentColor}`,
               `強調した字幕の文字スタイル: ${[...new Set(styleOfKey.values())].join("・") || "なし"}`,
               // 2026-12-15: 字幕ごとのネガティブ/ポジティブと、選んだ文字スタイルの番号(工程7の効果音の分類もこれで決まる)
-              ...picks.map((pick) => `${TONE_NAME[pick.tone]}: 「${withCaption[pick.index].caption.replace(/\n/g, "")}」→ 文字スタイル${textStyleNumber(TEXT_STYLE_CHOICES[pick.style]?.id ?? "")}`),
+              ...picks.map((pick) => `${TONE_NAME[pick.tone]}: 「${withCaption[pick.index].caption.replace(/\n/g, "")}」→ 文字スタイル${textStyleNumber(styleOfKey.get(withCaption[pick.index].key) ?? TEXT_STYLE_CHOICES[pick.style]?.id ?? "")}`),
+              ...swappedStyles,
               ...(plateItems.length > 0 ? [`手本と同じ板の中に出す項目名: ${plateItems.map((index) => `「${withCaption[index].caption.replace(/\n/g, "")}」`).join("・")}`] : []),
               lookReason,
               ...picks.map((pick) => `「${withCaption[pick.index].caption.replace(/\n/g, "")}」 ${pick.reason}`),

@@ -94,3 +94,47 @@ export const TEXT_STYLE_CHOICES: { id: string; label: string; frequent: boolean;
   const frequent = FREQUENT_SET.has(preset.id);
   return { id: preset.id, label: `${tone === "negative" ? "【ネガティブ用】" : ""}${frequent ? "【よく使う】" : ""}${describeTextStyle(preset)}`, frequent, tone };
 });
+
+const rgbOfHex = (hex: string): [number, number, number] => {
+  const h = hex.replace("#", "");
+  const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h.slice(0, 6);
+  return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) || 0) as [number, number, number];
+};
+const gapOf = (a: string, b: string) => Math.hypot(...rgbOfHex(a).map((v, i) => v - rgbOfHex(b)[i]));
+const isPlain = (hex: string) => {
+  const [r, g, b] = rgbOfHex(hex);
+  return Math.max(r, g, b) - Math.min(r, g, b) < 30;
+};
+
+/**
+ * 文字スタイルの、目に入る色(2026-12-21)。字の色(グラデーションは真ん中の色)が白・黒・灰色なら、色の付いた一番内側の縁、
+ * 無ければ箱の色。色の付いた所が無ければ字の色。
+ */
+export const keyColorOfTextStyle = (preset: TextStylePreset): string => {
+  const fill = preset.gradient ? preset.gradient.stops[Math.floor((preset.gradient.stops.length - 1) / 2)][0] : (preset.color ?? "#FFFFFF");
+  if (!isPlain(fill)) return fill;
+  const stroke = preset.strokes.map(([color]) => color).find((color) => !isPlain(color));
+  if (stroke) return stroke;
+  const box = (preset.backgrounds ?? []).map((background) => background.color).find((color) => !isPlain(color));
+  return box ?? fill;
+};
+
+/** ふつうの字幕の色とこれより近い色の文字スタイルは、強調と見分けにくい(RGBの距離)。 */
+export const TOO_CLOSE_TO_PLAIN = 90;
+
+/**
+ * 強調の文字スタイルが、ふつうの字幕の色(字・縁の色付きの方)に近すぎる時は、同じネガティブ/ポジティブの中から、色の離れた物に替える
+ * (【よく使う】を先に見る)。2026-12-21 鈴木さん「強調もマイナスもない」: NG習慣で水色の字幕に、水色の縁の creative-088 を選んでいた。
+ */
+export const distinctTextStyle = (id: string, plainColors: string[]): string => {
+  const colored = plainColors.filter((color) => /^#[0-9a-f]{3,8}$/i.test(color) && !isPlain(color));
+  const preset = TEXT_STYLE_PRESETS.find((item) => item.id === id);
+  if (!preset || colored.length === 0) return id;
+  const far = (candidate: TextStylePreset, limit: number) => colored.every((color) => gapOf(keyColorOfTextStyle(candidate), color) >= limit);
+  if (far(preset, TOO_CLOSE_TO_PLAIN)) return id;
+  const tone = textStyleTone(id);
+  const other = TEXT_STYLE_CHOICES.filter((choice) => choice.tone === tone && choice.id !== id)
+    .map((choice) => TEXT_STYLE_PRESETS.find((item) => item.id === choice.id))
+    .find((candidate): candidate is TextStylePreset => Boolean(candidate) && far(candidate!, TOO_CLOSE_TO_PLAIN * 1.5));
+  return other?.id ?? id;
+};

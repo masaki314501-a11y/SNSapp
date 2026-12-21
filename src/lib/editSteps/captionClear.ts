@@ -2,9 +2,9 @@
  * 字幕を、顔と画面の物(枠・写真・文字)に重ねない(2026-12-16 鈴木さんのフィードバック・内藤さん承知)。
  * 1. 字幕が2行の時に、テロップが顔にかかっていた(下の端を固定した字幕は、2行になると上の顔へ伸びる)
  * 2. オブジェクトとテロップが重なっていた
- * 字幕のクリップごとに、描く時(AnimatedCaption.tsx)と同じ計算で字幕が占める所を見積もり、その時間に出ている
- * 顔・物と重なる時だけ、そのクリップの字幕を、重ならない一番近い高さへずらす(captionShiftPercent)。
- * どこへずらしても重なる時は、重なりが一番小さい所(顔に重なるのは物に重なるより重く数える)。
+ * 字幕のクリップごとに、描く時(AnimatedCaption.tsx)と同じ計算で字幕が占める所を見積もる。
+ * 〜12/20: 顔・物と重なる時に、そのクリップの字幕を重ならない一番近い高さへずらしていた(captionShiftPercent)。
+ * 12/21〜: 位置は動かさず、物と重なる時だけ、そのクリップの字幕を縮める(captionFitScale。keepCaptionsClear の説明)。
  */
 import { CAPTION_FONT_SIZE_SCALE, type CaptionFontSize, type CaptionLayout, type CaptionStyle, type ImageOverlay, type ShapeOverlay, type TextOverlay } from "@video/shared/schema";
 import { VIDEO_HEIGHT, VIDEO_WIDTH } from "@video/shared/constants";
@@ -17,10 +17,6 @@ import { faceOnScreen } from "./screenBoxes";
 const GUIDE_SIDE_PX = 70;
 const CAPTION_SIDE_PADDING = 140;
 const EMPHASIZED_CAPTION_SCALE = 1.15;
-/** 字幕を動かしてよい範囲(画面の高さの%)。TikTokの隠れる所(上8%・下22%)の内側。 */
-const ZONE = { top: 9, bottom: 78 };
-/** 字幕をずらしてよい幅(画面の高さの%)。 */
-const MAX_SHIFT = 15;
 /** これより小さい重なり(%×%)は、重なりと数えない(見積もりの誤差)。 */
 const TOUCH = 0.6;
 /** 顔の見積もりは髪・あごの余白を含んで大きめなので、上下左右を少し詰める(顔の範囲の割合)。 */
@@ -88,8 +84,14 @@ const obstaclesOf = (state: StepState, end: number): Obstacle[] => {
   return list.filter((item) => item.to - item.from > 0.05);
 };
 
+/** 字幕を縮めてよい一番小さい倍率。これより小さいと読みにくい。 */
+const MIN_FIT_SCALE = 0.7;
+
 /**
- * 字幕のクリップごとに、顔・物と重ならない高さへずらす(重ならないクリップは、ずらしを外す)。
+ * 字幕のクリップごとに、画面の物(枠・大きな絵・写真・文字)と重なる時だけ、そのクリップの字幕を縮める(captionFitScale)。
+ * 2026-12-21 鈴木さん「槇原さんの動画のテロップが移動してしまう」「オブジェクトにテロップが被る」: 字幕の位置は手本どおり固定にし、
+ * 上下にずらさない(12/16〜12/20 は、顔・物に重なる時に最大15%ずらしていた。手本は顔が下がっても字幕を動かさない)。
+ * 顔には合わせない(位置が固定なので、手本と同じく、うつむいた時に顔へかかることがある。工程10の確かめで数える)。
  * look は動画全体の字幕の置き方(工程7で決めた物)。
  */
 export const keepCaptionsClear = (state: StepState, look: { fontSize: CaptionFontSize; captionStyle: CaptionStyle }): StepState => {
@@ -104,58 +106,37 @@ export const keepCaptionsClear = (state: StepState, look: { fontSize: CaptionFon
     const to = at;
     const fontSize = segment.clipFontSize ?? state.captionFontSize ?? look.fontSize;
     const captionStyle = segment.clipCaptionStyle ?? state.captionLook?.captionStyle ?? look.captionStyle;
-    const area = segment.captionHidden || segment.clipCaptionPosition ? null : captionArea(segment, { yPercent: state.captionYPercent, layout: state.captionLayout, fontSize, captionStyle });
-    const reset = () => {
-      if (segment.captionShiftPercent === undefined) return segment;
+    const areaAt = (scale: number) =>
+      segment.captionHidden || segment.clipCaptionPosition
+        ? null
+        : captionArea(segment, { yPercent: state.captionYPercent, layout: { ...(state.captionLayout ?? {}), sizeScale: (state.captionLayout?.sizeScale ?? 1) * scale }, fontSize, captionStyle });
+    const settle = (scale: number | undefined) => {
+      const had = segment.captionShiftPercent !== undefined || segment.captionFitScale !== scale;
+      if (!had) return segment;
       changed = true;
       const rest = { ...segment };
       delete rest.captionShiftPercent;
-      return rest;
+      delete rest.captionFitScale;
+      return scale !== undefined ? { ...rest, captionFitScale: scale } : rest;
     };
-    if (!area) return reset();
-    // クリップごとに測った顔があれば、それを使う(うつむき・横向きで顔が動いた所も避ける)
-    const faceAt = segment.faceSeen ?? segment.faceBox;
-    const face = faceAt ? faceOnScreen(faceAt, state.framing, segment.zoom) : null;
-    const faceBox = face
-      ? (() => {
-          const w = face.right - face.left;
-          const h = face.bottom - face.top;
-          return { left: face.left + w * FACE_TRIM, right: face.right - w * FACE_TRIM, top: face.top + h * FACE_TRIM, bottom: face.bottom - h * FACE_TRIM };
-        })()
-      : null;
+    if (!areaAt(1)) return settle(undefined);
     // この字幕が出ている間に出ている物
     const here = obstacles.filter((item) => item.from < to - 0.05 && item.to > from + 0.05);
-    // 画面の隠れる所に出る分(型の字幕がもともと少し出ている時は、ずらして前より出る分だけ数える)
-    const outside = (shift: number) => (Math.max(0, ZONE.top - (area.top + shift)) + Math.max(0, area.bottom + shift - ZONE.bottom)) * (area.right - area.left);
-    const cost = (shift: number) => {
-      const box = { ...area, top: area.top + shift, bottom: area.bottom + shift };
-      let sum = faceBox ? overlapArea(box, faceBox) * 3 : 0;
-      for (const item of here) sum += overlapArea(box, item.box) * item.weight;
-      return sum + Math.max(0, outside(shift) - outside(0));
+    const cost = (scale: number) => {
+      const box = areaAt(scale)!;
+      return here.reduce((sum, item) => sum + overlapArea(box, item.box) * item.weight, 0);
     };
-    if (cost(0) <= TOUCH) return reset();
-    // 近い所から順に、上下に0.5%ずつ、15%まで探す(同じ近さなら下へ)。
-    // それより遠くは字幕が飛んで見えるので探さない(冒頭の大きなタイトルが画面を覆う間は、どこへ動かしても重なり、画面の端まで逃げていた。インプラント -45%)
-    const start = cost(0);
-    let best = { shift: 0, cost: start };
-    for (let step = 1; step <= MAX_SHIFT / 0.5; step++) {
-      for (const shift of [step * 0.5, -step * 0.5]) {
-        const c = cost(shift);
-        if (c < best.cost - 0.01) best = { shift, cost: c };
-        if (c <= TOUCH) {
-          best = { shift, cost: c };
-          step = Infinity;
-          break;
-        }
-      }
+    const start = cost(1);
+    if (start <= TOUCH) return settle(undefined);
+    // 0.05ずつ縮めて、重ならない一番大きい倍率を探す(無ければ一番重なりの小さい倍率。重なりが半分以下にならなければ縮めない)
+    let best = { scale: 1, cost: start };
+    for (let scale = 0.95; scale >= MIN_FIT_SCALE - 0.001; scale -= 0.05) {
+      const c = cost(scale);
+      if (c < best.cost - 0.01) best = { scale: Math.round(scale * 100) / 100, cost: c };
+      if (c <= TOUCH) break;
     }
-    // 重ならない所が無い時は、重なりが半分以下になる時だけずらす
-    if (best.cost > TOUCH && best.cost > start * 0.5) return reset();
-    const shift = Math.round(best.shift * 10) / 10;
-    if (shift === 0) return reset();
-    if (segment.captionShiftPercent === shift) return segment;
-    changed = true;
-    return { ...segment, captionShiftPercent: shift };
+    if (best.scale === 1 || (best.cost > TOUCH && best.cost > start * 0.5)) return settle(undefined);
+    return settle(best.scale);
   });
   return changed ? { ...state, segments } : state;
 };
@@ -175,7 +156,9 @@ export const captionsOverFaces = (state: StepState, look: { fontSize: CaptionFon
     if (!faceAt || segment.captionHidden || segment.clipCaptionPosition) continue;
     const fontSize = segment.clipFontSize ?? state.captionFontSize ?? look.fontSize;
     const captionStyle = segment.clipCaptionStyle ?? state.captionLook?.captionStyle ?? look.captionStyle;
-    const area = captionArea(segment, { yPercent: state.captionYPercent, layout: state.captionLayout, fontSize, captionStyle });
+    const fit = segment.captionFitScale ?? 1;
+    const layout = fit < 1 ? { ...(state.captionLayout ?? {}), sizeScale: (state.captionLayout?.sizeScale ?? 1) * fit } : state.captionLayout;
+    const area = captionArea(segment, { yPercent: state.captionYPercent, layout, fontSize, captionStyle });
     if (!area) continue;
     const shift = segment.captionShiftPercent ?? 0;
     const box = { ...area, top: area.top + shift, bottom: area.bottom + shift };

@@ -53,6 +53,12 @@ const shiftLayout = (layout: CaptionLayout | undefined, shift: number | undefine
   };
 };
 
+/** このクリップだけ字幕を縮める(画面の物に重なる時に自動編集が書いた倍率。位置は動かさない。2026-12-21)。 */
+const fitLayout = (layout: CaptionLayout | undefined, scale: number | undefined): CaptionLayout | undefined => {
+  if (!scale || scale >= 1) return layout;
+  return { ...(layout ?? {}), sizeScale: (layout?.sizeScale ?? 1) * scale };
+};
+
 const clipSpeechSpans = (
   spans: [number, number][] | undefined,
   startFromSeconds: number,
@@ -89,6 +95,7 @@ export const ClipSequence: React.FC<Props> = ({
   images,
   clipCaptionPosition,
   captionShiftPercent,
+  captionFitScale,
   clipCaptionStyle,
   clipFontSize,
   captionEmphasis,
@@ -134,7 +141,7 @@ export const ClipSequence: React.FC<Props> = ({
         position={clipCaptionPosition ?? captionPosition}
         // このクリップだけ位置を変えた時は、その位置(上・中央・下)を使う
         yPercent={clipCaptionPosition ? undefined : captionYPercent !== undefined && captionShiftPercent ? captionYPercent + captionShiftPercent : captionYPercent}
-        layout={shiftLayout(captionTextColor ? { ...captionLayout, textColor: captionTextColor } : captionLayout, clipCaptionPosition ? undefined : captionShiftPercent)}
+        layout={fitLayout(shiftLayout(captionTextColor ? { ...captionLayout, textColor: captionTextColor } : captionLayout, clipCaptionPosition ? undefined : captionShiftPercent), captionFitScale)}
         fontSize={clipFontSize ?? fontSize}
         emphasisWords={emphasisWords}
         emphasisColor={emphasisColor}

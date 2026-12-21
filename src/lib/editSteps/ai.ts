@@ -956,6 +956,10 @@ export type CaptionLook = {
   emphasis: { fontFamily: CaptionFontFamily; textColor: string; bandColor: string | null };
 };
 
+/** 枠の動画で、挙げていく項目そのものが悪い物の時の、ネガティブ/ポジティブの決め方(2026-12-21。指示文の後ろに別に足す)。 */
+export const ITEM_TONE_NOTE =
+  "【挙げていく項目のネガティブ/ポジティブ】挙げていく項目そのものが、避けたい物・悪い物(NG習慣・要注意な言葉・危ない症状など)の時は、その項目名の字幕はネガティブにしてください。";
+
 export const pickEmphasis = async (input: {
   absolutePath: string;
   mimeType: string;
@@ -1024,6 +1028,8 @@ export const pickEmphasis = async (input: {
       ...references,
       { text: "【ここから、今回編集する動画】" },
       { text: EMPHASIS_PROMPT(captions, colorsLine, input.objects, references.length > 0, input.plateCaptions) + rolesNote + staffNote },
+      // 2026-12-21 鈴木さん「強調もマイナスもない」(NG習慣の項目名が全部ポジティブになった): 上の指示文は変えず、枠の動画でネガティブを決める時だけ足す
+      ...(toned && input.objects.kind === "frames" && input.objects.layout === "ranking" ? [{ text: ITEM_TONE_NOTE }] : []),
     ],
     schema: {
       type: Type.OBJECT,

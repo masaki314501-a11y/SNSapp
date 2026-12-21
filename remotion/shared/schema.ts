@@ -472,6 +472,11 @@ export const mediaItemBaseSchema = z.object({
    * 自動編集が重ならない一番近い高さを書く(2026-12-16 鈴木さん「2行の時にテロップが顔にかかる」「オブジェクトとテロップが重なる」)。
    */
   captionShiftPercent: z.number().min(-60).max(60).optional(),
+  /**
+   * このクリップだけ字幕を縮める倍率(位置は動かさない)。字幕が画面の物(枠・大きな絵・写真・文字)に重なる時に、
+   * 自動編集が重ならない大きさを書く(2026-12-21 鈴木さん「テロップが移動する」「オブジェクトにテロップが被る」)。
+   */
+  captionFitScale: z.number().min(0.5).max(1).optional(),
 });
 
 export const sfxClipSchema = z.object({

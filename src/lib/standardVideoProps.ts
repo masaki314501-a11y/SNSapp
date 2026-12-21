@@ -144,6 +144,7 @@ export const buildStandardVideoProps = (params: {
       faceBox: segment.faceBox,
       clipCaptionPosition: segment.clipCaptionPosition,
       captionShiftPercent: segment.captionShiftPercent,
+      captionFitScale: segment.captionFitScale,
       captionEmphasis: segment.captionHidden ? undefined : segment.captionEmphasis,
       clipTextStyleId: segment.clipTextStyleId,
       clipCaptionStyle: segment.clipCaptionStyle,
