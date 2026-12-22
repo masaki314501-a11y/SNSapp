@@ -16,6 +16,7 @@ import { z } from "zod";
 const LIBRARY_DIR = path.join(process.cwd(), "data", "image-library");
 const IMAGES_DIR = path.join(LIBRARY_DIR, "images");
 const CATALOG_PATH = path.join(LIBRARY_DIR, "catalog.json");
+const CONFIRMED_PATH = path.join(LIBRARY_DIR, "confirmed.json");
 const REMOTE_CATALOG_KEY = "image-library/catalog.json";
 const remoteImageKey = (file: string) => `image-library/images/${file}`;
 
@@ -53,6 +54,35 @@ const mergeCatalogs = (...lists: LibraryImage[][]): LibraryImage[] => {
   const byId = new Map<string, LibraryImage>();
   for (const list of lists) for (const image of list) if (!byId.has(image.id)) byId.set(image.id, image);
   return [...byId.values()];
+};
+
+/**
+ * 人が確かめて「この項目にはこの絵」と決めた絵(項目名 → 棚の画像ファイル名。data/image-library/confirmed.json)。
+ * 2026-12-22 内藤さん: 開咬の正しい絵が、AIの確かめで合わないとされて文字になっていた。決めた絵はAIに聞かずに使う。
+ * 項目名は空白を除いて比べる。
+ */
+export const parseConfirmedImages = (raw: string | null): Record<string, string> => {
+  if (!raw) return {};
+  try {
+    const data: unknown = JSON.parse(raw);
+    if (!data || typeof data !== "object") return {};
+    return Object.fromEntries(
+      Object.entries(data as Record<string, unknown>).flatMap(([label, file]) =>
+        typeof file === "string" && /^[\w.-]+$/.test(file) ? [[label.replace(/\s/g, ""), file] as const] : []
+      )
+    );
+  } catch {
+    return {};
+  }
+};
+
+export const loadConfirmedImages = async (): Promise<Record<string, string>> =>
+  parseConfirmedImages(await readFile(CONFIRMED_PATH, "utf8").catch(() => null));
+
+/** 項目に決めた絵があれば、その絵の場所(動画から参照する形)。 */
+export const confirmedImageSrc = (label: string, confirmed: Record<string, string>): string | undefined => {
+  const file = confirmed[label.replace(/\s/g, "")];
+  return file ? `${LIBRARY_SRC_PREFIX}${file}` : undefined;
 };
 
 let catalogPromise: Promise<LibraryImage[]> | null = null;

@@ -16,7 +16,7 @@ import { referenceCaptionSeconds } from "@/lib/exactCopy/referenceSounds";
 import { listenToCaptions } from "@/lib/editSteps/speechMatch";
 import { makeFillImages } from "@/lib/editSteps/fillImage";
 import { checkImageLabels } from "@/lib/editSteps/imageMatch";
-import { settleFillImages, spokenOfFills } from "@/lib/editSteps/fillImageCheck";
+import { settleFillImages, skipConfirmedImages, spokenOfFills } from "@/lib/editSteps/fillImageCheck";
 import { detectClipFaces } from "@/lib/editSteps/faceTrack";
 import type { ProjectSegment } from "@/lib/videoProject";
 import {
@@ -69,7 +69,7 @@ import {
   type SpeechGrasp,
 } from "@/lib/editSteps/ai";
 import { measureLightAdjust } from "@/lib/audio/videoLight";
-import { libraryImageSrc, loadImageLibrary } from "@/lib/imageLibrary";
+import { confirmedImageSrc, libraryImageSrc, loadConfirmedImages, loadImageLibrary } from "@/lib/imageLibrary";
 import { isSmallTypoFix, isWhiteOrBlack, runChecklist, type CheckItem } from "@/lib/editSteps/checklist";
 import { CAPTION_FONT_FAMILY_OPTIONS, type CaptionFontFamily } from "@video/shared/schema";
 import { EDIT_STEPS, kindOfStep, stepOfKind } from "@/lib/editSteps/steps";
@@ -844,7 +844,15 @@ export async function POST(request: Request) {
             const index = library.findIndex((item) => item.name.replace(/\s/g, "") === key);
             return index >= 0 ? index : null;
           };
-          const named = imageLabels.map(sameName);
+          // 人が決めた絵がある項目は、それを使い、AIの確かめも通さない(data/image-library/confirmed.json)
+          const confirmed = imageLabels.length > 0 ? await loadConfirmedImages() : {};
+          const confirmedSrcs = Object.fromEntries(
+            imageLabels.flatMap((label) => {
+              const src = confirmedImageSrc(label, confirmed);
+              return src ? [[label, src] as const] : [];
+            })
+          );
+          const named = imageLabels.map((label) => (confirmedSrcs[label] ? -1 : sameName(label)));
           const rest = imageLabels.filter((_, i) => named[i] === null);
           const restPicks =
             library.length > 0 && rest.length > 0
@@ -852,7 +860,7 @@ export async function POST(request: Request) {
                   .catch(() => pickLibraryImages(rest, library))
                   .catch(() => rest.map(() => null))
               : [];
-          const takenByName = new Set(named.filter((index): index is number => index !== null));
+          const takenByName = new Set(named.filter((index): index is number => index !== null && index >= 0));
           let restIndex = 0;
           const imagePicks = imageLabels.map((_, i) => {
             if (named[i] !== null) return named[i];
@@ -861,6 +869,7 @@ export async function POST(request: Request) {
           });
           const pickedSrcs = Object.fromEntries(
             imageLabels.flatMap((label, i) => {
+              if (confirmedSrcs[label]) return [[label, confirmedSrcs[label]] as const];
               const pick = imagePicks[i];
               return pick !== null && pick !== undefined && library[pick] ? [[label, libraryImageSrc(library[pick])] as const] : [];
             })
@@ -876,7 +885,7 @@ export async function POST(request: Request) {
             labels: imageLabels,
             srcs: { ...pickedSrcs, ...(madeImages?.srcs ?? {}) },
             made: new Set(Object.keys(madeImages?.srcs ?? {})),
-            check: checkImageLabels,
+            check: skipConfirmedImages(checkImageLabels, confirmedSrcs),
             make: (labels, remake) => (canMake ? makeFillImages(labels, fillTopic, { spoken, remake }) : Promise.resolve({ srcs: {} })),
           });
           const fillImageSrcs: Record<string, string> = settledImages.srcs;
@@ -1058,7 +1067,19 @@ export async function POST(request: Request) {
               console.warn("[edit-step 14] 字幕の聞き直しに失敗しました", error);
               return null;
             }),
-            imageLabels.length > 0 ? checkImageLabels(imageLabels, state.fillImageSrcs ?? {}) : Promise.resolve(undefined),
+            imageLabels.length > 0
+              ? loadConfirmedImages().then((confirmed) =>
+                  skipConfirmedImages(
+                    checkImageLabels,
+                    Object.fromEntries(
+                      imageLabels.flatMap((label) => {
+                        const src = confirmedImageSrc(label, confirmed);
+                        return src ? [[label, src] as const] : [];
+                      })
+                    )
+                  )(imageLabels, state.fillImageSrcs ?? {})
+                )
+              : Promise.resolve(undefined),
           ]);
           // 誤字・脱字は、AIが出した正しい書き方に自動で直す(直した所はチェックの結果に出す)。
           // 直すのは一部だけの小さな物だけ。文字のほとんどを書き換える物や、文字の中に見つからない物は、候補として残す

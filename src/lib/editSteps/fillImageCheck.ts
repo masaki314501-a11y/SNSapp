@@ -24,6 +24,25 @@ export const spokenOfFills = (frameFills: FrameFill[], segments: { key: string; 
   return result;
 };
 
+/**
+ * 人が決めた絵(confirmed)はAIに確かめさせず「合う」にする確かめ方を作る(工程6の置く前と、工程10の両方で使う)。
+ * 決めた絵と違う絵が入っている項目は、ふつうに確かめる。
+ */
+export const skipConfirmedImages =
+  (
+    check: (labels: string[], srcs: Record<string, string>) => Promise<ImageLabelCheck[]>,
+    confirmedSrcs: Record<string, string>
+  ) =>
+  async (labels: string[], srcs: Record<string, string>): Promise<ImageLabelCheck[]> => {
+    const trusted = (label: string) => Boolean(srcs[label]) && confirmedSrcs[label] === srcs[label];
+    const rest = labels.filter((label) => !trusted(label));
+    const checked = rest.length > 0 ? await check(rest, srcs) : [];
+    return labels.map(
+      (label) =>
+        checked.find((item) => item.label === label) ?? { label, src: srcs[label] ?? null, result: "ok", seen: "人が決めた絵" }
+    );
+  };
+
 export type SettledFillImages = {
   srcs: Record<string, string>;
   /** 工程の説明に出す、確かめと作り直しの結果。 */

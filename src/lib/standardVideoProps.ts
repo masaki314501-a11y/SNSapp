@@ -25,8 +25,7 @@ const emphasisSfx = (segments: ProjectSegment[]) => {
     const clipStart = start;
     start += Math.max(segment.durationInSeconds, 0.3);
     const id = segment.emphasisSfxPresetId;
-    // 「exact:<置き場所>」は、手本から切り出した効果音をそのまま鳴らす(手元の効果音集は探さない)
-    if (id?.startsWith("exact:")) return [{ src: id.slice("exact:".length), label: "手本の効果音", startFromSeconds: clipStart, volume: 1 }];
+    // 2026-12-22 MASAKIさんの決め: 鳴らすのは11分類の48個だけ(SFX_PRESETS も同じ48個)。それ以外の id は鳴らさない
     const preset = id ? SFX_PRESETS.find((p) => p.id === id) : undefined;
     return preset ? [{ src: preset.src, label: preset.label, startFromSeconds: clipStart, volume: 1 }] : [];
   });
