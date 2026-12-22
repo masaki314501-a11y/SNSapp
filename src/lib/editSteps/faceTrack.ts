@@ -43,7 +43,8 @@ export const detectClipFaces = async (absolutePath: string, times: number[]): Pr
         model: FACE_MODEL,
         label: "クリップごとの顔",
         parts: [{ inlineData: { mimeType: "image/jpeg", data: jpeg.toString("base64") } }, { text: CLIP_FACE_PROMPT }],
-        timeoutMs: 120_000,
+        // ふだん5秒前後で返る。返らない1回を待たずに頼み直す(2026-12-23 生成の高速化)
+        timeoutMs: 25_000,
         schema: {
           type: Type.OBJECT,
           properties: { found: { type: Type.BOOLEAN }, box_2d: { type: Type.ARRAY, items: { type: Type.NUMBER } } },

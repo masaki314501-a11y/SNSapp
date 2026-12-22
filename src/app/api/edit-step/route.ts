@@ -58,6 +58,7 @@ import {
   detectFaceOnStills,
   findMistakes,
   graspSpeech,
+  prefetchReferenceGuide,
   identifySpeakers,
   pickEmphasis,
   pickLibraryImages,
@@ -228,6 +229,8 @@ export async function POST(request: Request) {
   try {
     // 2026-12-22 MASAKIさん「まず音声の内容を一回把握してから作り始める(ランキングは、発表が順番通りか順不同かも)」:
     // 中身を作る工程(タイトルと枠・強調と枠の項目)の前に一回だけ聞く。前の工程で把握した物があればそれを使う(null は読み取れなかった印)
+    // 工程3(タイトルと枠)で使う手本の見どころは、音声の把握を待たずに頼み始める(2026-12-23 生成の高速化。答えは同じ物を使う)
+    if (kind === 8) prefetchReferenceGuide(await resolveReferences());
     const speechGrasp: SpeechGrasp | null | undefined =
       kind === 8 || kind === 10
         ? state.speechGrasp !== undefined

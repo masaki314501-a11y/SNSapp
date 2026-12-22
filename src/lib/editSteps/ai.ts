@@ -152,6 +152,7 @@ TikTokなどのロゴ・投稿者名の透かしは、保存した時に付い�
 `.trim();
 
 const referenceGuides = new Map<string, { guide: string; expiresAt: number }>();
+const referenceGuidesInFlight = new Map<string, Promise<{ guide: string; expiresAt: number }>>();
 
 const referencePart = async (ai: GoogleGenAI, file: StyleReferenceFile): Promise<Part> => ({
   fileData: { fileUri: await uploadOnce(ai, file.absolutePath, file.mimeType, "見た目の手本のアップロードに失敗しました"), mimeType: file.mimeType },
@@ -260,20 +261,33 @@ const referenceParts = async (references: StyleReferenceFile[] | undefined): Pro
   const key = references.map((file) => file.absolutePath).join("|");
   let guide = referenceGuides.get(key);
   if (!guide || guide.expiresAt < Date.now()) {
-    const response = await runWithGeminiRateLimit(() =>
-      Promise.race([
-        ai.models.generateContent({ model: STEP_MODEL, contents: [{ role: "user", parts: [...media, { text: REFERENCE_GUIDE_PROMPT }] }] }),
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Gemini API timeout")), TIMEOUT_MS)),
-      ])
-    );
-    guide = { guide: (response.text ?? "").trim(), expiresAt: Date.now() + UPLOAD_REUSE_MS };
-    referenceGuides.set(key, guide);
+    // 頼んでいる最中なら、その答えを待つ(工程3の始めに先に頼み始めるので、2回頼まないように。2026-12-23)
+    const running =
+      referenceGuidesInFlight.get(key) ??
+      (async () => {
+        const response = await runWithGeminiRateLimit(() =>
+          Promise.race([
+            ai.models.generateContent({ model: STEP_MODEL, contents: [{ role: "user", parts: [...media, { text: REFERENCE_GUIDE_PROMPT }] }] }),
+            new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Gemini API timeout")), TIMEOUT_MS)),
+          ])
+        );
+        const made = { guide: (response.text ?? "").trim(), expiresAt: Date.now() + UPLOAD_REUSE_MS };
+        referenceGuides.set(key, made);
+        return made;
+      })().finally(() => referenceGuidesInFlight.delete(key));
+    referenceGuidesInFlight.set(key, running);
+    guide = await running;
   }
   return [
     { text: REFERENCES_INTRO },
     ...media,
     ...(guide.guide ? [{ text: `【見た目の手本から読み取った、工程ごとのメモ】\n${guide.guide}` }] : []),
   ];
+};
+
+/** 手本の見どころ(工程ごとのメモ)を先に頼み始める(工程3で、音声の把握と同時に。答えは同じ物を使い回す。2026-12-23 生成の高速化)。 */
+export const prefetchReferenceGuide = (references: StyleReferenceFile[] | undefined): void => {
+  void referenceParts(references).catch(() => undefined);
 };
 
 const chosenExamples = new Map<string, { examples: EditExample[]; expiresAt: number }>();

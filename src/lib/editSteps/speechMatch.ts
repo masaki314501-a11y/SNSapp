@@ -120,7 +120,8 @@ export const listenToCaptions = async (
         model: LISTEN_MODEL,
         label: "字幕ごとの聞き直し",
         parts,
-        timeoutMs: 120_000,
+        // ふだん5秒前後で返る。返らない1回(12/23 に47.6秒)を待たずに頼み直す(2026-12-23 生成の高速化)
+        timeoutMs: 25_000,
         schema: { type: Type.OBJECT, properties: { heard: { type: Type.STRING } }, required: ["heard"] },
         parse: z.object({ heard: z.string().catch("") }),
       }).catch((error: unknown) => {
