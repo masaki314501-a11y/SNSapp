@@ -97,6 +97,8 @@ export type ReproResult = {
   notInTemplate: string[];
   usage: Usage;
   template: ReferenceTemplate;
+  /** 前の回の直しの後にも同じ値で残った違い(直すのをやめた所。2026-12-23)。 */
+  repeated?: string[];
 };
 
 // ---------- 手本の文言 ----------
@@ -2140,6 +2142,10 @@ const runTests = async (params: { template: ReferenceTemplate; file: StyleRefere
   const fontSwaps = new Map<string, { font: CaptionFontFamily; score: number }>();
   const fontCeiling = new Map<string, number>();
   let best = { template, different: Infinity, round: 0 };
+  // 2026-12-23 MASAKIさん・ピースさんと決めた: 同じ項目の同じ違い(値まで同じ)が、前の回の直しの後にまた出たら、直し方が効いていないので
+  // その項目は直すのをやめて記録する(12/22 NG習慣で、枠3の下の辺 61.8/64.6 が2回目と5回目に戻り、6回を使い切った)。合格の幅は変えない
+  const seenDifferences = new Set<string>();
+  const repeated = new Set<string>();
   try {
     for (let test = 1; test <= MAX_TESTS; test++) {
       setTemplateDetail(referenceId, `${test}回目(最大${MAX_TESTS}回。違いが無くなればそこで終わり)`);
@@ -2152,12 +2158,18 @@ const runTests = async (params: { template: ReferenceTemplate; file: StyleRefere
       console.info(`[再現テスト] ${referenceId} ${test}回目: 比べた所${result.findings.filter((f) => f.result !== "info").length}・違う所${different.length}${different.length > 0 ? ` → ${different.map(describeFinding).join("・")}` : ""}`);
       // 数が同じなら、直した後の型を使う
       if (different.length <= best.different) best = { template, different: different.length, round: different.length < best.different ? test : best.round };
-      // 合った・直せる所がもう無い・上限・2回続けて良くならない時は終わり
-      if (different.length === 0 || result.fixes.length === 0 || test === MAX_TESTS || test - best.round >= 2) break;
+      const allParts = different.map(describeFinding);
+      const again = allParts.filter((text) => seenDifferences.has(text));
+      for (const text of allParts) seenDifferences.add(text);
+      for (const text of again) repeated.add(text);
+      if (again.length > 0) console.info(`[再現テスト] 前の回の直しの後にも同じ値で残った違い(この項目は直すのをやめる): ${again.join("・")}`);
+      const parts = allParts.filter((text) => !repeated.has(text));
+      // 合った・直せる所がもう無い・上限・2回続けて良くならない・残った違いが全部、直しても同じ値に戻る時は終わり
+      if (different.length === 0 || result.fixes.length === 0 || test === MAX_TESTS || test - best.round >= 2 || parts.length === 0) break;
       rounds[rounds.length - 1].fixes = result.fixes;
       console.info(`[再現テスト] 直した所: ${result.fixes.join("・")}`);
       // 2026-12-21 型を育てる形: この回で違いのあった項目の直しだけを採る(合っていた項目は前の回の型のまま。違いがどの項目か分からない時は全部採る)
-      const parts = different.map(describeFinding);
+      // 2026-12-23: 直すのをやめた違いは数えない(その項目だけの違いなら、その項目は前の回のまま)
       const keys = templateKeysOfDifferences(parts);
       const mapped = parts.every((text) => templateKeyOfPart(text) !== null);
       if (mapped) {
@@ -2185,6 +2197,7 @@ const runTests = async (params: { template: ReferenceTemplate; file: StyleRefere
     notInTemplate,
     usage: await usageBetween(started, ended, { tag: `再現テスト_${referenceId}` }),
     template: best.template,
+    ...(repeated.size > 0 ? { repeated: [...repeated] } : {}),
   };
   await writeStoredText(path.join(folder, "結果.json"), JSON.stringify(result, null, 1));
   return result;

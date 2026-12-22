@@ -207,7 +207,8 @@ export const RESPONSE_SCHEMA: Schema = obj({
     yPercent: num,
     charHeightPercent: num,
     maxWidthPercent: num,
-    lines: { type: Type.ARRAY, items: lookSchema },
+    // 空の答えは読み取り側(min(1))で頼み直しになる。決まりにも書いて、初めから空で返さないようにする(2026-12-23 作り直し9本で頼み直し20回のうち2回)
+    lines: { type: Type.ARRAY, items: lookSchema, minItems: "1" },
     wordColors: { type: Type.ARRAY, items: obj({ line: num, role: str, color: colorSchema, strokeColor: nullableColorSchema }) },
     wording: str,
     vertical: { type: Type.BOOLEAN },
@@ -228,7 +229,8 @@ export const RESPONSE_SCHEMA: Schema = obj({
       cornerRadiusPx: num,
       numberFormat: str,
       numberCharHeightPercent: num,
-      numberLooks: { type: Type.ARRAY, items: lookSchema },
+      // 空の答えで頼み直していた(2026-12-23 作り直し9本で頼み直し20回のうち18回)。決まりにも1つ以上と書く
+      numberLooks: { type: Type.ARRAY, items: lookSchema, minItems: "1" },
       numberPosition: { type: Type.STRING, format: "enum", enum: ["bottom-left", "top-left", "left", "center"] },
       content: { type: Type.STRING, format: "enum", enum: ["image", "text"] },
       label: textBlock(),
