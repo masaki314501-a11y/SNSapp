@@ -120,6 +120,21 @@ const PARTICLES = new Set(["が", "を", "に", "は", "の", "で", "と", "も
 const NUMBER_END = /([0-9０-９/／.．,，]|[0-9０-９][万千百億兆])$/;
 const NUMBER_CONTINUE = /^[0-9０-９/／.．,，%％万千百億兆円歳年月日時分秒倍割個本回人件位点度]/;
 
+/**
+ * 漢字の語の途中かどうか(2026-12-22 内藤さん「単語で改行NG」)。語の区切りの仕組みは「仮歯」を「仮/歯」、「人工的」を「人工/的」、
+ * 「開咬」を「開/咬」に分けるため、漢字どうしの間で、前の漢字が1字だけの時と、後ろが前の語に付く漢字1字の時は、1つの語として扱う
+ * (「一番/大事」「全員/知っている」は、語の切れ目として分けてよい)。
+ */
+const KANJI = "一-龯々〆ヶ";
+/** 前の漢字の語に付いて1つの語になる、漢字1字(人工的・審美性・治療費・知覚過敏症・永久歯 など)。 */
+const KANJI_SUFFIX = /^[的性化率費代中後前系式用感力法者症病歯剤科院医料期外内型度数量線面側部]$/;
+const splitsKanjiWord = (before: string, token: string): boolean => {
+  const tail = before.match(new RegExp(`[${KANJI}]+$`))?.[0] ?? "";
+  const head = token.match(new RegExp(`^[${KANJI}]+`))?.[0] ?? "";
+  // 後ろ側の漢字1字は、語の区切りの仕組みが「知|って」のように動詞も1字に分けるので、前の語に付く字(人工的・永久歯)の時だけ
+  return tail.length > 0 && head.length > 0 && (tail.length === 1 || (head.length === 1 && token === head && KANJI_SUFFIX.test(head)));
+};
+
 const segmenter =
   typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter("ja", { granularity: "word" }) : null;
 
@@ -158,7 +173,9 @@ const splitIntoPhrases = (text: string, keepTogether: string[]): string[][] => {
         !(NUMBER_CONTINUE.test(token) && NUMBER_END.test(previous.join(""))) &&
         !/^[/／]/.test(token) &&
         // 前のかたまりが「お」「ご」だけなら、続く漢字はくっつける
-        !/^[おご]$/.test(previous.join("")));
+        !/^[おご]$/.test(previous.join("")) &&
+        // 漢字の語の途中(仮/歯・人工/的)では切らない
+        !splitsKanjiWord(previous.join(""), token));
     if (startsPhrase) phrases.push([token]);
     else previous.push(token);
   });
@@ -177,7 +194,9 @@ const breakPenalty = (before: string, token: string, newPhrase: boolean): number
     /^[/／]/.test(token) ||
     // 漢字1字の後のカタカナ(口/ゴボ)、「お」「ご」の後の漢字(お/悩み)。数の単位の後(6本/インプラント)は分けてよい
     (KATAKANA_START.test(token) && /(^|[^一-龯0-9０-９])[一-龯]$/.test(before)) ||
-    (/^[一-龯]/.test(token) && /(^|[^ぁ-ゖ])[おご]$/.test(before))
+    (/^[一-龯]/.test(token) && /(^|[^ぁ-ゖ])[おご]$/.test(before)) ||
+    // 漢字の語の途中(仮/歯・人工/的・開/咬)
+    splitsKanjiWord(before, token)
   )
     return Infinity;
   if (newPhrase) return 0;

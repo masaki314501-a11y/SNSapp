@@ -29,7 +29,7 @@ export const remainingDifferences = (result: ReproResult): string[] =>
 
 const mismatchMessage = (result: ReproResult) => {
   const list = remainingDifferences(result);
-  return `手本の再現テストが合っていないので、ここで止めました(${result.rounds.length}回試して、違う所が${list.length}つ残っています)。${list.slice(0, 6).join("。")}${list.length > 6 ? `。ほか${list.length - 6}つ` : ""}。「工程ごとに編集する」の画面で、違いを承知で進むこともできます`;
+  return `手本の再現テストが合っていないので、ここで止めました(${result.rounds.length}回試して、違う所が${list.length}つ残っています)。${list.slice(0, 6).join("。")}${list.length > 6 ? `。ほか${list.length - 6}つ` : ""}。「違いを承知で進む」を押すと、この型のまま進めます`;
 };
 
 const resultFile = (referenceId: string, hash: string) => path.join(TESTS_DIR, `${referenceId}_${hash}`, "結果.json");
@@ -47,9 +47,12 @@ export const readResult = async (referenceId: string, hash: string): Promise<Rep
 };
 
 /** 手本ごとの、最後に止めた型(「違いを承知で進む」を押した時に、どの型の話かを決める)。 */
-const stopped = new Map<string, string>();
-const running = new Map<string, Promise<ReproResult>>();
-const notes = new Map<string, string>();
+// 2026-12-22 内藤さん「先行けんて」: 開発中のサーバーでは、画面の道(route)ごとにこのファイルが別々に読まれることがあり、
+// 「型を用意する」で止めた型を「違いを承知で進む」の道から見つけられなかった。プロセスで1つに持つ(templateProgress.ts と同じ)。
+const shared = globalThis as { __reproStopped?: Map<string, string>; __reproRunning?: Map<string, Promise<ReproResult>>; __reproNotes?: Map<string, string> };
+const stopped = (shared.__reproStopped ??= new Map<string, string>());
+const running = (shared.__reproRunning ??= new Map<string, Promise<ReproResult>>());
+const notes = (shared.__reproNotes ??= new Map<string, string>());
 
 /** 工程の説明に書く、再現テストの結果(この手本のテストを通っていなければ無し)。 */
 export const reproNoteOf = (referencePath: string): string | undefined => notes.get(referenceIdOf(referencePath));

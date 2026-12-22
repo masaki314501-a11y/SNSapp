@@ -9,7 +9,7 @@ import {
   type CaptionPosition,
 } from "@video/shared/schema";
 import { WORD_SYNC_OPTIONS, type WordSyncMode } from "@video/shared/wordSync";
-import { CaptionIcon, EditIcon, HighlightIcon, MicIcon, PaletteIcon, SparkleIcon, TrashIcon } from "@/components/icons";
+import { CaptionIcon, EditIcon, HighlightIcon, PaletteIcon, SparkleIcon, TrashIcon } from "@/components/icons";
 import { Collapsible, SettingsSection } from "../SettingsSection";
 import { CaptionEmphasisFields, KeywordHighlightFields } from "./CaptionEmphasisFields";
 import { RECOMMENDED_CAPTION_STYLE_IDS, TextStylePicker } from "./TextStylePicker";
@@ -58,18 +58,14 @@ type Props = {
   transcribeSeconds: number;
   onClearCaptions: () => void;
   hasAnyCaption: boolean;
-  /** AIナレーションの一括生成(NarrationBulkGenerate)。「全場面の字幕」欄に、字幕の一括操作と段を分けて置く。 */
-  narrationBulkAction: React.ReactNode;
-  /** 場面ごとのAIナレーションの欄(NarrationInspectorPanel)。字幕の見た目の次に置く。 */
-  narrationSection: React.ReactNode;
   /** 字幕の見た目の詳しい設定(配色・見た目・フォント・位置・大きさ。ClipEditor側で組み立て、文字スタイルと同じ範囲に使う)。 */
   lookSettings: React.ReactNode;
 };
 
 /**
- * 「字幕」タブのパネル。上から順に、全場面への一括操作(字幕とAIナレーションの一括生成) →
+ * 「字幕」タブのパネル。上から順に、全場面への一括操作(字幕の一括生成) →
  * 選んだ場面の字幕 → この場面の強調 → 重大ワード → 字幕の見た目(文字スタイルと、旧「見た目」タブの設定) →
- * 場面ごとのAIナレーション(旧「AI音声」タブ) → 出現演出、と並べる。
+ * 出現演出(AIナレーションは 2026-12-22 内藤さん「いらない」で消した)、と並べる。
  */
 export const CaptionInspectorPanel: React.FC<Props> = ({
   segments,
@@ -93,8 +89,6 @@ export const CaptionInspectorPanel: React.FC<Props> = ({
   captionsError,
   onClearCaptions,
   hasAnyCaption,
-  narrationBulkAction,
-  narrationSection,
   lookSettings,
 }) => {
   const selectedIndex = selectedSegmentKey ? segments.findIndex((s) => s.key === selectedSegmentKey) : -1;
@@ -152,13 +146,6 @@ export const CaptionInspectorPanel: React.FC<Props> = ({
             </button>
           </div>
           <WaitTime task="transcribe" units={transcribeSeconds} active={captionsGenerating} failed={captionsError !== null} />
-          <div className="bulk-subgroup">
-            <p className="bulk-sublabel">
-              <MicIcon size={14} />
-              AIナレーション
-            </p>
-            {narrationBulkAction}
-          </div>
         </SettingsSection>
 
         <SettingsSection title="場面の字幕" icon={<EditIcon size={16} />}>
@@ -263,8 +250,6 @@ export const CaptionInspectorPanel: React.FC<Props> = ({
             {lookSettings}
           </Collapsible>
         </SettingsSection>
-
-        {narrationSection}
 
         <SettingsSection title="出現演出" icon={<HighlightIcon size={16} />}>
           {multiSelectedNote ??

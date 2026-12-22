@@ -21,7 +21,7 @@ import { uploadVideoFile } from "./create/uploadVideoFile";
 import { useExtractStyleJob, type ExtractedStyle } from "./create/useExtractStyleJob";
 import { WaitTime } from "@/components/WaitTime";
 import { toFriendlyErrorMessage } from "@/lib/friendlyError";
-import { resumeStepOf } from "@/lib/editSteps/client";
+import { acceptReproMismatch, resumeStepOf } from "@/lib/editSteps/client";
 import styles from "./input.module.css";
 import { TemplateIssuesPanel } from "./create/template/TemplateIssuesPanel";
 
@@ -177,8 +177,10 @@ type TemplatePrep =
   | { phase: "error"; message: string };
 
 /** 型づくりの様子を1行で出す(作っている間は経った時間も)。 */
-const TemplatePrepStatus: React.FC<{ prep: TemplatePrep; referencePath: string | null }> = ({ prep, referencePath }) => {
+const TemplatePrepStatus: React.FC<{ prep: TemplatePrep; referencePath: string | null; onAccepted: () => void }> = ({ prep, referencePath, onAccepted }) => {
   const [now, setNow] = useState(() => Date.now());
+  const [accepting, setAccepting] = useState(false);
+  const [acceptError, setAcceptError] = useState<string | null>(null);
   useEffect(() => {
     if (prep.phase !== "making") return;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -206,6 +208,25 @@ const TemplatePrepStatus: React.FC<{ prep: TemplatePrep; referencePath: string |
       <span className={styles.prep} data-phase="warn" role="status">
         <strong>型ができました(手本と違う所が残っています)</strong>
         {prep.message}
+        {/* 2026-12-22 内藤さん「先行けんて」: この画面には進むボタンが無く、「作る」の後の画面にしか無かった */}
+        {referencePath ? (
+          <button
+            type="button"
+            className="btn-outline w-fit"
+            disabled={accepting}
+            onClick={() => {
+              setAccepting(true);
+              setAcceptError(null);
+              acceptReproMismatch(referencePath)
+                .then(onAccepted)
+                .catch((error: unknown) => setAcceptError(toFriendlyErrorMessage(error, "進められませんでした")))
+                .finally(() => setAccepting(false));
+            }}
+          >
+            {accepting ? "印を付けています…" : "違いを承知で進む"}
+          </button>
+        ) : null}
+        {acceptError ? <span>{acceptError}</span> : null}
       </span>
     );
   return (
@@ -422,7 +443,7 @@ export const InputScreen: React.FC = () => {
             }}
           >
             {reading ? <span className={styles.status}>見た目を読み取り中…</span> : null}
-            {prep ? <TemplatePrepStatus prep={prep} referencePath={reference?.path ?? null} /> : null}
+            {prep ? <TemplatePrepStatus prep={prep} referencePath={reference?.path ?? null} onAccepted={() => reference?.path && void startTemplate(reference.path)} /> : null}
             {/* 2026-12-16 内藤さん: 型をプレビューで見て、自分でも直せる(直した後は、型の画面の「入れる画面に戻る」で戻る。①②は覚えてある) */}
             {reference?.path && !reading ? (
               <Link href={`/create/template?ref=${encodeURIComponent(reference.path)}`} className={styles.resume}>

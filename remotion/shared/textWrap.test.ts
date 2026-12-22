@@ -70,4 +70,14 @@ describe("言葉の途中で改行しない(ランキングの字幕で割れた
     expect(lines("口元出ちゃってる出っ歯の方って").some((line) => /^[るっ]/.test(line))).toBe(false);
     expect(lines("プロフィールの予約リンクあるので").some((line) => line.startsWith("の"))).toBe(false);
   });
+  it("漢字の語の途中で切らない(2026-12-22 単語で改行NG。仮/歯・人工/的・開/咬にしない)", () => {
+    for (const text of ["その日にもう仮歯入れれるんですけど", "それは人工的に治せる", "開咬　開咬はねこれ"]) {
+      const lines = breakIntoLines(text, 90, 700);
+      expect(lines.join("")).toBe(text.replace(/\s/g, (m) => (lines.join("").includes(m) ? m : "")));
+      for (let i = 1; i < lines.length; i++) {
+        const pair = `${lines[i - 1].slice(-1)}${lines[i][0]}`;
+        expect(["仮歯", "工的", "開咬"]).not.toContain(pair);
+      }
+    }
+  });
 });

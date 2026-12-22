@@ -93,7 +93,7 @@ export const ClipInspectorPanel: React.FC<Props> = ({
                   onUpdateSegment(selectedSegment.key, { volume: e.target.checked ? 0 : 1 })
                 }
               />
-              <span className="field-label">元の音声をミュート(ナレーションやBGMだけにする)</span>
+              <span className="field-label">元の音声をミュート(効果音だけにする)</span>
             </label>
             <div className="editor-inspector-actions">
               {/* どの場面が対象か分かるよう、ボタンに場面の番号を書く */}

@@ -36,10 +36,9 @@ import {
   type VideoProject,
 } from "@/lib/videoProject";
 import { uploadAudioFile } from "./uploadAudioFile";
-import { requestVoiceover } from "./requestVoiceover";
 import { findTextStylePreset } from "@video/shared/textStylePresets";
-import { SFX_PRESETS, BGM_PRESETS, type AudioPreset } from "./audioPresets";
-import { VOICE_OPTIONS, DEFAULT_VOICE_NAME, isKnownVoiceName } from "@/lib/gemini/voiceOptions";
+import { SFX_PRESETS, type AudioPreset } from "./audioPresets";
+import { DEFAULT_VOICE_NAME, isKnownVoiceName } from "@/lib/gemini/voiceOptions";
 import {
   MIN_SEGMENT_DURATION_IN_SECONDS,
   findLargestGap,
@@ -55,15 +54,12 @@ import { ClipInspectorPanel } from "./timeline/ClipInspectorPanel";
 import { CaptionInspectorPanel } from "./timeline/CaptionInspectorPanel";
 import {
   EffectsInspectorPanel,
-  type EffectsScope,
   type ProjectEffectsPatch,
   type SegmentEffectsPatch,
 } from "./timeline/EffectsInspectorPanel";
 import { useTranscribeJob } from "@/app/create/useTranscribeJob";
 import { assignTranscriptToSegments } from "./timelineUtils";
 import { SfxInspectorPanel } from "./timeline/SfxInspectorPanel";
-import { NarrationBulkGenerate, NarrationInspectorPanel } from "./timeline/NarrationInspectorPanel";
-import { BgmInspectorPanel } from "./timeline/BgmInspectorPanel";
 import { PreviewDragLayer, type DragTarget } from "./PreviewDragLayer";
 import { AiRevisePanel } from "./AiRevisePanel";
 import { uploadImageFile } from "./uploadImageFile";
@@ -208,13 +204,8 @@ export const ClipEditor: React.FC = () => {
   const [sfxClips, setSfxClips] = useState<ProjectSfxClip[]>(project?.sfx ?? []);
   const [bgm, setBgm] = useState<ProjectBgm | null>(project?.bgm ?? null);
   const [sfxUploading, setSfxUploading] = useState(false);
-  const [bgmUploading, setBgmUploading] = useState(false);
   const [narrationVoice, setNarrationVoice] = useState(DEFAULT_VOICE_NAME);
   const [muteOriginalUnderNarration, setMuteOriginalUnderNarration] = useState(false);
-  /** AIナレーション一括生成の進捗(nullなら未実行)。単発生成もtotal=1として同じ状態を使う。 */
-  const [narrationGenerating, setNarrationGenerating] = useState<{ current: number; total: number } | null>(null);
-  /** 一括生成の中断要求。生成ループは毎回このrefを見るため、stateと違い即座に伝わる。 */
-  const narrationCancelRef = useRef(false);
   const [copyStatus, setCopyStatus] = useState<"idle" | "done">("idle");
   /**
    * 「動画カット/字幕/SE/AI音声/BGM/スタイル」のタブ切り替え。
@@ -233,7 +224,6 @@ export const ClipEditor: React.FC = () => {
   /** J/K/L の速さ(負は逆再生)。 */
   const [playbackRate, setPlaybackRate] = useState(1);
   // 演出タブで「場面ごと」と「動画全体」のどちらを編集しているか。
-  const [effectsScope, setEffectsScope] = useState<EffectsScope>("clip");
   // Remotion標準のコントロールをやめたので、音のオン/オフは再生バーのボタンで切り替える。
   const [isMuted, setIsMuted] = useState(false);
   const [bulkEditOpen, setBulkEditOpen] = useState(false);
@@ -524,7 +514,6 @@ export const ClipEditor: React.FC = () => {
   const isNarrationClip = (clip: ProjectSfxClip) =>
     clip.narrationSegmentKey !== undefined || clip.label.startsWith("🎙");
   const sfxOnlyClips = useMemo(() => sfxClips.filter((c) => !isNarrationClip(c)), [sfxClips]);
-  const narrationOnlyClips = useMemo(() => sfxClips.filter(isNarrationClip), [sfxClips]);
 
   const updateSegment = (
     key: string,
@@ -1395,79 +1384,6 @@ export const ClipEditor: React.FC = () => {
     setSfxClips((prev) => prev.filter((clip) => clip.key !== key));
   };
 
-  /** 指定場面の、書き出し後の動画(=再生順)上での開始秒。ナレーション音声の配置に使う。 */
-  const segmentStartSeconds = (index: number): number =>
-    form.segments.slice(0, index).reduce((sum, segment) => sum + segment.durationInSeconds, 0);
-
-  /**
-   * 生成したナレーションをタイムラインに載せる。同じ場面のナレーションが既にあれば
-   * 置き換える(作り直しのたびに同じ台詞が重なって二重に聞こえるのを防ぐ)。
-   */
-  const upsertNarrationClip = (
-    segmentKey: string,
-    startFromSeconds: number,
-    caption: string,
-    path: string,
-    voiceName: string,
-    options: { keepStart?: boolean } = {}
-  ) => {
-    setSfxClips((prev) => {
-      const next: ProjectSfxClip = {
-        key: crypto.randomUUID(),
-        src: path,
-        label: caption.slice(0, 12),
-        startFromSeconds,
-        volume: DEFAULT_CLIP_VOLUME,
-        narrationSegmentKey: segmentKey,
-        narrationVoice: voiceName,
-        narrationText: caption,
-      };
-      const existingIndex = prev.findIndex((clip) => clip.narrationSegmentKey === segmentKey);
-      if (existingIndex !== -1) {
-        // 声をそろえるための作り直しでは、利用者が動かした開始位置はそのまま残す
-        return prev.map((clip, i) =>
-          i === existingIndex
-            ? {
-                ...next,
-                key: clip.key,
-                volume: clip.volume,
-                startFromSeconds: options.keepStart ? clip.startFromSeconds : next.startFromSeconds,
-              }
-            : clip
-        );
-      }
-      if (prev.length >= MAX_SFX_CLIPS) return prev;
-      return [...prev, next];
-    });
-  };
-
-  /** 選択中場面の字幕をAIナレーション(読み上げ音声)に変換し、SEと同じ扱いでタイムラインに追加する。 */
-  const handleGenerateNarrationForSegment = async (key: string) => {
-    const index = form.segments.findIndex((segment) => segment.key === key);
-    if (index === -1) return;
-    const caption = form.segments[index].caption.trim();
-    if (!caption) return;
-    const isReplacing = sfxClips.some((clip) => clip.narrationSegmentKey === key);
-    if (!isReplacing && sfxClips.length >= MAX_SFX_CLIPS) {
-      alert(`効果音/ナレーションの上限(${MAX_SFX_CLIPS}件)に達しているため追加できません`);
-      return;
-    }
-    setNarrationGenerating({ current: 0, total: 1 });
-    try {
-      const { path } = await requestVoiceover(caption, narrationVoice);
-      upsertNarrationClip(key, segmentStartSeconds(index), caption, path, narrationVoice);
-    } catch (error) {
-      alert(toFriendlyErrorMessage(error, "ナレーション生成に失敗しました"));
-    } finally {
-      setNarrationGenerating(null);
-    }
-  };
-
-  /**
-   * 字幕が入っている全場面分、順番にAIナレーションを生成してタイムラインに追加する。
-   * 既に同じ声で作ってある場面は飛ばす(無料枠のTTSは1日あたりの上限が厳しく、
-   * やり直しのたびに全件を作り直すとすぐ上限に達するため)。
-   */
   /**
    * 字幕を全場面に一括で付ける。字幕を付けるかどうかは編集画面で決める流れにしたため、
    * ここが字幕の入口になる。自動編集が場面ごとに書き起こした下書き(speechText)が全場面に
@@ -1507,85 +1423,6 @@ export const ClipEditor: React.FC = () => {
     setForm((prev) => ({ ...prev, segments: prev.segments.map((segment) => ({ ...segment, caption: "" })) }));
   };
 
-  const handleGenerateNarrationForAll = async () => {
-    // 対象は「まだナレーションが無い、字幕のある場面」と「今選んでいる声と違う声で作ったナレーション」。
-    // 後者も作り直さないと、先に作った分と声が混ざってしまう(videoProject.tsのnarrationVoice参照)。
-    // 同じ文・同じ声の音声はサーバーに保存してあるため(voiceoverCache.ts)、作り直してもAPIは使わない。
-    const narrationBySegment = new Map(
-      sfxClips.flatMap((clip) => (clip.narrationSegmentKey ? [[clip.narrationSegmentKey, clip] as const] : []))
-    );
-    const targets = form.segments.flatMap((segment, index) => {
-      const existing = narrationBySegment.get(segment.key);
-      if (existing) {
-        if (existing.narrationVoice === narrationVoice) return [];
-        const text = (existing.narrationText ?? segment.caption).trim();
-        return text ? [{ segment, index, text, isRevoice: true }] : [];
-      }
-      const text = segment.caption.trim();
-      return text ? [{ segment, index, text, isRevoice: false }] : [];
-    });
-    if (targets.length === 0) {
-      alert(
-        form.segments.some((segment) => segment.caption.trim().length > 0)
-          ? "字幕のある場面は全て、今の声でナレーションを作ってあります。作り直したい場面は、その場面を選んで個別に作ってください"
-          : "字幕が入っている場面がありません"
-      );
-      return;
-    }
-
-    narrationCancelRef.current = false;
-    let sfxCount = sfxClips.length;
-    setNarrationGenerating({ current: 0, total: targets.length });
-    for (let i = 0; i < targets.length; i++) {
-      if (narrationCancelRef.current) break;
-      if (!targets[i].isRevoice && sfxCount >= MAX_SFX_CLIPS) {
-        alert(`効果音/ナレーションの上限(${MAX_SFX_CLIPS}件)に達したため、途中で停止しました`);
-        break;
-      }
-      const { segment, index, text: caption, isRevoice } = targets[i];
-      try {
-        // Gemini APIはアプリ全体で直列実行が前提(rateLimiter.ts)のため、あえて逐次待つ
-        const { path } = await requestVoiceover(caption, narrationVoice);
-        upsertNarrationClip(segment.key, segmentStartSeconds(index), caption, path, narrationVoice, {
-          keepStart: isRevoice,
-        });
-        if (!isRevoice) sfxCount += 1;
-      } catch (error) {
-        // ここまでに生成できた分はタイムラインに残るため、上限に達した場合でも
-        // 翌日に「全場面に一括生成」を押し直せば、残りの分だけが生成される。
-        alert(
-          `「${caption.slice(0, 10)}」のナレーション生成に失敗したため、ここで中断しました(${i}/${targets.length}件完了)。\n\n${
-            toFriendlyErrorMessage(error, "少し時間をおいて、もう一度お試しください")
-          }`
-        );
-        break;
-      }
-      setNarrationGenerating({ current: i + 1, total: targets.length });
-    }
-    narrationCancelRef.current = false;
-    setNarrationGenerating(null);
-  };
-
-  const handleSetBgm = async (file: File | null) => {
-    if (!file) return;
-    setBgmUploading(true);
-    try {
-      const { path, fileName } = await uploadAudioFile(file);
-      setBgm({ src: path, label: fileName, volume: 0.4, fadeInSeconds: 0, fadeOutSeconds: 0 });
-      // 追加・変更したBGMを選び、そのまま音量やフェードを決められるようにする
-      selectBgm();
-    } catch (error) {
-      alert(toFriendlyErrorMessage(error, "BGMのアップロードに失敗しました"));
-    } finally {
-      setBgmUploading(false);
-    }
-  };
-
-  /** アップロードなしで、同梱プリセット(著作権フリー)のBGMに変更する。 */
-  const handleSetBgmPreset = (preset: AudioPreset) => {
-    setBgm({ src: preset.src, label: preset.label, volume: 0.4, fadeInSeconds: 0, fadeOutSeconds: 0 });
-    selectBgm();
-  };
 
   const handleCopyCaptions = async () => {
     const text = form.segments
@@ -1656,7 +1493,7 @@ export const ClipEditor: React.FC = () => {
    */
   // 効果音・BGMは動画全体の時刻で置く音なので、スマホでもタイムラインと設定を同時に見られるよう、
   // 設定をシートにせずタイムラインの下に常に出す(「AIに頼む」を開いた時だけは、これまでどおりシート)。
-  const settingsInline = (activeTab === "se" || activeTab === "bgm") && !sheetOpen;
+  const settingsInline = activeTab === "se" && !sheetOpen;
   const handleSelectTab = (tab: EditorTab) => {
     setActiveTab(tab);
     // 場面ごとに設定するタブで何も選んでいなければ(効果音を選んだ後など)、再生位置の場面を選ぶ
@@ -1695,12 +1532,6 @@ export const ClipEditor: React.FC = () => {
   };
   /** 動画の先頭からの秒数の位置を、プレビューに映す。 */
   const previewAtSeconds = (seconds: number) => playerRef.current?.seekTo(Math.max(0, Math.round(seconds * VIDEO_FPS)));
-  /** 場面内の秒数の位置を、プレビューに映す(画面に出す文字等の表示時間を動かした時)。 */
-  const previewInClip = (segmentKey: string, offsetSeconds: number) => {
-    const range = segmentFrameRanges.find((r) => r.key === segmentKey);
-    if (!range) return;
-    playerRef.current?.seekTo(Math.min(range.endFrame - 1, range.startFrame + Math.round(offsetSeconds * VIDEO_FPS)));
-  };
   /** 設定パネルの「‹ 場面N ›」。その場面を選び、動画も場面の頭へ移す。 */
   const goToClip = (index: number) => {
     const target = form.segments[Math.max(0, Math.min(form.segments.length - 1, index))];
@@ -1734,7 +1565,7 @@ export const ClipEditor: React.FC = () => {
   // 演出タブの「動画全体」は場面に関係ない設定なので、選択中の場面名は出さない。
   // 効果音・BGMタブも、パネルの中に選んだ音の名前が出るため、見出しの横の補足(「選んだ音」「BGM」)は出さない。
   const settingsTargetLabel =
-    (activeTab === "effects" && effectsScope === "global") || activeTab === "se" || activeTab === "bgm"
+    activeTab === "se"
       ? undefined
       : selectionLabel;
 
@@ -1780,32 +1611,6 @@ export const ClipEditor: React.FC = () => {
     { key: "settings", label: "設定", icon: <SettingsIcon />, onClick: openSettings, className: "tool-only-sheet" },
   ];
 
-  // AIナレーションは、一括生成(「全場面の字幕」欄)と場面ごとの欄(字幕の見た目の次)に分けて置く。
-  // どちらも同じ声の設定・生成中の状態を使うので、同じ値を渡す。
-  const narrationProps = {
-    segments: form.segments,
-    selectedSegmentKey,
-    audioSelection,
-    narrationClips: narrationOnlyClips,
-    totalSfxCount: sfxClips.length,
-    maxSfxClips: MAX_SFX_CLIPS,
-    onUpdateSfx: updateSfxClip,
-    onRemoveSfx: removeSfxClip,
-    voiceOptions: VOICE_OPTIONS,
-    narrationVoice,
-    onChangeNarrationVoice: setNarrationVoice,
-    muteOriginalUnderNarration,
-    onChangeMuteOriginalUnderNarration: setMuteOriginalUnderNarration,
-    onChangeSegmentVolume: (key: string, volume: number) => updateSegment(key, { volume }),
-    narrationGenerating,
-    onGenerateNarrationForSegment: (key: string) => void handleGenerateNarrationForSegment(key),
-    onGenerateNarrationForAll: () => void handleGenerateNarrationForAll(),
-    onCancelNarrationGeneration: () => {
-      narrationCancelRef.current = true;
-    },
-  };
-  const narrationPanel = <NarrationInspectorPanel {...narrationProps} />;
-  const narrationBulkAction = <NarrationBulkGenerate {...narrationProps} />;
 
   // 字幕の見た目の詳しい設定(配色・見た目・フォント・位置・文字サイズ)。選んでいる場面(無ければ全体)に使う。
   // 字幕タブの「字幕の見た目」欄で、文字スタイルの下に畳んで置く。全体のフェードは演出タブの「動画全体」に移した。
@@ -1904,29 +1709,14 @@ export const ClipEditor: React.FC = () => {
           captionsError={transcribeState.status === "error" ? transcribeState.message : null}
           onClearCaptions={handleClearCaptions}
           hasAnyCaption={form.segments.some((segment) => segment.caption.trim().length > 0)}
-          narrationBulkAction={narrationBulkAction}
-          narrationSection={narrationPanel}
           lookSettings={captionLookSettings}
         />
     ) : activeTab === "effects" ? (
       <EffectsInspectorPanel
-        scope={effectsScope}
-        onChangeScope={setEffectsScope}
         segments={form.segments}
         selectedSegmentKey={selectedSegmentKey}
         selectedCount={selectedKeys.size}
-        hook={project?.hook ?? null}
-        cta={project?.cta ?? null}
-        globalOverlays={project?.globalOverlays ?? null}
-        globalImages={project?.globalImages ?? null}
-        videoAdjust={project?.videoAdjust}
-        fadeInOut={fadeInOut}
-        onChangeFadeInOut={setFadeInOut}
-        totalSeconds={stats.totalSeconds}
         onUpdateSegmentEffects={updateSegmentEffects}
-        onUpdateProjectEffects={updateProjectEffects}
-        onPreviewInClip={previewInClip}
-        onPreviewInProgram={previewAtSeconds}
         cameraRuleId={project?.cameraRuleId}
         onApplyCameraRule={applyCameraRuleToAll}
       />
@@ -1961,24 +1751,13 @@ export const ClipEditor: React.FC = () => {
         onAddSfxFile={(file) => void handleAddSfx(file)}
         onAddSfxPreset={handleAddSfxPreset}
       />
-    ) : activeTab === "bgm" ? (
-      <BgmInspectorPanel
-        audioSelection={audioSelection}
-        bgm={bgm}
-        bgmUploading={bgmUploading}
-        bgmPresets={BGM_PRESETS}
-        onSetBgmField={(patch) => setBgm((prev) => (prev ? { ...prev, ...patch } : prev))}
-        onRemoveBgm={() => setBgm(null)}
-        onSetBgmFile={(file) => void handleSetBgm(file)}
-        onSetBgmPreset={handleSetBgmPreset}
-      />
     ) : null;
 
   // カット・字幕・演出(場面ごと)では、設定パネルを閉じずに前後の場面へ移れるようにする。
   // 効果音・BGMは動画全体の時刻で置く音で、場面ごとの設定ではないため切り替えは出さない。
   const showClipNav =
     settingsView === "tab" &&
-    (activeTab === "cut" || activeTab === "caption" || (activeTab === "effects" && effectsScope === "clip"));
+    (activeTab === "cut" || activeTab === "caption" || activeTab === "effects");
   const clipNav: ClipNav | undefined = showClipNav
     ? {
         label:
@@ -2214,8 +1993,8 @@ export const ClipEditor: React.FC = () => {
           onSelectBgm={selectBgm}
           onScrub={(seconds) => playerRef.current?.seekTo(Math.round(seconds * VIDEO_FPS))}
           // 2026-12-22 Premiere Pro 風: トラックはタブで隠さず、全部いつも出す(V2 オブジェクト・V1 映像・C1 字幕・A2 効果音・A3 BGM)
-          tracks={{ video: true, sfx: true, bgm: true }}
-          sfxTrackLabel="効果音・AI音声"
+          tracks={{ video: true, sfx: true, bgm: false }}
+          sfxTrackLabel="効果音"
           aboveVideo={(pixelsPerSecond) => (
             <ObjectTrack
               items={objectItems}
