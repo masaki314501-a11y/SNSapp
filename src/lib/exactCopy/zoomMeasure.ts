@@ -1,4 +1,5 @@
 import { REFERENCE_STORE_DIR } from "@/lib/referenceStore";
+import { noteFfCall } from "./templateTiming";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -30,7 +31,15 @@ const OTHER_SCENE_ERROR = 40;
 const MEASURE_VERSION = 2;
 const CACHE_DIR = path.join(REFERENCE_STORE_DIR, "sns-reference-zooms");
 
-const callFf = (args: string[]) =>
+const callFf = async (args: string[]) => {
+  const started = Date.now();
+  try {
+    return await callFfNow(args);
+  } finally {
+    noteFfCall("ffmpeg", Date.now() - started);
+  }
+};
+const callFfNow = (args: string[]) =>
   RenderInternals.callFf({
     bin: "ffmpeg",
     args,

@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { noteGeminiCall } from "@/lib/exactCopy/templateTiming";
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { Models } from "@google/genai";
@@ -33,6 +34,7 @@ if (!proto.__usageLogged) {
     const started = Date.now();
     const tag = tags.getStore();
     const response = await original.call(this, params);
+    noteGeminiCall(Math.round((Date.now() - started) / 100) / 10, String(params.model ?? ""), hintOf(params.contents));
     const usage = response?.usageMetadata ?? {};
     await mkdir(REFERENCE_STORE_DIR, { recursive: true }).catch(() => undefined);
     await appendFile(

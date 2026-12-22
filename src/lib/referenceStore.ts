@@ -9,7 +9,9 @@ import { r2Store } from "./r2";
  * (gitには入れない)。本番(Render)はディスクに残せないので、今まで通り一時フォルダー。テストの時も一時フォルダー。
  */
 export const REFERENCE_STORE_DIR =
-  process.env.NODE_ENV === "production" || process.env.VITEST === "true" ? os.tmpdir() : path.join(process.cwd(), "data", "reference-templates");
+  // 2026-12-22 型づくりの時間を測る時だけ、別の置き場にする(保存した型・テストの結果と混ぜない。scripts/measure-template-timing.ts)
+  process.env.SNS_REFERENCE_STORE_DIR?.trim() ||
+  (process.env.NODE_ENV === "production" || process.env.VITEST === "true" ? os.tmpdir() : path.join(process.cwd(), "data", "reference-templates"));
 
 /**
  * リポジトリに入れて本番へ持っていく型の置き場(2026-12-16 本番の一時フォルダーは再起動で消えるので)。

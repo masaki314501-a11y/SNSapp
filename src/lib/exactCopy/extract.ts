@@ -3,6 +3,7 @@
  * 古い作り方(src/lib/editSteps/templateExtract.ts。2026-12-15に削除)の写しから始め、直しはこちらに入れてきた。
  */
 import { REFERENCE_STORE_DIR, readStoredText, writeStoredText } from "@/lib/referenceStore";
+import { noteFfCall, timed } from "./templateTiming";
 import { Type, type Part, type Schema } from "@google/genai";
 import { RenderInternals } from "@remotion/renderer";
 import { readFile } from "node:fs/promises";
@@ -386,7 +387,15 @@ export type ExtractedTemplate = z.infer<typeof RESPONSE_PARSE>;
 
 // ---------- 場面の絵 ----------
 
-const callFf = (bin: "ffmpeg" | "ffprobe", args: string[]) =>
+const callFf = async (bin: "ffmpeg" | "ffprobe", args: string[]) => {
+  const started = Date.now();
+  try {
+    return await callFfNow(bin, args);
+  } finally {
+    noteFfCall(bin, Date.now() - started);
+  }
+};
+const callFfNow = (bin: "ffmpeg" | "ffprobe", args: string[]) =>
   RenderInternals.callFf({
     bin,
     args,
@@ -4593,11 +4602,11 @@ const cachePath = (key: string) => path.join(CACHE_DIR, `${key.replace(/[^0-9a-z
  */
 const addReferenceSounds = async (template: ReferenceTemplate, raw: ExtractedTemplate, file: StyleReferenceFile, id: string): Promise<ReferenceTemplate> => {
   if (file.kind !== "video") return template;
-  const cut = await cutReferenceSounds(file.absolutePath, id);
+  const cut = await timed("音を分ける(demucs)", () => cutReferenceSounds(file.absolutePath, id));
   if (!cut) return template;
   const top = Math.max(0, raw.caption.topPercent - 6);
-  const changes = await captionChangeTimes(file.absolutePath, top, raw.caption.topPercent + 16);
-  const screen = await screenChangeSeries(file.absolutePath);
+  const changes = await timed("字幕が変わった秒を測る", () => captionChangeTimes(file.absolutePath, top, raw.caption.topPercent + 16));
+  const screen = await timed("画面が変わった秒を測る", () => screenChangeSeries(file.absolutePath));
   const matchedRaw = matchReferenceSounds({
     sounds: cut.sounds,
     captionChanges: changes,
@@ -4727,7 +4736,7 @@ export const extractReferenceTemplate = (
       return saved;
     }
     // 2026-12-22 MASAKIさん「型を作る時も、まず音声の内容を一回把握してから作り始める」: 測る前に手本の音声を一回だけ聞く(回ごとには聞かない)
-    const speech = file.kind === "video" ? await graspSpeech({ absolutePath: file.absolutePath, mimeType: file.mimeType }) : null;
+    const speech = file.kind === "video" ? await timed("手本の音声を把握", () => graspSpeech({ absolutePath: file.absolutePath, mimeType: file.mimeType })) : null;
     if (speech) console.info(`[exactCopy] 手本の音声: ${speech.format}・${speech.order}・項目${speech.items.length}個(${speech.items.map((item) => item.name).join("・")})`);
     // 2026-12-17 鈴木さんの提案(MASAKIさん承知): 型を作る流れを2回まわして比べる。同じ所はそのまま、違った所は3回目を測り、
     // 数字は真ん中の値・言葉は多数決にする。違った所(ブレ)は型の measureWobble に残す
@@ -4739,13 +4748,15 @@ export const extractReferenceTemplate = (
       // 2026-12-04 実験: ①を外す時は、場面の絵を渡さない(experimentSwitch.ts)
       const stillTimes = withoutStills() ? [] : file.kind === "video" ? stillTimesOf(duration) : [];
       const stills: Part[] = [];
-      for (const seconds of stillTimes) {
-        const png = await stillAt(file, seconds).catch(() => null);
-        if (!png) continue;
-        stills.push({ text: `【${seconds.toFixed(1)}秒の場面】` }, { inlineData: { mimeType: "image/png", data: png.toString("base64") } });
-      }
-      const media = await referenceMedia(geminiClient(), [file]);
-      const ask = () => askJson({
+      await timed("場面の絵を取り出す", async () => {
+        for (const seconds of stillTimes) {
+          const png = await stillAt(file, seconds).catch(() => null);
+          if (!png) continue;
+          stills.push({ text: `【${seconds.toFixed(1)}秒の場面】` }, { inlineData: { mimeType: "image/png", data: png.toString("base64") } });
+        }
+      });
+      const media = await timed("手本の動画をGeminiに渡す", () => referenceMedia(geminiClient(), [file]));
+      const ask = () => timed("AIに型を聞く(1回)", () => askJson({
         model: STEP_MODEL,
         label: "見た目の手本の型",
         timeoutMs: EXTRACT_TIMEOUT_MS,
@@ -4760,29 +4771,29 @@ export const extractReferenceTemplate = (
         ],
         schema: RESPONSE_SCHEMA,
         parse: RESPONSE_PARSE,
-      });
+      }));
       // 2026-12-13: 動画の手本は3回聞いて、ほかの答えと一番そろっている答えを使う(1回だと、看護師の手本でタイトルを1行と答えたり4行と答えたりした)。
       // 型は手本ごとに1度作ると保存して使い回すので、聞く回数が増えるのは最初の1度だけ
-      const settledAnswers = await Promise.allSettled(Array.from({ length: file.kind === "video" ? TEMPLATE_VOTES : 1 }, ask));
+      const settledAnswers = await timed("AIに型を聞く(同時)", () => Promise.allSettled(Array.from({ length: file.kind === "video" ? TEMPLATE_VOTES : 1 }, ask)));
       const answers = settledAnswers.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
       if (answers.length === 0) throw (settledAnswers[0] as PromiseRejectedResult).reason;
       const raw = structuredClone(answers[mostAgreedIndex(answers)]);
       if (answers.length > 1)
         console.info(`[exactCopy] 型を${answers.length}回聞いた: ${answers.map((a, i) => `${i + 1}回目 ${a.kind}・タイトル${a.title.lines.length}行・字幕の上端${a.caption.topPercent}%${a.compare ? `・カード縦${a.compare.yPercent - a.compare.heightPercent / 2}〜${a.compare.yPercent + a.compare.heightPercent / 2}%` : ""}`).join(" / ")} → ${mostAgreedIndex(answers) + 1}回目を使う`);
       const debugRaw = JSON.stringify({ ...raw, frames: undefined });
-      const withIntro = await checkIntro(raw, file, duration).catch(() => raw);
-      const withCta = await checkCta(withIntro, file, duration).catch(() => withIntro);
+      const withIntro = await timed("冒頭のタイトルを確かめる", () => checkIntro(raw, file, duration)).catch(() => raw);
+      const withCta = await timed("締めの一言を確かめる", () => checkCta(withIntro, file, duration)).catch(() => withIntro);
       // AIが冒頭の大きなタイトルを見落とした時は、画素から探して入れる(色と書体を確かめる場面の秒も、これで正しくなる)
       if (!withCta.title.intro && !withCta.title.vertical) {
-        const stable = await measureStableTitle(withCta, file, 7).catch(() => null);
+        const stable = await timed("冒頭のタイトルを画素から探す", () => measureStableTitle(withCta, file, 7)).catch(() => null);
         if (stable?.intro) {
           withCta.title.intro = stable.intro;
           console.info(`[exactCopy] 冒頭の大きなタイトル: AIの答えは無し → 画面から 0〜${stable.intro.seconds}秒・中心(${stable.intro.xPercent},${stable.intro.yPercent})・字の高さ${stable.intro.charHeightPercent}%`);
         }
       }
-      const surveyed = await surveyCaptions(withCta, file, duration).catch(() => withCta);
+      const surveyed = await timed("字幕を1秒ごとに測る", () => surveyCaptions(withCta, file, duration)).catch(() => withCta);
       if (process.env.EXACT_COPY_DEBUG) console.info(`[exactCopy] AIの答え: ${debugRaw}`);
-      const snapped = await refineLooks(surveyed, file);
+      const snapped = await timed("色と書体を測る(refineLooks)", () => refineLooks(surveyed, file));
       const titleLines = snapped.title.lines;
       const matchOf = (i: number) => titleFontScores.get(`${file.absolutePath}:title${i + 1}`);
       const scoreOf = (i: number) => matchOf(i)?.score ?? 0;
@@ -4815,8 +4826,8 @@ export const extractReferenceTemplate = (
         if (counts[0].font !== snapped.caption.look.fontFamily) console.info(`[exactCopy] 字幕の書体: ${snapped.caption.look.fontFamily} → ${counts[0].font}(${counts.map((c) => `${c.font} ${c.n}票`).join("・")})`);
         snapped.caption.look = { ...snapped.caption.look, fontFamily: counts[0].font };
       }
-      await measureVerticalTitle(snapped, surveyed, file, duration).catch((error: unknown) => console.warn("[exactCopy] 縦書きのタイトルを測れませんでした", error));
-      await measureCaptionPlate(snapped, file).catch((error: unknown) => console.warn("[exactCopy] 字幕の板を測れませんでした", error));
+      await timed("縦書きのタイトルを測る", () => measureVerticalTitle(snapped, surveyed, file, duration)).catch((error: unknown) => console.warn("[exactCopy] 縦書きのタイトルを測れませんでした", error));
+      await timed("字幕の板を測る", () => measureCaptionPlate(snapped, file)).catch((error: unknown) => console.warn("[exactCopy] 字幕の板を測れませんでした", error));
       const measured = toReferenceTemplate(snapped, { name: "見た目の手本", referenceIds: [id] });
       return { template: measured, snapped, note: raw.note };
     };
@@ -4824,7 +4835,7 @@ export const extractReferenceTemplate = (
     const runs: (Awaited<ReturnType<typeof measureOnce>> & { seconds: number })[] = [];
     const runOnce = async () => {
       const at = Date.now();
-      const result = await measureOnce();
+      const result = await timed(`測る${runs.length + 1}回目`, measureOnce);
       runs.push({ ...result, seconds: Math.round((Date.now() - at) / 1000) });
     };
     await runOnce();
@@ -4838,7 +4849,7 @@ export const extractReferenceTemplate = (
     const merged: ReferenceTemplate =
       runs.length >= 2 ? { ...settled.template, measureWobble: { runs: runs.length, seconds: runs.map((run) => run.seconds), items: settled.wobble } } : runs[0].template;
     // 手本の効果音は、突き合わせた後に1回だけ切り出す(回ごとに切り出すと、同じ名前のファイルを後の回が上書きする)
-    const template = await addReferenceSounds(merged, runs[0].snapped, file, id).catch((error: unknown) => {
+    const template = await timed("手本の効果音を切り出す", () => addReferenceSounds(merged, runs[0].snapped, file, id)).catch((error: unknown) => {
       console.warn("[exactCopy] 手本の効果音を型に入れられませんでした", error);
       return merged;
     });

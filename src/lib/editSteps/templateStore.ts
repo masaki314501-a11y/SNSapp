@@ -8,6 +8,7 @@ import { openTemplateIssues } from "@/lib/exactCopy/templateIssues";
 import { readEditedTemplate } from "@/lib/exactCopy/editedTemplate";
 import { noTemplate } from "@/lib/exactCopy/experimentSwitch";
 import { finishTemplateProgress, setTemplateStage, startTemplateProgress } from "./templateProgress";
+import { timed, traceTemplateTiming } from "@/lib/exactCopy/templateTiming";
 
 export { referenceIdOf };
 
@@ -33,12 +34,14 @@ const findReferenceTemplateNow = async (
   const id = referenceIdOf(referencePath);
   // 2026-12-21 MASAKIさんの決め「作った型を土台に、どんどん改良していく」(grownTemplate.ts):
   // 今の型(育てた型)があれば、作り方の版が変わってもそれを土台にする。測り直す時(REFERENCE_REMEASURE=1)は、違いの残る項目だけ入れ替えて試す
-  const fingerprint = await referenceFingerprint(file);
-  let grown: GrownEntry | null = await readGrownTemplate(id, fingerprint);
+  const fingerprint = await timed("保存した型を確かめる", () => referenceFingerprint(file));
+  // 2026-12-22 内藤さん「全部の型作り直して」(一から測り直す): REFERENCE_FROM_SCRATCH=1 なら今の型を土台にしない。
+  // 新しく測った型を、再現テストの後に今の型にする(前の型は履歴に残る)。保存した測りの型も読まないよう REFERENCE_REMEASURE=1 と一緒に使う
+  let grown: GrownEntry | null = process.env.REFERENCE_FROM_SCRATCH === "1" ? null : await timed("保存した型を確かめる", () => readGrownTemplate(id, fingerprint));
   let base: ReferenceTemplate | null = grown?.template ?? null;
   if (!grown || process.env.REFERENCE_REMEASURE === "1") {
     setTemplateStage(id, "measure");
-    const measured = await extractReferenceTemplate(references, referencePaths, options);
+    const measured = await timed("測る", () => extractReferenceTemplate(references, referencePaths, options));
     if (!measured) return null;
     if (!grown) base = measured;
     else {
@@ -46,7 +49,7 @@ const findReferenceTemplateNow = async (
       if (keys.length > 0) {
         const merged = mergeMeasured(grown.template, measured, keys);
         setTemplateStage(id, "test", "測り直した所を入れ替えて試しています");
-        const tried = await testReproduction(merged, file, referencePath);
+        const tried = await timed("再現テスト(測り直した所を入れ替えた型)", () => testReproduction(merged, file, referencePath));
         const left = tried.result ? remainingDifferences(tried.result) : null;
         if (tried.result && left && left.length < (grown.differences?.length ?? Infinity)) {
           await adoptResult(id, tried.result.template, tried.result, tried.accepted);
@@ -59,7 +62,7 @@ const findReferenceTemplateNow = async (
   if (!base) return null;
   // 2026-12-14 ピースさん・MASAKIさん: 型を作った後、本番の生成に入る前に、必ず手本の再現テストを通す(合わなければ ReproMismatchError で止まる)
   setTemplateStage(id, "test");
-  let outcome = await testReproduction(base, file, referencePath);
+  let outcome = await timed("再現テスト", () => testReproduction(base, file, referencePath));
   if (outcome.result) {
     // 再現テストは、型の違いの所だけを直す。直した型は、残った違いが増えていなければ次の土台にする(前の型は履歴に残る)
     const left = remainingDifferences(outcome.result);
@@ -69,7 +72,7 @@ const findReferenceTemplateNow = async (
       await adoptResult(id, fixed, outcome.result, outcome.accepted);
       grown = await saveGrownTemplate(id, { template: fixed, fingerprint, differences: left, source: grown ? "再現テストで違いの所を直した" : "最初に測った型(再現テストで違いの所を直した後)" });
       setTemplateStage(id, "retest");
-      outcome = await testReproduction(grown.template, file, referencePath);
+      outcome = await timed("再現テスト(直した型をもう一度)", () => testReproduction(grown!.template, file, referencePath));
     }
   }
   const passed = gateOf(outcome, base, referencePath);
@@ -105,7 +108,7 @@ export const findReferenceTemplate = async (
     if (id) startTemplateProgress(id);
     let ok = false;
     try {
-      const template = await findReferenceTemplateNow(references, referencePaths, options);
+      const template = await traceTemplateTiming(id || "手本なし", () => findReferenceTemplateNow(references, referencePaths, options));
       ok = template !== null;
       return template;
     } finally {

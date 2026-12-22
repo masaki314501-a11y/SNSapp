@@ -7,6 +7,7 @@
  * 切り出した音は public/audio/exact-sfx/<手本のID>/ に置く(書き出しは /api/media から読む)。
  */
 import { execFile } from "node:child_process";
+import { noteFfCall } from "./templateTiming";
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -20,7 +21,15 @@ const SCRIPT = path.join(process.cwd(), "scripts", "reference_sounds.py");
 const OUT_ROOT = path.join(process.cwd(), "public", "audio", "exact-sfx");
 const SEPARATE_TIMEOUT_MS = 15 * 60 * 1000;
 
-const callFf = (args: string[]) =>
+const callFf = async (args: string[]) => {
+  const started = Date.now();
+  try {
+    return await callFfNow(args);
+  } finally {
+    noteFfCall("ffmpeg", Date.now() - started);
+  }
+};
+const callFfNow = (args: string[]) =>
   RenderInternals.callFf({
     bin: "ffmpeg",
     args,

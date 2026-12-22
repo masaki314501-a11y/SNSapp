@@ -1,4 +1,5 @@
 import { createReadStream } from "node:fs";
+import { noteDraw, timed } from "./templateTiming";
 import { mkdir, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { createHash } from "node:crypto";
@@ -213,6 +214,7 @@ const drawStill = async (props: StandardVideoProps, seconds: number): Promise<Ra
   } finally {
     reproTimings.draw++;
     reproTimings.drawMs += Date.now() - started;
+    noteDraw(Date.now() - started);
   }
 };
 const drawStillOnce = async (props: StandardVideoProps, seconds: number): Promise<Raster> => {
@@ -2015,7 +2017,7 @@ const differencesOf = (findings: Finding[]) => findings.filter((f) => f.result =
 /** 型を作ったばかりの時に、手本を作り直して確かめる。違えば型を直して、合うか上限まで繰り返す。 */
 export const runReproductionTest = (params: { template: ReferenceTemplate; file: StyleReferenceFile; referencePath: string }): Promise<ReproResult> =>
   // このテストで頼んだ分だけを数えられるように、使用量の記録に印を付ける(同時に走る型作り・ほかの工程の分を混ぜない)
-  withUsageTag(`再現テスト_${referenceIdOf(params.referencePath)}`, () => runTests(params));
+  withUsageTag(`再現テスト_${referenceIdOf(params.referencePath)}`, () => timed("再現テストを走らせる", () => runTests(params)));
 
 const runTests = async (params: { template: ReferenceTemplate; file: StyleReferenceFile; referencePath: string }): Promise<ReproResult> => {
   const { file, referencePath } = params;
@@ -2046,7 +2048,7 @@ const runTests = async (params: { template: ReferenceTemplate; file: StyleRefere
   const times = [...testTimes(duration), ...(closingTime !== null ? [closingTime] : [])];
   const textsFile = path.join(TESTS_DIR, `${referenceId}_文言_v${TEXTS_VERSION}.json`);
   const savedTexts = await readStoredText(textsFile).then((text) => text ?? Promise.reject(new Error("無し"))).then((text) => textsParse.parse({ items: JSON.parse(text) }).items).catch(() => null);
-  let texts = savedTexts ?? (await readTexts(file, times));
+  let texts = savedTexts ?? (await timed("手本の文言を読む(Gemini)", () => readTexts(file, times)));
   // 前に読んだ文言に最後の場面が無ければ、その1枚だけ読み足す
   if (savedTexts && closingTime !== null && !savedTexts.some((item) => Math.abs(item.seconds - closingTime) < 0.05))
     texts = [...savedTexts, ...(await readTexts(file, [closingTime]))];
@@ -2141,9 +2143,9 @@ const runTests = async (params: { template: ReferenceTemplate; file: StyleRefere
   try {
     for (let test = 1; test <= MAX_TESTS; test++) {
       setTemplateDetail(referenceId, `${test}回目(最大${MAX_TESTS}回。違いが無くなればそこで終わり)`);
-      const result = await testOnce({ template, material, texts, frames, src: server.url, fontsTried, fontCeiling, fontSwaps });
+      const result = await timed(`${test}回目 > 描いて比べる`, () => testOnce({ template, material, texts, frames, src: server.url, fontsTried, fontCeiling, fontSwaps }));
       const sheet = path.join(folder, `${test}回目_左が手本・中が再現・右が描いた物だけ.png`);
-      await writeSheet(sheet, result.pairs, frames).catch((error: unknown) => console.warn("[再現テスト] 見比べる絵を残せませんでした", error));
+      await timed(`${test}回目 > 見比べる絵を書く`, () => writeSheet(sheet, result.pairs, frames)).catch((error: unknown) => console.warn("[再現テスト] 見比べる絵を残せませんでした", error));
       const different = differencesOf(result.findings);
       rounds.push({ test, findings: result.findings, fixes: [], sheet });
       console.info(`[再現テスト] 内訳: 描いた絵${reproTimings.draw}枚・${Math.round(reproTimings.drawMs / 1000)}秒、手本のコマ${reproTimings.frame}枚・${Math.round(reproTimings.frameMs / 1000)}秒`);
