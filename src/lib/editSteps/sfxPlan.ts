@@ -162,6 +162,29 @@ export const SE_SOUNDS: (SeSound & { category: SeCategory })[] = SE_CATEGORIES.f
 const soundNo = (id: string) => SE_SOUNDS.findIndex((sound) => sound.id === id) + 1;
 const categoryOfNo = (no: number) => SE_SOUNDS[no - 1]?.category;
 
+/**
+ * 動画で鳴らしてよい音か(2026-12-22 MASAKIさんの決め): MASAKIさんが分類した11分類の音(Downloads/動画生成/SE。SE_CATEGORIES の48個)だけ。
+ * チームの音(team-sfx。完成動画から切り出した音のコピー)・プリセットの音(presets/sfx)・手本から切り出した音(exact-sfx)は鳴らさない(ファイルは残す)。
+ */
+const SE_IDS = new Set(SE_SOUNDS.map((sound) => sound.id));
+export const isSeSound = (id: string) => SE_IDS.has(id);
+
+/**
+ * 工程7の最後の確かめ: 11分類に無い音が付いたクリップは、前に選んだ11分類の音(before)に戻す。それも無ければ鳴らさない。
+ * 戻した数も返す(記録用)。
+ */
+export const onlySeSounds = <S extends { emphasisSfxPresetId?: string }>(segments: S[], before: S[]): { segments: S[]; replaced: number } => {
+  let replaced = 0;
+  const result = segments.map((segment, i) => {
+    const id = segment.emphasisSfxPresetId;
+    if (!id || isSeSound(id)) return segment;
+    replaced++;
+    const previous = before[i]?.emphasisSfxPresetId;
+    return { ...segment, emphasisSfxPresetId: previous && isSeSound(previous) ? previous : undefined };
+  });
+  return { segments: result, replaced };
+};
+
 /** 強調の字幕に使える音か(分類の「強調」の音)。 */
 export const isEmphasisSe = (id: string) => SE_SOUNDS.some((sound) => sound.id === id && sound.category.use === "emphasis");
 

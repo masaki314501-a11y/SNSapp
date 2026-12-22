@@ -175,16 +175,17 @@ describe("手本の効果音との合わせ方(手本が全て)", () => {
         { ...seg("c", 1), emphasisSfxPresetId: positive, captionEmphasis: { textColor: "#00FF00" } },
       ],
     } as never;
-    const result = templateSounds(state, template, { isEmphasisSound: isEmphasisSe, stepSound: S.object, endingSound: S.closing, keepUnmatched: true });
+    const result = templateSounds(state, template, { isEmphasisSound: isEmphasisSe, stepSound: S.object, endingSound: S.closing, keepUnmatched: true, isAllowedSound: () => true });
     expect(result.map((segment) => segment.emphasisSfxPresetId)).toEqual(["exact:手本の見出し", "exact:手本の強調", positive]);
   });
 });
 
-describe("SEはツール内の物だけ(2026-12-22 MASAKIさん)", () => {
-  it("手本から切り出した音(exact-sfx)は、見出し・締め・強調のどれにも使わず、分類から選んだ音のまま", async () => {
-    const { templateSounds, isToolSound } = await import("./template");
+describe("効果音は11分類の音だけ(2026-12-22 MASAKIさんの決め)", () => {
+  const cut = (file: string) => `exact:audio/exact-sfx/3472d28fb33d1e404b73e05ea03c53b4/${file}`;
+  it("手本から切り出した音は、見出し・締め・強調のどれにも使わず、分類から選んだ音のまま", async () => {
+    const { templateSounds } = await import("./template");
+    const { isSeSound } = await import("./sfxPlan");
     const positive = SE_SOUNDS[no("ポジティブ", "キラッ1") - 1].id;
-    const cut = (file: string) => `exact:audio/exact-sfx/3472d28fb33d1e404b73e05ea03c53b4/${file}`;
     const template = { emphasisStyles: [{ textColor: "#FF0000", sound: cut("s1.wav") }], structureSound: cut("s2.wav"), closingSound: cut("s3.wav") } as never;
     const state = {
       segments: [
@@ -193,9 +194,23 @@ describe("SEはツール内の物だけ(2026-12-22 MASAKIさん)", () => {
         { ...seg("c", 1), emphasisSfxPresetId: S.closing },
       ],
     } as never;
-    const result = templateSounds(state, template, { isEmphasisSound: isEmphasisSe, stepSound: S.object, endingSound: S.closing, keepUnmatched: true });
+    const result = templateSounds(state, template, { isEmphasisSound: isEmphasisSe, stepSound: S.object, endingSound: S.closing, keepUnmatched: true, isAllowedSound: isSeSound });
     expect(result.map((segment) => segment.emphasisSfxPresetId)).toEqual([S.object, positive, S.closing]);
-    expect(isToolSound(cut("s1.wav"))).toBe(false);
-    expect(SE_SOUNDS.every((sound) => isToolSound(sound.id))).toBe(true);
+  });
+  it("11分類の48個だけが鳴らしてよい音。チームの音・プリセット・手本から切り出した音・分類に入っていない2個は鳴らさない", async () => {
+    const { isSeSound } = await import("./sfxPlan");
+    expect(SE_SOUNDS.length).toBe(48);
+    expect(new Set(SE_SOUNDS.map((sound) => sound.category.key)).size).toBe(11);
+    expect(SE_SOUNDS.every((sound) => isSeSound(sound.id))).toBe(true);
+    for (const id of [cut("s1.wav"), "exact:audio/team-sfx/em-bon.wav", "pop", "exact:audio/presets/sfx/pop.mp3", "exact:audio/naito-sfx/n38.mp3", "exact:audio/naito-sfx/n45.mp3"])
+      expect(isSeSound(id)).toBe(false);
+  });
+  it("最後の確かめ: 11分類に無い音は、前に選んだ11分類の音に戻し、それも無ければ鳴らさない", async () => {
+    const { onlySeSounds } = await import("./sfxPlan");
+    const before = [{ emphasisSfxPresetId: S.object }, { emphasisSfxPresetId: undefined }, { emphasisSfxPresetId: S.closing }];
+    const after = [{ emphasisSfxPresetId: "exact:audio/team-sfx/em-bon.wav" }, { emphasisSfxPresetId: "pop" }, { emphasisSfxPresetId: S.closing }];
+    const { segments, replaced } = onlySeSounds(after, before);
+    expect(segments.map((segment) => segment.emphasisSfxPresetId)).toEqual([S.object, undefined, S.closing]);
+    expect(replaced).toBe(2);
   });
 });

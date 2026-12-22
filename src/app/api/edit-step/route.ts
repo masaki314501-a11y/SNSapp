@@ -49,7 +49,7 @@ import { keepCaptionsClear } from "@/lib/editSteps/captionClear";
 import { buildTemplateObjects, isColorless, plainCaptionLook, plainTitle, effectiveKind, imageLabelsOf, pileCardName, pilesPictures, placeTemplateFills, templateCaption, templateSounds, TOPIC_FRAME, type ReferenceTemplate } from "@/lib/editSteps/template";
 import { findReferenceTemplate } from "@/lib/editSteps/templateStore";
 import { gridStillsOf } from "@/lib/exactCopy/extract";
-import { collectSfxEvents, pickEmphasisSfx, placeSfx } from "@/lib/editSteps/sfxPlan";
+import { collectSfxEvents, isSeSound, onlySeSounds, pickEmphasisSfx, placeSfx } from "@/lib/editSteps/sfxPlan";
 import { figureArea, figureImageColors, figureViewBoxHeight, placeFigure, type FigureDraft, type FigureLayer } from "@/lib/editSteps/figure";
 import { faceOnScreen } from "@/lib/editSteps/screenBoxes";
 import {
@@ -948,15 +948,18 @@ export async function POST(request: Request) {
           const placed = placeSfx(zoomed, events, picks, structure);
           // 型に手本の効果音があれば、手本と同じ音にする(手本が全て。締めと見出しの音も手本の音)。
           // 強調の字幕は、手本の音が見た目と結び付いた時だけ手本の音にし、結び付かない時は分類から選んだ音のまま(2026-12-15)
-          const sounded = template
+          const templated = template
             ? templateSounds({ ...state, segments: placed }, template, {
                 // 2026-12-15 内藤さん: 強調の字幕の音は、ネガティブ/ポジティブの分類で決める(手本の強調の音には替えない)。見出し・締めは手本の音のまま
                 isEmphasisSound: () => false,
                 stepSound: structure.object,
                 endingSound: structure.closing,
                 keepUnmatched: true,
+                isAllowedSound: isSeSound,
               })
             : placed;
+          // 2026-12-22 MASAKIさんの決め: 動画で鳴らすのは11分類の音だけ(ほかの音が付いていたら、選んだ11分類の音に戻す)
+          const sounded = onlySeSounds(templated, placed).segments;
           // 強調の字幕でも、同じ所に見出し・項目などがあればその音が鳴る(強調の音としては数えない)
           const structural = new Set(events.filter((event) => event.kind !== "強調").map((event) => event.segmentIndex));
           const count = (kind: string) =>

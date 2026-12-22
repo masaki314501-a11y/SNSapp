@@ -329,13 +329,6 @@ export type ReferenceTemplate = {
   speech?: SpeechGrasp;
 };
 
-/**
- * ツール内にある効果音か(2026-12-22 MASAKIさん「SEはツール内にあるものだけを使う。外の音源は使わない」)。
- * 手本の動画から切り出した音(public/audio/exact-sfx/<手本>/)は外の音源として使わない。
- * ツール内の音: 内藤さんの分類の音(naito-sfx)・チームの音(team-sfx)・プリセット(presets/sfx。id だけの物も含む)。
- */
-export const isToolSound = (id: string): boolean => !/(^|[:/])audio\/exact-sfx\//.test(id);
-
 const round2 = (value: number) => Math.round(value * 100) / 100;
 const VIDEO_WIDTH = 1080;
 const VIDEO_HEIGHT = 1920;
@@ -1457,13 +1450,18 @@ export const templateSounds = (
     isEmphasisSound: (id: string) => boolean;
     stepSound: string;
     endingSound: string;
+    /**
+     * 動画で鳴らしてよい音か(2026-12-22 MASAKIさんの決め: MASAKIさんが分類した11分類の音だけ。sfxPlan.ts の isSeSound)。
+     * 型の音(手本から切り出した音)がこれに当たらなければ使わない。
+     */
+    isAllowedSound: (id: string) => boolean;
     /** 手本の音が見た目と結び付かなかった強調を、選んだ音のままにする(2026-12-15 内藤さんの効果音の分類。前は手本の強調の音の最初の物にしていた)。 */
     keepUnmatched?: boolean;
   }
 ): StepState["segments"] => {
   const segments = state.segments;
-  // 2026-12-22 MASAKIさん「SEはツール内にあるものだけを使う。外の音源は使わない」: 手本から切り出した音(exact-sfx)は鳴らさない
-  const tool = (id: string | undefined) => (id && isToolSound(id) ? id : undefined);
+  // 2026-12-22 MASAKIさん: 効果音は11分類の音だけ。手本から切り出した音(exact-sfx)・チームの音・プリセットの音は鳴らさない
+  const tool = (id: string | undefined) => (id && sounds.isAllowedSound(id) ? id : undefined);
   const closingSound = tool(template.closingSound);
   const structureSound = tool(template.structureSound);
   const styleSoundOf = (style: TemplateEmphasisStyle | undefined) => tool(style?.sound);
