@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Player, type PlayerRef } from "@remotion/player";
 import { StandardVideo } from "@video/templates/standard/StandardVideo";
@@ -348,7 +349,7 @@ export const TemplateEditor: React.FC<{ referencePath: string }> = ({ referenceP
       const json = await call("PUT", { referencePath, template });
       const savedAt = String(json.savedAt ?? new Date().toISOString());
       setLoaded((current) => current && { ...current, edited: { template, savedAt, baseChanged: false } });
-      setMessage("型として保存しました。この手本で作る次の動画から、この型を使います");
+      setMessage(`型として保存しました(${new Date(savedAt).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })})。「入れる画面に戻る」から「作る」を押すと、この型で作ります`);
     } catch (caught) {
       setMessage(toFriendlyErrorMessage(caught, "保存できませんでした"));
     } finally {
@@ -596,14 +597,18 @@ export const TemplateEditor: React.FC<{ referencePath: string }> = ({ referenceP
           })}
         </div>
 
-        {message ? <p className="text-sm">{message}</p> : null}
-
         {/* 型ごとの悪い所リスト(人が見つけた物。直るまで残す) */}
         <TemplateIssuesPanel referencePath={referencePath} />
       </div>
 
       {/* 一番下: 保存と戻す(押しやすいよう、画面の下に固定) */}
       <div className="fixed inset-x-0 bottom-0 z-10 flex flex-wrap justify-center gap-2 p-3" style={{ background: "var(--background)", borderTop: "1px solid var(--border)" }}>
+        {/* 2026-12-22 内藤さん「型として保存おしたけど」: 保存できたかが見えなかった(文が右の欄の途中に出ていた)ので、ボタンの並びに出す */}
+        {message ? (
+          <p className="w-full text-center text-sm" role="status" style={{ fontWeight: 600 }}>
+            {message}
+          </p>
+        ) : null}
         <button type="button" className="btn-outline px-3 py-2 text-sm" disabled={history.length === 0 || Boolean(busy)} onClick={undo}>
           1つ戻す
         </button>
@@ -626,6 +631,16 @@ export const TemplateEditor: React.FC<{ referencePath: string }> = ({ referenceP
         <button type="button" className="btn-primary px-4 py-2 text-sm" disabled={!dirty || Boolean(busy)} onClick={() => void save()}>
           {busy ?? "型として保存"}
         </button>
+        {/* 2026-12-22 内藤さん「直した後生成に戻れんくない?」: 入れる画面へ戻る(入れた①②は入れる画面が覚えている) */}
+        <Link
+          href="/"
+          className="btn-outline px-3 py-2 text-sm"
+          onClick={(event) => {
+            if (dirty && !window.confirm("まだ保存していない直しがあります。保存せずに戻りますか?")) event.preventDefault();
+          }}
+        >
+          入れる画面に戻る(この型で作る)
+        </Link>
       </div>
     </div>
   );

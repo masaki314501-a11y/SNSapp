@@ -70,6 +70,26 @@ type Picked = {
   error: string | null;
 };
 
+/**
+ * 入れた①②を覚えておく(2026-12-22 内藤さん「直した後生成に戻れんくない?」: 型の画面へ移って戻ると①②が空になり、「作る」へ進めなかった)。
+ * アップロードが済んだ物だけ覚える。戻った時は、サーバーに置いた動画で出し直す。
+ */
+const PICKS_KEY = "sns-app:input-picks:v1";
+type SavedPick = { name: string; mimeType: string; path: string };
+type SavedPicks = { reference: SavedPick | null; source: SavedPick | null; sourceDuration: number | null; style: ExtractedStyle | null };
+const savedOf = (picked: Picked | null): SavedPick | null =>
+  picked?.path && !picked.busy && !picked.error ? { name: picked.name, mimeType: picked.mimeType, path: picked.path } : null;
+const restoredOf = (saved: SavedPick | null | undefined): Picked | null =>
+  saved?.path ? { name: saved.name, mimeType: saved.mimeType, path: saved.path, url: `/api/media/${saved.path}`, busy: null, error: null } : null;
+const loadPicks = (): SavedPicks | null => {
+  try {
+    const text = window.localStorage.getItem(PICKS_KEY);
+    return text ? (JSON.parse(text) as SavedPicks) : null;
+  } catch {
+    return null;
+  }
+};
+
 /** 縦動画を1本入れる枠。入れたら、その動画の最初の場面と名前を出す。 */
 const Slot: React.FC<{
   no: string;
@@ -226,7 +246,34 @@ export const InputScreen: React.FC = () => {
     // 工程が全部済んでいれば、編集画面から続ける
     setDraftHref(resumeFrom ? `/create/steps/${resumeFrom}` : "/edit");
   }, []);
-  useEffect(() => () => [reference, source].forEach((item) => item && URL.revokeObjectURL(item.url)), [reference, source]);
+  useEffect(() => () => [reference, source].forEach((item) => item && item.url.startsWith("blob:") && URL.revokeObjectURL(item.url)), [reference, source]);
+  // 覚えておいた①②を出し直す(型の画面などから戻った時)。手本は、型の様子も出し直す(保存した型を読むだけなので、すぐ終わる)
+  const restored = useRef(false);
+  useEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
+    const saved = loadPicks();
+    if (!saved) return;
+    const savedReference = restoredOf(saved.reference);
+    const savedSource = restoredOf(saved.source);
+    if (savedReference) setReference(savedReference);
+    if (savedSource && saved.sourceDuration !== null) {
+      setSource(savedSource);
+      setSourceDuration(saved.sourceDuration);
+    }
+    if (saved.style) setStyle(saved.style);
+    if (savedReference?.path) void startTemplate(savedReference.path);
+  }, []);
+  useEffect(() => {
+    if (!restored.current) return;
+    const picks: SavedPicks = { reference: savedOf(reference), source: savedOf(source), sourceDuration, style };
+    try {
+      if (!picks.reference && !picks.source) window.localStorage.removeItem(PICKS_KEY);
+      else window.localStorage.setItem(PICKS_KEY, JSON.stringify(picks));
+    } catch {
+      // 覚えられなくても、入れる事はできる
+    }
+  }, [reference, source, sourceDuration, style]);
 
   const pickSource = async (file: File) => {
     const base = { name: file.name, url: URL.createObjectURL(file), mimeType: file.type, path: null, error: null };
@@ -374,7 +421,7 @@ export const InputScreen: React.FC = () => {
           >
             {reading ? <span className={styles.status}>見た目を読み取り中…</span> : null}
             {prep ? <TemplatePrepStatus prep={prep} /> : null}
-            {/* 2026-12-16 内藤さん: 型をプレビューで見て、自分でも直せる */}
+            {/* 2026-12-16 内藤さん: 型をプレビューで見て、自分でも直せる(直した後は、型の画面の「入れる画面に戻る」で戻る。①②は覚えてある) */}
             {reference?.path && !reading ? (
               <Link href={`/create/template?ref=${encodeURIComponent(reference.path)}`} className={styles.resume}>
                 型を見る・直す
