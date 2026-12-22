@@ -85,7 +85,7 @@ const median = (values: number[]) => {
   return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
 };
 
-/** 記録が無い時の目安(秒)。12/22 の手元の型づくり(新しく測る: 数分・再現テストだけ: 2〜4分)から決めた、やや長めの値。 */
+/** 記録が無い時の目安(秒)。決めた値(実際の型づくりで測った値ではない。1回終われば記録の値に変わる)。 */
 const DEFAULT_SECONDS: Record<Exclude<TemplateRunKind, "quick">, number> = { new: 420, test: 210 };
 
 /** 画面に返す形。あとどれくらいは、目安から経った時間を引いた秒(過ぎていれば 0。読むだけの間は null)。 */
