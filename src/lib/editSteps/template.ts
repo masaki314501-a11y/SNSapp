@@ -7,7 +7,9 @@ import type {
   ShapeOverlay,
   TextOverlay,
 } from "@video/shared/schema";
-import { estimateTextWidthPx } from "@video/shared/textWrap";
+import { estimateOverlayBox, estimateTextWidthPx } from "@video/shared/textWrap";
+import { GUIDE_BOX, fitIntoGuide } from "./guide";
+import type { SpeechGrasp } from "./ai";
 import type { FrameFill, StepState } from "./logic";
 
 /**
@@ -122,6 +124,10 @@ export type ReferenceTemplate = {
   emphasisStyles: TemplateEmphasisStyle[];
   /** 型を作る流れを2回(違えば3回)まわして突き合わせた時の、回ごとの秒と違った所(ブレ)。2026-12-17 鈴木さんの提案。 */
   measureWobble?: { runs: number; seconds: number[]; items: { path: string; values: unknown[]; chosen: unknown; spread?: number }[] };
+  /**
+   * サブタイトル(2026-12-22 MASAKIさんの定義: タイトルの表示の後に、ずっと表示されているもの)。
+   * 名前は title のまま(前からの型と指示文に合わせる)。intro が、定義のタイトル(最初に中心に表示されるもの)。
+   */
   title: {
     align: "left" | "center";
     /** 中央寄せは中心、左寄せは左端の横位置(%)。 */
@@ -148,7 +154,7 @@ export type ReferenceTemplate = {
     hideBeforeEndSeconds?: number;
     /** 手本の再現テストで測った、タイトル(と帯)が出始める秒(手本で冒頭から出ていれば無し。2026-12-17 有名人の手本は約2秒から出る)。 */
     startSeconds?: number;
-    /** 冒頭に、画面の真ん中あたりへ大きく出してから、いつもの位置へ縮みながら動く。 */
+    /** タイトル(定義: 最初に中心に表示されるもの)。冒頭に、画面の真ん中あたりへ大きく出してから、サブタイトルの位置へ縮みながら動く。 */
     intro?: {
       seconds: number;
       xPercent: number;
@@ -319,7 +325,16 @@ export type ReferenceTemplate = {
   zoomScale?: number;
   /** 手本から測った時だけ: 手本から取り出したBGM(置き場所と、声に対する音量)。 */
   bgm?: { src: string; volume: number };
+  /** 手本から測った時だけ: 型を測る前に把握した手本の音声(2026-12-22 MASAKIさん。話の内容・ランキングの発表の順・挙げた項目)。 */
+  speech?: SpeechGrasp;
 };
+
+/**
+ * ツール内にある効果音か(2026-12-22 MASAKIさん「SEはツール内にあるものだけを使う。外の音源は使わない」)。
+ * 手本の動画から切り出した音(public/audio/exact-sfx/<手本>/)は外の音源として使わない。
+ * ツール内の音: 内藤さんの分類の音(naito-sfx)・チームの音(team-sfx)・プリセット(presets/sfx。id だけの物も含む)。
+ */
+export const isToolSound = (id: string): boolean => !/(^|[:/])audio\/exact-sfx\//.test(id);
 
 const round2 = (value: number) => Math.round(value * 100) / 100;
 const VIDEO_WIDTH = 1080;
@@ -538,6 +553,41 @@ export const effectiveKind = (state: Pick<StepState, "templateKind">, template: 
   state.templateKind ?? template.kind;
 
 /**
+ * 2026-12-22 MASAKIさん「ランキング形式の場合、上のサブタイトルと、ランキングの枠の間の位置を先に固定してから、ランキングの枠の数を調整する」。
+ * 1. サブタイトル(と帯)を、描く時と同じ決まり(画面の内側の線。guide.ts)で先に置く
+ * 2. 枠の上端 = 置いたサブタイトルの下端 + 手本のすき間(手本の枠の上端 − 手本のサブタイトルの下端)
+ * 3. 枠を並べる範囲の下端は手本のまま(線より下なら線まで)。枠の数は話の項目の数で、残った高さに入る大きさにする
+ * 枠の列が横に線からはみ出す時は、縮めずに線の中へずらす。
+ * (前は枠とサブタイトルを、描く直前にそれぞれ線へ寄せていて、12/21 のNG習慣では帯が2.4%下がり、枠とのすき間が手本の1.7%から0%近くになった)
+ */
+export const framesBelowSubtitle = (
+  template: ReferenceTemplate,
+  frames: NonNullable<ReferenceTemplate["frames"]>,
+  subtitle: { overlays: TextOverlay[]; shapes: ShapeOverlay[] }
+): { frames: NonNullable<ReferenceTemplate["frames"]>; overlays: TextOverlay[]; shapes: ShapeOverlay[] } => {
+  const title = template.title;
+  const fitted = fitIntoGuide({ globalOverlays: subtitle.overlays, globalShapes: subtitle.shapes, clips: [] });
+  const overlays = fitted.globalOverlays ?? [];
+  const shapes = fitted.globalShapes ?? [];
+  // サブタイトル(ずっと出ている物)の下端。帯があれば帯の下端、無ければ字の下端。冒頭だけ真ん中に出す大きい字(長さのある物)は数えない
+  const band = title.band ? shapes.find((shape) => shape.decorative) : undefined;
+  const textBottom = (list: TextOverlay[]) =>
+    Math.max(0, ...list.filter((text) => text.durationInSeconds === undefined && text.text.trim()).map((text) => estimateOverlayBox(text).bottom));
+  const placedBottom = band ? band.yPercent + band.heightPercent / 2 : textBottom(overlays);
+  const referenceBottom = title.band
+    ? title.band.topPercent + title.band.heightPercent
+    : title.yPercent + (title.lineCount * lineStepPercent(title.fontSizePx)) / 2;
+  const gap = frames.topPercent - referenceBottom;
+  const topPercent = round2(placedBottom + gap);
+  const bottomPercent = round2(Math.max(topPercent + 5, Math.min(frames.bottomPercent, GUIDE_BOX.bottom - 0.5)));
+  const left = frames.xPercent - frames.widthPercent / 2;
+  const right = frames.xPercent + frames.widthPercent / 2;
+  const dx = left < GUIDE_BOX.left + 0.5 ? GUIDE_BOX.left + 0.5 - left : right > GUIDE_BOX.right - 0.5 ? GUIDE_BOX.right - 0.5 - right : 0;
+  const xPercent = frames.widthPercent <= GUIDE_BOX.right - GUIDE_BOX.left - 1 ? round2(frames.xPercent + dx) : frames.xPercent;
+  return { frames: { ...frames, topPercent, bottomPercent, xPercent }, overlays, shapes };
+};
+
+/**
  * 8. 型どおりに、タイトル(と帯)・ランキングの枠と番号・比べるカードを置く。
  * 文言(タイトル)と数(枠・カードの数)だけが動画ごとに変わる。
  */
@@ -547,6 +597,11 @@ export const buildTemplateObjects = (params: {
   frameCount: number;
   /** 話の内容に合わせた出し方(手本と違う時は none)。省略時は手本どおり。 */
   kind?: ReferenceTemplate["kind"];
+  /**
+   * 生成の時だけ true: 画面の内側の線(guide.ts)に入れた後のサブタイトルの位置を先に決め、ランキングの枠をその下に並べる
+   * (2026-12-22 MASAKIさん)。再現テスト(手本と同じかを見る)では線に寄せないので、省く。
+   */
+  guide?: boolean;
 }): { globalOverlays: TextOverlay[]; globalShapes: ShapeOverlay[] } => {
   const { template } = params;
   const kind = params.kind ?? template.kind;
@@ -676,8 +731,14 @@ export const buildTemplateObjects = (params: {
   });
 
   if (kind === "ranking" && template.frames) {
-    const frames = template.frames;
-    const count = Math.min(10, Math.max(2, params.frameCount >= 2 ? params.frameCount : frames.defaultCount));
+    const count = Math.min(10, Math.max(2, params.frameCount >= 2 ? params.frameCount : template.frames.defaultCount));
+    let frames = template.frames;
+    if (params.guide && !title.columns?.length) {
+      const placed = framesBelowSubtitle(template, template.frames, { overlays, shapes });
+      frames = placed.frames;
+      overlays.splice(0, overlays.length, ...placed.overlays);
+      shapes.splice(0, shapes.length, ...placed.shapes);
+    }
     const boxes = templateFrameBoxes(frames, count);
     boxes.forEach((box, index) => {
       shapes.push(shapeOf(box, frames.shape));
@@ -1401,21 +1462,26 @@ export const templateSounds = (
   }
 ): StepState["segments"] => {
   const segments = state.segments;
-  const hasStyleSounds = template.emphasisStyles.some((style) => style.sound);
-  if (!hasStyleSounds && !template.closingSound && !template.structureSound) return segments;
-  const fallbackSound = template.emphasisStyles.find((style) => style.sound)?.sound;
+  // 2026-12-22 MASAKIさん「SEはツール内にあるものだけを使う。外の音源は使わない」: 手本から切り出した音(exact-sfx)は鳴らさない
+  const tool = (id: string | undefined) => (id && isToolSound(id) ? id : undefined);
+  const closingSound = tool(template.closingSound);
+  const structureSound = tool(template.structureSound);
+  const styleSoundOf = (style: TemplateEmphasisStyle | undefined) => tool(style?.sound);
+  const hasStyleSounds = template.emphasisStyles.some((style) => styleSoundOf(style));
+  if (!hasStyleSounds && !closingSound && !structureSound) return segments;
+  const fallbackSound = template.emphasisStyles.map(styleSoundOf).find(Boolean);
   return segments.map((segment) => {
     const id = segment.emphasisSfxPresetId;
     if (!id) return segment;
-    if (id === sounds.endingSound && template.closingSound) return { ...segment, emphasisSfxPresetId: template.closingSound };
-    if (id === sounds.stepSound && template.structureSound) return { ...segment, emphasisSfxPresetId: template.structureSound };
+    if (id === sounds.endingSound && closingSound) return { ...segment, emphasisSfxPresetId: closingSound };
+    if (id === sounds.stepSound && structureSound) return { ...segment, emphasisSfxPresetId: structureSound };
     if (!hasStyleSounds || !sounds.isEmphasisSound(id)) return segment;
     const color = segment.captionEmphasis?.textColor?.toUpperCase();
-    const style = template.emphasisStyles.find((candidate) => candidate.textColor.toUpperCase() === color);
+    const style = template.emphasisStyles.find((candidate) => candidate.textColor.toUpperCase() === color && styleSoundOf(candidate));
     // 手本の音が結び付かなかった見た目は、手本の強調で鳴っていた音(型の強調の音のうち最初の物)を鳴らす
     // (2026-12-03 鈴木さん「SEが進歩していない」。結び付かない見た目を黙らせていて、日韓の生成が10秒あたり1.3個と、手本の2.3個より少なかった。
     // 結び付きは1秒ごとに読んだ字幕で決めていて、手本で鳴っていた強調でも結び付かないことが多い)
-    return { ...segment, emphasisSfxPresetId: style?.sound ?? (sounds.keepUnmatched ? id : fallbackSound) };
+    return { ...segment, emphasisSfxPresetId: styleSoundOf(style) ?? (sounds.keepUnmatched ? id : fallbackSound) };
   });
 };
 

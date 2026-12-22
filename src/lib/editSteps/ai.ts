@@ -660,6 +660,116 @@ export const limitTitle = (raw: string, max: number): string => {
 };
 
 /** 8. 左上のタイトルと、画面に置く物(ランキングの枠・比べるカード・図)を決める。 */
+/**
+ * 2026-12-22 MASAKIさん: タイトルとサブタイトルの定義(型を測る時も、動画を作る時も、この定義で見分ける)。
+ * 前からある指示文の「タイトル」(画面の上にずっと出す言葉)は、この定義ではサブタイトル。指示文は変えず、この一文を別に足す。
+ */
+export const TITLE_SUBTITLE_DEFINITION = `【タイトルとサブタイトルの定義】
+- タイトル: 動画の最初に、画面の中心に表示されるもの。
+- サブタイトル: タイトルの表示の後に、ずっと表示されているもの。`;
+
+export const TITLE_DEFINITION_NOTE = (openingTitle: boolean) => `
+${TITLE_SUBTITLE_DEFINITION}
+この指示文で title と書いている「画面の上にずっと出す言葉」は、この定義ではサブタイトルです。動画のあいだずっと出して、何の話かが一目で分かる言葉にしてください。
+${openingTitle
+  ? "手本には、最初に画面の中心に出すタイトルがあります。title の文言を、最初に画面の中心へ大きく出してから、上のサブタイトルの所へ動かします(出し方はツールの側で手本どおりにします)。"
+  : "手本には、最初に画面の中心に出すタイトルはありません(サブタイトルだけです)。"}`.trim();
+
+/** 2026-12-22 MASAKIさん: 作り始める前に、音声の内容を一回把握する(graspSpeech の答え)。 */
+export type SpeechGrasp = {
+  /** 何の話か(3文以内)。 */
+  summary: string;
+  /** ranking=順位を付けて発表 / list=順位なしで項目を挙げる / compare=比べる / other=それ以外。 */
+  format: "ranking" | "list" | "compare" | "other";
+  /** ランキングの発表の順。lowToHigh=下位から順番 / highToLow=上位から順番 / unordered=順不同 / none=ランキングではない。 */
+  order: "lowToHigh" | "highToLow" | "unordered" | "none";
+  /** 挙げた項目(話した順)。rank は話の中の順位(言っていなければ発表の順から決まる順位。決まらなければ null)。 */
+  items: { name: string; rank: number | null }[];
+};
+
+export const SPEECH_GRASP_PROMPT = `
+添付した動画の音声(話している言葉)を、最初から最後まで聞いて、話の内容を把握してください。
+これから、この動画を編集します(タイトル・ランキングの枠・字幕などを作ります)。作り始める前に、話の中身を一回つかむための読み取りです。
+画面に写っている文字ではなく、話した言葉で答えてください。
+
+- summary: 何の話か。話の流れが分かるように3文以内で。
+- format: ranking=順位を付けて項目を発表していく / list=順位は付けずに項目を順に挙げていく(〇選・〇つの習慣など) / compare=2つ以上の物を比べる / other=それ以外。
+- order: format が ranking の時の、順位の発表の順。
+  lowToHigh=下位から順番に発表(例: 5位→4位→3位→2位→1位) / highToLow=上位から順番に発表(1位→2位→…) / unordered=順不同(順番どおりではない)。
+  ranking 以外は none。ランキングは、基本的に下位から順番に発表されます。順位をはっきり言っていない時は、この基本と話の流れ(「最後に1位は」「まずは」など)から判断してください。
+- items: 挙げた項目を、話した順に全部。name は項目名(全角8文字以内。話した言葉のまま、説明は入れない)。
+  rank は、その項目の順位(ranking の時だけ)。話の中で順位を言っていればその順位。言っていなければ、order から決まる順位(下位から順番で5項目なら、1つ目が5位)。決まらなければ null。ranking 以外は null。
+`.trim();
+
+/** 作り始める前に、音声の内容を一回把握する(2026-12-22 MASAKIさん)。読み取れなければ null(今まで通り作る)。 */
+export const graspSpeech = async (input: { absolutePath: string; mimeType: string }): Promise<SpeechGrasp | null> => {
+  try {
+    const part = await videoPart(client(), input.absolutePath, input.mimeType);
+    const result = await askJson({
+      model: STEP_MODEL,
+      label: "音声の把握",
+      parts: [part, { text: SPEECH_GRASP_PROMPT }],
+      schema: {
+        type: Type.OBJECT,
+        properties: {
+          summary: { type: Type.STRING },
+          format: { type: Type.STRING, format: "enum", enum: ["ranking", "list", "compare", "other"] },
+          order: { type: Type.STRING, format: "enum", enum: ["lowToHigh", "highToLow", "unordered", "none"] },
+          items: {
+            type: Type.ARRAY,
+            items: { type: Type.OBJECT, properties: { name: { type: Type.STRING }, rank: { type: Type.INTEGER, nullable: true } }, required: ["name", "rank"] },
+          },
+        },
+        required: ["summary", "format", "order", "items"],
+      },
+      parse: z.object({
+        summary: z.string(),
+        format: z.enum(["ranking", "list", "compare", "other"]),
+        order: z.enum(["lowToHigh", "highToLow", "unordered", "none"]),
+        items: z.array(z.object({ name: z.string(), rank: z.number().int().nullable().default(null) })).default([]),
+      }),
+    });
+    return cleanSpeechGrasp(result);
+  } catch (error) {
+    console.warn("[editSteps] 音声の把握ができませんでした(今まで通り作ります)", error);
+    return null;
+  }
+};
+
+/** 答えを整える: ランキングでなければ順位と発表の順は無し。順位の数字は1以上。 */
+export const cleanSpeechGrasp = (grasp: SpeechGrasp): SpeechGrasp => {
+  const ranking = grasp.format === "ranking";
+  return {
+    summary: grasp.summary.trim(),
+    format: grasp.format,
+    order: ranking ? (grasp.order === "none" ? "unordered" : grasp.order) : "none",
+    items: grasp.items
+      .map((item) => ({ name: [...item.name.trim()].slice(0, 12).join(""), rank: ranking && item.rank !== null && item.rank >= 1 ? item.rank : null }))
+      .filter((item) => item.name),
+  };
+};
+
+const ORDER_NAME: Record<SpeechGrasp["order"], string> = {
+  lowToHigh: "下位から順番に発表",
+  highToLow: "上位から順番に発表",
+  unordered: "順不同で発表",
+  none: "",
+};
+const FORMAT_NAME: Record<SpeechGrasp["format"], string> = { ranking: "ランキング", list: "項目を順に挙げる", compare: "比べる", other: "その他" };
+
+/** 先に把握した音声の内容を、工程の指示に別に足す一文(objects=タイトルと枠を決める時 / frames=枠に項目を入れる時)。 */
+export const speechGraspNote = (grasp: SpeechGrasp, use: "objects" | "frames"): string => {
+  const items = grasp.items.map((item, i) => `${i + 1}. ${item.name}${item.rank !== null ? `(${item.rank}位)` : ""}`).join("\n");
+  const head = `【先に把握した音声の内容】作り始める前に、この動画の音声を一回聞いて把握した物です。
+話の内容: ${grasp.summary}
+形式: ${FORMAT_NAME[grasp.format]}${grasp.format === "ranking" ? `(${ORDER_NAME[grasp.order]})` : ""}${items ? `\n挙げた項目(話した順):\n${items}` : ""}`;
+  if (use === "objects")
+    return `${head}
+タイトル・サブタイトルの文言と、枠・カードの数は、この内容に合わせてください(項目を挙げる動画の枠の数は、挙げた項目の数)。`;
+  return `${head}
+枠に入れる番号は、上の順位にしてください(順位を言っていない項目も、発表の順から決まる上の順位にする。上の指示の「順位を言っていない時だけ、挙げた順に1から」より、こちらを優先します)。順位が書いていない項目だけ、上の指示どおりに決めてください。`;
+};
+
 export const decideObjects = async (input: {
   absolutePath: string;
   mimeType: string;
@@ -670,6 +780,10 @@ export const decideObjects = async (input: {
   template?: TemplateObjectsInput;
   /** 完成動画とクセ帳を付けるか(2026-12-04: 型が無い時だけ付ける。型がある時は手本からの情報だけで決める)。省くと付ける。 */
   withExamples?: boolean;
+  /** 作り始める前に把握した音声の内容(2026-12-22 MASAKIさん。graspSpeech)。 */
+  speechGrasp?: SpeechGrasp | null;
+  /** 手本に、冒頭に中心へ出すタイトルがあるか(型の title.intro)。 */
+  openingTitle?: boolean;
 }): Promise<{
   title: string;
   layout: ObjectLayout;
@@ -696,6 +810,9 @@ export const decideObjects = async (input: {
       part,
       { text: OBJECTS_PROMPT(input.figureViewBoxHeight, references.length > 0) },
       ...(input.template ? [{ text: TEMPLATE_OBJECTS_NOTE(input.template) }] : []),
+      // 2026-12-22 MASAKIさん: 上の指示文は変えず、タイトル・サブタイトルの定義と、先に把握した音声の内容を別に足す
+      { text: TITLE_DEFINITION_NOTE(Boolean(input.openingTitle)) },
+      ...(input.speechGrasp ? [{ text: speechGraspNote(input.speechGrasp, "objects") }] : []),
     ],
     schema: {
       type: Type.OBJECT,
@@ -979,6 +1096,8 @@ export const pickEmphasis = async (input: {
   plateCaptions?: boolean;
   /** カメラマン・司会進行が話した字幕の番号(0始まり)。強調にしない(2026-12-15 内藤さん)。 */
   staffIndexes?: number[];
+  /** 作り始める前に把握した音声の内容(2026-12-22 MASAKIさん。graspSpeech)。枠に入れる順位に使う。 */
+  speechGrasp?: SpeechGrasp | null;
 }): Promise<{
   /** style は emphasisRoles の番号(0始まり。種類が1つ以下なら0)。 */
   picks: { index: number; reason: string; style: number; tone: "positive" | "negative" }[];
@@ -1030,6 +1149,8 @@ export const pickEmphasis = async (input: {
       { text: EMPHASIS_PROMPT(captions, colorsLine, input.objects, references.length > 0, input.plateCaptions) + rolesNote + staffNote },
       // 2026-12-21 鈴木さん「強調もマイナスもない」(NG習慣の項目名が全部ポジティブになった): 上の指示文は変えず、枠の動画でネガティブを決める時だけ足す
       ...(toned && input.objects.kind === "frames" && input.objects.layout === "ranking" ? [{ text: ITEM_TONE_NOTE }] : []),
+      // 2026-12-22 MASAKIさん: 先に把握した音声の内容(ランキングの発表の順)を、枠に項目を入れる時に別に足す
+      ...(input.speechGrasp && input.objects.kind === "frames" && input.objects.layout === "ranking" ? [{ text: speechGraspNote(input.speechGrasp, "frames") }] : []),
     ],
     schema: {
       type: Type.OBJECT,

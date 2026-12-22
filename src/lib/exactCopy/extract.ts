@@ -22,6 +22,9 @@ import {
   nullableColorParse,
   nullableColorSchema,
   referenceMedia,
+  graspSpeech,
+  TITLE_SUBTITLE_DEFINITION,
+  type SpeechGrasp,
   type StyleReferenceFile,
 } from "@/lib/editSteps/ai";
 import { drawGrid, encodePng } from "@/lib/editSteps/gridImage";
@@ -1964,6 +1967,26 @@ export const CAPTION_SURVEY_PROMPT = (times: number[]) => `
   飾りや崩しの無い、ふつうの太いゴシックは Noto Sans JP。明朝体は縦の線が太く横の線が細く、線の終わりに三角の飾りがある。丸ゴシックは線の端が丸い。
 `.trim();
 
+/**
+ * 2026-12-22 MASAKIさん: タイトルとサブタイトルの定義(型を測る時も、この定義で見分ける)。指示文は変えず、別に足す。
+ * 型の title はサブタイトル、title.intro はタイトル(サブタイトルと同じ文言を、最初に中心へ大きく出す物)。
+ */
+export const REFERENCE_TITLE_NOTE = `
+${TITLE_SUBTITLE_DEFINITION}
+この指示文の title(動画のあいだずっと出ている言葉)は、この定義ではサブタイトルです。intro(冒頭に別の所へ大きく出してから、いつもの所へ動く物)は、この定義ではタイトルです。
+- 最初に画面の中心に出ていても、話した言葉をそのまま出している字幕は、タイトルではありません(字幕として数える)。
+- 最初に画面の中心に出るタイトルが、後でずっと出ているサブタイトルと違う文言の時は、intro には入れず、note にその事を書いてください。
+`.trim();
+
+/** 型を測る前に把握した、手本の音声の内容(2026-12-22 MASAKIさん)。 */
+export const referenceSpeechNote = (speech: SpeechGrasp) => `
+【先に把握した手本の音声】型を測る前に、この手本の音声を一回聞いて把握した物です。
+話の内容: ${speech.summary}
+形式: ${{ ranking: "ランキング", list: "項目を順に挙げる", compare: "比べる", other: "その他" }[speech.format]}${speech.format === "ranking" ? `(${{ lowToHigh: "下位から順番に発表", highToLow: "上位から順番に発表", unordered: "順不同で発表", none: "" }[speech.order]})` : ""}
+${speech.items.length > 0 ? `挙げた項目(話した順): ${speech.items.map((item) => `${item.name}${item.rank !== null ? `(${item.rank}位)` : ""}`).join("・")}` : ""}
+話した言葉と同じ文言の字は字幕です。kind・枠の数(count)・タイトルとサブタイトルの見分けは、この内容と合うように答えてください。
+`.trim();
+
 /** 冒頭のタイトルの出し方を聞き直す指示文。 */
 export const INTRO_CHECK_PROMPT = (times: number[], title: { xPercent: number; yPercent: number }) => `
 上は、見た目の手本の動画の、冒頭の場面の絵です(${times.map((t) => `${t.toFixed(1)}秒`).join("・")})。赤紫の線は5%ごとの目盛り(数字は%)。
@@ -1990,7 +2013,7 @@ const checkIntro = async (raw: ExtractedTemplate, file: StyleReferenceFile, dura
     model: STEP_MODEL,
     label: "見た目の手本の冒頭のタイトル",
     timeoutMs: EXTRACT_TIMEOUT_MS,
-    parts: [{ text: RGB_RULE }, ...parts, { text: INTRO_CHECK_PROMPT(times, raw.title) }],
+    parts: [{ text: RGB_RULE }, ...parts, { text: INTRO_CHECK_PROMPT(times, raw.title) }, { text: REFERENCE_TITLE_NOTE }],
     schema: obj({ found: { type: Type.BOOLEAN }, seconds: num, xPercent: num, yPercent: num, charHeightPercent: num }),
     parse: z.object({ found: z.boolean(), seconds: positive, xPercent: percent, yPercent: percent, charHeightPercent: percent }),
   }).catch(() => null);
@@ -4703,6 +4726,9 @@ export const extractReferenceTemplate = (
       console.info(`[exactCopy] 同じ手本の型を保存から読みました(手本を測るAIは使わない): ${cachePath(key)}`);
       return saved;
     }
+    // 2026-12-22 MASAKIさん「型を作る時も、まず音声の内容を一回把握してから作り始める」: 測る前に手本の音声を一回だけ聞く(回ごとには聞かない)
+    const speech = file.kind === "video" ? await graspSpeech({ absolutePath: file.absolutePath, mimeType: file.mimeType }) : null;
+    if (speech) console.info(`[exactCopy] 手本の音声: ${speech.format}・${speech.order}・項目${speech.items.length}個(${speech.items.map((item) => item.name).join("・")})`);
     // 2026-12-17 鈴木さんの提案(MASAKIさん承知): 型を作る流れを2回まわして比べる。同じ所はそのまま、違った所は3回目を測り、
     // 数字は真ん中の値・言葉は多数決にする。違った所(ブレ)は型の measureWobble に残す
     const measureOnce = async (): Promise<{ template: ReferenceTemplate; snapped: Awaited<ReturnType<typeof refineLooks>>; note: string | undefined }> => {
@@ -4723,7 +4749,15 @@ export const extractReferenceTemplate = (
         model: STEP_MODEL,
         label: "見た目の手本の型",
         timeoutMs: EXTRACT_TIMEOUT_MS,
-        parts: [{ text: RGB_RULE }, ...media, ...stills, { text: applyPromptVariant(TEMPLATE_EXTRACT_PROMPT(stillTimes)) }],
+        // 2026-12-22 MASAKIさん: 上の指示文は変えず、タイトル・サブタイトルの定義と、先に把握した手本の音声を別に足す
+        parts: [
+          { text: RGB_RULE },
+          ...media,
+          ...stills,
+          { text: applyPromptVariant(TEMPLATE_EXTRACT_PROMPT(stillTimes)) },
+          { text: REFERENCE_TITLE_NOTE },
+          ...(speech ? [{ text: referenceSpeechNote(speech) }] : []),
+        ],
         schema: RESPONSE_SCHEMA,
         parse: RESPONSE_PARSE,
       });
@@ -4811,8 +4845,9 @@ export const extractReferenceTemplate = (
     if (runs.length >= 2)
       console.info(`[exactCopy] 型を${runs.length}回測った(${runs.map((run) => `${run.seconds}秒`).join("・")}・合わせて${Math.round((Date.now() - started) / 1000)}秒)。違った所${settled.wobble.length}: ${settled.wobble.slice(0, 12).map((item) => `${item.path}=${item.values.map((v) => JSON.stringify(v)).join("/")}→${JSON.stringify(item.chosen)}`).join("・")}`);
     const raw = { note: runs[0].note };
-    await writeStoredText(cachePath(key), JSON.stringify({ ...template, extractNote: raw.note }, null, 2)).catch(() => undefined);
-    return template;
+    const withSpeech: ReferenceTemplate = speech ? { ...template, speech } : template;
+    await writeStoredText(cachePath(key), JSON.stringify({ ...withSpeech, extractNote: raw.note }, null, 2)).catch(() => undefined);
+    return withSpeech;
   })().catch((error: unknown) => {
     console.warn("[referenceTemplate] 見た目の手本の型を読み取れませんでした", error);
     // 失敗は覚えない(次の工程で読み取り直す)

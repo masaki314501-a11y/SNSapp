@@ -1,3 +1,4 @@
+import type { SpeechGrasp } from "./ai";
 import { CAPTION_FONT_SIZE_SCALE } from "@video/shared/schema";
 import type {
   CaptionAnimation,
@@ -63,6 +64,8 @@ export type StepState = {
   /** 型どおりに置いた画像・丸(placeTemplateFillsで作る。プロジェクトの画像・図形に足して見せる)。 */
   templateImages?: ImageOverlay[];
   templateShapes?: ShapeOverlay[];
+  /** 作り始める前に把握した音声の内容(2026-12-22 MASAKIさん。工程8で聞き、工程10でも使う。null は読み取れなかった印)。 */
+  speechGrasp?: SpeechGrasp | null;
 };
 
 /** 工程8でAIが決める、画面に置く物の型。ranking=左に縦の枠、compare=下に比べるカード2枚、figure=AIが描く図、none=何も置かない。 */

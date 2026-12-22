@@ -57,6 +57,7 @@ import {
   detectFace,
   detectFaceOnStills,
   findMistakes,
+  graspSpeech,
   identifySpeakers,
   pickEmphasis,
   pickLibraryImages,
@@ -65,6 +66,7 @@ import {
   readReferenceLayout,
   shortenCaptions,
   type PlacedObjects,
+  type SpeechGrasp,
 } from "@/lib/editSteps/ai";
 import { measureLightAdjust } from "@/lib/audio/videoLight";
 import { libraryImageSrc, loadImageLibrary } from "@/lib/imageLibrary";
@@ -224,6 +226,14 @@ export async function POST(request: Request) {
     keepCaptionsClear(placeFigure(next), { fontSize: look.fontSize as CaptionFontSize, captionStyle: look.captionStyle as CaptionStyle });
 
   try {
+    // 2026-12-22 MASAKIさん「まず音声の内容を一回把握してから作り始める(ランキングは、発表が順番通りか順不同かも)」:
+    // 中身を作る工程(タイトルと枠・強調と枠の項目)の前に一回だけ聞く。前の工程で把握した物があればそれを使う(null は読み取れなかった印)
+    const speechGrasp: SpeechGrasp | null | undefined =
+      kind === 8 || kind === 10
+        ? state.speechGrasp !== undefined
+          ? state.speechGrasp
+          : await graspSpeech({ absolutePath: video.absolutePath, mimeType: video.mimeType })
+        : undefined;
     const run = async (): Promise<{ state: StepState; note: string; details?: string[]; checks?: CheckItem[] }> => {
       switch (kind) {
         case 1: {
@@ -392,6 +402,8 @@ export async function POST(request: Request) {
                   ...(template.compare?.boxes?.length ? { stackedTags: template.compare.tagWords ?? [] } : {}),
                 }
               : undefined,
+            speechGrasp,
+            openingTitle: Boolean(template?.title.intro),
           });
           // タイトルの指定があれば、文言はそれを使う(見た目と枠の数はAIの案のまま)
           const fixedTitle = parsed.data.title?.trim();
@@ -401,7 +413,7 @@ export async function POST(request: Request) {
             // 合わない時(手本はランキングなのに話は比べる内容など)は、話の内容を優先して、話に合う物を置く(タイトルと字幕の見た目は手本のまま)
             const matches = objects.layout === template.kind;
             const kind = matches ? template.kind : "none";
-            const built = buildTemplateObjects({ template, title: objects.title, frameCount: objects.frameCount, kind });
+            const built = buildTemplateObjects({ template, title: objects.title, frameCount: objects.frameCount, kind, guide: true });
             const own = !matches && objects.layout !== "none"
               ? buildObjects({
                   title: objects.title,
@@ -751,6 +763,7 @@ export async function POST(request: Request) {
             plateCaptions: template?.caption.style === "pill" && Boolean(template.caption.box),
             // 2026-12-15 内藤さん: カメラマン・司会進行の字幕は強調しない(黒い字+白い縁のまま。ネガティブ/ポジティブの振り分けも演者の字幕だけ)
             staffIndexes: withCaption.flatMap((segment, index) => (segment.captionSpeakerRole === "camera" || segment.captionSpeakerRole === "host" ? [index] : [])),
+            speechGrasp,
           });
           // 2026-12-08 MASAKIさん: 強調の数に上限は決めない(12/7 の「字幕の1割まで」は外した)。不要な強調を付けないことは指示文のまま
           const picks = allPicks;
@@ -819,7 +832,7 @@ export async function POST(request: Request) {
           const usedFrames = Math.max(0, ...frameFills.map((fill) => fill.frame));
           const regrown =
             template && kind === "ranking" && state.templateTitle && usedFrames >= 2 && usedFrames < rects.length
-              ? buildTemplateObjects({ template, title: state.templateTitle, frameCount: usedFrames, kind })
+              ? buildTemplateObjects({ template, title: state.templateTitle, frameCount: usedFrames, kind, guide: true })
               : null;
           // 枠・カードの中身が絵の型では、項目ごとに画像の棚から合う絵を選ぶ(合う物が無ければ、項目名の文字にする)
           const imageLabels = imageLabelsOf({ template, kind, frameFills, title: state.templateTitle ?? "", frameCount: rects.length });
@@ -1111,6 +1124,7 @@ export async function POST(request: Request) {
       }
     };
     const done = await run();
+    if (speechGrasp !== undefined && done.state) done.state = { ...done.state, speechGrasp };
     return NextResponse.json(reproNote && kind === REPRO_NOTE_KIND ? { ...done, details: [reproNote, ...(done.details ?? [])] } : done);
   } catch (error) {
     console.error(`[edit-step] 工程${step}に失敗しました`, error);

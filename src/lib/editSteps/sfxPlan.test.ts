@@ -179,3 +179,23 @@ describe("手本の効果音との合わせ方(手本が全て)", () => {
     expect(result.map((segment) => segment.emphasisSfxPresetId)).toEqual(["exact:手本の見出し", "exact:手本の強調", positive]);
   });
 });
+
+describe("SEはツール内の物だけ(2026-12-22 MASAKIさん)", () => {
+  it("手本から切り出した音(exact-sfx)は、見出し・締め・強調のどれにも使わず、分類から選んだ音のまま", async () => {
+    const { templateSounds, isToolSound } = await import("./template");
+    const positive = SE_SOUNDS[no("ポジティブ", "キラッ1") - 1].id;
+    const cut = (file: string) => `exact:audio/exact-sfx/3472d28fb33d1e404b73e05ea03c53b4/${file}`;
+    const template = { emphasisStyles: [{ textColor: "#FF0000", sound: cut("s1.wav") }], structureSound: cut("s2.wav"), closingSound: cut("s3.wav") } as never;
+    const state = {
+      segments: [
+        { ...seg("a", 1), emphasisSfxPresetId: S.object },
+        { ...seg("b", 1), emphasisSfxPresetId: positive, captionEmphasis: { textColor: "#ff0000" } },
+        { ...seg("c", 1), emphasisSfxPresetId: S.closing },
+      ],
+    } as never;
+    const result = templateSounds(state, template, { isEmphasisSound: isEmphasisSe, stepSound: S.object, endingSound: S.closing, keepUnmatched: true });
+    expect(result.map((segment) => segment.emphasisSfxPresetId)).toEqual([S.object, positive, S.closing]);
+    expect(isToolSound(cut("s1.wav"))).toBe(false);
+    expect(SE_SOUNDS.every((sound) => isToolSound(sound.id))).toBe(true);
+  });
+});
