@@ -27,3 +27,16 @@ describe("字幕と聞こえた言葉の比べ", () => {
     expect(only.result).toBe("different");
   });
 });
+
+describe("judgeHeard の短くする前の文と読み(2026-12-23)", () => {
+  it("短くした字幕は、短くする前の文と比べる", () => {
+    const [item] = judgeHeard([{ at: 0, caption: "歯が欠ける", spoken: "歯がどんどん欠けていっちゃう", heard: "歯がどんどん欠けていっちゃう" }]);
+    expect(item.result).toBe("ok");
+  });
+  it("読みがあれば読みで比べる(75% と 75パーセント)", () => {
+    const plain = judgeHeard([{ at: 0, caption: "75%", heard: "ななじゅうごパーセント" }]);
+    expect(plain[0].result).toBe("different");
+    const read = judgeHeard([{ at: 0, caption: "75%", heard: "ななじゅうごパーセント", reading: { caption: "ななじゅうごぱーせんと", heard: "ななじゅうごぱーせんと" } }]);
+    expect(read[0].result).toBe("ok");
+  });
+});

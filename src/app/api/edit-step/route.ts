@@ -1050,7 +1050,11 @@ export async function POST(request: Request) {
           const listenRuns = captionRuns(segments).map((run) => {
             const first = run.segments[0];
             const last = run.segments[run.segments.length - 1];
-            return { at: outStarts.get(first.key) ?? 0, start: first.startFromSeconds, end: last.startFromSeconds + last.durationInSeconds, caption: run.text };
+            // 工程5で短くした字幕は、短くする前の文(話した言葉)と比べる。後の工程で字幕が変わっていたら今の字幕のまま(2026-12-23 12/18 案1)
+            const flat = (text: string) => text.replace(/\n/g, "").trim();
+            const shortened = first.captionShortened;
+            const spoken = shortened && flat(shortened.to) === flat(run.text) ? shortened.from : undefined;
+            return { at: outStarts.get(first.key) ?? 0, start: first.startFromSeconds, end: last.startFromSeconds + last.durationInSeconds, caption: run.text, ...(spoken ? { spoken } : {}) };
           });
           // 枠・カードの絵が項目の言葉に合っているか(絵を入れる型の時だけ。工程6と同じ選び方の項目)
           const checkKind = template ? effectiveKind(state, template) : "none";

@@ -78,6 +78,8 @@ export type ProjectSegment = {
   faceBox?: FaceBox;
   /** このクリップの真ん中の場面で測った顔(うつむき・横向きも含む。字幕を顔から避ける時に使う。2026-12-17 faceTrack.ts)。 */
   faceSeen?: FaceBox;
+  /** 工程5で読める長さに短くした時の、短くする前の文と短くした文(工程10で字幕と声を比べる時に使う。2026-12-23 12/18 案1)。 */
+  captionShortened?: { from: string; to: string };
   /** このクリップだけテロップの位置を変える(顔に重なるのを避ける等)。 */
   clipCaptionPosition?: CaptionPosition;
   /** このクリップだけ字幕を上下にずらす(%。+で下)。顔・画面の物に重なる時に自動編集が書く(captionClear.ts)。 */

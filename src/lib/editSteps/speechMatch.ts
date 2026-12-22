@@ -18,6 +18,10 @@ export type HeardCaption = {
   at: number;
   caption: string;
   heard: string;
+  /** 比べた字幕の文(工程5で短くした字幕の、短くする前の文。2026-12-23)。 */
+  spoken?: string;
+  /** 比べた読み(ひらがな。読みをそろえられた時だけ。2026-12-23)。 */
+  reading?: { caption: string; heard: string };
   /** 字幕と聞こえた言葉の近さ(0〜1)。 */
   score: number;
   result: "ok" | "shift" | "different";
@@ -52,16 +56,24 @@ export const spokenSimilarity = (a: string, b: string): number => {
   return (2 * both) / (x.length - 1 + y.length - 1);
 };
 
-/** 聞こえた言葉と字幕を比べて、合っている・ずれ・違うを決める。 */
-export const judgeHeard = (items: { at: number; caption: string; heard: string }[]): HeardCaption[] =>
+/**
+ * 聞こえた言葉と字幕を比べて、合っている・ずれ・違うを決める。
+ * spoken は比べる字幕の文(工程5で短くした字幕は短くする前の文)。reading は両方をひらがなの読みにそろえた物(あればそれで比べる)。
+ * 合っているとみる近さ(MATCH_OK)と、ずれとみる差(NEIGHBOR_MARGIN)は変えない。
+ */
+export const judgeHeard = (
+  items: { at: number; caption: string; heard: string; spoken?: string; reading?: { caption: string; heard: string } }[]
+): HeardCaption[] =>
   items.map((item, i) => {
-    const score = Math.round(spokenSimilarity(item.caption, item.heard) * 100) / 100;
+    const said = (x: (typeof items)[number]) => x.reading?.caption ?? x.spoken ?? x.caption;
+    const heard = item.reading?.heard ?? item.heard;
+    const score = Math.round(spokenSimilarity(said(item), heard) * 100) / 100;
     const sides = [
       { side: "前" as const, other: items[i - 1] },
       { side: "次" as const, other: items[i + 1] },
     ]
       .filter((s) => s.other)
-      .map((s) => ({ side: s.side, caption: s.other!.caption, score: Math.round(spokenSimilarity(s.other!.caption, item.heard) * 100) / 100 }));
+      .map((s) => ({ side: s.side, caption: s.other!.caption, score: Math.round(spokenSimilarity(said(s.other!), heard) * 100) / 100 }));
     const near = sides.sort((a, b) => b.score - a.score)[0];
     if (near && near.score >= MATCH_OK && near.score >= score + NEIGHBOR_MARGIN) return { ...item, score, result: "shift", neighbor: near };
     // 声が聞こえない(AIが空と答えた)字幕は、声の無い所に出ている字幕(工程10の「話す言葉とタイミング」で見る)なので、ここでは違いにする
@@ -77,7 +89,7 @@ export const LISTEN_PROMPT = `
 `.trim();
 
 /** 聞き直しに使うAI(書き起こしと同じ速いモデル)。 */
-const LISTEN_MODEL = process.env.GEMINI_LISTEN_MODEL || "gemini-flash-latest";
+export const LISTEN_MODEL = process.env.GEMINI_LISTEN_MODEL || "gemini-flash-latest";
 
 /**
  * 字幕ごとに音を切って聞き直す。runs は元の動画の秒(start〜end)と、完成の動画での出始め(at)と字幕。
@@ -87,7 +99,7 @@ const LISTEN_MODEL = process.env.GEMINI_LISTEN_MODEL || "gemini-flash-latest";
  */
 export const listenToCaptions = async (
   absoluteVideoPath: string,
-  runs: { at: number; start: number; end: number; caption: string }[]
+  runs: { at: number; start: number; end: number; caption: string; spoken?: string }[]
 ): Promise<HeardCaption[] | null> => {
   if (runs.length === 0) return [];
   const pcm = await readPcm(absoluteVideoPath);
@@ -95,8 +107,9 @@ export const listenToCaptions = async (
   let failed = 0;
   const heard = await Promise.all(
     runs.map(async (run) => {
-      const a = Math.max(0, Math.floor(run.start * SAMPLE_RATE));
-      const b = Math.min(pcm.length, Math.ceil(run.end * SAMPLE_RATE));
+      // 前後に余白を付けて切る(2026-12-23 12/18 案1。音の頭や終わりが欠けて、言葉が途中で切れた書き起こしになっていた)
+      const a = Math.max(0, Math.floor((run.start - LISTEN_PAD_SECONDS) * SAMPLE_RATE));
+      const b = Math.min(pcm.length, Math.ceil((run.end + LISTEN_PAD_SECONDS) * SAMPLE_RATE));
       const parts: Part[] = [{ inlineData: { mimeType: "audio/wav", data: toWav(pcm.subarray(a, Math.max(a + 1, b))).toString("base64") } }, { text: LISTEN_PROMPT }];
       const answer = await askJson({
         model: LISTEN_MODEL,
@@ -114,5 +127,50 @@ export const listenToCaptions = async (
     })
   );
   if (failed > runs.length * 0.3) return null;
-  return judgeHeard(runs.flatMap((run, i) => (heard[i] === null ? [] : [{ at: run.at, caption: run.caption, heard: heard[i]! }])));
+  const items = runs.flatMap((run, i) => (heard[i] === null ? [] : [{ at: run.at, caption: run.caption, heard: heard[i]!, ...(run.spoken ? { spoken: run.spoken } : {}) }]));
+  // 字幕と聞こえた言葉を、両方ひらがなの読みにそろえてから比べる(1本1回。「75%」と「75パーセント」・漢字とかなの違いで外れていた)。読めなければ今の比べ方
+  const readings = await readAloud(items.flatMap((item) => [item.spoken ?? item.caption, item.heard])).catch((error: unknown) => {
+    console.warn("[聞き直し] 読みをそろえられませんでした(文字のまま比べます)", error);
+    return null;
+  });
+  return judgeHeard(items.map((item, i) => (readings ? { ...item, reading: { caption: readings[i * 2], heard: readings[i * 2 + 1] } } : item)));
+};
+
+/** 字幕の音を切る時の前後の余白(秒。2026-12-23 12/18 案1)。 */
+export const LISTEN_PAD_SECONDS = 0.3;
+
+export const READING_PROMPT = (texts: string[]) =>
+  `
+次の文を1つずつ、声に出して読んだ時の読みを、ひらがなで書いてください(番号: 文)。
+- 書いてあるとおりに読む。言葉を直したり、足したり、ほかの文に合わせたりしない。
+- 数字・記号・英字も読みにする(例: 75% → ななじゅうごぱーせんと、3分の1 → さんぶんのいち、PEG → ぺぐ)。
+- 空の文は、空の文字("")にする。
+- 答えは、番号の順に同じ数だけ並べる。
+
+${texts.map((text, i) => `${i + 1}: ${text.replace(/\n/g, " ")}`).join("\n")}
+`.trim();
+
+/** 文の一覧を、ひらがなの読みにする(1回の呼び出し)。数が合わなければ null。 */
+export const readAloud = async (texts: string[]): Promise<string[] | null> => {
+  if (texts.length === 0) return [];
+  const { askJson } = await import("./ai");
+  const answer = await askJson({
+    model: LISTEN_MODEL,
+    label: "字幕と聞こえた言葉の読み",
+    parts: [{ text: READING_PROMPT(texts) }],
+    timeoutMs: 120_000,
+    schema: {
+      type: Type.OBJECT,
+      properties: { items: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { index: { type: Type.NUMBER }, reading: { type: Type.STRING } }, required: ["index", "reading"] } } },
+      required: ["items"],
+    },
+    parse: z.object({ items: z.array(z.object({ index: z.number(), reading: z.string() })) }),
+  });
+  const byIndex = new Map(answer.items.map((item) => [item.index, item.reading.trim()]));
+  const out = texts.map((text, i) => (text.trim() === "" ? "" : byIndex.get(i + 1)));
+  if (out.some((reading) => reading === undefined)) {
+    console.warn(`[聞き直し] 読みの数が合いませんでした(${byIndex.size}/${texts.length})。文字のまま比べます`);
+    return null;
+  }
+  return out as string[];
 };

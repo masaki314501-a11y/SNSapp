@@ -48,3 +48,14 @@ describe("createLane", () => {
     expect(await Promise.all([failed, ok, more])).toEqual(["失敗", "ok", "ok2"]);
   });
 });
+
+describe("isFastModel", () => {
+  it("flash の文字の答えだけを別の列にする(絵・声を作るモデルは今の列のまま)", async () => {
+    const { isFastModel } = await import("./rateLimiter");
+    expect(isFastModel("gemini-flash-latest")).toBe(true);
+    expect(isFastModel("gemini-pro-latest")).toBe(false);
+    expect(isFastModel("gemini-3.1-flash-image")).toBe(false);
+    expect(isFastModel("gemini-3.8-flash-tts")).toBe(false);
+    expect(isFastModel(undefined)).toBe(false);
+  });
+});

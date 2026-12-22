@@ -321,7 +321,9 @@ const askJson = async <T>(params: {
             config: { responseMimeType: "application/json", responseSchema: params.schema },
           }),
           new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Gemini API timeout")), params.timeoutMs ?? TIMEOUT_MS)),
-        ])
+        ]),
+        "text",
+        params.model
       );
       const parsed = params.parse.safeParse(JSON.parse(response.text ?? "{}"));
       if (!parsed.success) {

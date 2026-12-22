@@ -952,6 +952,7 @@ export const tooLongCaptions = (segments: ProjectSegment[]) =>
 export const replaceCaptions = (segments: ProjectSegment[], replacements: Map<string, string>): ProjectSegment[] =>
   segments.map((segment) => {
     const next = replacements.get(segment.caption.trim());
-    return next === undefined ? segment : { ...segment, caption: next };
+    // 短くする前の文も残す(工程10で、話した言葉と比べるのは短くする前の文。2026-12-23)
+    return next === undefined ? segment : { ...segment, caption: next, captionShortened: { from: segment.caption.trim(), to: next } };
   });
 
