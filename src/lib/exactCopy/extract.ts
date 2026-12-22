@@ -7,6 +7,7 @@ import { noteFfCall, timed } from "./templateTiming";
 import { Type, type Part, type Schema } from "@google/genai";
 import { RenderInternals } from "@remotion/renderer";
 import { readFile } from "node:fs/promises";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
@@ -2179,6 +2180,15 @@ const captionBand = (raw: ExtractedTemplate) => {
  * E40: AIには1秒ごとの字幕(文字・見た目・箱)だけを答えてもらい、色はその秒の画面で測って、見た目の同じ秒どうしをツールがまとめる。
  */
 /** 手本ごとの、字幕の見た目の調べ(取りこぼしの確かめに使う)。 */
+/**
+ * 2026-12-22 型づくりの高速化: 型を測る1回目と2回目を同時に走らせるので、測る回ごとに覚える物(下の Map・Set)は回ごとに分ける。
+ * 回の番号は measureRun で持ち、鍵は「手本のファイル#回の番号」にする(回の外から呼ばれた時は、今まで通りファイルの名前だけ)。
+ */
+const measureRun = new AsyncLocalStorage<number>();
+const runKey = (absolutePath: string): string => {
+  const run = measureRun.getStore();
+  return run === undefined ? absolutePath : `${absolutePath}#${run}`;
+};
 const surveyLooksByFile = new Map<string, { text: string; fill: string; edge: string | null; count: number }[]>();
 /** 手本ごとの、ふつうの字幕が出ていた秒(字幕の色を画素から直接測る時に使う)。 */
 const normalCaptionSecondsByFile = new Map<string, number[]>();
@@ -2273,7 +2283,7 @@ const surveyCaptions = async (raw: ExtractedTemplate, file: StyleReferenceFile, 
   const grouped = groupSeenCaptions(seen);
   // 取りこぼしの確かめに使う(型を仕上げる所で、型に入らなかった見た目を探す)
   surveyLooksByFile.set(
-    file.absolutePath,
+    runKey(file.absolutePath),
     grouped.map((members) => ({ text: [...new Set(members.map((m) => m.text))].slice(0, 2).join("・").replace(/\n/g, ""), fill: members[0].fill, edge: members[0].edge ?? null, count: members.length }))
   );
   if (process.env.EXACT_COPY_DEBUG)
@@ -2373,7 +2383,7 @@ const surveyCaptions = async (raw: ExtractedTemplate, file: StyleReferenceFile, 
   // ふつうの字幕を画素から直接測る秒。締めの段の秒は入れない(日韓の手本で、締めの「ご予約ください」(水色の字・黄色い光)を
   // ふつうの字幕として測った)。締めが無い時も、終わりの6秒は入れない
   normalCaptionSecondsByFile.set(
-    file.absolutePath,
+    runKey(file.absolutePath),
     normal
       .map((m) => m.seconds)
       .filter((seconds) => seconds < Math.min(tailStart, duration - 6))
@@ -2504,15 +2514,16 @@ const measureTelopsDirect = async (refined: ExtractedTemplate, slots: LookSlot[]
     const around = (list: number[]) => [...new Set(list.flatMap((t) => [t - 0.5, t, t + 0.5]).map((t) => Math.round(t * 10) / 10))].filter((t) => t > 0.2).sort((a, b) => a - b);
     const times =
       slot.id === "caption"
-        ? spread(normalCaptionSecondsByFile.get(file.absolutePath) ?? [slot.look.seconds], 10)
+        ? spread(normalCaptionSecondsByFile.get(runKey(file.absolutePath)) ?? [slot.look.seconds], 10)
         : emphasis
           ? around(spread(refined.emphasisStyles[Number(emphasis[1]) - 1]?.seen ?? [slot.look.seconds]))
           : around([slot.look.seconds]);
     const results = [];
     for (const seconds of times) {
+      // 前後の3枚は同時に取り出す(2026-12-22 高速化。取り出す絵と順番は前と同じ)
       const frames: Uint8Array[] = [];
-      for (const t of [seconds - 0.12, seconds, seconds + 0.12]) {
-        const frame = await rgbFrameAt(file, Math.max(0, t), width, height).catch(() => null);
+      const taken = await Promise.all([seconds - 0.12, seconds, seconds + 0.12].map((t) => rgbFrameAt(file, Math.max(0, t), width, height).catch(() => null)));
+      for (const frame of taken) {
         if (frame && frame.length >= width * height * 3) frames.push(new Uint8Array(frame.buffer, frame.byteOffset, width * height * 3));
       }
       const measured = frames.length === 3 ? measureTelopBothSizes(frames, width, height, slot.look.box) : null;
@@ -2598,7 +2609,7 @@ const measureTelopsDirect = async (refined: ExtractedTemplate, slots: LookSlot[]
       report.push({ id: `emphasis${refined.emphasisStyles.length}`, what: "画素の見回りで見つけた見た目", before: "(AIの調べに無し)", after: `字${look.fill}・縁${look.edge}`, seconds: `${look.seconds.length}秒` });
     }
   }
-  telopMeasureByFile.set(file.absolutePath, report);
+  telopMeasureByFile.set(runKey(file.absolutePath), report);
   console.info(
     `[exactCopy] テロップの色を画素から直接測った: ${report
       .map((r) => `${r.id}(${r.what.slice(0, 20)}) ${r.before} → ${r.after ?? "測れない(今までの測り方のまま)"}・${r.seconds}`)
@@ -3150,8 +3161,8 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
       if (tried) console.info(`[exactCopy] ${slot.id}「${text}」: 一番近いのは ${tried.fontFamily}${tried.swapped ? "(字と縁の色を入れ替え)" : ""}・似かた${tried.score.toFixed(2)}`);
       const match = tried && tried.score >= MIN_MATCH_SCORE ? tried : null;
       if (match) fontConfirmed.add(slot.id);
-      if (match && slot.id === "caption" && file) captionFontConfirmed.add(file.absolutePath);
-      if (match && slot.id.startsWith("title") && file) titleFontScores.set(`${file.absolutePath}:${slot.id}`, { score: match.score, font: match.fontFamily });
+      if (match && slot.id === "caption" && file) captionFontConfirmed.add(runKey(file.absolutePath));
+      if (match && slot.id.startsWith("title") && file) titleFontScores.set(`${runKey(file.absolutePath)}:${slot.id}`, { score: match.score, font: match.fontFamily });
       if (match) {
         // E44: 重なりの順番で字の中の色が決まっている時は、描いて比べた結果で入れ替えない(太い縁の方が字の形に似て見えるため)
         if (match.swapped && strokeColor && layered === null) [color, strokeColor] = [strokeColor, color];
@@ -3379,7 +3390,7 @@ const refineLooks = async (raw: ExtractedTemplate, file: StyleReferenceFile | un
   refined.emphasisStyles = kept;
   // 内藤さん12/1: 取りこぼしの確かめ。手本の字幕の調べで2回以上出た見た目のうち、型の字幕・強調のどれにも入らなかった物
   // (②の型で、手本にある紫の強調が型から落ちた例があった)
-  const surveyedLooks = file ? surveyLooksByFile.get(file.absolutePath) ?? [] : [];
+  const surveyedLooks = file ? surveyLooksByFile.get(runKey(file.absolutePath)) ?? [] : [];
   const keptLooks = [refined.caption.look, ...refined.emphasisStyles.map((style) => style.look)].map((look) => ({ color: look.color, edge: look.strokeColor ?? look.bandColor ?? null }));
   const missed = missedLooks(surveyedLooks, keptLooks);
   console.info(
@@ -3809,7 +3820,7 @@ export const measureCaptionPlate = async (refined: ExtractedTemplate, file: Styl
     const frame = await rgbFrameAt(file, seconds, SAMPLE_WIDTH, SAMPLE_HEIGHT).catch(() => null);
     return frame && frame.length >= SAMPLE_WIDTH * SAMPLE_HEIGHT * 3 ? new Uint8Array(frame.buffer, frame.byteOffset, SAMPLE_WIDTH * SAMPLE_HEIGHT * 3) : null;
   };
-  const seen = normalCaptionSecondsByFile.get(file.absolutePath) ?? [];
+  const seen = normalCaptionSecondsByFile.get(runKey(file.absolutePath)) ?? [];
   const duration = await durationOf(file.absolutePath).catch(() => 0);
   const spread =
     seen.length >= 4
@@ -4742,8 +4753,8 @@ export const extractReferenceTemplate = (
     // 数字は真ん中の値・言葉は多数決にする。違った所(ブレ)は型の measureWobble に残す
     const measureOnce = async (): Promise<{ template: ReferenceTemplate; snapped: Awaited<ReturnType<typeof refineLooks>>; note: string | undefined }> => {
       // 前の回の書体の比べを持ち越さない(回ごとに別に測る)
-      captionFontConfirmed.delete(file.absolutePath);
-      for (const k of [...titleFontScores.keys()]) if (k.startsWith(`${file.absolutePath}:`)) titleFontScores.delete(k);
+      captionFontConfirmed.delete(runKey(file.absolutePath));
+      for (const k of [...titleFontScores.keys()]) if (k.startsWith(`${runKey(file.absolutePath)}:`)) titleFontScores.delete(k);
       const duration = file.kind === "video" ? await durationOf(file.absolutePath).catch(() => 0) : 0;
       // 2026-12-04 実験: ①を外す時は、場面の絵を渡さない(experimentSwitch.ts)
       const stillTimes = withoutStills() ? [] : file.kind === "video" ? stillTimesOf(duration) : [];
@@ -4795,7 +4806,7 @@ export const extractReferenceTemplate = (
       if (process.env.EXACT_COPY_DEBUG) console.info(`[exactCopy] AIの答え: ${debugRaw}`);
       const snapped = await timed("色と書体を測る(refineLooks)", () => refineLooks(surveyed, file));
       const titleLines = snapped.title.lines;
-      const matchOf = (i: number) => titleFontScores.get(`${file.absolutePath}:title${i + 1}`);
+      const matchOf = (i: number) => titleFontScores.get(`${runKey(file.absolutePath)}:title${i + 1}`);
       const scoreOf = (i: number) => matchOf(i)?.score ?? 0;
       // タイトルの書体は、読んだ答えと、描いて比べて一番近かった書体の多数決にする(拡大した絵の1回の答えだけだと、看護師の手本で Mochiy Pop One になった)
       titleLines.forEach((line, i) => {
@@ -4819,7 +4830,7 @@ export const extractReferenceTemplate = (
         }
       });
       // 書体を描いて比べても決まらなかった字幕は、読んだ答えの多数決にする(1回ごとに Noto Sans JP・M PLUS Rounded 1c・Mochiy Pop One と変わった)
-      if (!captionFontConfirmed.has(file.absolutePath) && answers.length > 1) {
+      if (!captionFontConfirmed.has(runKey(file.absolutePath)) && answers.length > 1) {
         const surveyFont = surveyed.caption.look.fontFamily;
         const votes = [...answers.map((a) => a.caption.look.fontFamily), surveyFont, surveyFont, snapped.caption.look.fontFamily];
         const counts = [...new Set(votes)].map((font) => ({ font, n: votes.filter((v) => v === font).length })).sort((a, b) => b.n - a.n || Number(b.font === "Noto Sans JP") - Number(a.font === "Noto Sans JP"));
@@ -4832,18 +4843,23 @@ export const extractReferenceTemplate = (
       return { template: measured, snapped, note: raw.note };
     };
     const started = Date.now();
-    const runs: (Awaited<ReturnType<typeof measureOnce>> & { seconds: number })[] = [];
-    const runOnce = async () => {
+    type Run = Awaited<ReturnType<typeof measureOnce>> & { seconds: number };
+    const runs: Run[] = [];
+    // 回ごとに覚える物を分けて測る(measureRun)。2026-12-22 高速化: 1回目と2回目は互いに使わないので同時に走らせる
+    // (前は順に走らせ、NG習慣の手本で 606秒+439秒 かかった)。1回目が失敗したら今まで通り止め、2回目だけの失敗は1回目の型を使う
+    const runOnce = async (n: number): Promise<Run> => {
       const at = Date.now();
-      const result = await timed(`測る${runs.length + 1}回目`, measureOnce);
-      runs.push({ ...result, seconds: Math.round((Date.now() - at) / 1000) });
+      const result = await measureRun.run(n, () => timed(`測る${n}回目`, measureOnce));
+      return { ...result, seconds: Math.round((Date.now() - at) / 1000) };
     };
-    await runOnce();
-    if (file.kind === "video" && MEASURE_RUNS >= 2) {
-      await runOnce().catch((error: unknown) => console.warn("[exactCopy] 型の2回目の測りに失敗したので、1回目の型を使います", error));
-      if (runs.length >= 2 && wobbleOf(runs.map((run) => run.template)).length > 0) {
-        await runOnce().catch((error: unknown) => console.warn("[exactCopy] 型の3回目の測りに失敗しました", error));
-      }
+    const twice = file.kind === "video" && MEASURE_RUNS >= 2;
+    const [first, second] = await Promise.allSettled([runOnce(1), ...(twice ? [runOnce(2)] : [])]);
+    if (first.status === "rejected") throw first.reason;
+    runs.push(first.value);
+    if (second?.status === "fulfilled") runs.push(second.value);
+    else if (second) console.warn("[exactCopy] 型の2回目の測りに失敗したので、1回目の型を使います", second.reason);
+    if (twice && runs.length >= 2 && wobbleOf(runs.map((run) => run.template)).length > 0) {
+      await runOnce(3).then((run) => void runs.push(run)).catch((error: unknown) => console.warn("[exactCopy] 型の3回目の測りに失敗しました", error));
     }
     const settled = settleMeasurements(runs.map((run) => run.template));
     const merged: ReferenceTemplate =

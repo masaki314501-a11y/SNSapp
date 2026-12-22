@@ -10,7 +10,8 @@ export type GeminiRateLimitLane = "text" | "tts";
 const TEXT_MIN_INTERVAL_MS = Number(process.env.GEMINI_MIN_INTERVAL_MS) || 1_000;
 // テキスト系を同時にいくつ動かすか。以前は1件ずつで、3回測って真ん中を取る所(顔の位置など)も
 // 1回ずつ待っていた。聞く中身は変えずに待ち時間だけを縮めるため、3件まで同時に動かす(12/15 内藤さん「生成の速度を上げる」)
-const TEXT_CONCURRENCY = Math.max(1, Math.floor(Number(process.env.GEMINI_TEXT_CONCURRENCY) || 3));
+// 2026-12-22 型づくりの高速化: 型を測る1回目と2回目を同時に走らせ、それぞれ3回ずつ聞くので、6件まで同時にする(聞く中身は同じ)
+const TEXT_CONCURRENCY = Math.max(1, Math.floor(Number(process.env.GEMINI_TEXT_CONCURRENCY) || 6));
 // プレビュー版のTTSモデルは有料枠でもRPMが低め(1分あたり10件前後)に抑えられているため、
 // 「全クリップに一括生成」のようなバーストで429を踏まないよう無料枠時代と同じ間隔・1件ずつを維持する。
 const TTS_MIN_INTERVAL_MS = Number(process.env.GEMINI_TTS_MIN_INTERVAL_MS) || 6_500;

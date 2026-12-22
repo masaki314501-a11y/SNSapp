@@ -45,15 +45,32 @@ const client = () => {
 const uploadedVideos = new Map<string, { uri: string; expiresAt: number }>();
 const UPLOAD_REUSE_MS = 40 * 60 * 60 * 1000;
 
-const videoPart = async (ai: GoogleGenAI, absolutePath: string, mimeType: string): Promise<Part> => {
-  const cached = uploadedVideos.get(absolutePath);
-  if (cached && cached.expiresAt > Date.now()) return { fileData: { fileUri: cached.uri, mimeType } };
-  const uploaded = await uploadGeminiFile(ai, { file: absolutePath, config: { mimeType } });
-  if (!uploaded.name || !uploaded.uri) throw new Error("動画のアップロードに失敗しました");
-  await waitForGeminiFileActive(ai, uploaded.name);
-  uploadedVideos.set(absolutePath, { uri: uploaded.uri, expiresAt: Date.now() + UPLOAD_REUSE_MS });
-  return { fileData: { fileUri: uploaded.uri, mimeType } };
+/**
+ * 2026-12-22 型づくりの時間を測ったら、同じ手本を「音声の把握」(videoPart)と「型を測る」(referencePart)で2回アップロードしていた
+ * (110MBで約100秒と約300秒)。同じファイル・同じ種類なら、1回のアップロードを両方で使う。AIに渡す物(ファイルのURIと種類)は同じ。
+ * 同時に頼まれた時も1回だけ送る(送っている途中の物を待つ)。
+ */
+const uploadsInFlight = new Map<string, Promise<string>>();
+const uploadOnce = async (ai: GoogleGenAI, absolutePath: string, mimeType: string, failure: string): Promise<string> => {
+  const key = `${absolutePath}|${mimeType}`;
+  const cached = uploadedVideos.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.uri;
+  const running = uploadsInFlight.get(key);
+  if (running) return running;
+  const task = (async () => {
+    const uploaded = await uploadGeminiFile(ai, { file: absolutePath, config: { mimeType } });
+    if (!uploaded.name || !uploaded.uri) throw new Error(failure);
+    await waitForGeminiFileActive(ai, uploaded.name);
+    uploadedVideos.set(key, { uri: uploaded.uri, expiresAt: Date.now() + UPLOAD_REUSE_MS });
+    return uploaded.uri;
+  })().finally(() => uploadsInFlight.delete(key));
+  uploadsInFlight.set(key, task);
+  return task;
 };
+
+const videoPart = async (ai: GoogleGenAI, absolutePath: string, mimeType: string): Promise<Part> => ({
+  fileData: { fileUri: await uploadOnce(ai, absolutePath, mimeType, "動画のアップロードに失敗しました"), mimeType },
+});
 
 /**
  * 手本(この投稿者の編集チームが作った動画)を見せる。手本から何をどう参考にするかは決まりにせず、AIに任せる。
@@ -123,19 +140,11 @@ TikTokなどのロゴ・投稿者名の透かしは、保存した時に付い�
 - 手本に写っている文言は例に出さない。全体で2000字以内。
 `.trim();
 
-const referenceUploads = new Map<string, { part: Part; expiresAt: number }>();
 const referenceGuides = new Map<string, { guide: string; expiresAt: number }>();
 
-const referencePart = async (ai: GoogleGenAI, file: StyleReferenceFile): Promise<Part> => {
-  const cached = referenceUploads.get(file.absolutePath);
-  if (cached && cached.expiresAt > Date.now()) return cached.part;
-  const uploaded = await uploadGeminiFile(ai, { file: file.absolutePath, config: { mimeType: file.mimeType } });
-  if (!uploaded.name || !uploaded.uri) throw new Error("見た目の手本のアップロードに失敗しました");
-  await waitForGeminiFileActive(ai, uploaded.name);
-  const part: Part = { fileData: { fileUri: uploaded.uri, mimeType: file.mimeType } };
-  referenceUploads.set(file.absolutePath, { part, expiresAt: Date.now() + UPLOAD_REUSE_MS });
-  return part;
-};
+const referencePart = async (ai: GoogleGenAI, file: StyleReferenceFile): Promise<Part> => ({
+  fileData: { fileUri: await uploadOnce(ai, file.absolutePath, file.mimeType, "見た目の手本のアップロードに失敗しました"), mimeType: file.mimeType },
+});
 
 /** 見た目の手本の動画をAIに見せる部品(編集画面の「AIに頼む」からも使う。同じ手本は送り直さない)。 */
 export const referenceVideoPart = (file: StyleReferenceFile): Promise<Part> => referencePart(client(), file);
@@ -318,6 +327,8 @@ const askJson = async <T>(params: {
       if (!parsed.success) {
         const issue = parsed.error.issues[0];
         lastError = new Error(`${params.label}: AIの答えの形が違いました(${issue ? `${issue.path.join(".")}: ${issue.message}` : "不明"})`);
+        // 2026-12-22 型づくりの時間を測ったら、型を聞く9回のうち8回が頼み直しになっていた。理由を分けるため、形の違いを記録に出す(作る物は変えない)
+        console.warn(`[askJson] ${params.label}: 答えの形が違いました(${attempt}回目)。${parsed.error.issues.slice(0, 5).map((i) => `${i.path.join(".")}: ${i.message}`).join(" / ")}`);
         // 答えの形が違うのは、たまたまのことが多いので、もう一度だけ聞き直す
         if (attempt < Math.min(2, MAX_ATTEMPTS)) continue;
         throw lastError;
@@ -326,10 +337,13 @@ const askJson = async <T>(params: {
     } catch (error) {
       lastError = error;
       if (isRetryableApiError(error) && attempt < MAX_ATTEMPTS) {
+        console.warn(`[askJson] ${params.label}: 混んでいる・一時的な誤り(${attempt}回目)。${8 * attempt}秒待って頼み直します`, error instanceof Error ? error.message.slice(0, 120) : "");
         await new Promise((resolve) => setTimeout(resolve, 8_000 * attempt));
         continue;
       }
       // 答えの形が崩れた・待っても返ってこない時も、頼み直す
+      if ((error instanceof SyntaxError || (error instanceof Error && error.message === "Gemini API timeout")) && attempt < MAX_ATTEMPTS)
+        console.warn(`[askJson] ${params.label}: ${error instanceof SyntaxError ? "答えがJSONとして読めませんでした" : "待っても答えが返ってきませんでした"}(${attempt}回目)。頼み直します`);
       if ((error instanceof SyntaxError || (error instanceof Error && error.message === "Gemini API timeout")) && attempt < MAX_ATTEMPTS) continue;
       throw toFriendlyGeminiError(error);
     }
