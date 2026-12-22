@@ -9,8 +9,8 @@ import { phraseEnds } from "./textWrap";
  */
 export type WordSyncMode = "none" | "highlight" | "reveal";
 
+/** 選べる物。2026-12-22 内藤さん「今話しているものを光らせるってやついらない」で highlight は外した(描く仕組みは残す。前のプロジェクトの highlight は none として扱う)。 */
 export const WORD_SYNC_OPTIONS: { value: WordSyncMode; label: string }[] = [
-  { value: "highlight", label: "今話している言葉を光らせる" },
   { value: "reveal", label: "話した言葉から順に出す" },
   { value: "none", label: "合わせない(全文をそのまま出す)" },
 ];

@@ -12,11 +12,12 @@ import { SFX_PRESETS } from "@/components/editor/audioPresets";
 import type { ProjectBgm, ProjectSegment, ProjectSfxClip, VideoProject } from "@/lib/videoProject";
 
 /**
- * 字幕を話に合わせて見せるか。選んでいなければ、話している区間が分かっている時(自動編集で調べた時)だけ光らせる
- * (分からない時に光らせると、クリップの長さで割り振るだけになり、話とずれやすいため)。
+ * 字幕を話に合わせて見せるか。2026-12-22 内藤さん「今話しているものを光らせるってやついらない」:
+ * 前は、選んでいなければ話している区間が分かっている時に光らせていた。今は光らせない(前に光らせるを選んだプロジェクトも)。
+ * 「話した言葉から順に出す」(reveal)は、選んだ時だけ使う。
  */
-export const resolveWordSync = (mode: WordSyncMode | undefined, spans: VideoProject["speechSpans"]): WordSyncMode =>
-  mode ?? (spans && spans.length > 0 ? "highlight" : "none");
+export const resolveWordSync = (mode: WordSyncMode | undefined): WordSyncMode =>
+  mode === "reveal" ? "reveal" : "none";
 
 /** 字幕を強調したクリップに付けた効果音を、完成動画の秒数に置く。 */
 const emphasisSfx = (segments: ProjectSegment[]) => {
@@ -162,7 +163,7 @@ export const buildStandardVideoProps = (params: {
       captionLayout: params.captionLayout,
       videoAdjust: params.videoAdjust,
       keywordHighlights: params.keywordHighlights?.filter((highlight) => highlight.word.trim().length > 0),
-      captionWordSync: resolveWordSync(params.captionWordSync, params.speechSpans),
+      captionWordSync: resolveWordSync(params.captionWordSync),
       captionWordHighlightColor: params.captionWordHighlightColor,
     },
     sfx: [

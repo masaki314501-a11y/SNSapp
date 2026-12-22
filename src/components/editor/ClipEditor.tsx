@@ -1819,8 +1819,7 @@ export const ClipEditor: React.FC = () => {
           onPickTextStyle={pickCaptionTextStyle}
           onApplyTextStyleToAll={applyCaptionLookToAll}
           keywordHighlights={project?.keywordHighlights ?? []}
-          captionWordSync={resolveWordSync(project?.captionWordSync, project?.speechSpans)}
-          captionWordHighlightColor={project?.captionWordHighlightColor}
+          captionWordSync={resolveWordSync(project?.captionWordSync)}
           onUpdateCaptionLook={updateProjectEffects}
           onApplyAnimationToAll={applyAnimationToAll}
           onOpenBulkEdit={openBulkEdit}

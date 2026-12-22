@@ -40,9 +40,8 @@ type Props = {
   onPickTextStyle: (id: string | undefined) => void;
   onApplyTextStyleToAll: () => void;
   keywordHighlights: { word: string; color: string }[];
-  /** 字幕を話に合わせて見せるか(未指定の時に実際に使われる値を渡す)と、光らせる色。 */
+  /** 字幕を話に合わせて見せるか(実際に使われる値を渡す。光らせるは12/22に外した)。 */
   captionWordSync: WordSyncMode;
-  captionWordHighlightColor: string | undefined;
   onUpdateCaptionLook: (patch: {
     captionTextStyleId?: string | undefined;
     keywordHighlights?: { word: string; color: string }[];
@@ -84,7 +83,6 @@ export const CaptionInspectorPanel: React.FC<Props> = ({
   onApplyTextStyleToAll,
   keywordHighlights,
   captionWordSync,
-  captionWordHighlightColor,
   onUpdateCaptionLook,
   onApplyAnimationToAll,
   onOpenBulkEdit,
@@ -236,16 +234,6 @@ export const CaptionInspectorPanel: React.FC<Props> = ({
                 ))}
               </select>
             </label>
-            {captionWordSync === "highlight" ? (
-              <label className="editor-field" style={{ flex: "0 0 auto" }}>
-                <span>光らせる色</span>
-                <input
-                  type="color"
-                  value={captionWordHighlightColor ?? "#FFE600"}
-                  onChange={(e) => onUpdateCaptionLook({ captionWordHighlightColor: e.target.value })}
-                />
-              </label>
-            ) : null}
           </div>
           <TextStylePicker
             label={
