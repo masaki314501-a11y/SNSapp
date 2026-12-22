@@ -59,8 +59,9 @@ export const createLane = (minIntervalMs: number, concurrency = 1) => {
 // 2026-12-23 生成の高速化: flash の短い呼び出し(クリップごとの顔 約40回・字幕ごとの聞き直し 約80回・枠の絵の確かめ)が、
 // pro の長い呼び出し(1回 1〜2分)と同じ列で待ち、ほぼ1件ずつになっていた(12/22 17:36 の NG習慣: 顔 40回で約128秒・聞き直し 82回で約165秒)。
 // flash は別の列にし、同時の数を多めにする(flash は pro よりRPMの上限が高い)。聞く中身は同じ
-const FAST_MIN_INTERVAL_MS = Number(process.env.GEMINI_FAST_MIN_INTERVAL_MS) || 150;
-const FAST_CONCURRENCY = Math.max(1, Math.floor(Number(process.env.GEMINI_FAST_CONCURRENCY) || 12));
+// 12件・0.15秒おきで、顔40回 23秒・聞き直し82回 46秒(12/23 07:55)。24件・0.1秒おきにした
+const FAST_MIN_INTERVAL_MS = Number(process.env.GEMINI_FAST_MIN_INTERVAL_MS) || 100;
+const FAST_CONCURRENCY = Math.max(1, Math.floor(Number(process.env.GEMINI_FAST_CONCURRENCY) || 24));
 
 const lanes = {
   text: createLane(TEXT_MIN_INTERVAL_MS, TEXT_CONCURRENCY),

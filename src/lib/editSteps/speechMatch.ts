@@ -105,6 +105,11 @@ export const listenToCaptions = async (
   const pcm = await readPcm(absoluteVideoPath);
   const { askJson } = await import("./ai");
   let failed = 0;
+  // 字幕の読みは、聞き直しを待たずに頼む(聞こえた言葉の読みだけを後で頼む。2026-12-23 生成の高速化)
+  const captionReadings = readAloud(runs.map((run) => run.spoken ?? run.caption)).catch((error: unknown) => {
+    console.warn("[聞き直し] 字幕の読みをそろえられませんでした(文字のまま比べます)", error);
+    return null;
+  });
   const heard = await Promise.all(
     runs.map(async (run) => {
       // 前後に余白を付けて切る(2026-12-23 12/18 案1。音の頭や終わりが欠けて、言葉が途中で切れた書き起こしになっていた)
@@ -127,13 +132,18 @@ export const listenToCaptions = async (
     })
   );
   if (failed > runs.length * 0.3) return null;
-  const items = runs.flatMap((run, i) => (heard[i] === null ? [] : [{ at: run.at, caption: run.caption, heard: heard[i]!, ...(run.spoken ? { spoken: run.spoken } : {}) }]));
-  // 字幕と聞こえた言葉を、両方ひらがなの読みにそろえてから比べる(1本1回。「75%」と「75パーセント」・漢字とかなの違いで外れていた)。読めなければ今の比べ方
-  const readings = await readAloud(items.flatMap((item) => [item.spoken ?? item.caption, item.heard])).catch((error: unknown) => {
-    console.warn("[聞き直し] 読みをそろえられませんでした(文字のまま比べます)", error);
-    return null;
-  });
-  return judgeHeard(items.map((item, i) => (readings ? { ...item, reading: { caption: readings[i * 2], heard: readings[i * 2 + 1] } } : item)));
+  const kept = runs.flatMap((run, i) => (heard[i] === null ? [] : [i]));
+  const items = kept.map((i) => ({ at: runs[i].at, caption: runs[i].caption, heard: heard[i]!, ...(runs[i].spoken ? { spoken: runs[i].spoken } : {}) }));
+  // 字幕と聞こえた言葉を、両方ひらがなの読みにそろえてから比べる(「75%」と「75パーセント」・漢字とかなの違いで外れていた)。読めなければ今の比べ方
+  const [captionRead, heardRead] = await Promise.all([
+    captionReadings,
+    readAloud(items.map((item) => item.heard)).catch((error: unknown) => {
+      console.warn("[聞き直し] 聞こえた言葉の読みをそろえられませんでした(文字のまま比べます)", error);
+      return null;
+    }),
+  ]);
+  const readings = captionRead && heardRead ? kept.map((runIndex, i) => ({ caption: captionRead[runIndex], heard: heardRead[i] })) : null;
+  return judgeHeard(items.map((item, i) => (readings ? { ...item, reading: readings[i] } : item)));
 };
 
 /** 字幕の音を切る時の前後の余白(秒。2026-12-23 12/18 案1)。 */

@@ -23,8 +23,8 @@ const DELAY_RENDER_TIMEOUT_IN_MILLISECONDS = 90000;
 const renderConcurrency = (): number => {
   const fromEnv = Number(process.env.RENDER_CONCURRENCY);
   if (Number.isInteger(fromEnv) && fromEnv >= 1) return fromEnv;
-  // 手元は芯が10個あるので、同時に8コマ描く(2026-12-23 生成の高速化。12/22 は4コマで書き出し177秒。描く絵は同じ)
-  return process.env.NODE_ENV === "production" ? 1 : 8;
+  // 2026-12-23 8コマにしたら書き出しが177秒→550秒に遅くなったので4コマのまま
+  return process.env.NODE_ENV === "production" ? 1 : 4;
 };
 
 /**
