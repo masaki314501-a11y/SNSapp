@@ -161,23 +161,33 @@ export const StepsScreen: React.FC<{ step?: number }> = ({ step: pageStep }) => 
   const current = EDIT_STEPS.find((item) => item.step === pageStep) ?? EDIT_STEPS[0];
   const step = current.step;
   const result = record.results[step];
-  const runStep = async () => {
-    if (step > 1 && !record.snapshots[step - 1]) return;
+  /** 工程を実行する。できたら true(「次の工程へ」から呼んだ時に、そのまま次へ進むため)。 */
+  const runStep = async (): Promise<boolean> => {
+    if (step > 1 && !record.snapshots[step - 1]) return false;
     setRunning(step);
     setError(null);
     try {
       const next = await runEditStep(project, step);
       setProject(next);
       saveProject(next);
+      return true;
     } catch (caught) {
       setError(
         caught instanceof ReproStopError
           ? { step, message: caught.message, reproReference: caught.referencePath }
           : { step, message: toFriendlyErrorMessage(caught, "工程を実行できませんでした") }
       );
+      return false;
     } finally {
       setRunning(null);
     }
+  };
+  /**
+   * 次の工程へ進む。まだ実行していない時は、今の設定(何も設定していなければそのまま)で実行してから進む
+   * (2026-12-22 内藤さん「なんも設定しない時は実行押すことなく次へ行けるようにしたい」)。
+   */
+  const runAndNext = async () => {
+    if (result || (await runStep())) router.push(`/create/steps/${step + 1}`);
   };
 
   /** 手本の再現テストで残った違いを見たうえで、この型のまま進む。 */
@@ -238,6 +248,16 @@ export const StepsScreen: React.FC<{ step?: number }> = ({ step: pageStep }) => 
     } finally {
       setBgmUploading(false);
     }
+  };
+  /** 確かめてほしいことに、まとめてチェックを付ける・外す(2026-12-22 内藤さん「一括チェックつけるがない」)。 */
+  const allReviewed = toConfirm.length > 0 && toConfirm.every((item) => reviewed[item.id]);
+  const reviewAll = (value: boolean) => {
+    const next: VideoProject = {
+      ...project,
+      editSteps: { ...record, reviewed: { ...reviewed, ...Object.fromEntries(toConfirm.map((item) => [item.id, value])) } },
+    };
+    setProject(next);
+    saveProject(next);
   };
   const toggleReviewed = (id: string) => {
     const next: VideoProject = { ...project, editSteps: { ...record, reviewed: { ...reviewed, [id]: !reviewed[id] } } };
@@ -350,7 +370,7 @@ export const StepsScreen: React.FC<{ step?: number }> = ({ step: pageStep }) => 
               </button>
             ) : null}
             <span className="text-xs" style={{ color: "var(--muted)" }}>
-              商用で使ってよい曲を選んでください。入れない時は、曲を選ばずに「実行」を押します
+              商用で使ってよい曲を選んでください。入れない時は、曲を選ばずに下の「実行して次へ」を押します
             </span>
           </label>
         ) : null}
@@ -416,7 +436,17 @@ export const StepsScreen: React.FC<{ step?: number }> = ({ step: pageStep }) => 
         ) : null}
         {step === CHECK_STEP && toConfirm.length > 0 ? (
           <ul className="flex flex-col gap-2 text-xs">
-            <span className="text-sm font-semibold">確かめてほしいこと</span>
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold">確かめてほしいこと</span>
+              <button
+                type="button"
+                className="btn-outline px-2 py-0.5 text-xs"
+                disabled={running !== null}
+                onClick={() => reviewAll(!allReviewed)}
+              >
+                {allReviewed ? "チェックを全部外す" : "全部にチェックを付ける"}
+              </button>
+            </span>
             {toConfirm.map((item) => {
               const retryStep = RETRY_STEP_BY_CHECK[item.id];
               return (
@@ -488,8 +518,8 @@ export const StepsScreen: React.FC<{ step?: number }> = ({ step: pageStep }) => 
             </button>
           </>
         ) : (
-          <button type="button" className="btn-primary" disabled={!result || running !== null} onClick={() => goTo(step + 1)}>
-            {result ? `次の工程へ(工程${step + 1})` : "実行すると次へ進めます"}
+          <button type="button" className="btn-primary" disabled={running !== null} onClick={() => void runAndNext()}>
+            {running === step ? "実行中…" : result ? `次の工程へ(工程${step + 1})` : `実行して次へ(工程${step + 1})`}
             <ChevronRightIcon size={18} />
           </button>
         )}

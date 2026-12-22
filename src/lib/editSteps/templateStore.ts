@@ -19,7 +19,7 @@ export { referenceIdOf };
  * その型で工程を進める。2026-11-30: 凍結した型・前の回に覚えた型は使わず、工程1のたびに手本から測り直す。
  * 以前の読み取り方では、ミニタイトルの位置・書体・色、テロップの書体・色、効果音が手本と違っていた。
  */
-export const findReferenceTemplate = async (
+const findReferenceTemplateNow = async (
   references: StyleReferenceFile[],
   referencePaths: string[],
   options: { fresh?: boolean; /** 人が直した型があればそれを使う(省くと使う)。プレビュー画面は、直す前の型も見るので false。 */ edits?: boolean } = {}
@@ -81,3 +81,28 @@ export const findReferenceTemplate = async (
   addReproNote(referencePaths[0], `型のプレビュー画面で直して保存した型を使いました(${edited.savedAt.slice(0, 16).replace("T", " ")} 保存)`);
   return overlayEdits(passed, editBase, edited.template);
 };
+
+/**
+ * 同じ手本の型づくりを、同時に2つ走らせない(2026-12-22 内藤さん「型を作ってるタイミングもわかりにくい」で、
+ * 手本を入れた時に型づくりを始めるようにした。続けて型の画面や工程を開いても、走っている型づくりの終わりを待ってから読む。
+ * 2つ目は、1つ目が保存した型を読むので、AIの料金が二重にかからない)。
+ */
+const lanes = new Map<string, Promise<unknown>>();
+export const findReferenceTemplate = async (
+  references: StyleReferenceFile[],
+  referencePaths: string[],
+  options: Parameters<typeof findReferenceTemplateNow>[2] = {}
+): Promise<ReferenceTemplate | null> => {
+  const id = referencePaths[0] ? referenceIdOf(referencePaths[0]) : "";
+  const before = lanes.get(id) ?? Promise.resolve();
+  const run = before.catch(() => undefined).then(() => findReferenceTemplateNow(references, referencePaths, options));
+  const lane = run.catch(() => undefined);
+  lanes.set(id, lane);
+  void lane.then(() => {
+    if (lanes.get(id) === lane) lanes.delete(id);
+  });
+  return run;
+};
+
+/** 今この手本の型を作っている(または読んでいる)最中か。 */
+export const isTemplateBusy = (referencePath: string): boolean => lanes.has(referenceIdOf(referencePath));

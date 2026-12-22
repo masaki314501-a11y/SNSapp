@@ -29,12 +29,22 @@ export const AutoStepsRunner: React.FC<{ project: VideoProject; onProject: (proj
   const [prepared, setPrepared] = useState(false);
   const preparedRef = useRef(false);
   useWakeLock(running !== null);
+  // 型を用意している間の経った時間(2026-12-22 内藤さん「型を作ってるタイミングもわかりにくい」)
+  const [prepStartedAt, setPrepStartedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (running !== 0) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [running]);
+  const prepSeconds = prepStartedAt !== null ? Math.max(0, Math.round((now - prepStartedAt) / 1000)) : 0;
 
   const run = async (start: VideoProject) => {
     let current = start;
     // 工程を始める前に、手本の型を用意する(まだ実行する工程がある時だけ)
     if (nextAutoStepOf(current) !== null && !preparedRef.current) {
       setRunning(0);
+      setPrepStartedAt(Date.now());
       try {
         await prepareTemplate(current);
       } catch (caught) {
@@ -112,8 +122,17 @@ export const AutoStepsRunner: React.FC<{ project: VideoProject; onProject: (proj
       <ol className="auto-steps" aria-label="自動で進める工程">
         <li className={`auto-step ${prepared ? "done" : running === 0 ? "now" : "wait"}`} aria-current={running === 0 ? "step" : undefined}>
           <span className="auto-step-no">00</span>
-          <span className="auto-step-title">{TEMPLATE_PREP_TITLE}</span>
-          <span className="auto-step-state">{prepared ? "済み" : running === 0 ? "実行中…" : ""}</span>
+          <span className="auto-step-title">
+            {TEMPLATE_PREP_TITLE}
+            {running === 0 ? (
+              <span className="block text-xs" style={{ color: "var(--muted)" }}>
+                型を作っています。保存してある型があればすぐ済みます。初めての手本は、測って確かめるので数分かかります
+              </span>
+            ) : null}
+          </span>
+          <span className="auto-step-state">
+            {prepared ? "済み" : running === 0 ? `作成中… ${Math.floor(prepSeconds / 60)}:${String(prepSeconds % 60).padStart(2, "0")}` : ""}
+          </span>
         </li>
         {EDIT_STEPS.filter((item) => item.auto).map((item) => {
           const state = results[item.step] ? "done" : running === item.step ? "now" : "wait";

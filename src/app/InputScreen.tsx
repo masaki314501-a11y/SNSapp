@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -72,17 +72,28 @@ type Picked = {
 
 /** 縦動画を1本入れる枠。入れたら、その動画の最初の場面と名前を出す。 */
 const Slot: React.FC<{
+  no: string;
   label: string;
+  /** 何を入れるか(1行)。 */
+  what: string;
+  /** 枠の中の説明(入れる前だけ出す)。 */
   hint: string;
+  tone: "reference" | "source";
   picked: Picked | null;
   onPick: (file: File) => void;
   onClear: () => void;
   children?: React.ReactNode;
-}> = ({ label, hint, picked, onPick, onClear, children }) => {
+}> = ({ no, label, what, hint, tone, picked, onPick, onClear, children }) => {
   const [over, setOver] = useState(false);
   return (
-    <div className={styles.slot}>
-      <span className={styles.slotLabel}>{label}</span>
+    <div className={`${styles.slot} ${tone === "reference" ? styles.toneReference : styles.toneSource}`}>
+      <span className={styles.slotLabel}>
+        <span className={styles.slotNo} aria-hidden>
+          {no}
+        </span>
+        {label}
+      </span>
+      <span className={styles.slotWhat}>{what}</span>
       <label
         className={`${styles.frame} ${over ? styles.over : ""} ${picked ? styles.filled : ""}`}
         onDragOver={(e) => {
@@ -137,12 +148,60 @@ const Slot: React.FC<{
   );
 };
 
+/** 手本を入れた時に始める型づくりの様子。 */
+type TemplatePrep =
+  | { phase: "making"; startedAt: number }
+  | { phase: "done"; quick: boolean; note: string }
+  | { phase: "mismatch"; message: string }
+  | { phase: "error"; message: string };
+
+/** 型づくりの様子を1行で出す(作っている間は経った時間も)。 */
+const TemplatePrepStatus: React.FC<{ prep: TemplatePrep }> = ({ prep }) => {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (prep.phase !== "making") return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [prep.phase]);
+  if (prep.phase === "making") {
+    const seconds = Math.max(0, Math.round((now - prep.startedAt) / 1000));
+    return (
+      <span className={styles.prep} data-phase="making" role="status">
+        <strong>型を作っています({Math.floor(seconds / 60)}分{String(seconds % 60).padStart(2, "0")}秒)</strong>
+        初めての手本は数分かかります。待たずに「作る」を押しても大丈夫です(型ができてから工程が進みます)
+      </span>
+    );
+  }
+  if (prep.phase === "done")
+    return (
+      <span className={styles.prep} data-phase="done" role="status">
+        <strong>{prep.quick ? "保存してある型を使います" : "型ができました"}</strong>
+        {prep.note}
+      </span>
+    );
+  if (prep.phase === "mismatch")
+    return (
+      <span className={styles.prep} data-phase="warn" role="status">
+        <strong>型ができました(手本と違う所が残っています)</strong>
+        {prep.message}
+      </span>
+    );
+  return (
+    <span className={styles.prep} data-phase="warn" role="status">
+      <strong>型を作れませんでした</strong>
+      {prep.message}。「作る」を押すと、工程の前にもう一度作ります
+    </span>
+  );
+};
+
 /**
  * 「入れる」画面(トップ。2026-12-15 内藤さんが試作を見て「いいと思う。進めて」)。
  * 手本動画と作る動画の2つを入れて「作る」を押すだけ。設定・説明・工程の一覧は出さない
  * (長さ・出す場所は工程8・10の画面で、タイトルは編集画面で決める。空ならAIが決める)。
  * 「作る」を押すと、工程1〜7(画面の無い工程)を続けて自動で実行する画面へ進む。
  * 前の流れの「動画を選ぶ」「見た目の手本を選ぶ」「工程を始める前に」の3画面を、この1画面にまとめた。
+ * 2026-12-22 内藤さん「どっちに何いれるかわかりにくい」: 枠に①②の番号と色を付け、何を入れるかを1行ずつ書いた。
+ * 「型を作ってるタイミングもわかりにくい」: 手本を入れたらすぐ型づくりを始め、作っている間・できた・作れなかったを出す。
  */
 export const InputScreen: React.FC = () => {
   const router = useRouter();
@@ -154,6 +213,9 @@ export const InputScreen: React.FC = () => {
   const [sourcePhase, setSourcePhase] = useState<{ task: "video-convert" | "video-upload"; progress: number } | null>(null);
   const [style, setStyle] = useState<ExtractedStyle | null>(null);
   const { extractStyleState, handleExtractStyleFromVideo, resetExtractStyleState } = useExtractStyleJob({ onDone: setStyle });
+  const [prep, setPrep] = useState<TemplatePrep | null>(null);
+  /** 入れ直した時に、前の手本の型づくりの結果で上書きしないための番号。 */
+  const prepRun = useRef(0);
   /** 作りかけ(工程の結果が残っているプロジェクト)の続きの行き先。無ければ null。 */
   const [draftHref, setDraftHref] = useState<string | null>(null);
 
@@ -195,10 +257,32 @@ export const InputScreen: React.FC = () => {
     }
   };
 
+  /** 手本の型づくりを始める(工程の前の「手本から型を用意する」と同じ物。サーバーで同じ手本の型づくりは1つにまとまる)。 */
+  const startTemplate = async (path: string) => {
+    const run = ++prepRun.current;
+    const startedAt = Date.now();
+    setPrep({ phase: "making", startedAt });
+    const result: TemplatePrep = await fetch("/api/prepare-template", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ styleReferences: [path] }),
+    })
+      .then(async (response) => {
+        const json = (await response.json().catch(() => null)) as { ok?: boolean; note?: string; error?: string; cause?: string; code?: string } | null;
+        if (json?.code === "repro-mismatch") return { phase: "mismatch" as const, message: json.error ?? "" };
+        if (!response.ok || !json?.ok) return { phase: "error" as const, message: json?.cause ?? json?.error ?? `返事の番号 ${response.status}` };
+        return { phase: "done" as const, quick: Date.now() - startedAt < 5000, note: json.note ?? "" };
+      })
+      .catch((error: unknown) => ({ phase: "error" as const, message: toFriendlyErrorMessage(error, "つながりませんでした") }));
+    if (prepRun.current === run) setPrep(result);
+  };
+
   const pickReference = async (file: File) => {
     setReference({ name: file.name, url: URL.createObjectURL(file), mimeType: file.type, busy: "アップロード中…", path: null, error: null });
     setStyle(null);
     resetExtractStyleState();
+    prepRun.current++;
+    setPrep(null);
     try {
       const path = await uploadVideoFile(file, (percent) =>
         setReference((prev) => prev && { ...prev, busy: percent < 100 ? `アップロード中… ${percent}%` : "保存中…" })
@@ -206,6 +290,7 @@ export const InputScreen: React.FC = () => {
       setReference((prev) => prev && { ...prev, busy: null, path });
       // 字幕の色・書体・出し方を手本から読む(工程で読む「型」とは別。編集画面の初めの見た目に使う)
       void handleExtractStyleFromVideo(path);
+      void startTemplate(path);
     } catch (error) {
       setReference((prev) => prev && { ...prev, busy: null, error: toFriendlyErrorMessage(error, "手本動画を入れられませんでした") });
     }
@@ -265,20 +350,30 @@ export const InputScreen: React.FC = () => {
         </ol>
 
         <h1 className={styles.title}>手本みたいに作る</h1>
+        <p className={styles.lead}>
+          <span className={styles.leadReference}>①手本動画</span>の見た目(字幕・タイトル・枠・色)で、
+          <span className={styles.leadSource}>②作る動画</span>を編集します
+        </p>
 
         <div className={styles.slots}>
           <Slot
+            no="①"
             label="手本動画"
-            hint="見た目を真似る動画"
+            what="まねしたい、できあがった動画"
+            hint="見た目をまねする、完成した動画を入れる"
+            tone="reference"
             picked={reference}
             onPick={(file) => void pickReference(file)}
             onClear={() => {
               setReference(null);
               setStyle(null);
               resetExtractStyleState();
+              prepRun.current++;
+              setPrep(null);
             }}
           >
             {reading ? <span className={styles.status}>見た目を読み取り中…</span> : null}
+            {prep ? <TemplatePrepStatus prep={prep} /> : null}
             {/* 2026-12-16 内藤さん: 型をプレビューで見て、自分でも直せる */}
             {reference?.path && !reading ? (
               <Link href={`/create/template?ref=${encodeURIComponent(reference.path)}`} className={styles.resume}>
@@ -289,8 +384,11 @@ export const InputScreen: React.FC = () => {
             {reference?.path && !reading ? <TemplateIssuesPanel referencePath={reference.path} compact /> : null}
           </Slot>
           <Slot
+            no="②"
             label="作る動画"
-            hint="カット済みの動画"
+            what="編集を付けたい、カット済みの素材"
+            hint="話している人を撮って、カットした動画を入れる"
+            tone="source"
             picked={source}
             onPick={(file) => void pickSource(file)}
             onClear={() => {

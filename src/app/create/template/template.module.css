@@ -1,0 +1,201 @@
+/* 型を見る・直す画面(2026-12-22 内藤さん: 画面の上で直接動かす・手本と見比べる・直す時もプレビューが見える) */
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 0 12px 6rem;
+}
+
+/* プレビュー: スマホでは上に貼り付けて、下の欄を直す時も見えるようにする */
+.preview {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 0;
+  background: var(--background);
+  --stage-h: 40vh;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.segmented button {
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  background: transparent;
+}
+.segmented button[aria-pressed="true"] {
+  background: var(--foreground);
+  color: var(--background);
+}
+
+.stages {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.stageWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: min(100%, calc(var(--stage-h) * 9 / 16));
+}
+.stages[data-side="true"] .stageWrap {
+  width: min(calc(50% - 4px), calc(var(--stage-h) * 9 / 16));
+}
+
+.stageLabel {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  background: var(--stage-background);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.boxLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.box {
+  position: absolute;
+  border: 2px dashed #ffd400;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+  pointer-events: auto;
+  cursor: move;
+  touch-action: none;
+}
+.box[data-dragging="true"] {
+  border-style: solid;
+  background: rgba(255, 212, 0, 0.1);
+}
+.box[data-round="true"] {
+  border-radius: 50%;
+}
+
+.boxLabel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: #000;
+  background: #ffd400;
+  pointer-events: none;
+}
+
+/* 帯の名前は右に出す(上に重なる文字の箱の名前と重ならないように) */
+.box[data-label-right="true"] .boxLabel {
+  left: auto;
+  right: 0;
+}
+
+.handle {
+  position: absolute;
+  right: -9px;
+  bottom: -9px;
+  width: 18px;
+  height: 18px;
+  background: #ffd400;
+  border: 2px solid #000;
+  border-radius: 50%;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.guideLine {
+  position: absolute;
+  background: #00e0ff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.hint {
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 0.875rem;
+}
+.fieldRow {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.field[data-active="true"] {
+  background: color-mix(in srgb, #00e0ff 14%, transparent);
+}
+.fieldHint {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.status {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.875rem;
+}
+
+/* PC: 左にプレビュー(貼り付け)、右に直す欄の2列 */
+@media (min-width: 1024px) {
+  .layout {
+    display: grid;
+    grid-template-columns: auto minmax(340px, 1fr);
+    align-items: start;
+    gap: 24px;
+    max-width: 1280px;
+    padding: 8px 24px 6rem;
+  }
+  .preview {
+    top: 8px;
+    --stage-h: calc(100vh - 230px);
+  }
+}

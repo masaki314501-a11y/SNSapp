@@ -78,10 +78,82 @@
   gap: 8px;
   min-width: 0;
 }
-/* 見出し(Headline 17pt) */
+/* 見出し(Headline 17pt)。①②の番号と色で、どちらに何を入れるかを分ける(2026-12-22 内藤さん) */
 .slotLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 17px;
   font-weight: 600;
+}
+.slotNo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 15px;
+  color: #fff;
+  background: var(--slot-color);
+}
+.slotWhat {
+  margin-top: -6px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.toneReference {
+  --slot-color: #2f6fde;
+}
+.toneSource {
+  --slot-color: #d9822b;
+}
+.toneReference .frame,
+.toneSource .frame {
+  border: 2px dashed var(--slot-color);
+}
+.toneReference .frame.filled,
+.toneSource .frame.filled {
+  border: 2px solid var(--slot-color);
+}
+.lead {
+  margin: -8px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.leadReference {
+  font-weight: 700;
+  color: #2f6fde;
+}
+.leadSource {
+  font-weight: 700;
+  color: #d9822b;
+}
+/* 型づくりの様子(作っている・できた・作れなかった) */
+.prep {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+  background: var(--background-elevated-2);
+}
+.prep strong {
+  font-size: 13px;
+  color: var(--foreground);
+}
+.prep[data-phase="making"] {
+  border-left: 3px solid #2f6fde;
+}
+.prep[data-phase="done"] {
+  border-left: 3px solid #2e9d5b;
+}
+.prep[data-phase="warn"] {
+  border-left: 3px solid var(--accent);
 }
 .frame {
   position: relative;
