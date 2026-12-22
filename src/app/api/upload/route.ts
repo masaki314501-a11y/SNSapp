@@ -6,7 +6,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { NextResponse } from "next/server";
 import { toFriendlyErrorMessage } from "@/lib/friendlyError";
-import { createHashingStream, removeOldVideos, storeByHash, videosDir } from "@/lib/uploadedVideo";
+import { createHashingStream, removeOldVideos, resolveUploadedVideo, storeByHash, videosDir } from "@/lib/uploadedVideo";
 import { basicAuthDenied } from "@/lib/basicAuth";
 
 export const runtime = "nodejs";
@@ -91,6 +91,10 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
+
+  // 動画は、Gemini へのアップロードを裏で先に始める(工程3で待たないように。2026-12-23)
+  const video = await resolveUploadedVideo(`videos/${filename}`);
+  if (video?.mimeType?.startsWith("video/")) void import("@/lib/editSteps/ai").then(({ prewarmVideoUpload }) => prewarmVideoUpload(video.absolutePath, video.mimeType)).catch(() => {});
 
   // ShortVideoProps.clips[].src にそのまま入れられる相対パス
   return NextResponse.json({ path: `videos/${filename}` });

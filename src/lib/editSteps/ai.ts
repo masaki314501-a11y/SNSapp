@@ -68,6 +68,17 @@ const uploadOnce = async (ai: GoogleGenAI, absolutePath: string, mimeType: strin
   return task;
 };
 
+/**
+ * 動画をアプリに入れた時に、Gemini へのアップロードを先に始めておく(2026-12-23 生成の高速化。110MBのカット動画で、
+ * 工程3の始めに約40秒アップロードを待っていた)。送る物は工程で送る物と同じ(同じ場所・同じ形式なら1回だけ送る)。失敗しても工程の時に送り直す。
+ */
+export const prewarmVideoUpload = (absolutePath: string, mimeType: string): void => {
+  if (!process.env.GEMINI_API_KEY) return;
+  void uploadOnce(client(), absolutePath, mimeType, "動画のアップロードに失敗しました").catch((error: unknown) =>
+    console.warn("[先にアップロード] 失敗しました(工程の時に送り直します)", error instanceof Error ? error.message : error)
+  );
+};
+
 const videoPart = async (ai: GoogleGenAI, absolutePath: string, mimeType: string): Promise<Part> => ({
   fileData: { fileUri: await uploadOnce(ai, absolutePath, mimeType, "動画のアップロードに失敗しました"), mimeType },
 });

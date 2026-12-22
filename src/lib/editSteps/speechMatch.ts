@@ -161,8 +161,18 @@ ${texts.map((text, i) => `${i + 1}: ${text.replace(/\n/g, " ")}`).join("\n")}
 `.trim();
 
 /** 文の一覧を、ひらがなの読みにする(1回の呼び出し)。数が合わなければ null。 */
+/** 読みを1回に頼む文の数(2026-12-23 82個を1回で頼むと37.9秒かかったので、分けて同時に頼む。1つずつの文の読み方は同じ)。 */
+const READING_CHUNK = 20;
+
 export const readAloud = async (texts: string[]): Promise<string[] | null> => {
   if (texts.length === 0) return [];
+  const chunks: string[][] = [];
+  for (let from = 0; from < texts.length; from += READING_CHUNK) chunks.push(texts.slice(from, from + READING_CHUNK));
+  const parts = await Promise.all(chunks.map((chunk) => readAloudOnce(chunk)));
+  return parts.some((part) => part === null) ? null : parts.flatMap((part) => part!);
+};
+
+const readAloudOnce = async (texts: string[]): Promise<string[] | null> => {
   const { askJson } = await import("./ai");
   const answer = await askJson({
     model: LISTEN_MODEL,

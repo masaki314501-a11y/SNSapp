@@ -98,6 +98,8 @@ const writeTiming = async (trace: Trace) => {
     ffmpeg: [...trace.ff].map(([key, c]) => ({ key, count: c.count, seconds: sec(c.ms) })).sort((a, b) => b.seconds - a.seconds),
     draw: [...trace.draw].map(([stage, c]) => ({ stage, count: c.count, seconds: sec(c.ms) })).sort((a, b) => b.seconds - a.seconds),
   };
+  // 保存した型を読んだだけ(1秒未満・Gemini も ffmpeg も無し)の時は書かない(工程のたびに中身0の記録ができていた。2026-12-23)
+  if (totalMs < 1000 && trace.gemini.length === 0 && trace.ff.size === 0) return;
   await mkdir(TIMING_DIR, { recursive: true });
   const file = path.join(TIMING_DIR, `${trace.referenceId}_${report.at.replace(/[:.]/g, "-")}.json`);
   await writeFile(file, JSON.stringify(report, null, 1));
