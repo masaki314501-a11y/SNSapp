@@ -1,5 +1,6 @@
 "use client";
 
+import { TemplateProgressLine } from "@/components/TemplateProgressLine";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Player, type PlayerRef } from "@remotion/player";
@@ -247,7 +248,7 @@ const BoxLayer: React.FC<{
 };
 
 /** 型ができるまでの待ちの表示(何をしているか・経った時間)。 */
-const Waiting: React.FC<{ text: string }> = ({ text }) => {
+const Waiting: React.FC<{ text: string; referencePath: string }> = ({ text, referencePath }) => {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const timer = window.setInterval(() => setSeconds((value) => value + 1), 1000);
@@ -257,6 +258,7 @@ const Waiting: React.FC<{ text: string }> = ({ text }) => {
     <div className={styles.status} role="status">
       <strong>型を用意しています({Math.floor(seconds / 60)}分{String(seconds % 60).padStart(2, "0")}秒)</strong>
       <span>{text}</span>
+      <TemplateProgressLine referencePath={referencePath} />
       <span className={styles.fieldHint}>保存してある型があればすぐ出ます。初めての手本は、測って確かめるので数分かかります。この画面を閉じても、型づくりは続きます</span>
     </div>
   );
@@ -378,7 +380,7 @@ export const TemplateEditor: React.FC<{ referencePath: string }> = ({ referenceP
   if (!template || !loaded)
     return (
       <div className={styles.layout}>
-        <Waiting text={busy ?? "手本から型を読み込んでいます"} />
+        <Waiting text={busy ?? "手本から型を読み込んでいます"} referencePath={referencePath} />
       </div>
     );
 

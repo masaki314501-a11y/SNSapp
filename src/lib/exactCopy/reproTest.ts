@@ -36,6 +36,7 @@ import { withUsageTag } from "@/lib/gemini/usageLog";
 import { propsFor, type Hint, type Material, type Shot } from "./templateScene";
 export type { Material } from "./templateScene";
 import { usageBetween, type Usage } from "./reproUsage";
+import { setTemplateDetail } from "@/lib/editSteps/templateProgress";
 
 /**
  * 手本の再現テスト(2026-12-14 ピースさん・MASAKIさん)。
@@ -2139,6 +2140,7 @@ const runTests = async (params: { template: ReferenceTemplate; file: StyleRefere
   let best = { template, different: Infinity, round: 0 };
   try {
     for (let test = 1; test <= MAX_TESTS; test++) {
+      setTemplateDetail(referenceId, `${test}回目(最大${MAX_TESTS}回。違いが無くなればそこで終わり)`);
       const result = await testOnce({ template, material, texts, frames, src: server.url, fontsTried, fontCeiling, fontSwaps });
       const sheet = path.join(folder, `${test}回目_左が手本・中が再現・右が描いた物だけ.png`);
       await writeSheet(sheet, result.pairs, frames).catch((error: unknown) => console.warn("[再現テスト] 見比べる絵を残せませんでした", error));

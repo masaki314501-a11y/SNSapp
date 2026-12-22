@@ -1,5 +1,6 @@
 "use client";
 
+import { TemplateProgressLine } from "@/components/TemplateProgressLine";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -31,6 +32,7 @@ export const AutoStepsRunner: React.FC<{ project: VideoProject; onProject: (proj
   useWakeLock(running !== null);
   // 型を用意している間の経った時間(2026-12-22 内藤さん「型を作ってるタイミングもわかりにくい」)
   const [prepStartedAt, setPrepStartedAt] = useState<number | null>(null);
+  const [prepReference, setPrepReference] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (running !== 0) return;
@@ -45,6 +47,7 @@ export const AutoStepsRunner: React.FC<{ project: VideoProject; onProject: (proj
     if (nextAutoStepOf(current) !== null && !preparedRef.current) {
       setRunning(0);
       setPrepStartedAt(Date.now());
+      setPrepReference(current.styleReferences?.[0]?.path ?? null);
       try {
         await prepareTemplate(current);
       } catch (caught) {
@@ -127,6 +130,7 @@ export const AutoStepsRunner: React.FC<{ project: VideoProject; onProject: (proj
             {running === 0 ? (
               <span className="block text-xs" style={{ color: "var(--muted)" }}>
                 型を作っています。保存してある型があればすぐ済みます。初めての手本は、測って確かめるので数分かかります
+                <TemplateProgressLine referencePath={prepReference} />
               </span>
             ) : null}
           </span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { TemplateProgressLine } from "@/components/TemplateProgressLine";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -176,7 +177,7 @@ type TemplatePrep =
   | { phase: "error"; message: string };
 
 /** 型づくりの様子を1行で出す(作っている間は経った時間も)。 */
-const TemplatePrepStatus: React.FC<{ prep: TemplatePrep }> = ({ prep }) => {
+const TemplatePrepStatus: React.FC<{ prep: TemplatePrep; referencePath: string | null }> = ({ prep, referencePath }) => {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (prep.phase !== "making") return;
@@ -189,6 +190,7 @@ const TemplatePrepStatus: React.FC<{ prep: TemplatePrep }> = ({ prep }) => {
       <span className={styles.prep} data-phase="making" role="status">
         <strong>型を作っています({Math.floor(seconds / 60)}分{String(seconds % 60).padStart(2, "0")}秒)</strong>
         初めての手本は数分かかります。待たずに「作る」を押しても大丈夫です(型ができてから工程が進みます)
+        <TemplateProgressLine referencePath={referencePath} />
       </span>
     );
   }
@@ -420,7 +422,7 @@ export const InputScreen: React.FC = () => {
             }}
           >
             {reading ? <span className={styles.status}>見た目を読み取り中…</span> : null}
-            {prep ? <TemplatePrepStatus prep={prep} /> : null}
+            {prep ? <TemplatePrepStatus prep={prep} referencePath={reference?.path ?? null} /> : null}
             {/* 2026-12-16 内藤さん: 型をプレビューで見て、自分でも直せる(直した後は、型の画面の「入れる画面に戻る」で戻る。①②は覚えてある) */}
             {reference?.path && !reading ? (
               <Link href={`/create/template?ref=${encodeURIComponent(reference.path)}`} className={styles.resume}>

@@ -7,6 +7,7 @@ import { hashOf } from "@/lib/exactCopy/reproTest";
 import { openTemplateIssues } from "@/lib/exactCopy/templateIssues";
 import { readEditedTemplate } from "@/lib/exactCopy/editedTemplate";
 import { noTemplate } from "@/lib/exactCopy/experimentSwitch";
+import { finishTemplateProgress, setTemplateStage, startTemplateProgress } from "./templateProgress";
 
 export { referenceIdOf };
 
@@ -36,6 +37,7 @@ const findReferenceTemplateNow = async (
   let grown: GrownEntry | null = await readGrownTemplate(id, fingerprint);
   let base: ReferenceTemplate | null = grown?.template ?? null;
   if (!grown || process.env.REFERENCE_REMEASURE === "1") {
+    setTemplateStage(id, "measure");
     const measured = await extractReferenceTemplate(references, referencePaths, options);
     if (!measured) return null;
     if (!grown) base = measured;
@@ -43,6 +45,7 @@ const findReferenceTemplateNow = async (
       const keys = templateKeysOfDifferences(grown.differences ?? []);
       if (keys.length > 0) {
         const merged = mergeMeasured(grown.template, measured, keys);
+        setTemplateStage(id, "test", "測り直した所を入れ替えて試しています");
         const tried = await testReproduction(merged, file, referencePath);
         const left = tried.result ? remainingDifferences(tried.result) : null;
         if (tried.result && left && left.length < (grown.differences?.length ?? Infinity)) {
@@ -55,6 +58,7 @@ const findReferenceTemplateNow = async (
   }
   if (!base) return null;
   // 2026-12-14 ピースさん・MASAKIさん: 型を作った後、本番の生成に入る前に、必ず手本の再現テストを通す(合わなければ ReproMismatchError で止まる)
+  setTemplateStage(id, "test");
   let outcome = await testReproduction(base, file, referencePath);
   if (outcome.result) {
     // 再現テストは、型の違いの所だけを直す。直した型は、残った違いが増えていなければ次の土台にする(前の型は履歴に残る)
@@ -64,6 +68,7 @@ const findReferenceTemplateNow = async (
     if (better) {
       await adoptResult(id, fixed, outcome.result, outcome.accepted);
       grown = await saveGrownTemplate(id, { template: fixed, fingerprint, differences: left, source: grown ? "再現テストで違いの所を直した" : "最初に測った型(再現テストで違いの所を直した後)" });
+      setTemplateStage(id, "retest");
       outcome = await testReproduction(grown.template, file, referencePath);
     }
   }
@@ -95,7 +100,18 @@ export const findReferenceTemplate = async (
 ): Promise<ReferenceTemplate | null> => {
   const id = referencePaths[0] ? referenceIdOf(referencePaths[0]) : "";
   const before = lanes.get(id) ?? Promise.resolve();
-  const run = before.catch(() => undefined).then(() => findReferenceTemplateNow(references, referencePaths, options));
+  // 2026-12-22 内藤さん「型として保存が、後どんくらいかわかりにくい」: 今どの段階かを覚えておく(templateProgress.ts)
+  const run = before.catch(() => undefined).then(async () => {
+    if (id) startTemplateProgress(id);
+    let ok = false;
+    try {
+      const template = await findReferenceTemplateNow(references, referencePaths, options);
+      ok = template !== null;
+      return template;
+    } finally {
+      if (id) await finishTemplateProgress(id, ok);
+    }
+  });
   const lane = run.catch(() => undefined);
   lanes.set(id, lane);
   void lane.then(() => {
