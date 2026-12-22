@@ -11,6 +11,7 @@ import {
   textOverlaySchema,
   type ImageOverlay,
   type TextOverlay,
+  captionAnimationSchema,
 } from "@video/shared/schema";
 import { SFX_PRESETS } from "@/components/editor/audioPresets";
 import { runWithGeminiRateLimit } from "./rateLimiter";
@@ -28,7 +29,9 @@ const RETRY_BASE_DELAY_MS = 5_000;
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 
 const hexColor = z.string().regex(HEX_COLOR);
-const captionAnimation = z.enum(CAPTION_ANIMATION_OPTIONS.map((o) => o.value) as [string, ...string[]]);
+// 受け取る字幕の出し方は、描ける全部の種類(型どおりの「cut」なども)。選ぶ一覧(CAPTION_ANIMATION_OPTIONS)だけにしていたため、
+// 型で作った動画(字幕が「cut」)では「リクエスト内容が不正です」で送れなかった(2026-12-22 内藤さん)。AIに見せる候補は変えない
+const captionAnimation = captionAnimationSchema.removeDefault();
 
 /** AIに渡し、AIから受け取る編集内容。クリップ・効果音はidで元の要素と対応づける。 */
 export const editableStateSchema = z.object({
