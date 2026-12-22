@@ -59,8 +59,6 @@ type TimelineRootProps = {
    */
   aboveVideo?: (pixelsPerSecond: number) => React.ReactNode;
   belowVideo?: (pixelsPerSecond: number) => React.ReactNode;
-  /** マーカー(動画の頭からの秒)。ルーラーに緑の印で出し、押すとその秒へ動く。 */
-  markers?: number[];
 };
 
 const RULER_HEIGHT = 28;
@@ -88,7 +86,6 @@ export const TimelineRoot: React.FC<TimelineRootProps> = ({
   sfxTrackLabel,
   aboveVideo,
   belowVideo,
-  markers,
 }) => {
   const showVideoTrack = tracks?.video ?? true;
   const showSfxTrack = tracks?.sfx ?? true;
@@ -246,18 +243,6 @@ export const TimelineRoot: React.FC<TimelineRootProps> = ({
               <div key={t} className="editor-ruler-tick" style={{ left: secondsToPixels(t, pixelsPerSecond) }}>
                 <span>{formatTimecode(t)}</span>
               </div>
-            ))}
-            {(markers ?? []).map((seconds, index) => (
-              <div
-                key={`m${index}`}
-                className="pp-marker"
-                style={{ left: secondsToPixels(seconds, pixelsPerSecond) }}
-                title="マーカー"
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  onScrub(seconds);
-                }}
-              />
             ))}
           </div>
 

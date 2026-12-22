@@ -1,6 +1,6 @@
 /**
  * Premiere Pro 風の編集画面(2026-12-22 MASAKIさん「いい感じの見た目だった」→ 本実装。docs/premiere-style-editor-plan.md)の、
- * 時刻の出し方と、切れ目・マーカーの計算。
+ * 時刻の出し方と、切れ目の計算。
  */
 
 /** 時:分:秒:コマ(Premiere と同じ形)。 */
@@ -15,7 +15,7 @@ export const timecode = (seconds: number, fps: number): string => {
   return `${two(h)}:${two(m)}:${two(s)}:${two(f)}`;
 };
 
-/** 分:秒.1桁(字幕やマーカーの一覧の短い形)。 */
+/** 分:秒.1桁(字幕の一覧の短い形)。 */
 export const shortTime = (seconds: number): string => {
   const s = Math.max(0, seconds);
   return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}.${Math.floor((s % 1) * 10)}`;

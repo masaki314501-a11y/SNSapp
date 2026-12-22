@@ -5,8 +5,7 @@ import type { AudioPreset } from "@/components/editor/audioPresets";
 import type { ProjectSegment } from "@/lib/videoProject";
 import { segmentSpans, shortTime } from "./timecode";
 
-export type Marker = { seconds: number; note: string };
-export type LeftTab = "captions" | "media" | "markers";
+export type LeftTab = "captions" | "media";
 
 type Props = {
   tab: LeftTab;
@@ -27,10 +26,6 @@ type Props = {
   imageUploading: boolean;
   videoName: string;
   videoSeconds: number;
-  markers: Marker[];
-  onChangeMarker: (index: number, note: string) => void;
-  onRemoveMarker: (index: number) => void;
-  onAddMarker: () => void;
   className?: string;
 };
 
@@ -42,18 +37,17 @@ const nameOf = (preset: AudioPreset) => preset.label.split(":").slice(1).join(":
  * 左の枠(Premiere Pro の「プロジェクト」パネルの位置。2026-12-22 本実装)。
  * 字幕: 字幕の一覧(秒・文字)。文字をさわると直せる。行を押すとその秒へ。再生中は今の字幕が光る(iPhone 版 Premiere と同じ)。
  * 素材: 元の動画・効果音(11分類48個)・画像を足す。「置く」で再生ヘッドの所に置く。
- * マーカー: 「直したい所」の印とメモ(M)。
+ * (マーカーは 2026-12-22 内藤さん「いらん」で消した)
  */
 export const LeftPanel: React.FC<Props> = (props) => {
   const { tab, onTab } = props;
   return (
-    <section className={`pp-panel pp-left${props.className ? ` ${props.className}` : ""}`} aria-label="字幕・素材・マーカー">
+    <section className={`pp-panel pp-left${props.className ? ` ${props.className}` : ""}`} aria-label="字幕・素材">
       <div className="pp-tabs" role="tablist">
         {(
           [
             ["captions", "字幕"],
             ["media", "素材"],
-            ["markers", `マーカー${props.markers.length > 0 ? `(${props.markers.length})` : ""}`],
           ] as const
         ).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => onTab(id)}>
@@ -61,7 +55,7 @@ export const LeftPanel: React.FC<Props> = (props) => {
           </button>
         ))}
       </div>
-      <div className="pp-panel-body">{tab === "captions" ? <CaptionList {...props} /> : tab === "media" ? <MediaBin {...props} /> : <MarkerList {...props} />}</div>
+      <div className="pp-panel-body">{tab === "captions" ? <CaptionList {...props} /> : <MediaBin {...props} />}</div>
     </section>
   );
 };
@@ -192,42 +186,3 @@ const MediaBin: React.FC<Props> = ({ sfxPresets, onAddSfx, canAddSfx, onAddImage
     </div>
   );
 };
-
-const MarkerList: React.FC<Props> = ({ markers, onSeek, onChangeMarker, onRemoveMarker, onAddMarker, currentSeconds }) => (
-  <div>
-    <p className="pp-hint">直したい所に印を付けて、メモを残せます(キーは M)。</p>
-    <div className="pp-row-actions">
-      <button type="button" className="pp-btn" onClick={onAddMarker}>
-        {shortTime(currentSeconds)} に印を付ける
-      </button>
-    </div>
-    {markers.length === 0 ? <p className="pp-empty">印はまだありません</p> : null}
-    {markers
-      .map((marker, index) => ({ marker, index }))
-      .sort((a, b) => a.marker.seconds - b.marker.seconds)
-      .map(({ marker, index }) => (
-        <div key={index} className="pp-cap-row" onClick={() => onSeek(marker.seconds)}>
-          <span className="pp-cap-time pp-marker-time">{shortTime(marker.seconds)}</span>
-          <input
-            className="pp-cap-text"
-            aria-label="印のメモ"
-            value={marker.note}
-            placeholder="メモ"
-            onClick={(e) => e.stopPropagation()}
-            onChange={(e) => onChangeMarker(index, e.target.value)}
-          />
-          <button
-            type="button"
-            className="pp-x"
-            aria-label="印を消す"
-            onClick={(e) => {
-              e.stopPropagation();
-              onRemoveMarker(index);
-            }}
-          >
-            ×
-          </button>
-        </div>
-      ))}
-  </div>
-);

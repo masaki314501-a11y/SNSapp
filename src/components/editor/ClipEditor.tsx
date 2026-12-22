@@ -216,7 +216,7 @@ export const ClipEditor: React.FC = () => {
   // スマホで設定シートを開いているか(1024px以上・タブレット縦向きではCSSで常時表示になり、この値は見た目に効かない)。
   const [sheetOpen, setSheetOpen] = useState(false);
   // 設定パネルに出すもの。「AIに頼む」を押した時だけAIの依頼欄にする。
-  // "list" はスマホ・タブレットで、字幕・素材・マーカーの一覧(パソコンでは左の枠)をシートに出す時(2026-12-22 Premiere Pro 風)
+  // "list" はスマホ・タブレットで、字幕・素材の一覧(パソコンでは左の枠)をシートに出す時(2026-12-22 Premiere Pro 風)
   const [settingsView, setSettingsView] = useState<"tab" | "ai" | "list">("tab");
   // Premiere Pro 風の編集画面(2026-12-22 MASAKIさん。docs/premiere-style-editor-plan.md)
   const [leftTab, setLeftTab] = useState<LeftTab>("captions");
@@ -1228,17 +1228,6 @@ export const ClipEditor: React.FC = () => {
     setPlaybackRate(next);
     if (!player.isPlaying()) player.play();
   };
-  const markers = project?.markers ?? [];
-  /** 今の秒に印を付ける(マーカー)。 */
-  const addMarker = () => {
-    const seconds = Math.round(((playerRef.current?.getCurrentFrame() ?? previewFrame) / VIDEO_FPS) * 100) / 100;
-    setProject((prev) => (prev ? { ...prev, markers: [...(prev.markers ?? []), { seconds, note: "" }] } : prev));
-    setLeftTab("markers");
-  };
-  const changeMarker = (index: number, note: string) =>
-    setProject((prev) => (prev ? { ...prev, markers: (prev.markers ?? []).map((marker, i) => (i === index ? { ...marker, note } : marker)) } : prev));
-  const removeMarker = (index: number) =>
-    setProject((prev) => (prev ? { ...prev, markers: (prev.markers ?? []).filter((_, i) => i !== index) } : prev));
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -1305,11 +1294,6 @@ export const ClipEditor: React.FC = () => {
         return;
       }
       const key = e.key.toLowerCase();
-      if (key === "m") {
-        e.preventDefault();
-        addMarker();
-        return;
-      }
       if (key === "j" || key === "k" || key === "l") {
         e.preventDefault();
         shuttle(key);
@@ -1525,7 +1509,7 @@ export const ClipEditor: React.FC = () => {
     setIsMuted(player.isMuted());
   };
   const showFullscreen = () => playerRef.current?.requestFullscreen();
-  /** スマホ・タブレット: 字幕・素材・マーカーの一覧をシートで開く。 */
+  /** スマホ・タブレット: 字幕・素材の一覧をシートで開く。 */
   const openList = () => {
     setSettingsView("list");
     setSheetOpen(true);
@@ -1795,10 +1779,6 @@ export const ClipEditor: React.FC = () => {
     imageUploading: objectImageUploading,
     videoName: project.videoFileName ?? "元の動画",
     videoSeconds: project.videoDurationInSeconds,
-    markers,
-    onChangeMarker: changeMarker,
-    onRemoveMarker: removeMarker,
-    onAddMarker: addMarker,
   };
 
   return (
@@ -1954,7 +1934,6 @@ export const ClipEditor: React.FC = () => {
         totalSeconds={stats.totalSeconds}
         onStep={stepFrames}
         onJumpEdit={jumpEdit}
-        onAddMarker={addMarker}
         safeZone={safeZone}
         onToggleSafeZone={() => setSafeZone((value) => !value)}
         canUndo={canUndo}
@@ -1969,7 +1948,7 @@ export const ClipEditor: React.FC = () => {
         {activeTab === "cut" ? <ToolInline items={cutTools} /> : null}
       </MonitorBar>
 
-      {/* 左の枠: 字幕の一覧・素材・マーカー(パソコンだけ。スマホ・タブレットは「一覧」ボタンからシートで出す) */}
+      {/* 左の枠: 字幕の一覧・素材(パソコンだけ。スマホ・タブレットは「一覧」ボタンからシートで出す) */}
       <LeftPanel className="pp-area-left" {...leftPanelProps} />
 
       <div className="editor-area-timeline">
@@ -2022,7 +2001,6 @@ export const ClipEditor: React.FC = () => {
               }}
             />
           )}
-          markers={markers.map((marker) => marker.seconds)}
         />
       </div>
 
@@ -2040,7 +2018,7 @@ export const ClipEditor: React.FC = () => {
 
       <SettingsPanel
         className="editor-area-settings"
-        title={settingsView === "ai" ? "AIに頼む" : settingsView === "list" ? "字幕・素材・マーカー" : EDITOR_TAB_LABELS[activeTab]}
+        title={settingsView === "ai" ? "AIに頼む" : settingsView === "list" ? "字幕・素材" : EDITOR_TAB_LABELS[activeTab]}
         subtitle={settingsView === "tab" ? settingsTargetLabel : undefined}
         clipNav={clipNav}
         onClose={closeSettings}

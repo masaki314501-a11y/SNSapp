@@ -196,8 +196,6 @@ export type VideoProject = {
   editSteps?: EditStepsRecord;
   /** 重大ワード(全クリップの字幕で色を変える言葉と、その色)。 */
   keywordHighlights?: { word: string; color: string }[];
-  /** 編集画面のマーカー(「直したい所」の印とメモ。動画の頭からの秒)。2026-12-22 Premiere Pro 風の編集画面で足した。 */
-  markers?: { seconds: number; note: string }[];
   /** カメラワークのルール(cameraRules.tsのid)。 */
   cameraRuleId?: string;
   /** 元の動画で話している区間(元の動画の秒数)。字幕を話に合わせて見せるのに使う。 */

@@ -11,7 +11,6 @@ type Props = {
   onTogglePlay: () => void;
   onStep: (frames: number) => void;
   onJumpEdit: (direction: 1 | -1) => void;
-  onAddMarker: () => void;
   safeZone: boolean;
   onToggleSafeZone: () => void;
   isMuted: boolean;
@@ -21,7 +20,7 @@ type Props = {
   canRedo: boolean;
   onUndo: () => void;
   onRedo: () => void;
-  /** スマホ・タブレット: 字幕・素材・マーカーの一覧をシートで開く(パソコンは左の枠に出ているので出さない)。 */
+  /** スマホ・タブレット: 字幕・素材の一覧をシートで開く(パソコンは左の枠に出ているので出さない)。 */
   onOpenList?: () => void;
   /** カットの操作ボタン(場面を分ける・ここから使う 等)。パソコンでは再生の道具の横に並べる。 */
   children?: React.ReactNode;
@@ -46,7 +45,6 @@ export const MonitorBar: React.FC<Props> = ({
   onTogglePlay,
   onStep,
   onJumpEdit,
-  onAddMarker,
   safeZone,
   onToggleSafeZone,
   isMuted,
@@ -87,13 +85,10 @@ export const MonitorBar: React.FC<Props> = ({
     {children ? <div className="pp-monbar-tools">{children}</div> : null}
     <span className="pp-grow" />
     {onOpenList ? (
-      <button type="button" className="pp-ib pp-list-btn" onClick={onOpenList} aria-label="字幕・素材・印の一覧" title="字幕・素材・印の一覧">
+      <button type="button" className="pp-ib pp-list-btn" onClick={onOpenList} aria-label="字幕・素材の一覧" title="字幕・素材の一覧">
         <Svg d="M3 4h10M3 8h10M3 12h6" />
       </button>
     ) : null}
-    <button type="button" className="pp-ib pp-desk" onClick={onAddMarker} title="今の秒に印を付ける(M)" aria-label="印を付ける">
-      <Svg d="M4 2h8v8l-4 4-4-4z" />
-    </button>
     <button
       type="button"
       className={`pp-ib pp-desk${safeZone ? " on" : ""}`}
