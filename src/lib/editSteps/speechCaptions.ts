@@ -351,9 +351,12 @@ export const transcribeBySpeech = async (
         const rate = chars / voiced;
         return rate < MIN_CHARS_PER_SECOND || rate > MAX_CHARS_PER_SECOND;
       }).length;
+    // 聞き直しの分も、初めから同時に頼んでおく(2026-12-23 生成の高速化。12/23 の4本のうち3本で聞き直しが働き、1回70〜80秒を順に待っていた)。
+    // 使うかどうかの決め方は今までと同じ(1回目の文字の量が音の長さに合わない時だけ、合わない数の少ない方)。使わない時の答えは捨てる
+    const spare = ask().catch(() => null);
     let answer = await ask();
     if (misfits(answer) > Math.max(1, batch.length * 0.1)) {
-      const again = await ask().catch(() => null);
+      const again = await spare;
       if (again && misfits(again) < misfits(answer)) answer = again;
     }
     batch.forEach((_, i) => {
