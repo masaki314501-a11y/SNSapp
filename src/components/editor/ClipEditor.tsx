@@ -86,7 +86,11 @@ import {
 } from "@/components/icons";
 import { EditorMenu } from "./EditorMenu";
 import { EDITOR_TAB_LABELS, EditorTabBar, type EditorTab } from "./EditorTabBar";
-import { PlaybackBar } from "./PlaybackBar";
+import { LeftPanel, type LeftTab } from "./pp/LeftPanel";
+import { MonitorBar } from "./pp/MonitorBar";
+import { SafeZoneLayer } from "./pp/SafeZoneLayer";
+import { CaptionTrack, ObjectTrack } from "./pp/ExtraTracks";
+import { nextEdit, segmentSpans } from "./pp/timecode";
 import { SettingsPanel, type ClipNav } from "./SettingsPanel";
 import { ToolGrid, ToolInline, type ToolItem } from "./ToolButtons";
 import type { EditableState, ReviseEditResult } from "@/lib/gemini/reviseEdit";
@@ -221,7 +225,13 @@ export const ClipEditor: React.FC = () => {
   // スマホで設定シートを開いているか(1024px以上・タブレット縦向きではCSSで常時表示になり、この値は見た目に効かない)。
   const [sheetOpen, setSheetOpen] = useState(false);
   // 設定パネルに出すもの。「AIに頼む」を押した時だけAIの依頼欄にする。
-  const [settingsView, setSettingsView] = useState<"tab" | "ai">("tab");
+  // "list" はスマホ・タブレットで、字幕・素材・マーカーの一覧(パソコンでは左の枠)をシートに出す時(2026-12-22 Premiere Pro 風)
+  const [settingsView, setSettingsView] = useState<"tab" | "ai" | "list">("tab");
+  // Premiere Pro 風の編集画面(2026-12-22 MASAKIさん。docs/premiere-style-editor-plan.md)
+  const [leftTab, setLeftTab] = useState<LeftTab>("captions");
+  const [safeZone, setSafeZone] = useState(false);
+  /** J/K/L の速さ(負は逆再生)。 */
+  const [playbackRate, setPlaybackRate] = useState(1);
   // 演出タブで「場面ごと」と「動画全体」のどちらを編集しているか。
   const [effectsScope, setEffectsScope] = useState<EffectsScope>("clip");
   // Remotion標準のコントロールをやめたので、音のオン/オフは再生バーのボタンで切り替える。
@@ -1202,6 +1212,44 @@ export const ClipEditor: React.FC = () => {
     selectOnly(key);
   };
 
+  /** コマ送り(負は戻る)。 */
+  const stepFrames = (frames: number) => {
+    const player = playerRef.current;
+    if (!player) return;
+    player.pause();
+    player.seekTo(Math.max(0, Math.min(Math.max(durationInFrames - 1, 0), player.getCurrentFrame() + frames)));
+  };
+  /** 前・次の切れ目(場面の境目)へ。 */
+  const jumpEdit = (direction: 1 | -1) => {
+    const edges = segmentSpans(form.segments).flatMap((span) => [span.start, span.end]);
+    const target = nextEdit(edges, (playerRef.current?.getCurrentFrame() ?? previewFrame) / VIDEO_FPS, direction);
+    if (target !== null) playerRef.current?.seekTo(Math.min(Math.max(durationInFrames - 1, 0), Math.round(target * VIDEO_FPS)));
+  };
+  /** J/K/L(Premiere Pro と同じ): L は再生(押すたびに2倍・4倍)、J は逆再生、K は止める。 */
+  const shuttle = (key: "j" | "k" | "l") => {
+    const player = playerRef.current;
+    if (!player) return;
+    if (key === "k") {
+      player.pause();
+      setPlaybackRate(1);
+      return;
+    }
+    const sign = key === "l" ? 1 : -1;
+    const next = player.isPlaying() && Math.sign(playbackRate) === sign ? Math.max(-4, Math.min(4, playbackRate * 2)) : sign;
+    setPlaybackRate(next);
+    if (!player.isPlaying()) player.play();
+  };
+  const markers = project?.markers ?? [];
+  /** 今の秒に印を付ける(マーカー)。 */
+  const addMarker = () => {
+    const seconds = Math.round(((playerRef.current?.getCurrentFrame() ?? previewFrame) / VIDEO_FPS) * 100) / 100;
+    setProject((prev) => (prev ? { ...prev, markers: [...(prev.markers ?? []), { seconds, note: "" }] } : prev));
+    setLeftTab("markers");
+  };
+  const changeMarker = (index: number, note: string) =>
+    setProject((prev) => (prev ? { ...prev, markers: (prev.markers ?? []).map((marker, i) => (i === index ? { ...marker, note } : marker)) } : prev));
+  const removeMarker = (index: number) =>
+    setProject((prev) => (prev ? { ...prev, markers: (prev.markers ?? []).filter((_, i) => i !== index) } : prev));
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -1255,11 +1303,32 @@ export const ClipEditor: React.FC = () => {
         return;
       }
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-        const player = playerRef.current;
-        if (!player) return;
         e.preventDefault();
-        const delta = e.key === "ArrowLeft" ? -1 : 1;
-        player.seekTo(Math.max(0, player.getCurrentFrame() + delta));
+        // Shift で5コマずつ(Premiere Pro と同じ)
+        stepFrames((e.key === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 5 : 1));
+        return;
+      }
+      // 2026-12-22 Premiere Pro 風: ↑↓ で前後の切れ目へ、M で印、J/K/L で逆再生・止める・再生(押すたびに速く)、Esc で選ぶのをやめる
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        jumpEdit(e.key === "ArrowUp" ? -1 : 1);
+        return;
+      }
+      const key = e.key.toLowerCase();
+      if (key === "m") {
+        e.preventDefault();
+        addMarker();
+        return;
+      }
+      if (key === "j" || key === "k" || key === "l") {
+        e.preventDefault();
+        shuttle(key);
+        return;
+      }
+      if (e.key === "Escape") {
+        selectOnly(null);
+        setSelectedObjectId(null);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -1619,6 +1688,11 @@ export const ClipEditor: React.FC = () => {
     setIsMuted(player.isMuted());
   };
   const showFullscreen = () => playerRef.current?.requestFullscreen();
+  /** スマホ・タブレット: 字幕・素材・マーカーの一覧をシートで開く。 */
+  const openList = () => {
+    setSettingsView("list");
+    setSheetOpen(true);
+  };
   /** 動画の先頭からの秒数の位置を、プレビューに映す。 */
   const previewAtSeconds = (seconds: number) => playerRef.current?.seekTo(Math.max(0, Math.round(seconds * VIDEO_FPS)));
   /** 場面内の秒数の位置を、プレビューに映す(画面に出す文字等の表示時間を動かした時)。 */
@@ -1918,9 +1992,39 @@ export const ClipEditor: React.FC = () => {
       }
     : undefined;
 
+  const leftPanelProps = {
+    tab: leftTab,
+    onTab: setLeftTab,
+    segments: form.segments,
+    currentSeconds: previewFrame / VIDEO_FPS,
+    isPlaying: isPreviewPlaying,
+    selectedKeys,
+    onSeek: previewAtSeconds,
+    onSelectSegment: (key: string) => selectOnly(key),
+    onEditBegin: pushHistory,
+    onEditCaption: (key: string, caption: string) => updateSegment(key, { caption }),
+    sfxPresets: SFX_PRESETS,
+    onAddSfx: (preset: AudioPreset) => {
+      handleAddSfxPreset(preset);
+      if (activeTab !== "se") setActiveTab("se");
+    },
+    canAddSfx: sfxClips.length < MAX_SFX_CLIPS,
+    onAddImage: (file: File) => {
+      void addObjectImage(file);
+      if (activeTab !== "objects") setActiveTab("objects");
+    },
+    imageUploading: objectImageUploading,
+    videoName: project.videoFileName ?? "元の動画",
+    videoSeconds: project.videoDurationInSeconds,
+    markers,
+    onChangeMarker: changeMarker,
+    onRemoveMarker: removeMarker,
+    onAddMarker: addMarker,
+  };
+
   return (
     <div
-      className={`editor-app${sheetOpen ? " sheet-open" : ""}${settingsInline ? " settings-inline" : ""}`}
+      className={`editor-app pp${sheetOpen ? " sheet-open" : ""}${settingsInline ? " settings-inline" : ""}`}
     >
       <AppTopBar
         className="editor-area-topbar"
@@ -2029,6 +2133,7 @@ export const ClipEditor: React.FC = () => {
               compositionWidth={VIDEO_WIDTH}
               compositionHeight={VIDEO_HEIGHT}
               style={{ width: "100%", height: "100%" }}
+              playbackRate={playbackRate}
               clickToPlay
               loop
             />
@@ -2050,18 +2155,29 @@ export const ClipEditor: React.FC = () => {
                 onMove={moveOverlayOnPreview}
               />
             ) : null}
+            {safeZone ? <SafeZoneLayer /> : null}
           </div>
         ) : (
           <div className="editor-stage-empty">場面を追加するとここで再生確認できます</div>
         )}
       </div>
 
-      <PlaybackBar
+      {/* プログラムモニターの下の帯(Premiere Pro と同じ並び。2026-12-22) */}
+      <MonitorBar
         className="editor-area-playback"
+        fps={VIDEO_FPS}
         isPlaying={isPreviewPlaying}
-        onTogglePlay={togglePlay}
+        onTogglePlay={() => {
+          setPlaybackRate(1);
+          togglePlay();
+        }}
         currentSeconds={previewFrame / VIDEO_FPS}
         totalSeconds={stats.totalSeconds}
+        onStep={stepFrames}
+        onJumpEdit={jumpEdit}
+        onAddMarker={addMarker}
+        safeZone={safeZone}
+        onToggleSafeZone={() => setSafeZone((value) => !value)}
         canUndo={canUndo}
         canRedo={canRedo}
         onUndo={undo}
@@ -2069,15 +2185,18 @@ export const ClipEditor: React.FC = () => {
         isMuted={isMuted}
         onToggleMute={toggleMute}
         onFullscreen={showFullscreen}
+        onOpenList={openList}
       >
         {activeTab === "cut" ? <ToolInline items={cutTools} /> : null}
-      </PlaybackBar>
+      </MonitorBar>
+
+      {/* 左の枠: 字幕の一覧・素材・マーカー(パソコンだけ。スマホ・タブレットは「一覧」ボタンからシートで出す) */}
+      <LeftPanel className="pp-area-left" {...leftPanelProps} />
 
       <div className="editor-area-timeline">
         <TimelineRoot
           segments={form.segments}
-          sfxClips={activeTab === "se" ? sfxOnlyClips : activeTab === "caption" ? narrationOnlyClips : sfxClips}
-          sfxTrackLabel={activeTab === "caption" ? "AI音声" : "効果音"}
+          sfxClips={sfxClips}
           bgm={bgm}
           videoPath={project.videoPath}
           totalDurationSeconds={stats.totalSeconds}
@@ -2094,11 +2213,37 @@ export const ClipEditor: React.FC = () => {
           onMoveSfx={(key, value) => updateSfxClip(key, { startFromSeconds: value })}
           onSelectBgm={selectBgm}
           onScrub={(seconds) => playerRef.current?.seekTo(Math.round(seconds * VIDEO_FPS))}
-          tracks={{
-            video: true,
-            sfx: activeTab === "se" || activeTab === "caption",
-            bgm: activeTab === "bgm",
-          }}
+          // 2026-12-22 Premiere Pro 風: トラックはタブで隠さず、全部いつも出す(V2 オブジェクト・V1 映像・C1 字幕・A2 効果音・A3 BGM)
+          tracks={{ video: true, sfx: true, bgm: true }}
+          sfxTrackLabel="効果音・AI音声"
+          aboveVideo={(pixelsPerSecond) => (
+            <ObjectTrack
+              items={objectItems}
+              pixelsPerSecond={pixelsPerSecond}
+              totalDurationSeconds={stats.totalSeconds}
+              selectedId={selectedObjectId}
+              onSelect={(id) => {
+                setSelectedObjectId(id);
+                if (activeTab !== "objects") handleSelectTab("objects");
+                const item = objectItems.find((entry) => entry.id === id);
+                const seconds = previewFrame / VIDEO_FPS;
+                if (item && (seconds < item.startSeconds || (item.endSeconds !== null && seconds >= item.endSeconds))) previewAtSeconds(item.startSeconds);
+              }}
+            />
+          )}
+          belowVideo={(pixelsPerSecond) => (
+            <CaptionTrack
+              segments={form.segments}
+              pixelsPerSecond={pixelsPerSecond}
+              totalDurationSeconds={stats.totalSeconds}
+              selectedKeys={selectedKeys}
+              onSelect={(key) => {
+                selectOnly(key);
+                if (activeTab !== "caption") handleSelectTab("caption");
+              }}
+            />
+          )}
+          markers={markers.map((marker) => marker.seconds)}
         />
       </div>
 
@@ -2116,8 +2261,8 @@ export const ClipEditor: React.FC = () => {
 
       <SettingsPanel
         className="editor-area-settings"
-        title={settingsView === "ai" ? "AIに頼む" : EDITOR_TAB_LABELS[activeTab]}
-        subtitle={settingsView === "ai" ? undefined : settingsTargetLabel}
+        title={settingsView === "ai" ? "AIに頼む" : settingsView === "list" ? "字幕・素材・マーカー" : EDITOR_TAB_LABELS[activeTab]}
+        subtitle={settingsView === "tab" ? settingsTargetLabel : undefined}
         clipNav={clipNav}
         onClose={closeSettings}
       >
@@ -2146,6 +2291,7 @@ export const ClipEditor: React.FC = () => {
             />
         </div>
         {settingsView === "tab" ? tabSettings : null}
+        {settingsView === "list" ? <LeftPanel {...leftPanelProps} /> : null}
       </SettingsPanel>
 
       {bulkEditOpen ? (

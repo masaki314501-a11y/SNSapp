@@ -53,6 +53,14 @@ type TimelineRootProps = {
   tracks?: { video?: boolean; sfx?: boolean; bgm?: boolean };
   /** 効果音の段の名前(字幕タブではAIナレーションだけを出すため「AI音声」にする)。 */
   sfxTrackLabel?: string;
+  /**
+   * Premiere Pro 風の編集画面(2026-12-22)で足すトラック。aboveVideo は映像の上(V2 オブジェクト)、
+   * belowVideo は映像のすぐ下(C1 字幕)に出す。今の拡大率(1秒の横幅px)を渡す。
+   */
+  aboveVideo?: (pixelsPerSecond: number) => React.ReactNode;
+  belowVideo?: (pixelsPerSecond: number) => React.ReactNode;
+  /** マーカー(動画の頭からの秒)。ルーラーに緑の印で出し、押すとその秒へ動く。 */
+  markers?: number[];
 };
 
 const RULER_HEIGHT = 28;
@@ -78,6 +86,9 @@ export const TimelineRoot: React.FC<TimelineRootProps> = ({
   onScrub,
   tracks,
   sfxTrackLabel,
+  aboveVideo,
+  belowVideo,
+  markers,
 }) => {
   const showVideoTrack = tracks?.video ?? true;
   const showSfxTrack = tracks?.sfx ?? true;
@@ -236,9 +247,22 @@ export const TimelineRoot: React.FC<TimelineRootProps> = ({
                 <span>{formatTimecode(t)}</span>
               </div>
             ))}
+            {(markers ?? []).map((seconds, index) => (
+              <div
+                key={`m${index}`}
+                className="pp-marker"
+                style={{ left: secondsToPixels(seconds, pixelsPerSecond) }}
+                title="マーカー"
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  onScrub(seconds);
+                }}
+              />
+            ))}
           </div>
 
           <div className="editor-tracks">
+            {aboveVideo?.(pixelsPerSecond)}
             {showVideoTrack ? (
               <VideoTrack
                 segments={segments}
@@ -253,6 +277,7 @@ export const TimelineRoot: React.FC<TimelineRootProps> = ({
                 onReorder={onReorder}
               />
             ) : null}
+            {belowVideo?.(pixelsPerSecond)}
             {showSfxTrack ? (
               <SfxTrack
                 label={sfxTrackLabel}

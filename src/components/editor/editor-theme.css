@@ -126,10 +126,10 @@
   flex: 1;
 }
 
-/* タブ(EditorTabBar.tsx)。スマホ・タブレット縦向きは下端に7等分 */
+/* タブ(EditorTabBar.tsx)。スマホ・タブレット縦向きは下端に7等分(6つのタブと「編集完了」。12/22 オブジェクトのタブを足した時に6等分のままで、「編集完了」が2段目にはみ出していた) */
 .editor-tabbar {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   height: var(--editor-tabbar-h);
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--background-elevated);

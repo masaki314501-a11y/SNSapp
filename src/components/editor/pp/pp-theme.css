@@ -1,0 +1,669 @@
+/*
+ * Premiere Pro 風の編集画面(2026-12-22 MASAKIさん「いい感じの見た目だった」→ 本実装。
+ * 試作 docs/prototypes/premiere-style-editor.html の見た目のまま。機能の一覧 docs/premiere-style-editor-plan.md)。
+ * 前は「色はアプリの明るい色のまま」(editor-theme.css の頭の説明)だったが、試作の暗い見た目を認めてもらったので、
+ * 編集画面(.editor-app.pp)の中だけ、色の札(--background など)を Premiere の暗い灰色に置き換える。
+ */
+.editor-app.pp {
+  /* 元の色の札(globals.css)。ボタンや入力欄はこちらを使っている */
+  --paper: #1d1d1d;
+  --paper-raised: #2a2a2a;
+  --paper-sunk: #1a1a1a;
+  --ink: #e2e2e2;
+  --ink-soft: #9a9a9a;
+  --ink-faint: #8a8a8a;
+  --rule: #111111;
+  --rule-strong: #4a4a4a;
+  --vermilion-wash: #24384f;
+  --color-neutral-white: #2a2a2a;
+  --color-neutral-black: #e2e2e2;
+  --color-neutral-solid-gray-50: #1a1a1a;
+  --color-neutral-solid-gray-100: #2f2f2f;
+  --color-neutral-solid-gray-300: #5a5a5a;
+  --color-neutral-solid-gray-420: #8e8e93;
+  --color-neutral-solid-gray-800: #c7c7cc;
+  --color-neutral-solid-gray-900: #e2e2e2;
+  --stage-background: #111111;
+  --background: #1d1d1d;
+  --background-elevated: #232323;
+  --background-elevated-2: #2a2a2a;
+  --foreground: #d6d6d6;
+  --muted: #9a9a9a;
+  --muted-2: #8a8a8a;
+  --border: #111111;
+  --border-strong: #4a4a4a;
+  --accent: #2d8ceb;
+  --accent-hover: #4a9ef0;
+  --accent-active: #1473e6;
+  --accent-contrast: #ffffff;
+  --accent-soft: #24384f;
+  --accent-2: #58b8d8;
+  --accent-2-soft: #1f3a44;
+  --success: #6ba35a;
+  --success-soft: #24351f;
+  --success-text: #9fd28d;
+  --warning-soft: #3f3418;
+  --warning-text: #e0b050;
+  --danger-soft: #4a201c;
+  --danger-text: #ff8a7a;
+  --focus-ring: 0 0 0 2px #2d8ceb66;
+  --pp-panel: #232323;
+  --pp-tab: #1f1f1f;
+  --pp-line: #111111;
+  --pp-blue: #2d8ceb;
+  --pp-video: #a39ce8;
+  --pp-voice: #2c5a47;
+  --pp-caption: #d9c15b;
+  --pp-object: #e6a161;
+  --pp-sfx: #58b8d8;
+  --pp-bgm: #6ba35a;
+  color: var(--foreground);
+  background: #1b1b1b;
+  color-scheme: dark;
+}
+.editor-app.pp input,
+.editor-app.pp select,
+.editor-app.pp textarea {
+  color-scheme: dark;
+}
+
+/* --- 共通の枠(Premiere のパネル) --- */
+.pp-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  background: var(--pp-panel);
+  border: 1px solid var(--pp-line);
+}
+.pp-tabs {
+  display: flex;
+  flex: none;
+  overflow-x: auto;
+  background: var(--pp-tab);
+  border-bottom: 1px solid var(--pp-line);
+}
+.pp-tabs button {
+  padding: 7px 11px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pp-tabs button.on {
+  color: #fff;
+  box-shadow: inset 0 -2px 0 var(--pp-blue);
+}
+.pp-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.pp-hint,
+.pp-empty {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.pp-btn {
+  border: 1px solid #4a4a4a;
+  border-radius: 3px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.pp-btn:hover {
+  border-color: #777;
+  color: #fff;
+}
+.pp-row-actions {
+  display: flex;
+  gap: 6px;
+  padding: 0 10px 8px;
+}
+
+/* 字幕・マーカーの一覧 */
+.pp-cap-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: start;
+  padding: 5px 8px;
+  border-bottom: 1px solid #1b1b1b;
+  cursor: pointer;
+}
+.pp-cap-row:hover {
+  background: #2a2a2a;
+}
+.pp-cap-row.now {
+  background: #2f3a48;
+}
+.pp-cap-row.sel {
+  box-shadow: inset 2px 0 0 var(--pp-caption);
+}
+.pp-cap-time {
+  padding-top: 3px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.pp-marker-time {
+  color: #3ec46d;
+}
+.pp-cap-text {
+  width: 100%;
+  min-height: 22px;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  resize: none;
+  field-sizing: content;
+}
+.pp-cap-text:hover {
+  border-color: #3c3c3c;
+}
+.pp-cap-text:focus {
+  outline: none;
+  border-color: var(--pp-blue);
+  background: #161616;
+}
+.pp-x {
+  width: 22px;
+  height: 22px;
+  color: var(--muted);
+}
+
+/* 素材 */
+.pp-bin-head {
+  padding: 6px 8px;
+  font-size: 12px;
+  color: var(--muted);
+  background: #262626;
+  border-bottom: 1px solid #1c1c1c;
+}
+.pp-bin-sub {
+  display: block;
+  width: 100%;
+  padding: 5px 10px;
+  text-align: left;
+  font-size: 12px;
+  color: var(--foreground);
+  border-bottom: 1px solid #262626;
+}
+.pp-asset {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 8px;
+  border-bottom: 1px solid #262626;
+  font-size: 12px;
+}
+.pp-asset-name small {
+  display: block;
+  color: var(--muted);
+}
+.pp-thumb {
+  width: 40px;
+  height: 26px;
+  border-radius: 2px;
+  background: #555;
+}
+.pp-thumb.video {
+  background: repeating-linear-gradient(135deg, #5d5d5d 0 6px, #575757 6px 12px);
+}
+.pp-thumb.audio {
+  background: repeating-linear-gradient(90deg, var(--pp-sfx) 0 2px, #1f2a2e 2px 4px);
+}
+.pp-place {
+  border: 1px solid #444;
+  border-radius: 2px;
+  padding: 1px 8px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.pp-place:hover {
+  color: #fff;
+  border-color: #777;
+}
+
+/* --- モニターの下の帯 --- */
+.pp-monbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 4px 10px;
+  background: var(--pp-panel);
+  border-top: 1px solid var(--pp-line);
+  border-bottom: 1px solid var(--pp-line);
+}
+.pp-tc {
+  min-width: 96px;
+  color: var(--pp-blue);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.pp-tc-short {
+  display: none;
+}
+.pp-transport {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 8px;
+}
+.pp-ib {
+  width: 32px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  color: var(--foreground);
+}
+.pp-ib:hover:not(:disabled) {
+  background: #333;
+}
+.pp-ib:disabled {
+  opacity: 0.35;
+}
+.pp-ib.on {
+  color: var(--pp-blue);
+}
+.pp-grow {
+  flex: 1;
+}
+.pp-dur {
+  min-width: 96px;
+  text-align: right;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.pp-monbar-tools {
+  display: flex;
+  margin-left: 10px;
+}
+.pp-monbar-tools .tool-inline {
+  gap: 2px;
+}
+
+/* セーフゾーン */
+.pp-safe {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+}
+.pp-safe i {
+  position: absolute;
+  background: rgba(255, 70, 70, 0.18);
+}
+.pp-safe span {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  font-size: 11px;
+  color: #ffb3a8;
+  text-shadow: 0 1px 2px #000;
+}
+
+/* --- 上の帯・ワークスペースの帯 --- */
+.editor-app.pp .app-topbar,
+.editor-app.pp .editor-area-topbar {
+  background: #161616;
+  border-bottom: 1px solid var(--pp-line);
+}
+.editor-app.pp .topbar-pill.active,
+.editor-app.pp .topbar-pill:hover {
+  background: #2f2f2f;
+}
+
+/* --- プレビュー(プログラムモニター) --- */
+.editor-app.pp .editor-stage {
+  background: #111;
+}
+.editor-app.pp .editor-stage-frame {
+  position: relative;
+}
+
+/* --- 右の枠(プロパティ) --- */
+.editor-app.pp .editor-settings {
+  background: var(--pp-panel);
+}
+
+/* --- タイムライン --- */
+.editor-app.pp {
+  --track-label-width: 40px;
+}
+.editor-app.pp .editor-area-timeline {
+  background: var(--pp-panel);
+}
+.editor-app.pp .editor-ruler {
+  background: #262626;
+}
+.editor-app.pp .editor-ruler-tick {
+  border-left-color: #555;
+}
+.editor-app.pp .editor-track {
+  border-bottom-color: #1a1a1a;
+}
+.editor-app.pp .editor-track-label {
+  flex-direction: column;
+  gap: 1px;
+  background: #262626;
+  color: var(--muted);
+  font-weight: 400;
+  border-right-color: var(--pp-line);
+}
+.editor-app.pp .editor-lane {
+  background: #1f1f1f;
+}
+/* トラックの名前(Premiere と同じ V1・A1 の札)。今のトラックの名前の文字はそのまま下に小さく出す */
+.editor-app.pp .editor-track-video .editor-track-label::before,
+.editor-app.pp .editor-track-sfx .editor-track-label::before,
+.editor-app.pp .editor-track-bgm .editor-track-label::before {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 18px;
+  border-radius: 2px;
+  font-size: 11px;
+  color: #fff;
+  background: #1473e6;
+}
+.editor-app.pp .editor-track-video .editor-track-label::before {
+  content: "V1";
+}
+.editor-app.pp .editor-track-sfx .editor-track-label::before {
+  content: "A2";
+  background: #1d1d1d;
+  color: var(--muted);
+}
+.editor-app.pp .editor-track-bgm .editor-track-label::before {
+  content: "A3";
+  background: #1d1d1d;
+  color: var(--muted);
+}
+.editor-app.pp .editor-track-label {
+  font-size: 0;
+}
+.editor-app.pp .editor-track-label::before {
+  font-size: 11px;
+}
+.pp-track-id {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 18px;
+  border-radius: 2px;
+  font-size: 11px;
+  color: var(--muted);
+  background: #1d1d1d;
+}
+.pp-track-name {
+  display: none;
+}
+.editor-track-caption .editor-lane {
+  height: 30px;
+}
+.editor-track-object .editor-lane {
+  height: 100%;
+}
+
+.editor-app.pp .editor-clip-block {
+  border-radius: 2px;
+  border: 1px solid rgba(0, 0, 0, 0.4);
+}
+.editor-app.pp .editor-clip-block.video {
+  background: var(--pp-video);
+}
+.editor-app.pp .editor-clip-block.video .editor-clip-thumbs {
+  top: 14px;
+}
+.editor-app.pp .editor-clip-block.video.selected,
+.editor-app.pp .editor-clip-block.selected {
+  outline: 2px solid #fff;
+  outline-offset: -1px;
+}
+.editor-app.pp .editor-clip-block.video.active {
+  border-color: rgba(0, 0, 0, 0.4);
+}
+.editor-app.pp .editor-clip-block.sfx {
+  background: var(--pp-sfx);
+}
+.editor-app.pp .editor-clip-block.bgm {
+  background: var(--pp-bgm);
+}
+.editor-app.pp .editor-clip-block.caption {
+  background: var(--pp-caption);
+  cursor: pointer;
+}
+.editor-app.pp .editor-clip-block.object {
+  bottom: auto;
+  background: var(--pp-object);
+  cursor: pointer;
+}
+.editor-app.pp .editor-clip-block.object.kind-image {
+  background: #e48fb4;
+}
+.editor-app.pp .editor-clip-caption {
+  top: 1px;
+  bottom: auto;
+  left: 2px;
+  right: 2px;
+  padding: 0 3px;
+  background: transparent;
+  color: #111;
+  font-weight: 500;
+  font-size: 11px;
+}
+.editor-app.pp .editor-clip-block.video .editor-clip-caption {
+  color: #1b1640;
+}
+.editor-app.pp .editor-waveform {
+  fill: rgba(0, 0, 0, 0.45);
+}
+.editor-app.pp .editor-clip-handle::after {
+  background: rgba(0, 0, 0, 0.5);
+}
+.editor-app.pp .editor-playhead {
+  width: 1px;
+  background: var(--pp-blue);
+}
+.editor-app.pp .editor-playhead::before {
+  left: -6px;
+  width: 13px;
+  height: 14px;
+  border: 0;
+  background: var(--pp-blue);
+  clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+}
+.pp-marker {
+  position: absolute;
+  top: 2px;
+  width: 9px;
+  height: 12px;
+  margin-left: -4px;
+  background: #3ec46d;
+  clip-path: polygon(0 0, 100% 0, 100% 65%, 50% 100%, 0 65%);
+  z-index: 29;
+  cursor: pointer;
+}
+.editor-app.pp .editor-timeline-zoom {
+  background: var(--pp-panel);
+  border-top: 1px solid var(--pp-line);
+}
+
+/* 下の帯(スマホのタブ) */
+.editor-app.pp .editor-tabbar {
+  background: #111;
+  border-top-color: #000;
+}
+.editor-app.pp .editor-tabbar-btn {
+  color: var(--foreground);
+}
+.editor-app.pp .editor-tabbar-btn.active {
+  color: var(--pp-blue);
+  background: transparent;
+}
+
+/* スマホ: 左の枠は「一覧」ボタンからシートで出す */
+.pp-list-btn {
+  display: inline-flex;
+}
+.editor-app.pp .pp-area-left {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .pp-desk {
+    display: none !important;
+  }
+  .pp-tc {
+    display: none;
+  }
+  .pp-tc-short {
+    display: inline;
+    min-width: 0;
+    margin-right: 4px;
+    font-size: 13px;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+  .pp-monbar {
+    gap: 0;
+    padding: 2px 6px;
+    flex-wrap: nowrap;
+    min-height: 40px;
+  }
+  .pp-tc-short {
+    white-space: nowrap;
+  }
+  /* カットの道具は、スマホでは下の道具の帯に出ているので、モニターの帯には出さない */
+  .pp-monbar-tools {
+    display: none;
+  }
+  .pp-transport {
+    margin-left: 0;
+  }
+  .pp-ib {
+    width: 38px;
+    height: 36px;
+  }
+  .editor-app.pp .editor-clip-handle {
+    width: 18px;
+  }
+}
+
+/* --- パソコン: 左に字幕・素材・マーカー、真ん中にモニター、右にプロパティ、下にタイムライン --- */
+@media (min-width: 1024px) {
+  .pp-list-btn {
+    display: none;
+  }
+  .editor-app.pp,
+  .editor-app.pp.sheet-open {
+    --track-label-width: 56px;
+    grid-template-columns: 280px minmax(0, 1fr) 360px;
+    grid-template-rows: auto auto minmax(0, 1fr) auto minmax(220px, 36dvh);
+    grid-template-areas:
+      "topbar topbar topbar"
+      "tabs tabs tabs"
+      "left stage settings"
+      "left playback settings"
+      "timeline timeline timeline";
+  }
+  .editor-app.pp .pp-area-left {
+    display: flex;
+    grid-area: left;
+  }
+  .editor-app.pp .editor-area-timeline {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-top: 6px solid var(--pp-line);
+  }
+  .editor-app.pp .editor-area-timeline > * {
+    flex: 1;
+    min-height: 0;
+  }
+  /* ワークスペースの帯(今のタブを、上に横に並べる) */
+  .editor-app.pp .editor-tabbar {
+    display: flex;
+    align-items: stretch;
+    height: 34px;
+    padding: 0 8px;
+    gap: 2px;
+    background: #1e1e1e;
+    border: 0;
+    border-bottom: 1px solid var(--pp-line);
+  }
+  .editor-app.pp .editor-tabbar-btn {
+    flex-direction: row;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    font-size: 12px;
+    color: var(--muted);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .editor-app.pp .editor-tabbar-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+  .editor-app.pp .editor-tabbar-btn.active {
+    color: #fff;
+    background: transparent;
+    box-shadow: inset 0 -2px 0 var(--pp-blue);
+  }
+  .editor-app.pp .editor-tabbar-btn.finish {
+    margin: 4px 0 4px auto;
+    height: 26px;
+    padding: 0 14px;
+    border-radius: 3px;
+    color: #fff;
+    background: #1473e6;
+  }
+  .editor-app.pp .editor-settings {
+    border-left: 1px solid var(--pp-line);
+  }
+  .editor-app.pp .playback-bar,
+  .editor-app.pp .pp-monbar {
+    height: auto;
+  }
+}
+
+/* ボタンと入力欄の角(Premiere は角が小さい) */
+.editor-app.pp .btn-outline,
+.editor-app.pp .btn-primary,
+.editor-app.pp .topbar-outline,
+.editor-app.pp .topbar-pill {
+  border-radius: 4px;
+}
+.editor-app.pp .btn-outline {
+  color: var(--foreground);
+  border-color: #4a4a4a;
+  background: #2a2a2a;
+}
+.editor-app.pp .field-input,
+.editor-app.pp .editor-field input,
+.editor-app.pp .editor-field select,
+.editor-app.pp .editor-field textarea {
+  background: #1a1a1a;
+  color: #fff;
+  border-color: #3c3c3c;
+  border-radius: 3px;
+}
+/* タイムライン: トラックが多いので縦にも流せるようにする */
+.editor-app.pp .editor-timeline-scroll {
+  overflow-y: auto;
+  background: #1f1f1f;
+}
