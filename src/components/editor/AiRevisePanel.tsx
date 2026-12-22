@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { WaitTime } from "@/components/WaitTime";
 import type { EditableState, ReviseEditResult } from "@/lib/gemini/reviseEdit";
 import { toFriendlyErrorMessage } from "@/lib/friendlyError";
+import { countRevision, describeRevision } from "./reviseDiff";
 
 const POLL_INTERVAL_MS = 1000;
 
@@ -14,6 +15,8 @@ type ReviseState =
   | { status: "error"; message: string };
 
 type Props = {
+  /** 見た目の手本の場所。あればAIに手本の動画も見せる。 */
+  referencePath?: string | null;
   /** 送信時点の編集内容。場面・効果音のidは今の並び順の番号。 */
   buildState: () => EditableState;
   videoDurationInSeconds: number;
@@ -21,6 +24,8 @@ type Props = {
   selectedClip: { id: number; label: string } | null;
   onApply: (result: ReviseEditResult) => void;
   canUndo: boolean;
+  /** AIの直しを戻せる回数(新しい順に1つずつ戻す)。 */
+  undoCount?: number;
   onUndo: () => void;
 };
 
@@ -36,10 +41,14 @@ export const AiRevisePanel: React.FC<Props> = ({
   onApply,
   canUndo,
   onUndo,
+  referencePath,
+  undoCount = 0,
 }) => {
   const [instruction, setInstruction] = useState("");
   const [aboutSelected, setAboutSelected] = useState(true);
   const [state, setState] = useState<ReviseState>({ status: "idle" });
+  /** 頼んだ時の編集内容(修正案と比べて、実際に変わる物を数えるため)。 */
+  const [sent, setSent] = useState<EditableState | null>(null);
   // 画面を離れた後も問い合わせ続けないよう、動いているタイマーを覚えておいて外れる時に止める。
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   useEffect(() => () => {
@@ -67,6 +76,8 @@ export const AiRevisePanel: React.FC<Props> = ({
   const submit = async () => {
     if (!instruction.trim()) return;
     setState({ status: "processing" });
+    const current = buildState();
+    setSent(current);
     try {
       const res = await fetch("/api/revise-edit", {
         method: "POST",
@@ -75,7 +86,9 @@ export const AiRevisePanel: React.FC<Props> = ({
           instruction: instruction.trim(),
           selectedClipId: aboutSelected && selectedClip ? selectedClip.id : null,
           videoDurationInSeconds,
-          state: buildState(),
+          state: current,
+          // 渡す物: 指示文・編集中の中身・手本の動画(2026-12-22 内藤さん)
+          referencePath: referencePath ?? null,
         }),
       });
       const data = await res.json().catch(() => null);
@@ -90,11 +103,11 @@ export const AiRevisePanel: React.FC<Props> = ({
     <div className="flex flex-col gap-2 p-4">
       <div className="flex items-baseline justify-between gap-2">
         <p className="text-xs" style={{ color: "var(--muted)" }}>
-          演出を足す・直すお願いを、文章で書いてください
+          演出を足す・直すお願いを、文章で書いてください。AIには、この文章・今の編集の中身(字幕・文字・画像・枠やカード・効果音)・手本の動画を渡します
         </p>
         {canUndo ? (
           <button type="button" className="editor-toolbar-btn" onClick={onUndo}>
-            直前のAI修正を元に戻す
+            AIの直しを1つ戻す{undoCount > 1 ? `(あと${undoCount}回戻せます)` : ""}
           </button>
         ) : null}
       </div>
@@ -130,6 +143,17 @@ export const AiRevisePanel: React.FC<Props> = ({
       {state.status === "done" ? (
         <div className="flex flex-col gap-2 rounded-lg p-3" style={{ border: "1px solid var(--border)" }}>
           <p className="text-xs font-semibold">AIの修正案</p>
+          {sent
+            ? (() => {
+                const lines = describeRevision(countRevision(sent, state.state));
+                return (
+                  <div className="text-xs" style={{ borderLeft: "3px solid var(--accent)", paddingLeft: 8 }}>
+                    <p className="font-semibold">実際に変わる物(頼んでいない所が変わっていないか確かめてください)</p>
+                    {lines.length > 0 ? lines.map((line) => <p key={line}>・{line}</p>) : <p>・変わる物はありません</p>}
+                  </div>
+                );
+              })()
+            : null}
           <ul className="flex list-disc flex-col gap-0.5 pl-5 text-xs" style={{ color: "var(--muted)" }}>
             {state.changes.length > 0 ? state.changes.map((change, i) => <li key={i}>{change}</li>) : <li>(変更点の説明なし)</li>}
           </ul>

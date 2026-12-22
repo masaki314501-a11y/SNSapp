@@ -570,6 +570,7 @@ export const ClipEditor: React.FC = () => {
     cta: project?.cta ?? null,
     globalOverlays: project?.globalOverlays ?? [],
     globalImages: project?.globalImages ?? [],
+    globalShapes: project?.globalShapes ?? [],
     clips: form.segments.map((segment, index) => ({
       id: index,
       startFromSeconds: segment.startFromSeconds,
@@ -592,22 +593,29 @@ export const ClipEditor: React.FC = () => {
     })),
   });
 
-  /** AIの修正を反映する直前の状態。反映後に1回だけ元に戻せるようにする。 */
-  const [aiUndoSnapshot, setAiUndoSnapshot] = useState<{
-    segments: SegmentFormState[];
-    sfxClips: ProjectSfxClip[];
-    project: VideoProject;
-    theme: { primaryColor: string; fontFamily: CaptionFontFamily; captionPosition: CaptionPosition; captionStyle: CaptionStyle; fontSize: CaptionFontSize };
-  } | null>(null);
+  /**
+   * AIの修正を反映する直前の状態。反映するたびに積み、新しい順に1つずつ元に戻せる(10回まで)。
+   * 2026-12-22 内藤さん「AIに直させた後元に戻せるようにもしておきたい」: 前は直前の1回だけだった。
+   * プロジェクト全体(枠・カード・画面の文字・画像も)と場面・効果音・全体の見た目を覚える。
+   */
+  const [aiUndoSnapshots, setAiUndoSnapshots] = useState<
+    {
+      segments: SegmentFormState[];
+      sfxClips: ProjectSfxClip[];
+      project: VideoProject;
+      theme: { primaryColor: string; fontFamily: CaptionFontFamily; captionPosition: CaptionPosition; captionStyle: CaptionStyle; fontSize: CaptionFontSize };
+    }[]
+  >([]);
 
   const applyAiRevision = (result: ReviseEditResult) => {
     if (!project) return;
-    setAiUndoSnapshot({
+    const snapshot = {
       segments: form.segments,
       sfxClips,
       project,
       theme: { primaryColor, fontFamily, captionPosition, captionStyle, fontSize },
-    });
+    };
+    setAiUndoSnapshots((prev) => [...prev, snapshot].slice(-10));
     pushHistory();
     const { state } = result;
     setForm((prev) => ({
@@ -646,7 +654,7 @@ export const ClipEditor: React.FC = () => {
     );
     setProject((prev) =>
       prev
-        ? { ...prev, hook: state.hook ?? undefined, cta: state.cta ?? undefined, globalOverlays: state.globalOverlays, globalImages: state.globalImages }
+        ? { ...prev, hook: state.hook ?? undefined, cta: state.cta ?? undefined, globalOverlays: state.globalOverlays, globalImages: state.globalImages, globalShapes: state.globalShapes }
         : prev
     );
     setPrimaryColor(state.theme.primaryColor);
@@ -657,6 +665,7 @@ export const ClipEditor: React.FC = () => {
   };
 
   const undoAiRevision = () => {
+    const aiUndoSnapshot = aiUndoSnapshots[aiUndoSnapshots.length - 1];
     if (!aiUndoSnapshot) return;
     setForm((prev) => ({ ...prev, segments: aiUndoSnapshot.segments }));
     setSfxClips(aiUndoSnapshot.sfxClips);
@@ -666,7 +675,7 @@ export const ClipEditor: React.FC = () => {
     setCaptionPosition(aiUndoSnapshot.theme.captionPosition);
     setCaptionStyle(aiUndoSnapshot.theme.captionStyle);
     setFontSize(aiUndoSnapshot.theme.fontSize);
-    setAiUndoSnapshot(null);
+    setAiUndoSnapshots((prev) => prev.slice(0, -1));
   };
 
   /** 構造的な操作の直前に呼び、その時点の並びを履歴に積む(Redo履歴は破棄)。 */
@@ -1989,8 +1998,10 @@ export const ClipEditor: React.FC = () => {
                   : null
               }
               onApply={applyAiRevision}
-              canUndo={aiUndoSnapshot !== null}
+              canUndo={aiUndoSnapshots.length > 0}
+              undoCount={aiUndoSnapshots.length}
               onUndo={undoAiRevision}
+              referencePath={project?.styleReferences?.[0]?.path ?? null}
             />
         </div>
         {settingsView === "tab" ? tabSettings : null}

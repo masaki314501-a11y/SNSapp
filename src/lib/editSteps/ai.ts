@@ -137,6 +137,9 @@ const referencePart = async (ai: GoogleGenAI, file: StyleReferenceFile): Promise
   return part;
 };
 
+/** 見た目の手本の動画をAIに見せる部品(編集画面の「AIに頼む」からも使う。同じ手本は送り直さない)。 */
+export const referenceVideoPart = (file: StyleReferenceFile): Promise<Part> => referencePart(client(), file);
+
 /** 見た目の手本を、見出しを付けて並べる。 */
 const referenceMedia = async (ai: GoogleGenAI, references: StyleReferenceFile[]): Promise<Part[]> => {
   const media: Part[] = [];

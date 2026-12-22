@@ -1,4 +1,5 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, type Part } from "@google/genai";
+import { referenceVideoPart, type StyleReferenceFile } from "@/lib/editSteps/ai";
 import { z } from "zod";
 import {
   CAPTION_ANIMATION_OPTIONS,
@@ -8,8 +9,10 @@ import {
   CAPTION_STYLE_OPTIONS,
   clipZoomSchema,
   imageOverlaySchema,
+  shapeOverlaySchema,
   textOverlaySchema,
   type ImageOverlay,
+  type ShapeOverlay,
   type TextOverlay,
   captionAnimationSchema,
 } from "@video/shared/schema";
@@ -46,6 +49,8 @@ export const editableStateSchema = z.object({
   cta: z.object({ text: z.string() }).nullable(),
   globalOverlays: z.array(z.unknown()),
   globalImages: z.array(z.unknown()),
+  /** 動画全体に出す図形(ランキングの枠・比べるカード・帯・丸)。2026-12-22 内藤さん「全部の物を直させる」で足した。 */
+  globalShapes: z.array(z.unknown()).optional(),
   clips: z.array(
     z.object({
       id: z.number().int(),
@@ -82,6 +87,8 @@ export type ReviseEditInput = {
   selectedClipId: number | null;
   videoDurationInSeconds: number;
   state: EditableState;
+  /** 見た目の手本の動画(2026-12-22 内藤さん「指示文と編集中のやつと手本ね」)。無い時は見せない。 */
+  reference?: StyleReferenceFile | null;
 };
 
 export type ReviseEditResult = {
@@ -93,6 +100,7 @@ export type ReviseEditResult = {
     cta: EditableState["cta"];
     globalOverlays: TextOverlay[];
     globalImages: ImageOverlay[];
+    globalShapes: ShapeOverlay[];
     clips: {
       id: number;
       startFromSeconds: number;
@@ -148,6 +156,40 @@ JSON以外は出力しないこと。
 ${JSON.stringify(input.state)}
 `.trim();
 
+/**
+ * 前からの指示文の後ろに、別の段で足す説明(2026-12-22 内藤さん「字幕だけじゃなく」「全部の物を直させる」)。
+ * 前からの指示文は変えない。図形(globalShapes)と、動画全体の文字・画像も全部直してよい事を伝える。
+ */
+export const ALL_OBJECTS_NOTE = `
+## 画面の物の全部(追加の説明)
+- 字幕だけでなく、画面に出ている物は全部、直す対象にしてよい。ただし直すのは依頼に書かれた物だけ。依頼に合わせて、位置・大きさ・色・出る秒・消える秒・演出を変えてよい
+- globalOverlays には、上のサブタイトル(帯の上の文字)・ランキングの番号・枠の項目名・見出し・締めの一言なども入っている。数は減らさずに直してよく、依頼があれば増やす・消すもしてよい
+- globalShapes は図形(ランキングの枠・比べるカード・サブタイトルの後ろの帯・丸印)。kind は rect(角の丸い四角)か circle(丸)。
+  xPercent / yPercent は図形の中心(0〜100)、widthPercent / heightPercent は画面の幅・高さに対する大きさ(1〜100)、
+  borderColor・fillColor は #RRGGBB、borderWidthPx 0〜40、fillOpacity 0〜1、cornerRadiusPx 0〜200、startOffsetSeconds / durationInSeconds は動画の先頭からの秒。
+  decorative=true は帯などの飾り。依頼があれば増やす・消すもしてよい。依頼に関係ない図形は1文字も変えない
+- 枠の中の絵(globalImages)は、枠と一緒に動かす時は、枠と同じだけ位置・大きさを変える
+- 返す state には globalShapes も入れる(変えない時も、今のまま全部入れる)
+`.trim();
+
+/**
+ * 一番先に渡す段: これは作り直しではなく、今の編集の「直し」だと必ず伝える(2026-12-22 内藤さん「直しであることは確実に伝えて」)。
+ */
+export const REVISION_NOTE = `
+## これは「直し」です(作り直しではありません)
+- 今の編集内容は、もうできあがっている動画です。あなたの仕事は、利用者の依頼に書かれた所だけを直すことです
+- 新しく作り直したり、全体を組み直したり、依頼に無い所を「よくしよう」と変えたりしないでください
+- 依頼に書かれていない物は、位置・大きさ・色・文言・秒数・数まで、今のままそっくり返してください
+- 手本の動画は、依頼された所をどう直すかの見本としてだけ使ってください(手本に合わせて、依頼に無い所まで変えない)
+`.trim();
+
+/** 手本の動画を見せる時に、別の段で足す説明。 */
+export const REFERENCE_VIDEO_NOTE = `
+## 手本の動画(この後に付けた動画)
+- この動画の見た目の手本。手本が全て。依頼された所を直す時は、位置・大きさ・色・書体・出る秒・出し方を手本に合わせる
+- 手本に写っている文言は持ち込まない(言葉は今の編集内容の話に合わせる)
+`.trim();
+
 /** AIの返した強調テキスト/画像/寄りを描画側のスキーマで検証し、不正な要素は捨てる。 */
 const parseEach = <T>(items: unknown[] | undefined, schema: z.ZodType<T>): T[] =>
   (items ?? []).flatMap((item) => {
@@ -171,13 +213,19 @@ export const reviseEdit = async (input: ReviseEditInput): Promise<ReviseEditResu
   const originalSfxIds = new Set(input.state.sfx.flatMap((s) => (s.id != null ? [s.id] : [])));
   const presetIds = new Set(SFX_PRESETS.map((p) => p.id));
 
+  // 渡す物: 指示文(と今の編集内容)・全部の物の説明・手本の動画
+  // 手本を送れなかった時は、手本を見せずに直す(直せないよりよい。その事は変えた点の一覧の頭に書く)
+  const referenceVideo = input.reference ? await referenceVideoPart(input.reference).catch(() => null) : null;
+  const referenceParts: Part[] = referenceVideo ? [{ text: REFERENCE_VIDEO_NOTE }, referenceVideo] : [];
+  const referenceNote = input.reference && !referenceVideo ? ["(手本の動画をAIへ送れなかったので、手本は見せずに直しました)"] : [];
+
   let lastError: unknown;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
       const response = await runWithGeminiRateLimit(() => {
         const generatePromise = ai.models.generateContent({
           model,
-          contents: [{ role: "user", parts: [{ text: buildPrompt(input) }] }],
+          contents: [{ role: "user", parts: [{ text: REVISION_NOTE }, { text: buildPrompt(input) }, { text: ALL_OBJECTS_NOTE }, ...referenceParts] }],
           config: { responseMimeType: "application/json" },
         });
         const timeoutPromise = new Promise<never>((_, reject) => {
@@ -251,13 +299,19 @@ export const reviseEdit = async (input: ReviseEditInput): Promise<ReviseEditResu
       });
 
       return {
-        changes: parsed.data.changes,
+        changes: [...referenceNote, ...parsed.data.changes],
         state: {
           theme: revised.theme,
           hook: revised.hook?.headline.trim() ? revised.hook : null,
           cta: revised.cta?.text.trim() ? revised.cta : null,
-          globalOverlays: parseEach(revised.globalOverlays, textOverlaySchema).slice(0, 4),
+          // 前は先頭の4個だけ残していて、型の動画(サブタイトル・番号・項目名で4個より多い)では反映すると文字が消えていた
+          globalOverlays: parseEach(revised.globalOverlays, textOverlaySchema).slice(0, 200),
           globalImages,
+          // AIが図形を返さなかった時は、今のまま(消さない)
+          globalShapes:
+            revised.globalShapes === undefined
+              ? parseEach(input.state.globalShapes, shapeOverlaySchema)
+              : parseEach(revised.globalShapes, shapeOverlaySchema).slice(0, 100),
           clips,
           sfx,
         },

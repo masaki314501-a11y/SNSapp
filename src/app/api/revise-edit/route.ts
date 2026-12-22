@@ -3,6 +3,7 @@ import { z } from "zod";
 import { editableStateSchema, reviseEdit } from "@/lib/gemini/reviseEdit";
 import { createReviseEditJob, updateReviseEditJob } from "@/lib/gemini/reviseEditJobs";
 import { toFriendlyErrorMessage } from "@/lib/friendlyError";
+import { isStyleReferencePath, resolveStyleReference } from "@/lib/styleReference";
 
 export const runtime = "nodejs";
 
@@ -11,6 +12,8 @@ const requestSchema = z.object({
   selectedClipId: z.number().int().nullable(),
   videoDurationInSeconds: z.number().positive(),
   state: editableStateSchema,
+  /** 見た目の手本の場所(編集中のプロジェクトの手本)。AIに手本の動画も見せる。 */
+  referencePath: z.string().max(300).nullable().optional(),
 });
 
 /**
@@ -28,7 +31,9 @@ export async function POST(request: Request) {
   const jobId = createReviseEditJob();
   after(async () => {
     try {
-      const result = await reviseEdit(parsed.data);
+      const referencePath = parsed.data.referencePath;
+      const reference = referencePath && isStyleReferencePath(referencePath) ? await resolveStyleReference(referencePath) : null;
+      const result = await reviseEdit({ ...parsed.data, reference });
       updateReviseEditJob(jobId, { status: "done", ...result });
     } catch (error) {
       console.error("[revise-edit] AI修正に失敗しました", error);
