@@ -1460,3 +1460,110 @@
   height: auto;
   opacity: 0;
 }
+
+/* --- オブジェクトのタブ(objects/ObjectLayer.tsx・ObjectPanel.tsx。2026-12-22 内藤さん) --- */
+.object-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* このタブの間は、プレビューを押すと選ぶ・やめるにする(再生は下の再生ボタン) */
+  pointer-events: auto;
+  touch-action: none;
+}
+.object-box {
+  position: absolute;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: 1.5px dashed rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+.object-box.round {
+  border-radius: 50%;
+}
+.object-box.selected {
+  outline: 2px solid #ffd400;
+  background: rgba(255, 212, 0, 0.08);
+}
+.object-box.dragging {
+  cursor: grabbing;
+}
+.object-box-label {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: #000;
+  background: #ffd400;
+  pointer-events: none;
+}
+.object-box-handle {
+  position: absolute;
+  right: -9px;
+  bottom: -9px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #000;
+  border-radius: 50%;
+  background: #ffd400;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.object-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+}
+.object-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 180px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.object-list-item {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  text-align: left;
+  background: transparent;
+}
+.object-list-item.selected {
+  background: color-mix(in srgb, #ffd400 22%, transparent);
+}
+.object-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.object-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.85rem;
+}
+.object-field-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.object-field-hint {
+  font-size: 0.72rem;
+  color: var(--muted);
+}

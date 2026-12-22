@@ -66,6 +66,11 @@ import { NarrationBulkGenerate, NarrationInspectorPanel } from "./timeline/Narra
 import { BgmInspectorPanel } from "./timeline/BgmInspectorPanel";
 import { PreviewDragLayer, type DragTarget } from "./PreviewDragLayer";
 import { AiRevisePanel } from "./AiRevisePanel";
+import { uploadImageFile } from "./uploadImageFile";
+import { ObjectLayer } from "./objects/ObjectLayer";
+import { ObjectPanel } from "./objects/ObjectPanel";
+import { duplicateOf, isShownAt, listObjects, newObject, refId, reorder, type AnyObject, type ObjectRef } from "./objects/objectModel";
+import type { ImageOverlay as ObjectImage, ShapeOverlay as ObjectShape, TextOverlay as ObjectText } from "@video/shared/schema";
 import { AppTopBar } from "@/components/AppTopBar";
 import {
   CopyIcon,
@@ -481,6 +486,18 @@ export const ClipEditor: React.FC = () => {
   const canRender = form.segments.length >= MIN_CLIPS && form.segments.length <= MAX_CLIPS;
 
   /** ヘッダーに出す簡易統計(全体の長さ・場面数・文字数)。 */
+  /** オブジェクトの一覧(箱は、描く時に内側の線へ寄せた後の位置)。 */
+  const objectItems = useMemo(
+    () =>
+      listObjects({
+        raw: { globalOverlays: project?.globalOverlays, globalImages: project?.globalImages, globalShapes: project?.globalShapes },
+        shown: { globalOverlays: props.globalOverlays, globalImages: props.globalImages, globalShapes: props.globalShapes },
+        clips: form.segments,
+        shownClips: props.clips,
+      }),
+    [project?.globalOverlays, project?.globalImages, project?.globalShapes, props, form.segments]
+  );
+
   const stats = useMemo(
     () => ({
       totalSeconds: durationInFrames / VIDEO_FPS,
@@ -662,6 +679,105 @@ export const ClipEditor: React.FC = () => {
     setCaptionPosition(state.theme.captionPosition as CaptionPosition);
     setCaptionStyle(state.theme.captionStyle as CaptionStyle);
     setFontSize(state.theme.fontSize as CaptionFontSize);
+  };
+
+  // ---------- オブジェクト(2026-12-22 内藤さん「オブジェクト操作できる画面欲しい」) ----------
+  const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
+  const [objectImageUploading, setObjectImageUploading] = useState(false);
+  /** オブジェクトの直しの「1つ戻す」用の覚え(動画全体の物と場面)。 */
+  const [objectHistory, setObjectHistory] = useState<
+    { globalOverlays: ObjectText[] | null; globalImages: ObjectImage[] | null; globalShapes: ObjectShape[] | null; segments: SegmentFormState[] }[]
+  >([]);
+  const rememberObjects = () =>
+    setObjectHistory((prev) =>
+      [
+        ...prev,
+        {
+          globalOverlays: project?.globalOverlays ?? null,
+          globalImages: project?.globalImages ?? null,
+          globalShapes: project?.globalShapes ?? null,
+          segments: form.segments,
+        },
+      ].slice(-50)
+    );
+  const undoObjects = () => {
+    const last = objectHistory[objectHistory.length - 1];
+    if (!last) return;
+    setObjectHistory((prev) => prev.slice(0, -1));
+    setProject((prev) => (prev ? { ...prev, globalOverlays: last.globalOverlays, globalImages: last.globalImages, globalShapes: last.globalShapes } : prev));
+    setForm((prev) => ({ ...prev, segments: last.segments }));
+  };
+  const objectListKey = { text: "globalOverlays", image: "globalImages", shape: "globalShapes" } as const;
+  /** 今の並びの数(足した物・複製した物の番号を、書き換える前に決めるため)。 */
+  const objectListLength = (ref: ObjectRef) =>
+    ref.scope === "global"
+      ? ((project?.[objectListKey[ref.kind]] as AnyObject[] | null | undefined) ?? []).length
+      : ((form.segments.find((segment) => segment.key === ref.clipKey)?.[ref.kind === "text" ? "overlays" : "images"] as AnyObject[] | undefined) ?? []).length;
+  /** 物の並び(動画全体なら種類ごとの並び、場面なら場面の文字・画像の並び)を書き換える。 */
+  const editObjectList = (ref: ObjectRef, edit: (items: AnyObject[]) => AnyObject[]) => {
+    if (ref.scope === "global") {
+      const key = objectListKey[ref.kind];
+      setProject((prev) => (prev ? { ...prev, [key]: edit((prev[key] as AnyObject[] | null | undefined) ?? []) } : prev));
+      return;
+    }
+    const field = ref.kind === "text" ? "overlays" : "images";
+    setForm((prev) => ({
+      ...prev,
+      segments: prev.segments.map((segment) =>
+        segment.key === ref.clipKey ? { ...segment, [field]: edit((segment[field] as AnyObject[] | undefined) ?? []) } : segment
+      ),
+    }));
+  };
+  const changeObject = (ref: ObjectRef, next: AnyObject) => editObjectList(ref, (items) => items.map((item, i) => (i === ref.index ? next : item)));
+  const removeObject = (ref: ObjectRef) => {
+    rememberObjects();
+    editObjectList(ref, (items) => items.filter((_, i) => i !== ref.index));
+    setSelectedObjectId(null);
+  };
+  const duplicateObject = (ref: ObjectRef) => {
+    rememberObjects();
+    const added = objectListLength(ref);
+    editObjectList(ref, (items) => (items[ref.index] ? [...items, duplicateOf(items[ref.index])] : items));
+    setSelectedObjectId(refId({ ...ref, index: added }));
+  };
+  const reorderObject = (ref: ObjectRef, direction: "front" | "back") => {
+    rememberObjects();
+    const to = direction === "front" ? ref.index + 1 : ref.index - 1;
+    const moved = to >= 0 && to < objectListLength(ref) ? to : ref.index;
+    editObjectList(ref, (items) => reorder(items, ref.index, direction).items);
+    setSelectedObjectId(refId({ ...ref, index: moved }));
+  };
+  const addObject = (kind: "text" | "rect" | "circle") => {
+    rememberObjects();
+    const listKind = kind === "text" ? "text" : "shape";
+    const index = objectListLength({ scope: "global", kind: listKind, index: 0 });
+    editObjectList({ scope: "global", kind: listKind, index }, (items) => [...items, newObject(kind, previewFrame / VIDEO_FPS)]);
+    setSelectedObjectId(refId({ scope: "global", kind: listKind, index }));
+  };
+  const addObjectImage = async (file: File) => {
+    setObjectImageUploading(true);
+    try {
+      const uploaded = await uploadImageFile(file);
+      rememberObjects();
+      const index = (project?.globalImages ?? []).length;
+      const image: ObjectImage = {
+        src: uploaded.path,
+        startOffsetSeconds: Math.round((previewFrame / VIDEO_FPS) * 100) / 100,
+        durationInSeconds: 3,
+        xPercent: 50,
+        yPercent: 45,
+        widthPercent: 50,
+        rotationDeg: 0,
+        cornerRadiusPx: 0,
+        animation: "pop",
+      };
+      editObjectList({ scope: "global", kind: "image", index }, (items) => [...items, image]);
+      setSelectedObjectId(refId({ scope: "global", kind: "image", index }));
+    } catch (error) {
+      window.alert(toFriendlyErrorMessage(error, "画像を読み込めませんでした"));
+    } finally {
+      setObjectImageUploading(false);
+    }
   };
 
   const undoAiRevision = () => {
@@ -1480,7 +1596,7 @@ export const ClipEditor: React.FC = () => {
       if (key) selectOnly(key);
     }
     setSettingsView("tab");
-    setSheetOpen(tab === "caption" || tab === "effects");
+    setSheetOpen(tab === "caption" || tab === "effects" || tab === "objects");
   };
   const openSettings = () => {
     setSettingsView("tab");
@@ -1741,6 +1857,24 @@ export const ClipEditor: React.FC = () => {
         cameraRuleId={project?.cameraRuleId}
         onApplyCameraRule={applyCameraRuleToAll}
       />
+    ) : activeTab === "objects" ? (
+      <ObjectPanel
+        items={objectItems}
+        currentSeconds={previewFrame / VIDEO_FPS}
+        selectedId={selectedObjectId}
+        onSelect={setSelectedObjectId}
+        onStart={rememberObjects}
+        onChange={changeObject}
+        onRemove={removeObject}
+        onDuplicate={duplicateObject}
+        onReorder={reorderObject}
+        onAdd={addObject}
+        onAddImage={(file) => void addObjectImage(file)}
+        imageUploading={objectImageUploading}
+        canUndo={objectHistory.length > 0}
+        onUndo={undoObjects}
+        onSeek={previewAtSeconds}
+      />
     ) : activeTab === "se" ? (
       <SfxInspectorPanel
         audioSelection={audioSelection}
@@ -1899,7 +2033,15 @@ export const ClipEditor: React.FC = () => {
               clickToPlay
               loop
             />
-            {!isPreviewPlaying ? (
+            {!isPreviewPlaying && activeTab === "objects" ? (
+              <ObjectLayer
+                items={objectItems.filter((item) => isShownAt(item, previewFrame / VIDEO_FPS))}
+                selectedId={selectedObjectId}
+                onSelect={setSelectedObjectId}
+                onStart={rememberObjects}
+                onChange={changeObject}
+              />
+            ) : !isPreviewPlaying ? (
               <PreviewDragLayer
                 segments={form.segments}
                 globalOverlays={project?.globalOverlays}
