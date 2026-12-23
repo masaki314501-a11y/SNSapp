@@ -280,7 +280,7 @@ Wake Lockを取る。書き出し前に `canRenderMediaOnWeb` でブラウザが
 ### Remotion側 (`remotion/`)
 
 - `remotion/templates/standard/` — 唯一のテンプレート「音声字幕」(テンプレート選択UIは無い)
-  - `schema.ts` — 入力プロパティのzodスキーマ(クリップ配列は1〜120個、SE+AIナレーションは最大400個、
+  - `schema.ts` — 入力プロパティのzodスキーマ(クリップ配列は1〜300個、SE+AIナレーションは最大400個、
     `hook`/`cta`/`globalOverlays`は任意)。クリップごとに寄り(`zoom`)・強調テキスト(`overlays`)・
     強調単語(`emphasisWords`)も持てる
   - `StandardVideo.tsx` — クリップを`<Series>`でつなぐルートコンポーネント。`hook`/`cta`は尺を足さず、
