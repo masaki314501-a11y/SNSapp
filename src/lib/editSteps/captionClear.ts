@@ -229,3 +229,31 @@ export const captionsOverFaces = (state: StepState, look: { fontSize: CaptionFon
   }
   return found;
 };
+
+/**
+ * 縮めた後の字幕が、画面の物(枠・絵・写真・文字)に、まだ重なっている所(初回の確かめ。2026-12-23)。
+ * 数えるだけで、字幕は動かさない(2026-12-23 MASAKIさん: 字幕の位置は手本どおり固定を優先し、重なっても動かさない)。
+ */
+export const captionsOverObjects = (state: StepState, look: { fontSize: CaptionFontSize; captionStyle: CaptionStyle }): { at: number; caption: string; overlap: number }[] => {
+  if (state.captionYPercent === null || state.segments.length === 0) return [];
+  const end = state.segments.reduce((sum, segment) => sum + segment.durationInSeconds, 0);
+  const obstacles = obstaclesOf(state, end);
+  const found: { at: number; caption: string; overlap: number }[] = [];
+  let at = 0;
+  for (const segment of state.segments) {
+    const from = at;
+    at += segment.durationInSeconds;
+    if (segment.captionHidden || segment.clipCaptionPosition) continue;
+    const fontSize = segment.clipFontSize ?? state.captionFontSize ?? look.fontSize;
+    const captionStyle = segment.clipCaptionStyle ?? state.captionLook?.captionStyle ?? look.captionStyle;
+    const fit = segment.captionFitScale ?? 1;
+    const layout = fit < 1 ? { ...(state.captionLayout ?? {}), sizeScale: (state.captionLayout?.sizeScale ?? 1) * fit } : state.captionLayout;
+    const area = captionArea(segment, { yPercent: state.captionYPercent, layout, fontSize, captionStyle });
+    if (!area) continue;
+    const overlap = obstacles
+      .filter((item) => item.from < at - 0.05 && item.to > from + 0.05)
+      .reduce((sum, item) => sum + overlapArea(area, item.box) * item.weight, 0);
+    if (overlap > TOUCH) found.push({ at: Math.round(from * 10) / 10, caption: segment.caption.replace(/\n/g, ""), overlap: Math.round(overlap * 10) / 10 });
+  }
+  return found;
+};

@@ -75,7 +75,14 @@ export type ObjectLayout = "ranking" | "compare" | "figure" | "none";
 export type FrameFill = { frame: number; key: string; sourceSeconds: number; label: string };
 
 /** 工程の結果(先方の確認用の説明)。工程12(チェック)は、チェック項目ごとの結果も持つ。 */
-export type StepResult = { note: string; details?: string[]; checks?: CheckItem[]; at: string };
+export type StepResult = {
+  note: string;
+  details?: string[];
+  checks?: CheckItem[];
+  at: string;
+  /** 新しい型での初回だけ: 工程10の確かめで、作り直すと直る見込みがある所があった時の、作り直す工程と理由(2026-12-23 firstRun.ts)。 */
+  selfReview?: { fromStep: number; reasons: string[] };
+};
 /**
  * 工程ごとの結果と、その工程を終えた時点の状態(やり直す時は、1つ前の工程の状態から始める)。
  * reviewedは、目で確かめるチェック項目に人が付けたチェック。

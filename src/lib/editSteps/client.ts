@@ -107,7 +107,7 @@ export const acceptReproMismatch = async (referencePath: string): Promise<void> 
   if (!response.ok) throw new Error(json?.error ?? "進める印を付けられませんでした");
 };
 
-type StepResponse = { state: StepState; note: string; details?: string[]; checks?: CheckItem[] };
+type StepResponse = { state: StepState; note: string; details?: string[]; checks?: CheckItem[]; selfReview?: { fromStep: number; reasons: string[] } };
 
 /** 工程を1つ実行し、その工程を済ませたプロジェクトを返す(この工程より後ろの結果は消す)。 */
 export const runEditStep = async (project: VideoProject, step: number, signal?: AbortSignal): Promise<VideoProject> => {
@@ -165,7 +165,7 @@ export const runEditStep = async (project: VideoProject, step: number, signal?: 
     // 工程1を始めた時点で、カット画面で残した範囲を覚えておく(工程1はいつもここから並べ直す)
     cutKeepRanges: keepRanges,
     editSteps: {
-      results: { ...results, [step]: { note: json.note, details: json.details, checks: json.checks, at: new Date().toISOString() } },
+      results: { ...results, [step]: { note: json.note, details: json.details, checks: json.checks, at: new Date().toISOString(), ...(json.selfReview ? { selfReview: json.selfReview } : {}) } },
       snapshots: { ...snapshots, [step]: json.state },
       // 中身が変わったので、目で確かめたチェックは付け直してもらう
       reviewed: {},
@@ -197,6 +197,21 @@ export const stepToRetry = (checks: CheckItem[]): number | null => {
 // 2026-12-15 内藤さん: 工程を全部まとめて自動で流す仕組み(runStepsFrom・runAllSteps)は外した。
 // 同じ日に「実行ボタンを押すだけの工程は飛ばしてよい・画面も消してよい」と決まり、設定も選ぶ物も無い工程(AUTO_STEPS)だけは
 // 画面を出さずに続けて実行する(AutoStepsRunner)。決める物・確かめる物がある工程は、今までどおり1つずつ画面で進める。
+
+/**
+ * 新しい型での初回の自己見直し(2026-12-23 MASAKIさん)。工程10の結果に作り直す工程があれば、その工程から工程10までを1回だけ作り直す。
+ * 作り直した後の工程10はもう初回ではないので、続けて作り直すことはない。作り直した事は工程10の説明の先頭に残す。
+ */
+export const runSelfReview = async (project: VideoProject, signal?: AbortSignal): Promise<VideoProject> => {
+  const review = project.editSteps?.results[CHECK_STEP]?.selfReview;
+  if (!review) return project;
+  let next = dropResultsFrom(project, review.fromStep);
+  for (let step = review.fromStep; step <= CHECK_STEP; step++) next = await runEditStep(next, step, signal);
+  const record = next.editSteps!;
+  const result = record.results[CHECK_STEP];
+  const line = `初回の見直しで、工程${review.fromStep}から作り直しました(理由: ${review.reasons.join("・")})`;
+  return { ...next, editSteps: { ...record, results: { ...record.results, [CHECK_STEP]: { ...result, details: [line, ...(result.details ?? [])] } } } };
+};
 
 /** 自動の工程のうち、次に実行する物(まだ結果が無い一番前の物)。全部済んでいれば null。 */
 export const nextAutoStepOf = (project: VideoProject): number | null => {

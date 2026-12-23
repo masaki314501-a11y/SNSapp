@@ -18,6 +18,7 @@ import {
   nextAutoStepOf,
   rewordAndRecheck,
   runEditStep,
+  runSelfReview,
   stepToRetry,
 } from "@/lib/editSteps/client";
 import type { AdRiskFinding } from "@/lib/editSteps/checklist";
@@ -167,7 +168,9 @@ export const StepsScreen: React.FC<{ step?: number }> = ({ step: pageStep }) => 
     setRunning(step);
     setError(null);
     try {
-      const next = await runEditStep(project, step);
+      const ran = await runEditStep(project, step);
+      // 新しい型での初回は、工程10の確かめで作り直す所が出たら、その工程から1回だけ作り直す(「実行中…」のまま。2026-12-23)
+      const next = step === CHECK_STEP && ran.editSteps?.results[CHECK_STEP]?.selfReview ? await runSelfReview(ran) : ran;
       setProject(next);
       saveProject(next);
       return true;

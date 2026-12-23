@@ -78,6 +78,19 @@ import { TEXT_STYLE_CHOICES, TONE_NAME, distinctTextStyle, textStyleNumber } fro
 import { explainStepError } from "@/lib/editSteps/stepErrors";
 import { FALLBACK_CAPTION_COLORS, FALLBACK_CAPTION_EDGE, SPEAKER_CAPTION_EDGE, captionRunsOf, nearestCaptionColor, speakerColorName, speakerColorsOf } from "@/lib/editSteps/captionPalette";
 import { ReproMismatchError, reproNoteOf } from "@/lib/exactCopy/reproGate";
+import { hashOf } from "@/lib/exactCopy/reproTest";
+import { referenceIdOf } from "@/lib/exactCopy/extract";
+import {
+  countMade,
+  firstRunChecks,
+  madeCountOf,
+  mergeEmphasisPicks,
+  middleSpeakerAnswer,
+  samePicks,
+  selfReviewOf,
+  speakerAgreement,
+  voteImageChecks,
+} from "@/lib/editSteps/firstRun";
 import { measureCaptionColorsOf } from "@/lib/exactCopy/extract";
 import { usesCaptionRgb, usesFullTextStyle } from "@/lib/exactCopy/experimentSwitch";
 
@@ -193,6 +206,10 @@ export async function POST(request: Request) {
   // 読み取りには時間がかかるので、型を使う工程(6〜14)の時だけ読む(同じ手本なら2回目からは覚えた物)
   let template: ReferenceTemplate | null = null;
   let reproNote: string | undefined;
+  let templateKey: { id: string; hash: string } | null = null;
+  let firstRun = false;
+  /** 初回の扱いでしたこと(工程の結果の説明に足す)。 */
+  const firstRunNotes: string[] = [];
   if (kind >= 6) {
     const pairs = await resolvePairs();
     try {
@@ -201,6 +218,13 @@ export async function POST(request: Request) {
         pairs.map((pair) => pair.referencePath)
       );
       if (template && pairs[0]) reproNote = reproNoteOf(pairs[0].referencePath);
+      // 2026-12-23 新しい型での初回の生成だけ、判断を二重にし、初回でよくある崩れを確かめ、自己見直しをする(firstRun.ts)
+      if (template && pairs[0]) {
+        const id = referenceIdOf(pairs[0].referencePath);
+        const hash = hashOf(template);
+        templateKey = { id, hash };
+        firstRun = (await madeCountOf(id, hash).catch(() => 1)) === 0;
+      }
     } catch (error) {
       console.error("[edit-step] 型を使えません", error);
       const mismatch = error instanceof ReproMismatchError;
@@ -237,7 +261,7 @@ export async function POST(request: Request) {
           ? state.speechGrasp
           : await graspSpeech({ absolutePath: video.absolutePath, mimeType: video.mimeType })
         : undefined;
-    const run = async (): Promise<{ state: StepState; note: string; details?: string[]; checks?: CheckItem[] }> => {
+    const run = async (): Promise<{ state: StepState; note: string; details?: string[]; checks?: CheckItem[]; selfReview?: { fromStep: number; reasons: string[] } }> => {
       switch (kind) {
         case 1: {
           const placed = placeMainFootage(keepRanges, newKey);
@@ -611,11 +635,27 @@ export async function POST(request: Request) {
           const bySpeaker = (template || hasReference) && plainLook?.style !== "pill" ? await (async () => {
             const runs = captionRunsOf(captioned);
             if (runs.length === 0) return null;
-            const answer = await identifySpeakers({
-              absolutePath: video.absolutePath,
-              mimeType: video.mimeType,
-              lines: runs.map((run, index) => ({ index, start: run.start, end: run.end, text: run.text })),
-            }).catch((error) => {
+            const askSpeakers = () =>
+              identifySpeakers({
+                absolutePath: video.absolutePath,
+                mimeType: video.mimeType,
+                lines: runs.map((run, index) => ({ index, start: run.start, end: run.end, text: run.text })),
+              });
+            // 初回は2回聞いて比べ、字幕ごとの「役・性別」が割れたら3回目を聞いて、ほかとよく合う回を使う(2026-12-23)
+            const answer = await (firstRun
+              ? (async () => {
+                  const [a, b] = await Promise.all([askSpeakers(), askSpeakers()]);
+                  const agree = speakerAgreement(a, b, runs.length);
+                  if (agree === 1) {
+                    firstRunNotes.push("初回なので話す人の見分けを2回聞きました(2回とも同じ)");
+                    return a;
+                  }
+                  const c = await askSpeakers();
+                  firstRunNotes.push(`初回なので話す人の見分けを2回聞き、字幕${runs.length}個のうち${Math.round((1 - agree) * runs.length)}個で割れたので3回目を聞きました`);
+                  return middleSpeakerAnswer([a, b, c], runs.length);
+                })()
+              : askSpeakers()
+            ).catch((error) => {
               console.warn("[edit-step 5] 話す人を見分けられなかったので、1人として色を付けます", error);
               return null;
             });
@@ -749,7 +789,7 @@ export async function POST(request: Request) {
                   frameCount: rects.length,
                 }
               : { kind: "none" };
-          const { picks: allPicks, look: aiLook, lookReason: aiLookReason, frameItems, figureItems, marks, plateItems } = await pickEmphasis({
+          const askEmphasis = () => pickEmphasis({
             absolutePath: video.absolutePath,
             mimeType: video.mimeType,
             captions: withCaption.map((segment) => segment.caption),
@@ -768,6 +808,17 @@ export async function POST(request: Request) {
             staffIndexes: withCaption.flatMap((segment, index) => (segment.captionSpeakerRole === "camera" || segment.captionSpeakerRole === "host" ? [index] : [])),
             speechGrasp,
           });
+          // 初回は強調の選び方を2回聞いて比べ、割れたら3回目を聞いて、字幕ごとの多数決にする(枠の項目・見た目は1回目の物。2026-12-23)
+          const emphasisRuns = firstRun ? await Promise.all([askEmphasis(), askEmphasis()]) : [await askEmphasis()];
+          if (firstRun && !samePicks(emphasisRuns[0].picks, emphasisRuns[1].picks)) emphasisRuns.push(await askEmphasis());
+          const { look: aiLook, lookReason: aiLookReason, frameItems, figureItems, marks, plateItems } = emphasisRuns[0];
+          const allPicks = firstRun ? mergeEmphasisPicks(emphasisRuns.map((run) => run.picks)) : emphasisRuns[0].picks;
+          if (firstRun)
+            firstRunNotes.push(
+              emphasisRuns.length === 2
+                ? `初回なので強調の選び方を2回聞きました(2回とも同じ・${allPicks.length}個)`
+                : `初回なので強調の選び方を2回聞き、割れたので3回目を聞いて字幕ごとの多数決にしました(${emphasisRuns.map((run) => run.picks.length).join("・")}個 → ${allPicks.length}個)`
+            );
           // 2026-12-08 MASAKIさん: 強調の数に上限は決めない(12/7 の「字幕の1割まで」は外した)。不要な強調を付けないことは指示文のまま
           const picks = allPicks;
           // ふつうの字幕の見た目は字幕の工程(kind 9)で決めた物のまま。強調の見た目はAIが選んだ物
@@ -888,7 +939,7 @@ export async function POST(request: Request) {
             labels: imageLabels,
             srcs: { ...pickedSrcs, ...(madeImages?.srcs ?? {}) },
             made: new Set(Object.keys(madeImages?.srcs ?? {})),
-            check: skipConfirmedImages(checkImageLabels, confirmedSrcs),
+            check: skipConfirmedImages(firstRun ? voteImageChecks(checkImageLabels, firstRunNotes) : checkImageLabels, confirmedSrcs),
             make: (labels, remake) => (canMake ? makeFillImages(labels, fillTopic, { spoken, remake }) : Promise.resolve({ srcs: {} })),
           });
           const fillImageSrcs: Record<string, string> = settledImages.srcs;
@@ -1077,7 +1128,7 @@ export async function POST(request: Request) {
             imageLabels.length > 0
               ? loadConfirmedImages().then((confirmed) =>
                   skipConfirmedImages(
-                    checkImageLabels,
+                    firstRun ? voteImageChecks(checkImageLabels, firstRunNotes) : checkImageLabels,
                     Object.fromEntries(
                       imageLabels.flatMap((label) => {
                         const src = confirmedImageSrc(label, confirmed);
@@ -1142,12 +1193,17 @@ export async function POST(request: Request) {
                 ` 基準: ${standard.rules.join(" / ")}`,
             });
           }
+          // 初回は、ジャンルをまたいで繰り返した崩れの確かめを足し、作り直すと直る見込みがある所があれば自己見直しの工程を返す(画面が1回だけ作り直す)
+          const selfReview = firstRun ? selfReviewOf((result.items.push(...firstRunChecks(result.state, { fontSize: captionLook.fontSize, captionStyle: captionLook.style })), result.items)) : null;
+          if (firstRun) firstRunNotes.push(selfReview ? `初回の見直し: 工程${selfReview.fromStep}から作り直します(${selfReview.reasons.join("・")})` : "初回の見直し: 作り直す所はありませんでした");
+          if (templateKey) await countMade(templateKey.id, templateKey.hash).catch((error: unknown) => console.warn("[初回] 作った回数を残せませんでした", error));
           const ng = result.items.filter((item) => item.status === "ng").length;
           const review = result.items.filter((item) => item.status === "review").length;
           return {
             state: result.state,
             note: ng === 0 ? `自動で確かめる項目はすべて満たしました(目で確かめる項目が${review}つあります)` : `満たしていない項目が${ng}つあります`,
             checks: result.items,
+            ...(selfReview ? { selfReview } : {}),
           };
         }
         default:
@@ -1156,6 +1212,7 @@ export async function POST(request: Request) {
     };
     const done = await run();
     if (speechGrasp !== undefined && done.state) done.state = { ...done.state, speechGrasp };
+    if (firstRunNotes.length > 0) done.details = [...firstRunNotes, ...(done.details ?? [])];
     return NextResponse.json(reproNote && kind === REPRO_NOTE_KIND ? { ...done, details: [reproNote, ...(done.details ?? [])] } : done);
   } catch (error) {
     console.error(`[edit-step] 工程${step}に失敗しました`, error);
