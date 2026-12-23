@@ -37,9 +37,11 @@ describe("初回の二重の判断(2026-12-23)", () => {
 
 describe("初回の自己見直しの工程", () => {
   const item = (id: string, status: CheckItem["status"]): CheckItem => ({ id, group: "クオリティ", label: id, status, detail: "" });
-  it("作り直すと直る見込みの項目だけ。字幕と声・字幕の重なりでは作り直さない", () => {
+  it("作り直すと直る見込みの項目だけ。字幕と声・字幕の重なり・型で決まる所(隠れる所・色・書体の数)では作り直さない", () => {
+    expect(selfReviewOf([item("safe-zone", "ng"), item("colors", "ng"), item("fonts", "ng")])).toBeNull();
+    expect(selfReviewOf([item("typo", "ng"), item("colors", "ng")])?.fromStep).toBe(5);
     expect(selfReviewOf([item("speech-match", "ng"), item("caption-face", "ng"), item("first-caption-object", "review")])).toBeNull();
-    expect(selfReviewOf([item("image-label", "ng"), item("colors", "ng")])?.fromStep).toBe(3);
+    expect(selfReviewOf([item("image-label", "ng"), item("colors", "ng")])?.fromStep).toBe(6);
     expect(selfReviewOf([item("first-empty-frame", "ng")])?.fromStep).toBe(6);
   });
 });

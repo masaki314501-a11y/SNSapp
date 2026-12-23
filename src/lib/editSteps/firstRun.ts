@@ -130,11 +130,9 @@ export const firstRunChecks = (state: StepState, look: { fontSize: CaptionFontSi
  * 入れない物: 字幕の位置・重なり(手本どおり固定。12/23)・字幕と声(確かめる側の聞き違いが残り、作り直しても直らない所が多い。決めが要るので記録に残した)・
  * 決まった計算で決まる項目(冒頭5秒のカット数など)。
  */
+// 文字が隠れる所・色の数・書体の数は、型がある時は型で決まるので作り直しても同じになる(12/23 3本の初回で、これだけを理由に工程3から作り直して4〜5分ずつ無駄になった)。見直しの理由にしない。
 export const SELF_REVIEW_STEP_BY_CHECK: Record<string, number> = {
   typo: stepOfKind(9),
-  colors: stepOfKind(8),
-  fonts: stepOfKind(8),
-  "safe-zone": stepOfKind(8),
   "image-label": stepOfKind(10),
   "first-empty-frame": stepOfKind(10),
   "first-emphasis-look": stepOfKind(10),

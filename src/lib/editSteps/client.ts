@@ -110,7 +110,7 @@ export const acceptReproMismatch = async (referencePath: string): Promise<void> 
 type StepResponse = { state: StepState; note: string; details?: string[]; checks?: CheckItem[]; selfReview?: { fromStep: number; reasons: string[] } };
 
 /** 工程を1つ実行し、その工程を済ませたプロジェクトを返す(この工程より後ろの結果は消す)。 */
-export const runEditStep = async (project: VideoProject, step: number, signal?: AbortSignal): Promise<VideoProject> => {
+export const runEditStep = async (project: VideoProject, step: number, signal?: AbortSignal, options?: { selfReviewPass?: boolean }): Promise<VideoProject> => {
   const record: EditStepsRecord = project.editSteps ?? { results: {}, snapshots: {} };
   const base = step === 1 ? EMPTY_STATE : record.snapshots[step - 1];
   if (!base) throw new Error(`工程${step - 1}がまだ終わっていません`);
@@ -128,6 +128,7 @@ export const runEditStep = async (project: VideoProject, step: number, signal?: 
       state: base,
       // 長さの上限は、短くしたい時だけ(指定が無ければ、動画の長さのまま)
       targetSeconds: project.targetDurationSeconds ?? undefined,
+      ...(options?.selfReviewPass ? { selfReviewPass: true } : {}),
       bgm: project.stepBgmChoice ?? null,
       zone: project.publishZone ?? "tiktok",
       title: project.autoEditTitle?.trim() || undefined,
@@ -206,7 +207,7 @@ export const runSelfReview = async (project: VideoProject, signal?: AbortSignal)
   const review = project.editSteps?.results[CHECK_STEP]?.selfReview;
   if (!review) return project;
   let next = dropResultsFrom(project, review.fromStep);
-  for (let step = review.fromStep; step <= CHECK_STEP; step++) next = await runEditStep(next, step, signal);
+  for (let step = review.fromStep; step <= CHECK_STEP; step++) next = await runEditStep(next, step, signal, { selfReviewPass: true });
   const record = next.editSteps!;
   const result = record.results[CHECK_STEP];
   const line = `初回の見直しで、工程${review.fromStep}から作り直しました(理由: ${review.reasons.join("・")})`;

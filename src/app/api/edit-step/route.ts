@@ -129,6 +129,8 @@ const requestSchema = z.object({
   }).passthrough(),
   /** 完成動画の長さの上限(秒)。お客様の指定が無ければ30秒。 */
   targetSeconds: z.number().positive().optional(),
+  /** 初回の自己見直しで作り直している時(作り直した工程10でも【初回】の確かめを付ける。もう一度の見直しはしない)。 */
+  selfReviewPass: z.boolean().optional(),
   /** 工程13で入れるBGM(工程ごとの編集の画面で選んだ物)。 */
   bgm: z.object({ src: z.string(), label: z.string() }).nullable().optional(),
   /** どこに出す動画か(チェックのセーフティゾーン)。 */
@@ -1194,8 +1196,9 @@ export async function POST(request: Request) {
             });
           }
           // 初回は、ジャンルをまたいで繰り返した崩れの確かめを足し、作り直すと直る見込みがある所があれば自己見直しの工程を返す(画面が1回だけ作り直す)
-          const selfReview = firstRun ? selfReviewOf((result.items.push(...firstRunChecks(result.state, { fontSize: captionLook.fontSize, captionStyle: captionLook.style })), result.items)) : null;
-          if (firstRun) firstRunNotes.push(selfReview ? `初回の見直し: 工程${selfReview.fromStep}から作り直します(${selfReview.reasons.join("・")})` : "初回の見直し: 作り直す所はありませんでした");
+          if (firstRun || parsed.data.selfReviewPass) result.items.push(...firstRunChecks(result.state, { fontSize: captionLook.fontSize, captionStyle: captionLook.style }));
+          const selfReview = firstRun && !parsed.data.selfReviewPass ? selfReviewOf(result.items) : null;
+          if (firstRun && !parsed.data.selfReviewPass) firstRunNotes.push(selfReview ? `初回の見直し: 工程${selfReview.fromStep}から作り直します(${selfReview.reasons.join("・")})` : "初回の見直し: 作り直す所はありませんでした");
           if (templateKey) await countMade(templateKey.id, templateKey.hash).catch((error: unknown) => console.warn("[初回] 作った回数を残せませんでした", error));
           const ng = result.items.filter((item) => item.status === "ng").length;
           const review = result.items.filter((item) => item.status === "review").length;
