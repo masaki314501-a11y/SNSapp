@@ -372,6 +372,8 @@ const askJson = async <T>(params: {
       if ((error instanceof SyntaxError || (error instanceof Error && error.message === "Gemini API timeout")) && attempt < MAX_ATTEMPTS)
         console.warn(`[askJson] ${params.label}: ${error instanceof SyntaxError ? "答えがJSONとして読めませんでした" : "待っても答えが返ってきませんでした"}(${attempt}回目)。頼み直します`);
       if ((error instanceof SyntaxError || (error instanceof Error && error.message === "Gemini API timeout")) && attempt < MAX_ATTEMPTS) continue;
+      // 2026-12-23 画面に出すのは言い換えた文なので、元の誤りをサーバーの記録に残す(工程10が0.5秒で止まった時に原因が見えなかった)
+      console.warn(`[askJson] ${params.label}: 頼めませんでした(${attempt}回目)`, error instanceof Error ? error.message.slice(0, 400) : String(error).slice(0, 400));
       throw toFriendlyGeminiError(error);
     }
   }
