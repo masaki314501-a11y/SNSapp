@@ -14,6 +14,8 @@ type DragHandlers = {
   clickThresholdPixels?: number;
   /** cancelActivePointerDrags で取り消された時に呼ぶ(onEnd・onClickは呼ばない)。 */
   onCancel?: () => void;
+  /** 指(タッチ)の時は、この時間(ミリ秒)押し続けるまで動かさない(軽く触れただけで物が動かないように。2026-12-23)。 */
+  touchHoldMs?: number;
 };
 
 /** 進行中のドラッグの取り消し処理。2本指のピンチが始まった時にまとめて取り消すために持っておく。 */
@@ -36,6 +38,7 @@ export const beginPointerDrag = (event: React.PointerEvent<HTMLElement>, handler
   let lastDeltaX = 0;
   let moved = false;
   const threshold = handlers.clickThresholdPixels ?? 4;
+  const holdUntil = event.pointerType === "touch" && handlers.touchHoldMs ? performance.now() + handlers.touchHoldMs : 0;
 
   target.setPointerCapture(pointerId);
   handlers.onStart?.();
@@ -51,6 +54,7 @@ export const beginPointerDrag = (event: React.PointerEvent<HTMLElement>, handler
 
   const handleMove = (e: PointerEvent) => {
     if (e.pointerId !== pointerId) return;
+    if (holdUntil && performance.now() < holdUntil) return;
     lastDeltaX = e.clientX - startX;
     if (Math.abs(lastDeltaX) > threshold) moved = true;
     if (rafId === null) rafId = requestAnimationFrame(flush);

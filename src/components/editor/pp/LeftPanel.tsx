@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AudioPreset } from "@/components/editor/audioPresets";
 import type { ProjectSegment } from "@/lib/videoProject";
 import { segmentSpans, shortTime } from "./timecode";
+import { SFX_PRESET_DRAG_TYPE } from "@/components/editor/timeline/AudioTracks";
 
 export type LeftTab = "captions" | "media";
 
@@ -171,7 +172,17 @@ const MediaBin: React.FC<Props> = ({ sfxPresets, onAddSfx, canAddSfx, onAddImage
           </button>
           {open === category
             ? presets.map((preset) => (
-                <div className="pp-asset" key={preset.id}>
+                <div
+                  className="pp-asset"
+                  key={preset.id}
+                  // 2026-12-23 下の効果音の段(A2)へドラッグして落とすと、落とした秒に置く(パソコンのマウスだけ)
+                  draggable={canAddSfx}
+                  onDragStart={(e) => {
+                    e.dataTransfer.setData(SFX_PRESET_DRAG_TYPE, preset.id);
+                    e.dataTransfer.effectAllowed = "copy";
+                  }}
+                  title={canAddSfx ? "下の効果音の段へドラッグすると、落とした所に置けます" : undefined}
+                >
                   <span className="pp-thumb audio" />
                   <span className="pp-asset-name">{nameOf(preset)}</span>
                   <button type="button" className="pp-place" disabled={!canAddSfx} onClick={() => onAddSfx(preset)} title="再生ヘッドの所に置く">

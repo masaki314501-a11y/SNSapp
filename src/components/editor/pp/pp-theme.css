@@ -653,3 +653,50 @@
   overflow-y: auto;
   background: #1f1f1f;
 }
+
+/* 2026-12-23 操作感アップ: トラックのロック(名前の札を押す)・物の端で長さを変えるつまみ・吸着の入/切 */
+.editor-track-label.lockable {
+  cursor: pointer;
+  position: relative;
+}
+.editor-track-label.lockable:hover {
+  background: #303030;
+}
+.editor-track.locked .editor-lane {
+  pointer-events: none;
+  opacity: 0.55;
+}
+.editor-track.locked .editor-track-label::after {
+  content: "🔒";
+  position: absolute;
+  right: 1px;
+  bottom: 0;
+  font-size: 9px;
+  line-height: 1;
+}
+.editor-app.pp .editor-clip-block.object {
+  cursor: grab;
+}
+.pp-object-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: ew-resize;
+  touch-action: none;
+  z-index: 1;
+}
+.pp-object-edge.start {
+  left: 0;
+}
+.pp-object-edge.end {
+  right: 0;
+}
+.editor-clip-block.object.selected .pp-object-edge {
+  background: rgba(255, 255, 255, 0.55);
+}
+.pp-snap-btn.on {
+  color: #fff;
+  background: #1473e6;
+  border-color: #1473e6;
+}

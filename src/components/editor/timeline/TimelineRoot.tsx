@@ -59,6 +59,15 @@ type TimelineRootProps = {
    */
   aboveVideo?: (pixelsPerSecond: number) => React.ReactNode;
   belowVideo?: (pixelsPerSecond: number) => React.ReactNode;
+  /** 2026-12-23 操作感アップ: 映像・効果音の段のロック、効果音の吸着・素材から落として置く、拡大縮小の列の左に足すボタン。 */
+  videoLock?: { locked: boolean; onToggle: () => void };
+  sfxExtras?: (pixelsPerSecond: number) => {
+    snap: ((exceptKey: string) => { targets: number[]; thresholdSeconds: number }) | null;
+    locked: boolean;
+    onToggleLock: () => void;
+    onDropPreset: (data: string, atSeconds: number) => void;
+  };
+  zoomBarStart?: React.ReactNode;
 };
 
 const RULER_HEIGHT = 28;
@@ -86,6 +95,9 @@ export const TimelineRoot: React.FC<TimelineRootProps> = ({
   sfxTrackLabel,
   aboveVideo,
   belowVideo,
+  videoLock,
+  sfxExtras,
+  zoomBarStart,
 }) => {
   const showVideoTrack = tracks?.video ?? true;
   const showSfxTrack = tracks?.sfx ?? true;
@@ -260,6 +272,8 @@ export const TimelineRoot: React.FC<TimelineRootProps> = ({
                 onTrimEnd={onTrimEnd}
                 onTrimBegin={onTrimBegin}
                 onReorder={onReorder}
+                locked={videoLock?.locked}
+                onToggleLock={videoLock?.onToggle}
               />
             ) : null}
             {belowVideo?.(pixelsPerSecond)}
@@ -272,6 +286,7 @@ export const TimelineRoot: React.FC<TimelineRootProps> = ({
                 selectedKey={audioSelection?.kind === "sfx" ? audioSelection.key : null}
                 onSelect={onSelectSfx}
                 onMove={onMoveSfx}
+                {...sfxExtras?.(pixelsPerSecond)}
               />
             ) : null}
             {showBgmTrack ? (
@@ -294,6 +309,7 @@ export const TimelineRoot: React.FC<TimelineRootProps> = ({
         (以前の「−」「＋」は、場面の削除・追加と見分けにくかった)。
       */}
       <div className="editor-timeline-zoom">
+        {zoomBarStart}
         <span className="editor-timeline-zoom-label">
           タイムライン
           <span className="editor-timeline-zoom-hint">(2本指でも可)</span>

@@ -86,6 +86,7 @@ import { LeftPanel, type LeftTab } from "./pp/LeftPanel";
 import { MonitorBar } from "./pp/MonitorBar";
 import { SafeZoneLayer } from "./pp/SafeZoneLayer";
 import { CaptionTrack, ObjectTrack } from "./pp/ExtraTracks";
+import { SNAP_PIXELS, objectTimingPatch, snapTargetsOf } from "./pp/timelineEdit";
 import { nextEdit, segmentSpans } from "./pp/timecode";
 import { SettingsPanel, type ClipNav } from "./SettingsPanel";
 import { ToolGrid, ToolInline, type ToolItem } from "./ToolButtons";
@@ -497,6 +498,20 @@ export const ClipEditor: React.FC = () => {
       }),
     [project?.globalOverlays, project?.globalImages, project?.globalShapes, props, form.segments]
   );
+  /** 吸着の設定(入の時だけ)。寄せる先: 再生位置・場面の切れ目・ほかの物の端・効果音の始まり。距離は画面で8px分。 */
+  const snapOf = (pixelsPerSecond: number) =>
+    snapOn
+      ? (exceptId: string) => ({
+          targets: snapTargetsOf({
+            playheadSeconds: previewFrame / VIDEO_FPS,
+            cutSeconds: segmentSpans(form.segments).flatMap(({ start, end }) => [start, end]),
+            objects: objectItems,
+            sfxStarts: sfxClips.map((clip) => ({ key: clip.key, startSeconds: clip.startFromSeconds })),
+            exceptId,
+          }),
+          thresholdSeconds: SNAP_PIXELS / pixelsPerSecond,
+        })
+      : null;
 
   const stats = useMemo(
     () => ({
@@ -682,6 +697,16 @@ export const ClipEditor: React.FC = () => {
 
   // ---------- オブジェクト(2026-12-22 内藤さん「オブジェクト操作できる画面欲しい」) ----------
   const [selectedObjectId, setSelectedObjectId] = useState<string | null>(null);
+  // 2026-12-23 操作感アップ: タイムラインの吸着(入/切。Shift+S でも切り替え)と、トラックのロック(名前の札を押す)
+  const [snapOn, setSnapOn] = useState(true);
+  const [lockedTracks, setLockedTracks] = useState<Set<"object" | "video" | "caption" | "sfx">>(() => new Set());
+  const toggleTrackLock = (track: "object" | "video" | "caption" | "sfx") =>
+    setLockedTracks((prev) => {
+      const next = new Set(prev);
+      if (next.has(track)) next.delete(track);
+      else next.add(track);
+      return next;
+    });
   const [objectImageUploading, setObjectImageUploading] = useState(false);
   /** オブジェクトの直しの「1つ戻す」用の覚え(動画全体の物と場面)。 */
   const [objectHistory, setObjectHistory] = useState<
@@ -1259,7 +1284,12 @@ export const ClipEditor: React.FC = () => {
         removeSegments(selectedKeys);
         return;
       }
-      if (e.key.toLowerCase() === "s" && !e.metaKey && !e.ctrlKey && canSplitAtPlayhead) {
+      if (e.key.toLowerCase() === "s" && e.shiftKey && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        setSnapOn((on) => !on);
+        return;
+      }
+      if (e.key.toLowerCase() === "s" && !e.shiftKey && !e.metaKey && !e.ctrlKey && canSplitAtPlayhead) {
         e.preventDefault();
         splitAtPlayhead();
         return;
@@ -1339,11 +1369,12 @@ export const ClipEditor: React.FC = () => {
   };
 
   /** アップロードなしで、同梱プリセット(著作権フリー)の効果音を現在の再生位置に追加する。 */
-  const handleAddSfxPreset = (preset: AudioPreset) => {
+  /** 効果音を置く。atSeconds が無ければ再生ヘッドの所(タイムラインへ落とした時は、落とした所)。 */
+  const handleAddSfxPreset = (preset: AudioPreset, atSeconds?: number) => {
     if (sfxClips.length >= MAX_SFX_CLIPS) return;
     const currentSeconds = Math.min(
       stats.totalSeconds,
-      Math.max(0, (playerRef.current?.getCurrentFrame() ?? 0) / VIDEO_FPS)
+      Math.max(0, atSeconds ?? (playerRef.current?.getCurrentFrame() ?? 0) / VIDEO_FPS)
     );
     const key = crypto.randomUUID();
     setSfxClips((prev) => [
@@ -1974,11 +2005,42 @@ export const ClipEditor: React.FC = () => {
           // 2026-12-22 Premiere Pro 風: トラックはタブで隠さず、全部いつも出す(V2 オブジェクト・V1 映像・C1 字幕・A2 効果音・A3 BGM)
           tracks={{ video: true, sfx: true, bgm: false }}
           sfxTrackLabel="効果音"
+          videoLock={{ locked: lockedTracks.has("video"), onToggle: () => toggleTrackLock("video") }}
+          sfxExtras={(pixelsPerSecond) => ({
+            snap: snapOf(pixelsPerSecond),
+            locked: lockedTracks.has("sfx"),
+            onToggleLock: () => toggleTrackLock("sfx"),
+            onDropPreset: (id, atSeconds) => {
+              const preset = SFX_PRESETS.find((entry) => entry.id === id);
+              if (!preset) return;
+              handleAddSfxPreset(preset, atSeconds);
+              if (activeTab !== "se") setActiveTab("se");
+            },
+          })}
+          zoomBarStart={
+            <button
+              type="button"
+              className={`editor-zoom-btn pp-snap-btn${snapOn ? " on" : ""}`}
+              aria-pressed={snapOn}
+              onClick={() => setSnapOn((on) => !on)}
+              title="吸着: 物や効果音を動かす時、再生位置・場面の切れ目・ほかの物の端に寄せます(Shift+S でも切り替え)"
+            >
+              <span>吸着 {snapOn ? "入" : "切"}</span>
+            </button>
+          }
           aboveVideo={(pixelsPerSecond) => (
             <ObjectTrack
               items={objectItems}
               pixelsPerSecond={pixelsPerSecond}
               totalDurationSeconds={stats.totalSeconds}
+              locked={lockedTracks.has("object")}
+              onToggleLock={() => toggleTrackLock("object")}
+              snap={snapOf(pixelsPerSecond)}
+              onEditBegin={rememberObjects}
+              onChangeTiming={(item, start, end) => {
+                const patch = objectTimingPatch(item, start, end);
+                editObjectList(item.ref, (items) => items.map((entry, i) => (i === item.ref.index ? { ...entry, ...patch } : entry)));
+              }}
               selectedId={selectedObjectId}
               onSelect={(id) => {
                 setSelectedObjectId(id);
@@ -1995,6 +2057,8 @@ export const ClipEditor: React.FC = () => {
               pixelsPerSecond={pixelsPerSecond}
               totalDurationSeconds={stats.totalSeconds}
               selectedKeys={selectedKeys}
+              locked={lockedTracks.has("caption")}
+              onToggleLock={() => toggleTrackLock("caption")}
               onSelect={(key) => {
                 selectOnly(key);
                 if (activeTab !== "caption") handleSelectTab("caption");

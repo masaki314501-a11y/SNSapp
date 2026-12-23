@@ -122,6 +122,9 @@ type VideoTrackProps = {
   onTrimEnd: (key: string, desiredDurationSeconds: number) => void;
   onTrimBegin: () => void;
   onReorder: (draggedKey: string, targetKey: string) => void;
+  /** ロック中は押しても選べず、動かない(名前の札を押すと切り替える。2026-12-23)。 */
+  locked?: boolean;
+  onToggleLock?: () => void;
 };
 
 export const VideoTrack: React.FC<VideoTrackProps> = memo(function VideoTrack({
@@ -135,6 +138,8 @@ export const VideoTrack: React.FC<VideoTrackProps> = memo(function VideoTrack({
   onTrimEnd,
   onTrimBegin,
   onReorder,
+  locked,
+  onToggleLock,
 }) {
   const positioned = segments.reduce<{ segment: ProjectSegment; leftSeconds: number }[]>((acc, segment) => {
     const prev = acc[acc.length - 1];
@@ -156,8 +161,16 @@ export const VideoTrack: React.FC<VideoTrackProps> = memo(function VideoTrack({
   };
 
   return (
-    <div className="editor-track editor-track-video">
-      <div className="editor-track-label">映像</div>
+    <div className={`editor-track editor-track-video${locked ? " locked" : ""}`}>
+      <div
+        className={`editor-track-label${onToggleLock ? " lockable" : ""}`}
+        title={onToggleLock ? `映像(押すと${locked ? "ロックを外します" : "ロックします"})` : undefined}
+        onClick={onToggleLock}
+        role={onToggleLock ? "button" : undefined}
+        aria-pressed={onToggleLock ? Boolean(locked) : undefined}
+      >
+        映像
+      </div>
       <div className="editor-lane" style={{ width: secondsToPixels(totalSeconds, pixelsPerSecond) }}>
         {positioned.map(({ segment, leftSeconds }, index) => (
           <VideoClipBlock

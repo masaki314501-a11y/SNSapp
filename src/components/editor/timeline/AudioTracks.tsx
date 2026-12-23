@@ -3,6 +3,7 @@
 import { beginPointerDrag } from "./pointerDrag";
 import { pixelsToSeconds, secondsToPixels } from "./timelineScale";
 import { useAudioWaveform } from "./useAudioWaveform";
+import { TOUCH_HOLD_MS, snapSeconds } from "@/components/editor/pp/timelineEdit";
 import type { ProjectBgm, ProjectSfxClip } from "@/lib/videoProject";
 
 const Waveform: React.FC<{ src: string; widthPx: number; heightPx: number }> = ({ src, widthPx, heightPx }) => {
@@ -30,7 +31,17 @@ type SfxTrackProps = {
   onMove: (key: string, desiredStartSeconds: number) => void;
   /** 段の名前(効果音タブでは「効果音」、字幕タブではAIナレーションだけを出すので「AI音声」)。 */
   label?: string;
+  /** 吸着(入の時だけ。動かしている効果音の key を渡すと、寄せる先と距離を返す)。2026-12-23 */
+  snap?: ((exceptKey: string) => { targets: number[]; thresholdSeconds: number }) | null;
+  /** ロック中は押しても選べず、動かない。名前の札を押すと切り替える。 */
+  locked?: boolean;
+  onToggleLock?: () => void;
+  /** 左の素材の効果音を、この段へドラッグして落とした時(落とした所の秒)。 */
+  onDropPreset?: (data: string, atSeconds: number) => void;
 };
+
+/** 左の素材の効果音をドラッグする時に載せる形(MediaBin と同じ名前を使う)。 */
+export const SFX_PRESET_DRAG_TYPE = "application/x-sns-sfx-preset";
 
 export const SfxTrack: React.FC<SfxTrackProps> = ({
   label = "効果音",
@@ -40,19 +51,51 @@ export const SfxTrack: React.FC<SfxTrackProps> = ({
   selectedKey,
   onSelect,
   onMove,
+  snap,
+  locked,
+  onToggleLock,
+  onDropPreset,
 }) => {
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>, clip: ProjectSfxClip) => {
     const originalStart = clip.startFromSeconds;
     beginPointerDrag(e, {
-      onMove: (dx) => onMove(clip.key, Math.max(0, originalStart + pixelsToSeconds(dx, pixelsPerSecond))),
+      touchHoldMs: TOUCH_HOLD_MS,
+      onMove: (dx) => {
+        const desired = Math.max(0, originalStart + pixelsToSeconds(dx, pixelsPerSecond));
+        const snapping = dx === 0 ? null : (snap?.(clip.key) ?? null);
+        onMove(clip.key, snapping ? snapSeconds(desired, snapping.targets, snapping.thresholdSeconds) : desired);
+      },
       onClick: () => onSelect(clip.key),
     });
   };
 
   return (
-    <div className="editor-track editor-track-sfx">
-      <div className="editor-track-label">{label}</div>
-      <div className="editor-lane" style={{ width: secondsToPixels(totalDurationSeconds, pixelsPerSecond) }}>
+    <div className={`editor-track editor-track-sfx${locked ? " locked" : ""}`}>
+      <div
+        className={`editor-track-label${onToggleLock ? " lockable" : ""}`}
+        title={onToggleLock ? `${label}(押すと${locked ? "ロックを外します" : "ロックします"})` : undefined}
+        onClick={onToggleLock}
+        role={onToggleLock ? "button" : undefined}
+        aria-pressed={onToggleLock ? Boolean(locked) : undefined}
+      >
+        {label}
+      </div>
+      <div
+        className="editor-lane"
+        style={{ width: secondsToPixels(totalDurationSeconds, pixelsPerSecond) }}
+        onDragOver={(e) => {
+          if (!onDropPreset || locked || !e.dataTransfer.types.includes(SFX_PRESET_DRAG_TYPE)) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "copy";
+        }}
+        onDrop={(e) => {
+          const data = e.dataTransfer.getData(SFX_PRESET_DRAG_TYPE);
+          if (!onDropPreset || locked || !data) return;
+          e.preventDefault();
+          const seconds = pixelsToSeconds(e.clientX - e.currentTarget.getBoundingClientRect().left, pixelsPerSecond);
+          onDropPreset(data, Math.min(totalDurationSeconds, Math.max(0, seconds)));
+        }}
+      >
         {clips.map((clip) => {
           // SE単体の尺は不明(元ファイルの長さ)なので、波形が読み込まれるまでは既定幅で描画する。
           const widthPx = 96;
