@@ -66,7 +66,18 @@ const rotatingSound = () => {
 export const DEFAULT_EMPHASIS_SOUND = byLabel("partial", "決定、ボタン押下28");
 
 export type SfxEventKind = "締め" | "印" | "数字" | "見出し" | "項目" | "写真" | "冒頭" | "強調";
-export type SfxEvent = { seconds: number; kind: SfxEventKind; text: string; segmentIndex: number; tone?: TextStyleTone };
+export type SfxEvent = {
+  seconds: number;
+  kind: SfxEventKind;
+  text: string;
+  segmentIndex: number;
+  tone?: TextStyleTone;
+  /** この出来事と一緒に、AIで作った絵(枠の絵・図の写真)が出始める(2026-12-24 鈴木さん: 強調の音を先にするかの見分けに使う)。 */
+  withImage?: boolean;
+};
+
+/** 絵が出始める秒と出来事の秒が、この差の中なら「一緒に出る」とみる。 */
+const IMAGE_NEAR_SECONDS = 0.5;
 
 /** 同じクリップに出来事が重なった時に、どれの音にするか(先ほど優先)。 */
 const PRIORITY: SfxEventKind[] = ["締め", "印", "数字", "見出し", "項目", "写真", "冒頭", "強調"];
@@ -137,6 +148,11 @@ export const collectSfxEvents = (state: StepState, template: ReferenceTemplate |
     if (segment.captionSpeakerRole === "camera" || segment.captionSpeakerRole === "host") return;
     if (segment.captionEmphasis && segment.captionAnimation !== "none" && segment.caption.trim()) push(starts[i], "強調", segment.caption.replace(/\n/g, ""), textStyleTone(segment.captionEmphasis.textStyleId));
   });
+  // 2026-12-24 鈴木さん: AIで作った絵が出る出来事に印を付ける(絵と強調の字幕が同時に出る時は、強調の音を先にするため)
+  const imageStarts = [...(state.templateImages ?? []), ...(state.figureImages ?? [])].map((image) => image.startOffsetSeconds ?? 0);
+  for (const event of events)
+    if (event.kind !== "強調" && imageStarts.some((start) => Math.abs(start - event.seconds) <= IMAGE_NEAR_SECONDS)) event.withImage = true;
+  if ((state.figureImages ?? []).length > 0) for (const event of events) if (event.kind === "写真") event.withImage = true;
   // 締めの段が出ている間は、見出し・項目などは画面に出ないので鳴らさない(締めの音だけ)
   const shown = stageStart === undefined ? events : events.filter((event) => event.kind === "締め" || event.seconds < stageStart - 0.05);
   return shown.sort((a, b) => a.seconds - b.seconds || PRIORITY.indexOf(a.kind) - PRIORITY.indexOf(b.kind));
@@ -238,21 +254,35 @@ export const placeSfx = (
         return chosenEmphasis.get(event.segmentIndex);
     }
   };
+  const { starts } = segmentStarts(segments);
+  // 2026-12-24 鈴木さん: AIで作った絵と、ポジティブ・ネガティブの強調の字幕が同時に出る時は、強調(ポジティブ・ネガティブ)の音を先にする。
+  // 同時 = 同じクリップか、0.7秒より近い。AIが鳴らす字幕に選んでいなかった時も、その分類の音を順に使って鳴らす
+  const together = (a: SfxEvent, b: SfxEvent) => a.segmentIndex === b.segmentIndex || Math.abs(starts[a.segmentIndex] - starts[b.segmentIndex]) < MIN_GAP_SECONDS;
+  const toned = (event: SfxEvent) => event.kind === "強調" && (event.tone === "positive" || event.tone === "negative");
+  const imageEvents = events.filter((event) => event.withImage);
+  const overImage = new Set(events.filter((event) => toned(event) && imageEvents.some((image) => together(event, image))));
+  const nextToneSound = rotatingSound();
+  for (const event of overImage) if (!chosenEmphasis.has(event.segmentIndex)) chosenEmphasis.set(event.segmentIndex, nextToneSound(toneCategory(event.tone)));
+  /** a を b より先にするか。絵と一緒の出来事より、同時に出る強調の字幕を先にする。それ以外は PRIORITY の順。 */
+  const before = (a: SfxEvent, b: SfxEvent) => {
+    if (overImage.has(a) && b.withImage && together(a, b)) return true;
+    if (overImage.has(b) && a.withImage && together(a, b)) return false;
+    return PRIORITY.indexOf(a.kind) < PRIORITY.indexOf(b.kind);
+  };
   // クリップごとに、いちばん優先の出来事
   const bySegment = new Map<number, SfxEvent>();
   for (const event of events) {
     if (!soundOf(event)) continue;
     const current = bySegment.get(event.segmentIndex);
-    if (!current || PRIORITY.indexOf(event.kind) < PRIORITY.indexOf(current.kind)) bySegment.set(event.segmentIndex, event);
+    if (!current || before(event, current)) bySegment.set(event.segmentIndex, event);
   }
-  const { starts } = segmentStarts(segments);
   let chosen = [...bySegment.values()].sort((a, b) => starts[a.segmentIndex] - starts[b.segmentIndex]);
   // 0.7秒以内に続く時は、優先の高い方だけ
   const spaced: SfxEvent[] = [];
   for (const event of chosen) {
     const last = spaced[spaced.length - 1];
     if (last && starts[event.segmentIndex] - starts[last.segmentIndex] < MIN_GAP_SECONDS) {
-      if (PRIORITY.indexOf(event.kind) < PRIORITY.indexOf(last.kind)) spaced[spaced.length - 1] = event;
+      if (before(event, last)) spaced[spaced.length - 1] = event;
       continue;
     }
     spaced.push(event);
@@ -266,7 +296,8 @@ export const placeSfx = (
     const from = starts[chosen[crowded].segmentIndex];
     const removable = chosen
       .map((event, i) => ({ event, i }))
-      .filter(({ event }) => event.kind === "強調" && inWindow(from, starts[event.segmentIndex]));
+      // 絵の音の代わりに鳴らす強調の音は外さない(外すと、その所の音が無くなる)
+      .filter(({ event }) => event.kind === "強調" && !overImage.has(event) && inWindow(from, starts[event.segmentIndex]));
     if (removable.length === 0) break;
     chosen = chosen.filter((_, i) => i !== removable[removable.length - 1].i);
   }

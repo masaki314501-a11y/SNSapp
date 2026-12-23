@@ -12,7 +12,7 @@ import type {
   CaptionStyle,
 } from "./schema";
 import { CAPTION_FONT_SIZE_SCALE, resolveFontFamilyStack } from "./schema";
-import { LINE_STYLE, breakIntoLines, longestUnbreakableEm, phraseEnds } from "./textWrap";
+import { LINE_STYLE, estimateTextWidthPx, phraseEnds } from "./textWrap";
 import { withOuterStroke } from "./outerStroke";
 import { StyledText, roundStrokeShadow, type StyledTextPart } from "./StyledText";
 import { currentPhraseRange, type WordSyncMode } from "./wordSync";
@@ -108,7 +108,7 @@ const POSITION_STYLE: Record<CaptionPosition, React.CSSProperties> = {
  * captionAnimations.ts に委譲する。
  */
 export const AnimatedCaption: React.FC<Props> = ({
-  text,
+  text: givenText,
   accentColor,
   animation,
   captionStyle = "pill",
@@ -129,6 +129,8 @@ export const AnimatedCaption: React.FC<Props> = ({
   speechSpans = [],
   wordHighlightColor = DEFAULT_WORD_HIGHLIGHT_COLOR,
 }) => {
+  // 2026-12-24 鈴木さん: テロップは2行以上に改行しない(改行を外して1行で出す。入らない時は字を小さくして1行に入れる)
+  const text = givenText.replace(/\s*\n\s*/g, "");
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const { transform, opacity, clipPath, filter } = getCaptionAnimationStyle(animation, frame, fps);
@@ -155,16 +157,8 @@ export const AnimatedCaption: React.FC<Props> = ({
       ? { left: Math.max(GUIDE_SIDE_PX, centerPx - maxWidthPx / 2), right: Math.max(GUIDE_SIDE_PX, 1080 - centerPx - maxWidthPx / 2) }
       : { left: CAPTION_SIDE_PADDING, right: CAPTION_SIDE_PADDING };
   const wantedScale = CAPTION_FONT_SIZE_SCALE[fontSize] * (layout?.sizeScale ?? 1) * (emphasis ? (emphasis.scale ?? EMPHASIZED_CAPTION_SCALE) : 1);
-  // 途中で改行できない語(カタカナの語など)が1行に入らない時は、入る大きさまで字を小さくする
-  // 1行の幅(帯・板の字幕は、帯の内側の余白の分だけ狭い。下の行分けと同じ幅)
+  // 1行の幅(帯・板の字幕は、帯の内側の余白の分だけ狭い)
   const usableWidthPx = Math.min(maxWidthPx, 1080 - sidePadding.left - sidePadding.right) - (emphasis?.band || captionStyle === "pill" ? 64 : 0);
-  const longestEm = longestUnbreakableEm(text.replace(/\n/g, ""));
-  const fittedScale = longestEm > 0 ? Math.min(wantedScale, usableWidthPx / (longestEm * 48)) : wantedScale;
-  // 2行に入らない時は、字を少し(最大2割)小さくして2行に入れる(「結構/ガミースマイル/の人」のような3行にしない)
-  const sizeScale =
-    [1, 0.93, 0.87, 0.8]
-      .map((ratio) => fittedScale * ratio)
-      .find((scale) => breakIntoLines(text, 48 * scale, usableWidthPx).length <= Math.max(2, text.split("\n").length)) ?? fittedScale;
   // 色を変える語: このクリップで選んだ強調する語と、全体の重大ワード(言葉ごとの色)。
   const wordColors = new Map<string, string>();
   for (const word of emphasisWords ?? []) if (word.trim()) wordColors.set(word.trim(), emphasisColor);
@@ -173,6 +167,12 @@ export const AnimatedCaption: React.FC<Props> = ({
   const scaledWords = [...wordColors.keys()];
   for (const item of plainWordColors ?? []) if (item.word.trim() && !wordColors.has(item.word.trim())) wordColors.set(item.word.trim(), item.color);
   const highlightWords = [...wordColors.keys()];
+  // 1行に入らない時は、1行に入る大きさまで字を小さくする(前は2行まで折り返し、入らない時に最大2割小さくしていた)。
+  // 幅は、大きくする語の分も足して測る
+  const lineEm =
+    estimateTextWidthPx(text, 1) +
+    scaledWords.reduce((sum, word) => sum + (text.split(word).length - 1) * estimateTextWidthPx(word, 1) * (EMPHASIS_SCALE - 1), 0);
+  const sizeScale = lineEm > 0 ? Math.min(wantedScale, usableWidthPx / (lineEm * 48)) : wantedScale;
 
   const textStyle: React.CSSProperties = emphasis?.band
     ? {
@@ -224,8 +224,8 @@ export const AnimatedCaption: React.FC<Props> = ({
           ...(layout?.boxWidthPercent ? { width: (layout.boxWidthPercent / 100) * 1080, boxSizing: "border-box" as const } : { boxShadow: "0 8px 24px rgba(0,0,0,0.4)" }),
         };
   const fontSizePx = preset ? 48 * sizeScale : Number(textStyle.fontSize);
-  const hasBox = !preset && (emphasis?.band || captionStyle === "pill");
-  const lines = breakIntoLines(text, fontSizePx, Math.min(maxWidthPx, 1080 - sidePadding.left - sidePadding.right) - (hasBox ? 64 : 0), highlightWords, scaledWords.length > 0 ? EMPHASIS_SCALE : 1);
+  // 1行だけ(上で1行に入る大きさにしてある)
+  const lines = [text];
   // 話に合わせる時の、今話している言葉のかたまり(全行をつないだ文字の位置)。
   const current =
     wordSync === "none"

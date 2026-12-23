@@ -7,6 +7,8 @@ import { z } from "zod";
 import { MAX_CLIPS, MIN_CLIPS } from "@video/templates/standard/schema";
 import { CAPTION_FONT_SIZE_SCALE, type CaptionFontSize, type CaptionStyle } from "@video/shared/schema";
 import { CLIP_CAPTION_MAX_CHARS } from "@/lib/gemini/textUtils";
+/** 型が無い時の、ふつうの字幕の幅(px。字幕の部品の CAPTION_MAX_WIDTH_PX と同じ: 左右140pxずつ空ける)。 */
+const PLAIN_CAPTION_WIDTH_PX = 1080 - 140 * 2;
 import { VIDEO_PATH_PATTERN, resolveUploadedVideo } from "@/lib/uploadedVideo";
 import { isStyleReferencePath, resolveStyleReference } from "@/lib/styleReference";
 import { analyzeSpeechActivity, snapToQuiet } from "@/lib/audio/speechActivity";
@@ -91,6 +93,7 @@ import {
   speakerAgreement,
   voteImageChecks,
 } from "@/lib/editSteps/firstRun";
+import { fitTextsInFrames } from "@/lib/editSteps/fitInFrames";
 import { measureCaptionColorsOf } from "@/lib/exactCopy/extract";
 import { usesCaptionRgb, usesFullTextStyle } from "@/lib/exactCopy/experimentSwitch";
 
@@ -244,9 +247,12 @@ export async function POST(request: Request) {
   // 枠・カードに項目を入れる(型があれば型どおりに)
   // (型があっても、話の内容が手本の出し方と違って、話に合わせた枠を置いた時は、その枠は今までの入れ方。最後の一言だけ型どおり)
   const fillsFor = (next: StepState): StepState => {
-    if (!template) return placeFrameFills(next);
-    const own = effectiveKind(next, template) === "none" && next.globalShapes.some((shape) => shape.kind === "rect" && !shape.decorative);
-    return placeTemplateFills(own ? placeFrameFills(next) : next, template);
+    const own = template && effectiveKind(next, template) === "none" && next.globalShapes.some((shape) => shape.kind === "rect" && !shape.decorative);
+    const filled = !template ? placeFrameFills(next) : placeTemplateFills(own ? placeFrameFills(next) : next, template);
+    // 2026-12-24 鈴木さん: オブジェクトの説明の文字は、枠の中からはみ出さない(入らない時だけ字を小さくする。fitInFrames.ts)
+    const fitted = fitTextsInFrames(filled, filled.templateTitle);
+    if (fitted.shrunk > 0) console.log(`[枠に収める] ${fitted.shrunk}個の文字を枠に収まる大きさにしました${fitted.stillOver.length > 0 ? `(14pxでも入らない: ${fitted.stillOver.join("・")})` : ""}`);
+    return fitted.state;
   };
   // 項目・物・図を置いた後に、字幕を顔と物に重ねない高さへずらす(2026-12-16 鈴木さん・内藤さん承知。captionClear.ts)
   const placeFigureClear = (next: StepState): StepState =>
@@ -543,18 +549,18 @@ export async function POST(request: Request) {
           // 字幕の秒数は音から測る: 声を息継ぎで短いかたまりに分け、かたまりごとの音をAIに書き起こしてもらう
           // (動画まるごとをAIに渡して秒数も答えてもらうと、後ろへ行くほど字幕が声より遅れた)。うまくいかない時だけ前のやり方
           const activity = await analyzeSpeechActivity(video.absolutePath);
-          // 手本の型があれば、1つの字幕は、型の字幕の幅で2行に入る量まで(手本の字幕は2行まで。3行にはみ出していた)
-          const captionMaxChars =
-            template?.caption.maxWidthPercent && template.caption.fontSize
-              ? Math.max(
-                  8,
-                  Math.min(
-                    CLIP_CAPTION_MAX_CHARS,
-                    // 2行ぶんから2文字引く(文節の切れ目で分けると、行がぴったり埋まらないため。14文字だと3行になった)
-                    2 * Math.floor(((template.caption.maxWidthPercent / 100) * 1080) / (48 * CAPTION_FONT_SIZE_SCALE[template.caption.fontSize])) - 2
-                  )
-                )
-              : CLIP_CAPTION_MAX_CHARS;
+          // 1つの字幕は、字幕の幅で1行に入る量まで(2026-12-24 鈴木さん: テロップは2行以上に改行しない。前は2行に入る量)。
+          // 手本の型の字幕(幅49%・特大)だと1行7文字ほど。入らない字は字幕の部品が少し小さくして1行に入れる。型が無い時は、ふつうの字幕の幅と大きさで測る
+          const captionMaxChars = Math.max(
+            6,
+            Math.min(
+              CLIP_CAPTION_MAX_CHARS,
+              Math.floor(
+                (template?.caption.maxWidthPercent ? (template.caption.maxWidthPercent / 100) * 1080 : PLAIN_CAPTION_WIDTH_PX) /
+                  (48 * (CAPTION_FONT_SIZE_SCALE[template?.caption.fontSize ?? captionLook.fontSize] ?? CAPTION_FONT_SIZE_SCALE.medium))
+              )
+            )
+          );
           // 2026-12-17: AIの呼び出しが1回失敗しただけで動画まるごとの書き起こしに移り、日韓の字幕が声より大きく遅れた
           // (まるごとの書き起こしは秒数がAIの答えのままで、話の前半の言葉が動画全体に引き伸ばされた)。間をおいて2回まで頼み直してから移る
           // 声の短い字幕を隣とまとめる時の長さの上限は、手本の字幕1つの長さ(2026-12-19 案3)。測れない時は2秒

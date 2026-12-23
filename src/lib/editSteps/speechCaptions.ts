@@ -305,7 +305,7 @@ export const transcribeBySpeech = async (
   activity: SpeechActivity,
   /** 字幕にした文(確かめる時用)。 */
   onHeard?: (heard: { start: number; end: number; heard: string }[]) => void,
-  /** 1つの字幕の文字数の上限(手本の型の字幕の幅で2行に入る量)。 */
+  /** 1つの字幕の文字数の上限(字幕の幅で1行に入る量。2026-12-24 鈴木さん: テロップは2行以上に改行しない。前は2行に入る量)。 */
   maxChars = CLIP_CAPTION_MAX_CHARS,
   /** まとめた字幕の長さの上限(手本の字幕1つの長さ。秒)。 */
   mergedMaxSeconds = DEFAULT_MERGED_SECONDS

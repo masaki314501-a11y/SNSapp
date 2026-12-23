@@ -88,6 +88,19 @@ describe("工程7の効果音の置き方", () => {
     expect(result[3].emphasisSfxPresetId).toBe(S.point);
   });
 
+  it("AIで作った絵とポジティブ・ネガティブの強調が同時に出る時は、強調の音を先にする(2026-12-24 鈴木さん)", () => {
+    const item = { ...ev(3, "項目"), withImage: true };
+    const negative = { ...ev(3, "強調"), tone: "negative" as const };
+    const picked = placeSfx(segments, [item, negative], [{ index: 0, sound: no("ネガティブ", SE_CATEGORIES.find((c) => c.name === "ネガティブ")!.sounds[0].label) }]);
+    expect(picked[3].emphasisSfxPresetId).toBe(SE_CATEGORIES.find((c) => c.name === "ネガティブ")!.sounds[0].id);
+    // AIが鳴らす字幕に選んでいなくても、ネガティブの分類の音を鳴らす
+    const unpicked = placeSfx(segments, [item, negative], []);
+    expect(SE_CATEGORIES.find((c) => c.name === "ネガティブ")!.sounds.map((sound) => sound.id)).toContain(unpicked[3].emphasisSfxPresetId);
+    // 絵の無い項目・分類の無い強調は、今までどおり項目の音
+    expect(placeSfx(segments, [ev(3, "項目"), negative], [{ index: 0, sound: 1 }])[3].emphasisSfxPresetId).toBe(S.object);
+    expect(placeSfx(segments, [item, ev(3, "強調")], [{ index: 0, sound: 1 }])[3].emphasisSfxPresetId).toBe(S.object);
+  });
+
   it("0.7秒以内に続く時は、優先の高い方だけ鳴らす", () => {
     const short = [seg("a", 0.5), seg("b", 0.5), seg("c", 1)];
     const result = placeSfx(short, [ev(0, "強調"), ev(1, "見出し")], [{ index: 0, sound: 1 }]);

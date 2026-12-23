@@ -351,7 +351,10 @@ const firstVideoIn = async (dir: string, names: string[]) => {
 const finished = (dir: string) => firstVideoIn(path.join(ROOT, dir), ["動画食わせた", "手本動画", "手本"]);
 for (const genre of genres) {
   const dir = path.join(ROOT, genre);
-  const cut = await firstVideoIn(dir, ["カット動画", "カット"]);
+  // 2026-12-24 「住宅」は、カット動画(サンプル動画_カット.mp4)が「完成動画」フォルダーに入っている。名前に「カット」を含む動画だけ、カット動画として読む
+  const cut =
+    (await firstVideoIn(dir, ["カット動画", "カット"])) ??
+    (await listMedia(path.join(dir, "完成動画"))).find((file) => /\.(mp4|mov)$/i.test(file) && path.basename(file).normalize("NFC").includes("カット"));
   if (!cut) { console.log(`[${genre}] カット動画がありません`); continue; }
   if (!(await finished(genre))) { console.log(`[${genre}] 手本(動画食わせた・手本動画・手本)が無いのでとばします`); continue; }
   for (const other of [genre]) {
