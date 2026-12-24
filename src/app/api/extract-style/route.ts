@@ -6,6 +6,7 @@ import { REFERENCE_IMAGE_PATH_PATTERN, resolveStyleReference, saveReferenceImage
 import { MAX_STYLE_REFERENCES } from "@/lib/styleReferenceLimits";
 import { toFriendlyErrorMessage } from "@/lib/friendlyError";
 import { basicAuthDenied } from "@/lib/basicAuth";
+import { markUsage } from "@/lib/gemini/usageLog";
 
 export const runtime = "nodejs";
 
@@ -13,6 +14,7 @@ const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 
 export async function POST(request: Request) {
+  markUsage({ step: "見た目の手本を読む" }); // Geminiの記録に処理の名前を付ける(記録だけ)
   // このAPIはproxyを通さない(src/proxy.ts の matcher)ので、ここでID・パスワードを確かめる
   const denied = basicAuthDenied(request);
   if (denied) return denied;

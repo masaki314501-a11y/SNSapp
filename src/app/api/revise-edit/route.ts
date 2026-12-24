@@ -4,6 +4,7 @@ import { editableStateSchema, reviseEdit } from "@/lib/gemini/reviseEdit";
 import { createReviseEditJob, updateReviseEditJob } from "@/lib/gemini/reviseEditJobs";
 import { toFriendlyErrorMessage } from "@/lib/friendlyError";
 import { isStyleReferencePath, resolveStyleReference } from "@/lib/styleReference";
+import { markUsage } from "@/lib/gemini/usageLog";
 
 export const runtime = "nodejs";
 
@@ -22,6 +23,7 @@ const requestSchema = z.object({
  * 数十秒かかりうるため、他のGemini系エンドポイントと同じくジョブ化してポーリングする。
  */
 export async function POST(request: Request) {
+  markUsage({ step: "直しの依頼" }); // Geminiの記録に処理の名前を付ける(記録だけ)
   const json = await request.json().catch(() => null);
   const parsed = requestSchema.safeParse(json);
   if (!parsed.success) {

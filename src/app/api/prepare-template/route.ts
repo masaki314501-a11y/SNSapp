@@ -5,6 +5,7 @@ import { isStyleReferencePath, resolveStyleReference } from "@/lib/styleReferenc
 import { findReferenceTemplate } from "@/lib/editSteps/templateStore";
 import { ReproMismatchError, reproNoteOf } from "@/lib/exactCopy/reproGate";
 import { explainStepError } from "@/lib/editSteps/stepErrors";
+import { markUsage } from "@/lib/gemini/usageLog";
 
 export const runtime = "nodejs";
 // 型を新しく測る時と再現テストは数分かかる
@@ -18,6 +19,7 @@ const requestSchema = z.object({ styleReferences: z.array(z.string()).max(10) })
  * 合わない時は、工程と同じ形(code: repro-mismatch)で返し、画面に「違いを承知で進む」を出す。
  */
 export async function POST(request: Request) {
+  markUsage({ step: "型づくり" }); // Geminiの記録に処理の名前を付ける(記録だけ)
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "リクエスト内容が不正です" }, { status: 400 });
   if (!hasReferenceVideoPath(parsed.data.styleReferences)) return NextResponse.json({ error: REFERENCE_VIDEO_REQUIRED_MESSAGE }, { status: 400 });

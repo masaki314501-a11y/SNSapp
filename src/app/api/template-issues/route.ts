@@ -3,6 +3,7 @@ import { z } from "zod";
 import { isStyleReferencePath } from "@/lib/styleReference";
 import { referenceIdOf } from "@/lib/editSteps/templateStore";
 import { addTemplateIssue, readTemplateIssues, setTemplateIssueStatus } from "@/lib/exactCopy/templateIssues";
+import { markUsage } from "@/lib/gemini/usageLog";
 
 export const runtime = "nodejs";
 
@@ -18,6 +19,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  markUsage({ step: "型の悪い所" }); // Geminiの記録に処理の名前を付ける(記録だけ)
   const parsed = z
     .object({ referencePath: pathSchema, text: z.string().trim().min(1).max(500), part: z.string().max(30).optional() })
     .safeParse(await request.json().catch(() => null));

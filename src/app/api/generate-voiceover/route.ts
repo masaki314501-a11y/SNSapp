@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getOrGenerateVoiceover } from "@/lib/gemini/voiceoverCache";
 import { DEFAULT_VOICE_NAME, isKnownVoiceName } from "@/lib/gemini/voiceOptions";
 import { toFriendlyErrorMessage } from "@/lib/friendlyError";
+import { markUsage } from "@/lib/gemini/usageLog";
 
 export const runtime = "nodejs";
 
@@ -18,6 +19,7 @@ const requestSchema = z.object({
  * voiceoverCache.tsに切り出してある。
  */
 export async function POST(request: Request) {
+  markUsage({ step: "AIナレーション" }); // Geminiの記録に処理の名前を付ける(記録だけ)
   const json = await request.json().catch(() => null);
   const parsed = requestSchema.safeParse(json);
   if (!parsed.success) {

@@ -8,6 +8,7 @@ import { hashOf, previewMaterial } from "@/lib/exactCopy/reproTest";
 import { readEditedTemplate, saveEditedTemplate } from "@/lib/exactCopy/editedTemplate";
 import { explainStepError } from "@/lib/editSteps/stepErrors";
 import type { ReferenceTemplate } from "@/lib/editSteps/template";
+import { markUsage } from "@/lib/gemini/usageLog";
 
 export const runtime = "nodejs";
 // 型が無い時は、ここで測って再現テストまでするので数分かかる
@@ -41,6 +42,7 @@ const failure = (error: unknown) => {
  * PUT: 直した型を保存する(この後の生成で使う)。DELETE: 直した型をやめて、自動で測った型に戻す。
  */
 export async function POST(request: Request) {
+  markUsage({ step: "型の見本" }); // Geminiの記録に処理の名前を付ける(記録だけ)
   const parsed = z.object({ referencePath: pathSchema }).safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: REFERENCE_VIDEO_REQUIRED_MESSAGE }, { status: 400 });
   try {

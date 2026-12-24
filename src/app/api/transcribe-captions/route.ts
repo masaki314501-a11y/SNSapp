@@ -5,6 +5,7 @@ import { createTranscribeJob, updateTranscribeJob } from "@/lib/gemini/transcrib
 import { MIN_CLIPS, MAX_CLIPS } from "@video/templates/standard/schema";
 import { VIDEO_PATH_PATTERN, resolveUploadedVideo } from "@/lib/uploadedVideo";
 import { toFriendlyErrorMessage } from "@/lib/friendlyError";
+import { markUsage } from "@/lib/gemini/usageLog";
 
 export const runtime = "nodejs";
 
@@ -14,6 +15,7 @@ const requestSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  markUsage({ step: "字幕の書き起こし" }); // Geminiの記録に処理の名前を付ける(記録だけ)
   const json = await request.json().catch(() => null);
   const parsed = requestSchema.safeParse(json);
   if (!parsed.success) {

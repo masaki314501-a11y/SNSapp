@@ -1,4 +1,4 @@
-import "@/lib/gemini/usageLog";
+import { withUsageLabel } from "@/lib/gemini/usageLog";
 import { GoogleGenAI, Type, type Part, type Schema } from "@google/genai";
 import { RGB_RULE } from "@/lib/exactCopy/palette";
 import { z } from "zod";
@@ -340,11 +340,11 @@ const askJson = async <T>(params: {
     try {
       const response = await runWithGeminiRateLimit(() =>
         Promise.race([
-          ai.models.generateContent({
+          withUsageLabel(params.label, () => ai.models.generateContent({
             model: params.model,
             contents: [{ role: "user", parts: params.parts }],
             config: { responseMimeType: "application/json", responseSchema: params.schema },
-          }),
+          })),
           new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Gemini API timeout")), params.timeoutMs ?? TIMEOUT_MS)),
         ]),
         "text",

@@ -5,6 +5,7 @@ import { createExtractStyleJob, updateExtractStyleJob } from "@/lib/gemini/extra
 import { VIDEO_PATH_PATTERN, resolveUploadedVideo } from "@/lib/uploadedVideo";
 import { toFriendlyErrorMessage } from "@/lib/friendlyError";
 import { basicAuthDenied } from "@/lib/basicAuth";
+import { markUsage } from "@/lib/gemini/usageLog";
 
 export const runtime = "nodejs";
 
@@ -20,6 +21,7 @@ const requestSchema = z.object({
  * を共有する。
  */
 export async function POST(request: Request) {
+  markUsage({ step: "手本の見た目を読む" }); // Geminiの記録に処理の名前を付ける(記録だけ)
   // このAPIはproxyを通さない(src/proxy.ts の matcher)ので、ここでID・パスワードを確かめる
   const denied = basicAuthDenied(request);
   if (denied) return denied;

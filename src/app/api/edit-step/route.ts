@@ -96,6 +96,7 @@ import {
 import { fitTextsInFrames } from "@/lib/editSteps/fitInFrames";
 import { measureCaptionColorsOf } from "@/lib/exactCopy/extract";
 import { usesCaptionRgb, usesFullTextStyle } from "@/lib/exactCopy/experimentSwitch";
+import { markUsage } from "@/lib/gemini/usageLog";
 
 /** 再現テストの結果を説明に書く工程(タイトル・枠を置く工程)。 */
 const REPRO_NOTE_KIND = 8;
@@ -185,6 +186,8 @@ export async function POST(request: Request) {
   }
   // 処理は元の番号(kind)で分ける(2026-12-04 工程の組み替え。steps.ts の EDIT_STEPS)
   const kind = kindOfStep(step);
+  // Geminiの記録に工程と動画の印を付ける(12/24 原価の内訳。記録だけ)
+  markUsage({ step: `工程${step}`, video: videoPath });
   const video = await resolveUploadedVideo(videoPath);
   if (!video) return NextResponse.json({ error: "動画が見つかりません。最初の画面から動画を選び直してください" }, { status: 404 });
 
