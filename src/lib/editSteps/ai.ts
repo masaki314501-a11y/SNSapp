@@ -18,6 +18,7 @@ import { editExampleMediaPath, uploadExampleVideo, type EditExample } from "@/li
 import { selectEditExamples } from "@/lib/gemini/editExampleSelection";
 import { sanitizeSvgFragment, type FigureLayer } from "./figure";
 import { toReferenceLayout, type ObjectLayout, type ReferenceLayout } from "./logic";
+import { askViaFile, handoffDirFor } from "./claudeHandoff";
 
 /**
  * 工程ごとの編集(編集マニュアルの1〜11)のうち、AIに頼む工程(3・6・8・10)。
@@ -334,6 +335,9 @@ const askJson = async <T>(params: {
   /** 1回の答えを待つ時間(ミリ秒)。絵をたくさん見せる時は長めにする。 */
   timeoutMs?: number;
 }): Promise<T> => {
+  // 試し用の分岐(2026-12-28): CLAUDE_HANDOFF_DIR がある時だけ、決めた呼び出しをファイル経由で答えてもらう(claudeHandoff.ts)
+  const handoff = handoffDirFor(params.label);
+  if (handoff) return askViaFile(handoff, params);
   const ai = client();
   let lastError: unknown;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
