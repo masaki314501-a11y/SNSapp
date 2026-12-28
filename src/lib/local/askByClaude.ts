@@ -1,5 +1,6 @@
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Part, Schema } from "@google/genai";
 import type { z } from "zod";
@@ -21,12 +22,17 @@ export const CLAUDE_ASK_LABELS = new Set([
   "見た目の手本の字幕",
   "見た目の手本の文字の見た目",
   "再現テストの文言",
+  // 工程の中の、文字か絵だけで答えられる問い(2026-12-29 ピース 指示4: 答えが無い検査を合格にしない。前はローカルで空の答えを返していた)
+  "誤字・脱字の確認",
+  "枠の絵と項目の言葉",
+  "字幕を短くする",
+  "効果音を鳴らす強調",
 ]);
 
 const ASK_DIR = path.join(process.cwd(), "data", "local-gen", "asks");
 
 const SYSTEM_PROMPT =
-  "あなたはショート動画の見た目を読み取る係です。指示に出てくる絵は、同じフォルダーの画像ファイルです。Read で開いて見てください。" +
+  "あなたはショート動画の編集チームの一員です。指示に出てくる絵は、同じフォルダーの画像ファイルです。Read で開いて見てください。" +
   "動画そのものは渡せないので、絵から判断してください。決められた答えの形(JSON)だけで答えてください。";
 
 /** Gemini の Schema(Type.OBJECT など)を JSON Schema(draft-7)に直す。 */
@@ -51,6 +57,36 @@ export const geminiToJsonSchema = (schema: Schema): Record<string, unknown> => {
 };
 
 const sameAsk = new Map<string, number>();
+
+/** 渡された動画が、準備を済ませた素材(data/local-gen/index.json にある物)か。 */
+export const preparedMaterialOf = (parts: Part[]): string | null => {
+  const uri = parts.find((part) => part.fileData?.fileUri?.startsWith("local://"))?.fileData?.fileUri;
+  if (!uri) return null;
+  const index = JSON.parse(readFileSync(path.join(process.cwd(), "data", "local-gen", "index.json"), "utf8")) as Record<string, string>;
+  return index[path.parse(uri.slice("local://".length)).name] ?? null;
+};
+
+/**
+ * 手本の音声の把握(型作りの前に一度だけ。手順8): 手本を Whisper(設定A)で書き起こし、動画の代わりにその文を渡して claude -p に答えてもらう。
+ * 書き起こしは data/local-gen/transcripts/ref_<手本の名前>_A.json に残し、2回目からは使い回す。
+ */
+export const askSpeechOfReference = async <T>(params: { label: string; parts: Part[]; schema: Schema; parse: z.ZodType<T> }): Promise<T> => {
+  const uri = params.parts.find((part) => part.fileData?.fileUri?.startsWith("local://"))?.fileData?.fileUri;
+  if (!uri) throw new Error("ローカルだけの生成: 手本の音声の把握に、動画がありません");
+  const video = uri.slice("local://".length);
+  const out = path.join(process.cwd(), "data", "local-gen", "transcripts", `ref_${path.parse(video).name}_A.json`);
+  if (!existsSync(out)) {
+    const python = path.join(process.cwd(), ".local-tools", "venv", "bin", "python");
+    const run = spawnSync(python, [path.join(process.cwd(), "scripts", "local", "transcribe.py"), video, out, "A"], { encoding: "utf8", maxBuffer: 1 << 26 });
+    if (run.status !== 0) throw new Error(`ローカルだけの生成: 手本の書き起こしに失敗しました: ${run.stderr.slice(-300)}`);
+  }
+  const segments = (JSON.parse(readFileSync(out, "utf8")) as { segments: { start: number; end: number; text: string }[] }).segments;
+  const transcript = segments.map((seg) => `${seg.start.toFixed(1)}〜${seg.end.toFixed(1)}秒 ${seg.text}`).join("\n");
+  const parts = params.parts.map((part) =>
+    part.fileData ? { text: `【動画の代わりに、音声を機械(Whisper)で書き起こした物。聞き違いがあることがあります】\n${transcript}` } : part
+  );
+  return askByClaude({ ...params, label: `手本の${params.label}`, parts });
+};
 
 export const askByClaude = async <T>(params: { label: string; parts: Part[]; schema: Schema; parse: z.ZodType<T> }): Promise<T> => {
   const hash = createHash("sha1");

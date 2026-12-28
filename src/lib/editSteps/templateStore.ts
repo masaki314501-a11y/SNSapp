@@ -9,6 +9,7 @@ import { readEditedTemplate } from "@/lib/exactCopy/editedTemplate";
 import { noTemplate } from "@/lib/exactCopy/experimentSwitch";
 import { finishTemplateProgress, setTemplateStage, startTemplateProgress } from "./templateProgress";
 import { timed, traceTemplateTiming } from "@/lib/exactCopy/templateTiming";
+import { isLocalMode } from "@/lib/local/localMode";
 
 export { referenceIdOf };
 
@@ -32,12 +33,15 @@ const findReferenceTemplateNow = async (
   const file = references[0];
   const referencePath = referencePaths[0];
   const id = referenceIdOf(referencePath);
+  // ローカルだけの生成で型もローカルで作る時(LOCAL_GEN=1・LOCAL_TEMPLATE=1。2026-12-29 手順8)は、Gemini で作って育てた型・手で直した型を読まず、
+  // 上書きもしないよう、保存の名前の頭に local_ を付ける
+  const storeId = isLocalMode() && process.env.LOCAL_TEMPLATE === "1" ? `local_${id}` : id;
   // 2026-12-21 MASAKIさんの決め「作った型を土台に、どんどん改良していく」(grownTemplate.ts):
   // 今の型(育てた型)があれば、作り方の版が変わってもそれを土台にする。測り直す時(REFERENCE_REMEASURE=1)は、違いの残る項目だけ入れ替えて試す
   const fingerprint = await timed("保存した型を確かめる", () => referenceFingerprint(file));
   // 2026-12-22 内藤さん「全部の型作り直して」(一から測り直す): REFERENCE_FROM_SCRATCH=1 なら今の型を土台にしない。
   // 新しく測った型を、再現テストの後に今の型にする(前の型は履歴に残る)。保存した測りの型も読まないよう REFERENCE_REMEASURE=1 と一緒に使う
-  let grown: GrownEntry | null = process.env.REFERENCE_FROM_SCRATCH === "1" ? null : await timed("保存した型を確かめる", () => readGrownTemplate(id, fingerprint));
+  let grown: GrownEntry | null = process.env.REFERENCE_FROM_SCRATCH === "1" ? null : await timed("保存した型を確かめる", () => readGrownTemplate(storeId, fingerprint));
   let base: ReferenceTemplate | null = grown?.template ?? null;
   if (!grown || process.env.REFERENCE_REMEASURE === "1") {
     setTemplateStage(id, "measure");
@@ -52,8 +56,8 @@ const findReferenceTemplateNow = async (
         const tried = await timed("再現テスト(測り直した所を入れ替えた型)", () => testReproduction(merged, file, referencePath));
         const left = tried.result ? remainingDifferences(tried.result) : null;
         if (tried.result && left && left.length < (grown.differences?.length ?? Infinity)) {
-          await adoptResult(id, tried.result.template, tried.result, tried.accepted);
-          grown = await saveGrownTemplate(id, { template: tried.result.template, fingerprint, differences: left, source: `測り直した型から ${keys.join("・")} だけを入れ替えた(違い ${grown.differences?.length} → ${left.length})` });
+          await adoptResult(storeId, tried.result.template, tried.result, tried.accepted);
+          grown = await saveGrownTemplate(storeId, { template: tried.result.template, fingerprint, differences: left, source: `測り直した型から ${keys.join("・")} だけを入れ替えた(違い ${grown.differences?.length} → ${left.length})` });
           base = grown.template;
         } else addReproNote(referencePath, `測り直した型から${keys.join("・")}を入れ替えても違いが減らなかった(${grown.differences?.length} → ${left?.length ?? "テストなし"})ので、今の型のままにしました`);
       }
@@ -69,8 +73,8 @@ const findReferenceTemplateNow = async (
     const fixed = outcome.result.template;
     const better = !grown || (hashOf(fixed) !== grown.hash && left.length <= (grown.differences?.length ?? Infinity));
     if (better) {
-      await adoptResult(id, fixed, outcome.result, outcome.accepted);
-      grown = await saveGrownTemplate(id, { template: fixed, fingerprint, differences: left, source: grown ? "再現テストで違いの所を直した" : "最初に測った型(再現テストで違いの所を直した後)" });
+      await adoptResult(storeId, fixed, outcome.result, outcome.accepted);
+      grown = await saveGrownTemplate(storeId, { template: fixed, fingerprint, differences: left, source: grown ? "再現テストで違いの所を直した" : "最初に測った型(再現テストで違いの所を直した後)" });
       setTemplateStage(id, "retest");
       outcome = await timed("再現テスト(直した型をもう一度)", () => testReproduction(grown!.template, file, referencePath));
     }
@@ -82,10 +86,10 @@ const findReferenceTemplateNow = async (
   if (issues.length > 0)
     addReproNote(referencePaths[0], `この型には、直っていない悪い所が${issues.length}件あります(${issues.slice(0, 3).map((issue) => issue.text.replace(/。/g, "、")).join(" / ")}${issues.length > 3 ? " ほか" : ""})`);
   // 2026-12-16 内藤さん「ユーザーが求める型のほうがいい」: 型のプレビュー画面で人が直して保存した型があれば、そちらを使う
-  const edited = await readEditedTemplate(id);
+  const edited = await readEditedTemplate(storeId);
   if (!edited?.template) return passed;
   // 手で直した所だけを、育った今の型に重ねる(直した時の土台の型が履歴に無ければ、手で直した型をそのまま使う)
-  const editBase = (await readGrownHistory(id)).find((entry) => entry.hash === edited.baseHash)?.template ?? null;
+  const editBase = (await readGrownHistory(storeId)).find((entry) => entry.hash === edited.baseHash)?.template ?? null;
   addReproNote(referencePaths[0], `型のプレビュー画面で直して保存した型を使いました(${edited.savedAt.slice(0, 16).replace("T", " ")} 保存)`);
   return overlayEdits(passed, editBase, edited.template);
 };

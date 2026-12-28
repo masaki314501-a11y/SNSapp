@@ -1,0 +1,4072 @@
+{
+ "video": "/Users/naito/Downloads/動画生成/手本動画が違う動画/５分でできるインプラント/生成動画/５分でできるインプラント_手本＝鶴田先生_工程順_1229ローカル.mp4",
+ "band": [
+  45.0,
+  75.0,
+  50.0,
+  84.0
+ ],
+ "lines": 220,
+ "groups": [
+  {
+   "fill": "#3CB3C3",
+   "count": 154,
+   "stroke": "#F7FBFB",
+   "strokeShare": 1.0,
+   "strokePercentOfHeight": 3.4,
+   "shadowShare": 0.01,
+   "plateShare": 0.0,
+   "heightPercent": 4.8,
+   "linesAtOnce": 1.0,
+   "examples": [
+    "もし痛くなったりとか",
+    "何かあればですね",
+    "我慢しなくて",
+    "いいですから"
+   ]
+  },
+  {
+   "fill": "#F9FCFD",
+   "count": 33,
+   "stroke": "#9AABB1",
+   "strokeShare": 1.0,
+   "strokePercentOfHeight": 4.5,
+   "shadowShare": 0.39,
+   "plateShare": 0.0,
+   "heightPercent": 4.8,
+   "linesAtOnce": 1.0,
+   "examples": [
+    "ちょっとお水出ますよ",
+    "インプラント治療です",
+    "インプラントのネジを",
+    "そう、5分くらいで"
+   ]
+  },
+  {
+   "fill": "#020202",
+   "count": 14,
+   "stroke": null,
+   "strokeShare": 0.29,
+   "strokePercentOfHeight": 0.0,
+   "shadowShare": 0.0,
+   "plateShare": 0.0,
+   "heightPercent": 4.79,
+   "linesAtOnce": 1.0,
+   "examples": [
+    "今日の治療は何ですか？今日の",
+    "今目の治療は何ですか？今日の",
+    "5分くらいで",
+    "終わった感じ"
+   ]
+  },
+  {
+   "fill": "#F3F6F8",
+   "count": 12,
+   "stroke": "#ACB4BE",
+   "strokeShare": 1.0,
+   "strokePercentOfHeight": 3.5,
+   "shadowShare": 0.08,
+   "plateShare": 0.0,
+   "heightPercent": 5.29,
+   "linesAtOnce": 1.0,
+   "examples": [
+    "ちょっとお水出ますよ",
+    "そう、5分くらいで",
+    "前もって準備して、と",
+    "その日に打って、"
+   ]
+  },
+  {
+   "fill": "#72AFBC",
+   "count": 6,
+   "stroke": "#F7F8F7",
+   "strokeShare": 1.0,
+   "strokePercentOfHeight": 3.2,
+   "shadowShare": 0.0,
+   "plateShare": 0.0,
+   "heightPercent": 4.88,
+   "linesAtOnce": 1.0,
+   "examples": [
+    "ちょっとお水出ますよ",
+    "打ちますね",
+    "多分ねこれね"
+   ]
+  },
+  {
+   "fill": "#6C656C",
+   "count": 1,
+   "stroke": null,
+   "strokeShare": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadowShare": 0.0,
+   "plateShare": 0.0,
+   "heightPercent": 4.8,
+   "linesAtOnce": 1.0,
+   "examples": [
+    "インプラント治療です"
+   ]
+  }
+ ],
+ "all": [
+  {
+   "seconds": 0.25,
+   "text": "もし痛くなったりとか",
+   "box": [
+    50.0,
+    56.54,
+    48.84,
+    3.49
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3FB3C1",
+   "stroke": "#F5FDFF",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 3.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 3.49
+  },
+  {
+   "seconds": 0.75,
+   "text": "もし痛くなったりとか",
+   "box": [
+    50.0,
+    56.54,
+    48.84,
+    3.49
+   ],
+   "linesAtOnce": 1,
+   "fill": "#40B3C1",
+   "stroke": "#F4FBFD",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 3.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 3.49
+  },
+  {
+   "seconds": 1.25,
+   "text": "もし痛くなったりとか",
+   "box": [
+    50.0,
+    56.54,
+    48.84,
+    3.49
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3FB3C2",
+   "stroke": "#F6FDFF",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 3.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 3.49
+  },
+  {
+   "seconds": 1.75,
+   "text": "何かあればですね",
+   "box": [
+    50.0,
+    57.08,
+    51.11,
+    5.0
+   ],
+   "linesAtOnce": 1,
+   "fill": "#39B3C4",
+   "stroke": "#F8FDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.0
+  },
+  {
+   "seconds": 2.25,
+   "text": "何かあればですね",
+   "box": [
+    49.22,
+    57.06,
+    52.45,
+    4.53
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3FB3C2",
+   "stroke": "#F8FBFB",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.53
+  },
+  {
+   "seconds": 2.75,
+   "text": "我慢しなくて",
+   "box": [
+    49.61,
+    57.41,
+    42.49,
+    4.99
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#F4F7F2",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 5.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.99
+  },
+  {
+   "seconds": 3.25,
+   "text": "いいですから",
+   "box": [
+    49.61,
+    57.41,
+    42.38,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3AB3C4",
+   "stroke": "#F8FDFF",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 2.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 3.75,
+   "text": "いいですから",
+   "box": [
+    49.61,
+    57.41,
+    42.45,
+    4.88
+   ],
+   "linesAtOnce": 1,
+   "fill": "#39B3C4",
+   "stroke": "#F8FDFF",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 2.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.88
+  },
+  {
+   "seconds": 4.25,
+   "text": "教えてください",
+   "box": [
+    49.74,
+    57.34,
+    49.87,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#39B3C4",
+   "stroke": "#F8FDFF",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 2.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 4.75,
+   "text": "教えてください",
+   "box": [
+    49.61,
+    57.34,
+    49.63,
+    4.85
+   ],
+   "linesAtOnce": 1,
+   "fill": "#39B3C4",
+   "stroke": "#F9FDFF",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 2.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.85
+  },
+  {
+   "seconds": 5.25,
+   "text": "教えてください",
+   "box": [
+    49.74,
+    57.34,
+    49.87,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#39B3C4",
+   "stroke": "#F9FDFF",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 2.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 5.75,
+   "text": "教えてください",
+   "box": [
+    49.74,
+    57.41,
+    49.87,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#66B4C1",
+   "stroke": "#F5F5F5",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 6.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.87,
+    57.49,
+    69.25,
+    4.81
+   ],
+   "linesAtOnce": 1,
+   "fill": "#46B3C1",
+   "stroke": "#F4F8F7",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.81
+  },
+  {
+   "seconds": 6.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.63,
+    57.29,
+    69.63,
+    5.42
+   ],
+   "linesAtOnce": 1,
+   "fill": "#40B4C3",
+   "stroke": "#F7FCFB",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.42
+  },
+  {
+   "seconds": 7.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    50.0,
+    57.08,
+    70.37,
+    5.83
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3CB3C4",
+   "stroke": "#F8FCFD",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.7,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.83
+  },
+  {
+   "seconds": 7.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    50.0,
+    56.87,
+    70.37,
+    6.25
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3AB3C4",
+   "stroke": "#F8FCFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.25
+  },
+  {
+   "seconds": 8.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.74,
+    57.41,
+    69.51,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3AB3C4",
+   "stroke": "#F8FCFD",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 8.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.74,
+    57.34,
+    69.51,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3CB4C3",
+   "stroke": "#F8FBFB",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 9.25,
+   "text": "ちょっとわが出ますよ",
+   "box": [
+    49.63,
+    57.71,
+    69.63,
+    4.58
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3FB4C3",
+   "stroke": "#F6FAFA",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.58
+  },
+  {
+   "seconds": 9.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.74,
+    57.34,
+    69.51,
+    4.51
+   ],
+   "linesAtOnce": 1,
+   "fill": "#CFD2D2",
+   "stroke": "#F9FBFA",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 2.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.51
+  },
+  {
+   "seconds": 10.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.48,
+    57.41,
+    69.51,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#D5D6D6",
+   "stroke": "#FAFBF9",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 10.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.61,
+    57.41,
+    69.25,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3BB2C2",
+   "stroke": "#F8FAF9",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 11.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.48,
+    57.41,
+    69.51,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#D4D6D5",
+   "stroke": "#FAFBFA",
+   "strokePx": 22.0,
+   "strokePercentOfHeight": 24.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 11.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.48,
+    57.41,
+    69.51,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#D4D6D5",
+   "stroke": "#FAFBFA",
+   "strokePx": 22.0,
+   "strokePercentOfHeight": 24.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 12.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.61,
+    57.41,
+    69.25,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#43B1C0",
+   "stroke": "#F7FCFD",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 2.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 12.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.61,
+    57.34,
+    69.25,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F8FCFE",
+   "stroke": "#98ABBB",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 13.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.61,
+    57.41,
+    69.25,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FDFE",
+   "stroke": "#6CABC0",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 13.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.61,
+    57.41,
+    69.25,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F8FDFE",
+   "stroke": "#73ACBF",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 14.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.61,
+    57.41,
+    69.25,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F7FCFE",
+   "stroke": "#A4AAB9",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 14.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.61,
+    57.41,
+    69.25,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F7FCFE",
+   "stroke": "#A2ABB9",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 15.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.61,
+    57.41,
+    69.25,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FDFE",
+   "stroke": "#8BADBC",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 15.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.74,
+    57.41,
+    69.51,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FDFF",
+   "stroke": "#559DBC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 16.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.74,
+    57.41,
+    69.51,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F8FDFF",
+   "stroke": "#6EABC3",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 16.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.61,
+    57.41,
+    69.25,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F4FAFB",
+   "stroke": "#97ADB2",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 17.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.74,
+    57.41,
+    69.51,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FDFF",
+   "stroke": "#8BAFB7",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 17.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.74,
+    57.41,
+    69.51,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FBFDFE",
+   "stroke": "#84A1AD",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.5,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 18.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.74,
+    57.42,
+    69.51,
+    4.95
+   ],
+   "linesAtOnce": 1,
+   "fill": "#6AAFBC",
+   "stroke": "#F9F7F7",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.95
+  },
+  {
+   "seconds": 18.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.74,
+    57.34,
+    69.51,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#6DAFBC",
+   "stroke": "#F7F6F7",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 19.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.74,
+    57.42,
+    69.51,
+    4.95
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F3FAFA",
+   "stroke": "#8EAEB5",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.95
+  },
+  {
+   "seconds": 19.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.74,
+    57.41,
+    69.51,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#6DB0BB",
+   "stroke": "#F7F5F6",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 20.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.74,
+    57.41,
+    69.51,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3DB3C2",
+   "stroke": "#F7FAF9",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 20.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.87,
+    57.41,
+    69.25,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#40B3C0",
+   "stroke": "#F8FBFA",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 21.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.74,
+    57.41,
+    69.51,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3EB3C2",
+   "stroke": "#F6F9F7",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 21.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.74,
+    57.19,
+    69.51,
+    5.1
+   ],
+   "linesAtOnce": 1,
+   "fill": "#47B4C1",
+   "stroke": "#F3F4F0",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.1
+  },
+  {
+   "seconds": 22.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.61,
+    57.41,
+    69.25,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#4EB1BF",
+   "stroke": "#F4F9FA",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 22.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.63,
+    57.29,
+    69.63,
+    5.42
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F4FAFB",
+   "stroke": "#81B0BB",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.42
+  },
+  {
+   "seconds": 23.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.61,
+    57.41,
+    69.25,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#50B2C0",
+   "stroke": "#F4F9FA",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 23.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.61,
+    57.34,
+    69.25,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#56B2C0",
+   "stroke": "#F5F9FA",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 24.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.61,
+    57.19,
+    69.25,
+    5.1
+   ],
+   "linesAtOnce": 1,
+   "fill": "#41AEBD",
+   "stroke": "#F8FBFC",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.1
+  },
+  {
+   "seconds": 24.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    50.0,
+    57.29,
+    70.37,
+    5.42
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F4FAFB",
+   "stroke": "#83B1BD",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.42
+  },
+  {
+   "seconds": 25.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.63,
+    57.71,
+    69.63,
+    4.58
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3AB1C1",
+   "stroke": "#F6F9F4",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.58
+  },
+  {
+   "seconds": 25.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.63,
+    57.71,
+    69.63,
+    4.58
+   ],
+   "linesAtOnce": 1,
+   "fill": "#7EADB0",
+   "stroke": "#F8FAF6",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.58
+  },
+  {
+   "seconds": 26.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.61,
+    57.41,
+    69.77,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#59B0B7",
+   "stroke": "#F8FBF7",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 26.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.61,
+    57.41,
+    69.77,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#49AFB9",
+   "stroke": "#F7FAF6",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 27.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.61,
+    57.41,
+    69.25,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#44AFBC",
+   "stroke": "#F8FBFA",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 27.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.61,
+    57.41,
+    69.25,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#40AEBD",
+   "stroke": "#F7FAF9",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 28.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.74,
+    57.41,
+    69.51,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#40B3C1",
+   "stroke": "#F8F9F8",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 28.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.74,
+    57.41,
+    69.51,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#43B3C1",
+   "stroke": "#F5F8F8",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 29.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.74,
+    57.34,
+    69.51,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3FAFBE",
+   "stroke": "#F8FBFB",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 29.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.74,
+    57.41,
+    69.51,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3EB3C3",
+   "stroke": "#F5F8F7",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 30.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.74,
+    57.41,
+    69.51,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#47B3C1",
+   "stroke": "#F7F9F9",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 30.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    50.0,
+    57.29,
+    70.37,
+    5.42
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F6FBFB",
+   "stroke": "#85B3C0",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.42
+  },
+  {
+   "seconds": 31.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.74,
+    57.41,
+    69.51,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F7FCFD",
+   "stroke": "#5DB4C2",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 31.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.87,
+    57.41,
+    69.25,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3FB4C2",
+   "stroke": "#F4F9F8",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 32.25,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.74,
+    57.41,
+    69.51,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3FB4C1",
+   "stroke": "#F2F7F4",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 32.75,
+   "text": "ちょっとお水出ますよ",
+   "box": [
+    49.63,
+    57.71,
+    69.63,
+    4.58
+   ],
+   "linesAtOnce": 1,
+   "fill": "#44B4C0",
+   "stroke": "#F3F6F4",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.58
+  },
+  {
+   "seconds": 33.25,
+   "text": "順調に進んでます",
+   "box": [
+    49.74,
+    57.34,
+    56.59,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3EB2C3",
+   "stroke": "#F7FBFC",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 33.75,
+   "text": "順調に進んでます",
+   "box": [
+    49.61,
+    57.34,
+    56.33,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#40B2C2",
+   "stroke": "#F8FCFD",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 34.25,
+   "text": "順調に進んでます",
+   "box": [
+    49.87,
+    57.34,
+    56.85,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#44B2C1",
+   "stroke": "#F7FBFC",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 34.75,
+   "text": "順調に進んでます",
+   "box": [
+    49.87,
+    57.34,
+    56.85,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#46B2C0",
+   "stroke": "#F7FBFC",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 35.25,
+   "text": "順調に進んでます",
+   "box": [
+    49.87,
+    57.34,
+    56.85,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#48B1C0",
+   "stroke": "#F7FCFC",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 35.75,
+   "text": "順調に進んでます",
+   "box": [
+    49.74,
+    57.26,
+    56.71,
+    5.31
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3FB3C4",
+   "stroke": "#EFF7F6",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.31
+  },
+  {
+   "seconds": 36.25,
+   "text": "順調に進んでます",
+   "box": [
+    49.87,
+    57.42,
+    56.85,
+    4.95
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3CB3C4",
+   "stroke": "#F6FAFA",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.95
+  },
+  {
+   "seconds": 36.75,
+   "text": "順調に進んでます",
+   "box": [
+    49.87,
+    57.34,
+    56.85,
+    5.1
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3DB3C4",
+   "stroke": "#F5F9F9",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.1
+  },
+  {
+   "seconds": 37.25,
+   "text": "順調に進んでます",
+   "box": [
+    49.87,
+    57.34,
+    56.85,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#40B4C3",
+   "stroke": "#F1F8F6",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 37.75,
+   "text": "順調に進んでます",
+   "box": [
+    49.74,
+    57.49,
+    56.59,
+    4.81
+   ],
+   "linesAtOnce": 1,
+   "fill": "#40B3C3",
+   "stroke": "#F4F9F8",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.81
+  },
+  {
+   "seconds": 38.25,
+   "text": "順調に進んでます",
+   "box": [
+    49.87,
+    57.34,
+    56.85,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3CB4C4",
+   "stroke": "#F7FBFA",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 38.75,
+   "text": "順調に進んでます",
+   "box": [
+    49.87,
+    57.42,
+    56.85,
+    4.95
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3DB3C3",
+   "stroke": "#F6FAF9",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.95
+  },
+  {
+   "seconds": 39.25,
+   "text": "順調に進んでます",
+   "box": [
+    49.87,
+    57.27,
+    56.85,
+    4.95
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3BB4C4",
+   "stroke": "#F7FBFA",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.95
+  },
+  {
+   "seconds": 39.75,
+   "text": "あとねインプラント",
+   "box": [
+    49.61,
+    57.34,
+    62.53,
+    4.51
+   ],
+   "linesAtOnce": 1,
+   "fill": "#39B3C4",
+   "stroke": "#F7FDFE",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 2.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.51
+  },
+  {
+   "seconds": 40.25,
+   "text": "あとねインプラント",
+   "box": [
+    49.61,
+    57.34,
+    62.53,
+    4.51
+   ],
+   "linesAtOnce": 1,
+   "fill": "#39B3C4",
+   "stroke": "#F7FDFE",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 2.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.51
+  },
+  {
+   "seconds": 40.75,
+   "text": "打っておしまいなので",
+   "box": [
+    49.74,
+    57.41,
+    70.54,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#46B3BF",
+   "stroke": "#F5FBFA",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 41.25,
+   "text": "打っておしまいなので",
+   "box": [
+    49.63,
+    57.71,
+    71.11,
+    4.58
+   ],
+   "linesAtOnce": 1,
+   "fill": "#4EB3BD",
+   "stroke": "#F5F9F6",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.58
+  },
+  {
+   "seconds": 41.75,
+   "text": "打っておしまいなので",
+   "box": [
+    50.0,
+    57.29,
+    71.85,
+    5.42
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3CB2C3",
+   "stroke": "#F8FDFE",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 1.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.42
+  },
+  {
+   "seconds": 42.25,
+   "text": "打っておしまいなので",
+   "box": [
+    50.0,
+    57.29,
+    71.85,
+    5.42
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3BB2C3",
+   "stroke": "#F8FDFF",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 1.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.42
+  },
+  {
+   "seconds": 42.75,
+   "text": "打っておしまいなので",
+   "box": [
+    50.0,
+    57.29,
+    71.85,
+    5.42
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3DB2C3",
+   "stroke": "#FAFCFD",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 1.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.42
+  },
+  {
+   "seconds": 43.25,
+   "text": "打っておしまいなので",
+   "box": [
+    50.0,
+    57.29,
+    71.85,
+    5.42
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3CB2C3",
+   "stroke": "#FAFBFD",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 1.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.42
+  },
+  {
+   "seconds": 43.75,
+   "text": "打っておしまいなので",
+   "box": [
+    50.0,
+    57.29,
+    71.85,
+    5.42
+   ],
+   "linesAtOnce": 1,
+   "fill": "#42AFBE",
+   "stroke": "#FAFBFC",
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.42
+  },
+  {
+   "seconds": 44.25,
+   "text": "打っておしまいなので",
+   "box": [
+    49.63,
+    57.29,
+    71.11,
+    5.42
+   ],
+   "linesAtOnce": 1,
+   "fill": "#48AEBA",
+   "stroke": "#FBFCFD",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.42
+  },
+  {
+   "seconds": 44.75,
+   "text": "打っておしまいなので",
+   "box": [
+    49.62,
+    57.73,
+    71.34,
+    6.43
+   ],
+   "linesAtOnce": 1,
+   "fill": "#5EABB3",
+   "stroke": "#FCFCFE",
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.43
+  },
+  {
+   "seconds": 45.25,
+   "text": "打っておしまいなので",
+   "box": [
+    49.61,
+    57.34,
+    70.28,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#48ACB9",
+   "stroke": "#F8FBFC",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 45.75,
+   "text": "打っておしまいなので",
+   "box": [
+    49.61,
+    57.34,
+    70.28,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#48ADB9",
+   "stroke": "#F9FBFC",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 46.25,
+   "text": "打っておしまいなので",
+   "box": [
+    49.74,
+    57.34,
+    70.54,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#4BADB9",
+   "stroke": "#F9FBFC",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 46.75,
+   "text": "打っておしまいなので",
+   "box": [
+    49.63,
+    57.29,
+    71.11,
+    5.42
+   ],
+   "linesAtOnce": 1,
+   "fill": "#44B4C3",
+   "stroke": "#F7FBFB",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.42
+  },
+  {
+   "seconds": 47.25,
+   "text": "打っておしまいなので",
+   "box": [
+    49.48,
+    57.34,
+    70.54,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#44B4C3",
+   "stroke": "#F5FAFB",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 47.75,
+   "text": "打っておしまいなので",
+   "box": [
+    49.63,
+    57.29,
+    71.11,
+    5.42
+   ],
+   "linesAtOnce": 1,
+   "fill": "#4AB3C3",
+   "stroke": "#F6FBFC",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.42
+  },
+  {
+   "seconds": 48.25,
+   "text": "今日の治療は何ですか？今日の",
+   "box": [
+    49.61,
+    57.0,
+    80.2,
+    4.53
+   ],
+   "linesAtOnce": 1,
+   "fill": "#030303",
+   "stroke": null,
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.53
+  },
+  {
+   "seconds": 48.75,
+   "text": "今日の治療は何ですか？今日の",
+   "box": [
+    49.74,
+    57.06,
+    80.36,
+    4.53
+   ],
+   "linesAtOnce": 1,
+   "fill": "#020202",
+   "stroke": "#FDFCFB",
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.53
+  },
+  {
+   "seconds": 49.25,
+   "text": "今日の治療は何ですか？今日の",
+   "box": [
+    49.74,
+    57.11,
+    81.4,
+    4.96
+   ],
+   "linesAtOnce": 1,
+   "fill": "#020202",
+   "stroke": "#FDFCFB",
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 49.75,
+   "text": "今目の治療は何ですか？今日の",
+   "box": [
+    49.74,
+    57.21,
+    80.36,
+    4.24
+   ],
+   "linesAtOnce": 1,
+   "fill": "#020202",
+   "stroke": "#FCFAF9",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.24
+  },
+  {
+   "seconds": 50.25,
+   "text": "インプラント治療です",
+   "box": [
+    50.0,
+    57.34,
+    70.03,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#6C656C",
+   "stroke": null,
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 50.75,
+   "text": "インプラント治療です",
+   "box": [
+    50.0,
+    57.41,
+    70.03,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FDFF",
+   "stroke": "#9AB1B1",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 51.25,
+   "text": "インプラントのネジを",
+   "box": [
+    49.87,
+    57.41,
+    69.77,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F7FBFD",
+   "stroke": "#ABAEA8",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.5,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 51.75,
+   "text": "打ちますね",
+   "box": [
+    49.74,
+    57.4,
+    36.95,
+    5.54
+   ],
+   "linesAtOnce": 1,
+   "fill": "#78AFBC",
+   "stroke": "#F6F8FA",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.54
+  },
+  {
+   "seconds": 52.25,
+   "text": "5分くらいで",
+   "box": [
+    49.74,
+    57.34,
+    40.11,
+    4.96
+   ],
+   "linesAtOnce": 1,
+   "fill": "#050505",
+   "stroke": "#FAFBFC",
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 52.75,
+   "text": "5分くらいで",
+   "box": [
+    49.74,
+    57.42,
+    41.09,
+    5.26
+   ],
+   "linesAtOnce": 1,
+   "fill": "#020202",
+   "stroke": null,
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.26
+  },
+  {
+   "seconds": 53.25,
+   "text": "終わった感じ",
+   "box": [
+    49.63,
+    57.29,
+    43.04,
+    5.62
+   ],
+   "linesAtOnce": 1,
+   "fill": "#020202",
+   "stroke": null,
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.62
+  },
+  {
+   "seconds": 53.75,
+   "text": "なんですけど",
+   "box": [
+    49.87,
+    57.49,
+    43.54,
+    5.71
+   ],
+   "linesAtOnce": 1,
+   "fill": "#020202",
+   "stroke": null,
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.71
+  },
+  {
+   "seconds": 54.25,
+   "text": "なんですけど",
+   "box": [
+    49.87,
+    57.49,
+    42.44,
+    4.69
+   ],
+   "linesAtOnce": 1,
+   "fill": "#020303",
+   "stroke": null,
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.69
+  },
+  {
+   "seconds": 54.75,
+   "text": "そう、5分くらいで",
+   "box": [
+    50.39,
+    57.92,
+    69.79,
+    6.63
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FBF7FC",
+   "stroke": "#CA4EA6",
+   "strokePx": 6.0,
+   "strokePercentOfHeight": 4.7,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 6.63
+  },
+  {
+   "seconds": 55.25,
+   "text": "そう、5分くらいで",
+   "box": [
+    50.26,
+    57.92,
+    69.51,
+    6.25
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F7EBF7",
+   "stroke": "#CA4EA6",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.2,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 6.25
+  },
+  {
+   "seconds": 55.75,
+   "text": "終わるんです",
+   "box": [
+    49.61,
+    57.34,
+    42.99,
+    5.08
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F5FBFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.08
+  },
+  {
+   "seconds": 56.25,
+   "text": "多分ねこれね",
+   "box": [
+    49.87,
+    57.34,
+    42.99,
+    5.08
+   ],
+   "linesAtOnce": 1,
+   "fill": "#7DABAE",
+   "stroke": "#F5FBFB",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 2.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.08
+  },
+  {
+   "seconds": 56.75,
+   "text": "多分ねこれね",
+   "box": [
+    49.87,
+    57.34,
+    43.01,
+    5.13
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F7FBFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.13
+  },
+  {
+   "seconds": 57.25,
+   "text": "最速だと思う",
+   "box": [
+    49.35,
+    57.56,
+    48.72,
+    6.2
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FEF9FE",
+   "stroke": "#CB4DA6",
+   "strokePx": 6.0,
+   "strokePercentOfHeight": 5.0,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 6.2
+  },
+  {
+   "seconds": 57.75,
+   "text": "最速だと思う",
+   "box": [
+    49.35,
+    57.56,
+    48.73,
+    6.22
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FEF9FE",
+   "stroke": "#CB4DA6",
+   "strokePx": 6.0,
+   "strokePercentOfHeight": 5.0,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 6.22
+  },
+  {
+   "seconds": 58.25,
+   "text": "すみません",
+   "box": [
+    50.0,
+    57.41,
+    35.4,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#020202",
+   "stroke": null,
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 58.75,
+   "text": "ただ早いに",
+   "box": [
+    49.87,
+    57.41,
+    35.66,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#42B0BE",
+   "stroke": "#F9FCFE",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 2.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 59.25,
+   "text": "越したことはないけど",
+   "box": [
+    49.87,
+    57.41,
+    70.28,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F6FCFC",
+   "stroke": "#92B0B3",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 59.75,
+   "text": "越したことはないけど",
+   "box": [
+    49.74,
+    57.34,
+    70.54,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#52B2BF",
+   "stroke": "#F6FAFA",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 60.25,
+   "text": "越したことはないけど",
+   "box": [
+    49.74,
+    57.19,
+    70.54,
+    5.1
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F5FBFB",
+   "stroke": "#66B3BD",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.1
+  },
+  {
+   "seconds": 60.75,
+   "text": "越したことはないけど",
+   "box": [
+    50.74,
+    57.29,
+    71.85,
+    5.42
+   ],
+   "linesAtOnce": 1,
+   "fill": "#43B4C3",
+   "stroke": "#F5FAFB",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.42
+  },
+  {
+   "seconds": 61.25,
+   "text": "適当に早く打ってる",
+   "box": [
+    49.63,
+    56.67,
+    63.76,
+    6.83
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3DB3C4",
+   "stroke": "#F8FCFC",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.83
+  },
+  {
+   "seconds": 61.75,
+   "text": "適当に早く打ってる",
+   "box": [
+    49.35,
+    57.34,
+    62.53,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3AB3C4",
+   "stroke": "#F6FBFB",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 62.25,
+   "text": "わけじゃなくて、",
+   "box": [
+    48.19,
+    57.7,
+    52.97,
+    5.23
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3AB2C3",
+   "stroke": "#FAFBF7",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.23
+  },
+  {
+   "seconds": 62.75,
+   "text": "わけじゃなくて、",
+   "box": [
+    48.19,
+    57.63,
+    53.06,
+    5.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#39B2C3",
+   "stroke": "#F9FAF2",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.65
+  },
+  {
+   "seconds": 63.25,
+   "text": "前もって準備して、と",
+   "box": [
+    51.85,
+    57.71,
+    68.15,
+    6.25
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F5F3EB",
+   "stroke": "#AFB4AF",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.25
+  },
+  {
+   "seconds": 63.75,
+   "text": "前もって準備して、",
+   "box": [
+    48.32,
+    57.7,
+    60.0,
+    5.69
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#F7FCFD",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.7,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.69
+  },
+  {
+   "seconds": 64.25,
+   "text": "今日ここに",
+   "box": [
+    49.74,
+    57.41,
+    35.95,
+    4.74
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FAFDFE",
+   "stroke": "#97ACAE",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 2.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.74
+  },
+  {
+   "seconds": 64.75,
+   "text": "インプラント打ってって",
+   "box": [
+    49.74,
+    57.34,
+    76.74,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B4C5",
+   "stroke": "#F7FCFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 65.25,
+   "text": "インプラント打ってって",
+   "box": [
+    49.74,
+    57.34,
+    76.74,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B4C5",
+   "stroke": "#F7FCFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 65.75,
+   "text": "インプラント打ってって",
+   "box": [
+    50.0,
+    57.29,
+    77.78,
+    5.42
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B4C5",
+   "stroke": "#F8FCFD",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.42
+  },
+  {
+   "seconds": 66.25,
+   "text": "準備してて、",
+   "box": [
+    48.32,
+    57.71,
+    39.79,
+    5.53
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#F6FCFD",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.8,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 5.53
+  },
+  {
+   "seconds": 66.75,
+   "text": "そういうガイドって",
+   "box": [
+    49.74,
+    57.34,
+    62.27,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F7FCFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 67.25,
+   "text": "そういうガイドって",
+   "box": [
+    49.74,
+    57.34,
+    62.27,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F6FCFB",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 67.75,
+   "text": "マウスピース",
+   "box": [
+    50.0,
+    57.56,
+    47.34,
+    5.09
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FCF8FD",
+   "stroke": "#CA4DA6",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 5.1,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 5.09
+  },
+  {
+   "seconds": 68.25,
+   "text": "マウスピース",
+   "box": [
+    50.0,
+    57.49,
+    47.33,
+    5.22
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FBF7FC",
+   "stroke": "#CA4DA5",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 5.0,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 5.22
+  },
+  {
+   "seconds": 68.75,
+   "text": "作ってきてるんで、",
+   "box": [
+    47.94,
+    57.55,
+    60.4,
+    5.6
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#F7FCFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.7,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.6
+  },
+  {
+   "seconds": 69.25,
+   "text": "作ってきてるんで、",
+   "box": [
+    48.07,
+    57.55,
+    60.66,
+    5.6
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#F5FBFB",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.7,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.6
+  },
+  {
+   "seconds": 69.75,
+   "text": "逆にこのぐらいの",
+   "box": [
+    49.74,
+    57.34,
+    56.07,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F7FCFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 70.25,
+   "text": "逆にこのぐらいの",
+   "box": [
+    49.74,
+    57.34,
+    56.07,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F7FCFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 70.75,
+   "text": "時間で終わる",
+   "box": [
+    49.61,
+    57.34,
+    41.86,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F6FCFD",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 71.25,
+   "text": "時間で終わる",
+   "box": [
+    49.61,
+    57.34,
+    41.86,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F7FCFD",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 71.75,
+   "text": "その日に打って、",
+   "box": [
+    48.19,
+    57.56,
+    52.49,
+    5.34
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F6FAFA",
+   "stroke": "#85B1BB",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 2.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.34
+  },
+  {
+   "seconds": 72.25,
+   "text": "その日に打って、",
+   "box": [
+    48.45,
+    57.63,
+    52.99,
+    5.15
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3EAFBF",
+   "stroke": "#FAFBFC",
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.15
+  },
+  {
+   "seconds": 72.75,
+   "text": "やっていくと",
+   "box": [
+    49.48,
+    57.34,
+    42.21,
+    4.77
+   ],
+   "linesAtOnce": 1,
+   "fill": "#52B3C0",
+   "stroke": "#F6F5F3",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.77
+  },
+  {
+   "seconds": 73.25,
+   "text": "どうしても時間が",
+   "box": [
+    50.26,
+    57.41,
+    56.07,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3CB4C3",
+   "stroke": "#F4F8F8",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 73.75,
+   "text": "どうしても時間が",
+   "box": [
+    50.39,
+    57.41,
+    56.33,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3EB3C2",
+   "stroke": "#F6F8F8",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 74.25,
+   "text": "かかっちゃうので、",
+   "box": [
+    48.06,
+    57.56,
+    59.95,
+    5.23
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F3F9FA",
+   "stroke": "#96B6C4",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.23
+  },
+  {
+   "seconds": 74.75,
+   "text": "かかっちゃうので、",
+   "box": [
+    48.19,
+    57.63,
+    60.21,
+    5.38
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F3F9FA",
+   "stroke": "#97B5C2",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.38
+  },
+  {
+   "seconds": 75.25,
+   "text": "基本的にそうやって、",
+   "box": [
+    48.19,
+    57.56,
+    66.93,
+    5.23
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F7FCFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.23
+  },
+  {
+   "seconds": 75.75,
+   "text": "基本的にそうやって、",
+   "box": [
+    48.19,
+    57.56,
+    66.93,
+    5.23
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F7FCFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.23
+  },
+  {
+   "seconds": 76.25,
+   "text": "だいたいインプラントの",
+   "box": [
+    49.74,
+    57.34,
+    76.74,
+    4.51
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F8FCFC",
+   "stroke": "#9F9C8E",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.51
+  },
+  {
+   "seconds": 76.75,
+   "text": "だいたいインプラントの",
+   "box": [
+    49.74,
+    57.41,
+    76.74,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F7FCFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 77.25,
+   "text": "オペは5分から",
+   "box": [
+    50.0,
+    57.48,
+    53.49,
+    5.68
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FBF5FB",
+   "stroke": "#CA4EA6",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.6,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 5.68
+  },
+  {
+   "seconds": 77.75,
+   "text": "10分くらいで",
+   "box": [
+    49.74,
+    57.56,
+    50.62,
+    6.23
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FBF6FA",
+   "stroke": "#CA4EA6",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.2,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 6.23
+  },
+  {
+   "seconds": 78.25,
+   "text": "終わります",
+   "box": [
+    49.61,
+    57.34,
+    36.19,
+    4.84
+   ],
+   "linesAtOnce": 1,
+   "fill": "#45B1BD",
+   "stroke": "#F5F9F9",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 2.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.84
+  },
+  {
+   "seconds": 78.75,
+   "text": "回数はだいたい",
+   "box": [
+    50.0,
+    57.41,
+    48.86,
+    4.71
+   ],
+   "linesAtOnce": 1,
+   "fill": "#020202",
+   "stroke": null,
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.71
+  },
+  {
+   "seconds": 79.25,
+   "text": "回数はだいたい",
+   "box": [
+    50.0,
+    57.41,
+    48.87,
+    4.78
+   ],
+   "linesAtOnce": 1,
+   "fill": "#020202",
+   "stroke": null,
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.78
+  },
+  {
+   "seconds": 79.75,
+   "text": "何回くらいに",
+   "box": [
+    49.74,
+    57.34,
+    42.64,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#010202",
+   "stroke": null,
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 80.25,
+   "text": "なりますか？",
+   "box": [
+    50.0,
+    57.41,
+    39.08,
+    4.82
+   ],
+   "linesAtOnce": 1,
+   "fill": "#020202",
+   "stroke": null,
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.82
+  },
+  {
+   "seconds": 80.75,
+   "text": "最初にご相談来られて、",
+   "box": [
+    48.32,
+    57.71,
+    74.94,
+    5.83
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F8FCFD",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.83
+  },
+  {
+   "seconds": 81.25,
+   "text": "最初にご相談来られて、",
+   "box": [
+    48.32,
+    57.71,
+    74.94,
+    5.83
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F8FCFD",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.83
+  },
+  {
+   "seconds": 81.75,
+   "text": "最初にご相談来られて、",
+   "box": [
+    48.32,
+    57.71,
+    74.94,
+    5.83
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F8FCFD",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.83
+  },
+  {
+   "seconds": 82.25,
+   "text": "インプラント治療",
+   "box": [
+    50.0,
+    57.34,
+    56.59,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B4C5",
+   "stroke": "#F7FCFD",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 82.75,
+   "text": "インプラント治療",
+   "box": [
+    50.37,
+    57.29,
+    57.78,
+    5.42
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#F5FBFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.42
+  },
+  {
+   "seconds": 83.25,
+   "text": "していくよっていう",
+   "box": [
+    49.74,
+    57.34,
+    60.72,
+    4.51
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#F8FCFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.51
+  },
+  {
+   "seconds": 83.75,
+   "text": "していくよっていう",
+   "box": [
+    49.74,
+    57.34,
+    60.72,
+    4.51
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#F7FBFB",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.51
+  },
+  {
+   "seconds": 84.25,
+   "text": "風になったら、",
+   "box": [
+    48.32,
+    57.7,
+    46.64,
+    5.86
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#F6FBFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.86
+  },
+  {
+   "seconds": 84.75,
+   "text": "もうその場で",
+   "box": [
+    50.26,
+    57.41,
+    42.12,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F6FBFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 85.25,
+   "text": "お口の中スキャンとか",
+   "box": [
+    50.0,
+    57.41,
+    70.03,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F7FCFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 85.75,
+   "text": "お口の中スキャンとか",
+   "box": [
+    50.0,
+    57.41,
+    70.03,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F7FCFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 86.25,
+   "text": "レントゲン写真",
+   "box": [
+    50.26,
+    57.41,
+    49.5,
+    5.94
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F3F9F9",
+   "stroke": "#A7A497",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.94
+  },
+  {
+   "seconds": 86.75,
+   "text": "レントゲン写真",
+   "box": [
+    50.26,
+    57.41,
+    49.49,
+    5.91
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F4FAFA",
+   "stroke": "#A8A497",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.91
+  },
+  {
+   "seconds": 87.25,
+   "text": "撮ったら、",
+   "box": [
+    47.67,
+    57.41,
+    32.04,
+    5.49
+   ],
+   "linesAtOnce": 1,
+   "fill": "#4CB0BB",
+   "stroke": "#F0F8F8",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 1.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.49
+  },
+  {
+   "seconds": 87.75,
+   "text": "もうその次に",
+   "box": [
+    50.13,
+    57.41,
+    41.86,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C4",
+   "stroke": "#F6FBFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 88.25,
+   "text": "オペっていう感じで",
+   "box": [
+    49.87,
+    57.34,
+    63.05,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F8FBFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 88.75,
+   "text": "オペっていう感じで",
+   "box": [
+    50.37,
+    57.29,
+    63.7,
+    5.42
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F6FBFA",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.42
+  },
+  {
+   "seconds": 89.25,
+   "text": "オペの時間は",
+   "box": [
+    50.13,
+    57.34,
+    42.92,
+    4.59
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B4C5",
+   "stroke": "#F7FCFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.59
+  },
+  {
+   "seconds": 89.75,
+   "text": "オペの時間は",
+   "box": [
+    50.0,
+    57.27,
+    42.68,
+    4.77
+   ],
+   "linesAtOnce": 1,
+   "fill": "#40B4C3",
+   "stroke": "#F8FBFA",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.77
+  },
+  {
+   "seconds": 90.25,
+   "text": "本数とか症例にも",
+   "box": [
+    49.1,
+    57.34,
+    55.81,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3AB1C2",
+   "stroke": "#F8FBF9",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 90.75,
+   "text": "本数とか症例にも",
+   "box": [
+    49.1,
+    57.34,
+    55.81,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3AB1C2",
+   "stroke": "#F8FBF9",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 91.25,
+   "text": "よりますけど、",
+   "box": [
+    48.71,
+    57.78,
+    45.74,
+    5.38
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3DB1C0",
+   "stroke": "#FAFBFB",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.38
+  },
+  {
+   "seconds": 91.75,
+   "text": "早い方だと30分しか",
+   "box": [
+    49.74,
+    57.41,
+    64.34,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3BB1C1",
+   "stroke": "#F8FAF8",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 92.25,
+   "text": "早い方だと30分しか",
+   "box": [
+    49.87,
+    57.41,
+    64.6,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3AB1C1",
+   "stroke": "#F8FAF8",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 92.75,
+   "text": "早い方だと30分しか",
+   "box": [
+    49.87,
+    57.41,
+    64.6,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3BB1C1",
+   "stroke": "#F8FAF8",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 93.25,
+   "text": "予約時間とってなくて、",
+   "box": [
+    48.21,
+    57.46,
+    73.34,
+    5.52
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3BB1C2",
+   "stroke": "#FAFAF8",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.52
+  },
+  {
+   "seconds": 93.75,
+   "text": "予約時間とってなくて、",
+   "box": [
+    47.04,
+    57.08,
+    70.37,
+    5.0
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3BB1C2",
+   "stroke": "#F8F9F7",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.0
+  },
+  {
+   "seconds": 94.25,
+   "text": "5分くらいで終わって、",
+   "box": [
+    48.06,
+    57.63,
+    70.28,
+    5.38
+   ],
+   "linesAtOnce": 1,
+   "fill": "#40B0BF",
+   "stroke": "#FAFAF9",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.38
+  },
+  {
+   "seconds": 94.75,
+   "text": "5分くらいで終わって、",
+   "box": [
+    48.06,
+    57.56,
+    70.28,
+    5.23
+   ],
+   "linesAtOnce": 1,
+   "fill": "#41B0BE",
+   "stroke": "#FAFBF9",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.23
+  },
+  {
+   "seconds": 95.25,
+   "text": "5分くらいで終わって、",
+   "box": [
+    48.06,
+    57.56,
+    70.28,
+    5.23
+   ],
+   "linesAtOnce": 1,
+   "fill": "#42B0BE",
+   "stroke": "#FBFBF9",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.23
+  },
+  {
+   "seconds": 95.75,
+   "text": "当日本当に",
+   "box": [
+    49.74,
+    57.27,
+    35.4,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#48B4C2",
+   "stroke": "#F8FAFA",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 5.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 96.25,
+   "text": "腫れとか痛みとかも",
+   "box": [
+    49.48,
+    57.27,
+    62.27,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3AB2C2",
+   "stroke": "#F8FAF9",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 96.75,
+   "text": "腫れとか痛みとかも",
+   "box": [
+    49.48,
+    57.27,
+    62.27,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3AB1C2",
+   "stroke": "#F8FAFA",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 97.25,
+   "text": "ほとんど出る方",
+   "box": [
+    49.74,
+    57.41,
+    49.87,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F7FCFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 97.75,
+   "text": "ほとんど出る方",
+   "box": [
+    49.74,
+    57.41,
+    49.87,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#41B3C0",
+   "stroke": "#F7FBFC",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 98.25,
+   "text": "いらっしゃらないので、",
+   "box": [
+    48.47,
+    57.45,
+    73.92,
+    5.86
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F5FBFA",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.86
+  },
+  {
+   "seconds": 98.75,
+   "text": "いらっしゃらないので、",
+   "box": [
+    48.45,
+    57.78,
+    73.64,
+    5.38
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F5FBFB",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.38
+  },
+  {
+   "seconds": 99.25,
+   "text": "いらっしゃらないので、",
+   "box": [
+    48.45,
+    57.78,
+    73.64,
+    5.38
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#F5FBFA",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.38
+  },
+  {
+   "seconds": 99.75,
+   "text": "お薬も最小限だけ",
+   "box": [
+    49.63,
+    57.5,
+    57.78,
+    5.83
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#F5FCFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.83
+  },
+  {
+   "seconds": 100.25,
+   "text": "お薬も最小限だけ",
+   "box": [
+    49.63,
+    57.5,
+    57.78,
+    5.83
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#F4FCFB",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.83
+  },
+  {
+   "seconds": 100.75,
+   "text": "お出しして、",
+   "box": [
+    48.45,
+    57.78,
+    39.53,
+    5.38
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B4C6",
+   "stroke": "#F4FAFA",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.38
+  },
+  {
+   "seconds": 101.25,
+   "text": "そこからはあとは",
+   "box": [
+    50.0,
+    57.41,
+    56.07,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F6FBFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 101.75,
+   "text": "そこからはあとは",
+   "box": [
+    50.0,
+    57.34,
+    56.07,
+    4.51
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#F7FBFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.51
+  },
+  {
+   "seconds": 102.25,
+   "text": "インプラントが",
+   "box": [
+    50.13,
+    57.34,
+    49.61,
+    4.51
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C4",
+   "stroke": "#F4FAFB",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.51
+  },
+  {
+   "seconds": 102.75,
+   "text": "インプラントが",
+   "box": [
+    50.0,
+    57.34,
+    49.35,
+    4.51
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F6FBFB",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.51
+  },
+  {
+   "seconds": 103.25,
+   "text": "ネジなんですけど、",
+   "box": [
+    48.32,
+    57.78,
+    60.04,
+    5.72
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FCFC",
+   "stroke": "#A9ADAD",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 1.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.72
+  },
+  {
+   "seconds": 103.75,
+   "text": "ネジなんですけど、",
+   "box": [
+    48.45,
+    57.78,
+    60.21,
+    5.38
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C4",
+   "stroke": "#F7FBFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.38
+  },
+  {
+   "seconds": 104.25,
+   "text": "ネジが骨に",
+   "box": [
+    49.87,
+    57.41,
+    35.66,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#4FB0B9",
+   "stroke": "#F3FAFB",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 104.75,
+   "text": "くっつくまで待って、",
+   "box": [
+    48.97,
+    57.71,
+    65.89,
+    5.53
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F7FCFC",
+   "stroke": "#A4A093",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.53
+  },
+  {
+   "seconds": 105.25,
+   "text": "くっつくまで待って、",
+   "box": [
+    48.97,
+    57.71,
+    65.89,
+    5.53
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C4",
+   "stroke": "#F4FAFA",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.53
+  },
+  {
+   "seconds": 105.75,
+   "text": "3ヶ月くらい待ったら",
+   "box": [
+    49.87,
+    57.55,
+    77.52,
+    5.83
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FBF6FC",
+   "stroke": "#CA4EA6",
+   "strokePx": 6.0,
+   "strokePercentOfHeight": 5.4,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 5.83
+  },
+  {
+   "seconds": 106.25,
+   "text": "3ヶ月くらい待ったら",
+   "box": [
+    49.87,
+    57.55,
+    77.52,
+    5.83
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FAF6FB",
+   "stroke": "#CA4EA6",
+   "strokePx": 6.0,
+   "strokePercentOfHeight": 5.4,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 5.83
+  },
+  {
+   "seconds": 106.75,
+   "text": "3ヶ月くらい待ったら",
+   "box": [
+    49.87,
+    57.55,
+    77.52,
+    5.83
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FAF5FB",
+   "stroke": "#CA4EA6",
+   "strokePx": 6.0,
+   "strokePercentOfHeight": 5.4,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 5.83
+  },
+  {
+   "seconds": 107.25,
+   "text": "最終的な被せも",
+   "box": [
+    49.48,
+    57.34,
+    48.93,
+    5.11
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#F5FBFC",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.11
+  },
+  {
+   "seconds": 107.75,
+   "text": "最終的な被せも",
+   "box": [
+    49.48,
+    57.34,
+    48.94,
+    5.12
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#F5FCFD",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.12
+  },
+  {
+   "seconds": 108.25,
+   "text": "作っていくっていう",
+   "box": [
+    49.22,
+    57.42,
+    62.27,
+    4.95
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#F2F7F5",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.95
+  },
+  {
+   "seconds": 108.75,
+   "text": "作っていくっていう",
+   "box": [
+    49.22,
+    57.34,
+    62.27,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#F6FBFB",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 109.25,
+   "text": "感じですね",
+   "box": [
+    49.74,
+    57.34,
+    35.95,
+    4.87
+   ],
+   "linesAtOnce": 1,
+   "fill": "#47B0BC",
+   "stroke": "#F2FAFB",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.87
+  },
+  {
+   "seconds": 109.75,
+   "text": "感じですね",
+   "box": [
+    49.74,
+    57.34,
+    35.96,
+    4.9
+   ],
+   "linesAtOnce": 1,
+   "fill": "#4AB1BB",
+   "stroke": "#F1FAFA",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.9
+  }
+ ]
+}

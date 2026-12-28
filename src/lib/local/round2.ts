@@ -89,6 +89,9 @@ ${input.library.map((item, index) => `${index + 1}: ${item.name} — ${item.desc
 export type Round2Marks = { blocked: string[]; confirm: string[] };
 
 /** プログラムの検査。外れた所を返す。 */
+/** 「\\n」の2文字を本当の改行にする。 */
+export const realNewlines = (text: string): string => text.replace(/\\n/g, "\n");
+
 export const round2Check = (input: Round2Input, answer: Round2): string[] => {
   const problems: string[] = [];
   const n = input.captions.length;
@@ -103,6 +106,8 @@ export const round2Check = (input: Round2Input, answer: Round2): string[] => {
       if (negative !== (pick.tone === "negative")) problems.push(`字幕 ${pick.caption}: tone(${pick.tone})と文字スタイル ${pick.style} のネガティブ用の印が合いません`);
     }
   }
+  // 答えの改行が「\\n」の2文字のまま来ることがある(有名人の歯の回2で2回)。本当の改行に直してから数える(保存される答えも直る)
+  answer.title = realNewlines(answer.title);
   const lines = answer.title.split("\n").filter((line) => line.trim());
   if (lines.length !== input.template.titleLines) problems.push(`タイトルの行数が ${lines.length} です(手本は ${input.template.titleLines} 行)`);
   const usedImages = new Set<number>();

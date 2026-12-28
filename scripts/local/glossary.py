@@ -57,7 +57,9 @@ def words_of(text: str):
 
 def main():
     vid = sys.argv[1]
-    item = {i["id"]: i for i in json.loads((ROOT / "data/local-gen/baseline.json").read_text())["items"]}[vid]
+    items = {i["id"]: i for i in json.loads((ROOT / "data/local-gen/baseline.json").read_text())["items"]}
+    # 比べる元の一覧に無い素材(アプリから入れた物。手順9)は data/local-gen/sources/<id>.json から引く
+    item = items[vid] if vid in items else json.loads((ROOT / "data/local-gen/sources" / f"{vid}.json").read_text())
     texts = screen_texts(item["reference"])
     # タイトル: 画面の上の方(30%より上)に長く出ている文字
     longest = max((t["count"] for t in texts), default=0)

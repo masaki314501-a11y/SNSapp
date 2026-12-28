@@ -6,21 +6,20 @@
  *   直した物は round2_final.json(工程にはこちらを渡す)、直した記録は round2_names.json。ふつうの字幕・強調の字幕は変えない
  */
 import { spawnSync } from "node:child_process";
-import { readFile, readdir, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { runRound } from "@/lib/local/claudeCall";
+import { sourceOf } from "@/lib/local/sources";
 import { round2Check, round2Marks, round2Prompt, round2Schema, type Round2Input } from "@/lib/local/round2";
 
 const root = process.cwd();
 const read = async (file: string) => JSON.parse(await readFile(path.join(root, file), "utf8"));
 
 for (const id of process.argv.slice(2).filter((a) => a !== "--")) {
-  const item = (await read("data/local-gen/baseline.json")).items.find((i: { id: string }) => i.id === id);
-  const project = await read(item.project);
-  const referenceId = path.parse(project.styleReferences?.[0]?.path ?? "").name;
-  const dir = "data/reference-templates/sns-exact-copy-templates";
-  const files = (await readdir(path.join(root, dir))).filter((f) => f.includes(referenceId)).sort();
-  const template = await read(path.join(dir, files[files.length - 1]));
+  // 型: 比べる元はその時の保存の型、アプリから入れた素材はアプリが使った型(sources.ts)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const template = sourceOf(id).template as any;
+  if (!template) throw new Error(`型がありません(${id})`);
   const round1 = await read(`data/local-gen/rounds/${id}/round1_words.answer.json`);
   const phrases = (await read(`data/local-gen/rounds/${id}/round1_phrases.json`)) as { text: string; line: number }[];
   const catalog = (await read("data/image-library/catalog.json")) as { id: string; name: string; description: string }[];

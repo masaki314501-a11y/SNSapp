@@ -13,7 +13,7 @@ make_one() {  # $1=出力の印 $2=段階の名前
 }
 for ROUND in 4 5 6; do
   SUFFIX=$TAG; [ $ROUND -gt 4 ] && SUFFIX="${TAG}_回${ROUND}"
-  make_one "$SUFFIX" "12/29 ローカルだけの生成 手順7(回$ROUND の前)"
+  make_one "$SUFFIX" "${STAGE_NAME:-12/29 ローカルだけの生成 手順7}(回$ROUND の前)"
   VIDEO=$(ls "$ROOT_DIR/$GENRE/生成動画/"*"_工程順${SUFFIX}.mp4" 2>/dev/null | head -1)
   PROJECT=$(ls "$LOGDIR/"*"_工程順${SUFFIX}.json" 2>/dev/null | head -1)
   if [ -z "$VIDEO" ]; then echo "書き出せませんでした(回$ROUND の前)"; exit 2; fi

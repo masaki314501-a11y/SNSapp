@@ -55,7 +55,9 @@ def near_miss(seg_reading: str, seg_text: str, glossary):
 
 def main():
     vid = sys.argv[1]
-    item = {i["id"]: i for i in json.loads((ROOT / "data/local-gen/baseline.json").read_text())["items"]}[vid]
+    items = {i["id"]: i for i in json.loads((ROOT / "data/local-gen/baseline.json").read_text())["items"]}
+    # 比べる元の一覧に無い素材(アプリから入れた物。手順9)は data/local-gen/sources/<id>.json から引く
+    item = items[vid] if vid in items else json.loads((ROOT / "data/local-gen/sources" / f"{vid}.json").read_text())
     video = ROOT / "public" / json.loads((ROOT / item["project"]).read_text())["videoPath"]
     tdir = ROOT / "data/local-gen/transcripts"
     A = json.loads((tdir / f"{vid}_A.json").read_text())["segments"]

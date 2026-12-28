@@ -1,0 +1,3023 @@
+{
+ "video": "/Users/naito/Downloads/動画生成/手本動画が違う動画/有名人の歯/生成動画/有名人の歯_手本＝この歯になりたい_工程順_1229ローカル.mp4",
+ "band": [
+  40.0,
+  66.0,
+  49.64,
+  81.8
+ ],
+ "lines": 159,
+ "groups": [
+  {
+   "fill": "#36B3C6",
+   "count": 80,
+   "stroke": "#FAFDFE",
+   "strokeShare": 1.0,
+   "strokePercentOfHeight": 3.0,
+   "shadowShare": 0.0,
+   "plateShare": 0.0,
+   "heightPercent": 5.18,
+   "linesAtOnce": 1.0,
+   "examples": [
+    "どんな時も好きだねええ、",
+    "こんな歯並びなんだ",
+    "ええ、歌相当好きよ",
+    "多分この写真で見ると"
+   ]
+  },
+  {
+   "fill": "#F9FDFF",
+   "count": 45,
+   "stroke": "#3CB3C5",
+   "strokeShare": 1.0,
+   "strokePercentOfHeight": 4.8,
+   "shadowShare": 0.18,
+   "plateShare": 0.0,
+   "heightPercent": 5.56,
+   "linesAtOnce": 1.0,
+   "examples": [
+    "どんな時もです",
+    "こんな歯並でなんだ",
+    "病院でもよく",
+    "流してますけど"
+   ]
+  },
+  {
+   "fill": "#A69744",
+   "count": 9,
+   "stroke": "#FEFEFD",
+   "strokeShare": 1.0,
+   "strokePercentOfHeight": 4.4,
+   "shadowShare": 0.0,
+   "plateShare": 0.0,
+   "heightPercent": 5.96,
+   "linesAtOnce": 3.0,
+   "examples": [
+    "有名歌手の歯を治したい"
+   ]
+  },
+  {
+   "fill": "#282828",
+   "count": 9,
+   "stroke": "#FEFDFD",
+   "strokeShare": 1.0,
+   "strokePercentOfHeight": 7.2,
+   "shadowShare": 0.0,
+   "plateShare": 0.0,
+   "heightPercent": 5.81,
+   "linesAtOnce": 3.0,
+   "examples": [
+    "上の歯がほぼ無い"
+   ]
+  },
+  {
+   "fill": "#D62E31",
+   "count": 9,
+   "stroke": "#FEFDFD",
+   "strokeShare": 1.0,
+   "strokePercentOfHeight": 7.1,
+   "shadowShare": 0.0,
+   "plateShare": 0.0,
+   "heightPercent": 5.1,
+   "linesAtOnce": 3.0,
+   "examples": [
+    "全部インプラントの費用"
+   ]
+  },
+  {
+   "fill": "#E4BFAA",
+   "count": 3,
+   "stroke": null,
+   "strokeShare": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadowShare": 0.0,
+   "plateShare": 0.0,
+   "heightPercent": 5.64,
+   "linesAtOnce": 1.0,
+   "examples": [
+    "まあ200万円ぐらいは",
+    "うちは180万円"
+   ]
+  },
+  {
+   "fill": "#B5A4A0",
+   "count": 1,
+   "stroke": "#7E7C75",
+   "strokeShare": 1.0,
+   "strokePercentOfHeight": 4.2,
+   "shadowShare": 0.0,
+   "plateShare": 0.0,
+   "heightPercent": 4.96,
+   "linesAtOnce": 3.0,
+   "examples": [
+    "有名歌手の歯を治したい"
+   ]
+  },
+  {
+   "fill": "#767376",
+   "count": 1,
+   "stroke": null,
+   "strokeShare": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadowShare": 0.0,
+   "plateShare": 0.0,
+   "heightPercent": 4.07,
+   "linesAtOnce": 3.0,
+   "examples": [
+    "上の歯がほぼ無い"
+   ]
+  },
+  {
+   "fill": "#6C3034",
+   "count": 1,
+   "stroke": "#7C7677",
+   "strokeShare": 1.0,
+   "strokePercentOfHeight": 8.0,
+   "shadowShare": 0.0,
+   "plateShare": 0.0,
+   "heightPercent": 3.92,
+   "linesAtOnce": 3.0,
+   "examples": [
+    "全部インプラントの費用"
+   ]
+  },
+  {
+   "fill": "#F4C65E",
+   "count": 1,
+   "stroke": "#160401",
+   "strokeShare": 1.0,
+   "strokePercentOfHeight": 0.0,
+   "shadowShare": 0.0,
+   "plateShare": 0.0,
+   "heightPercent": 5.54,
+   "linesAtOnce": 1.0,
+   "examples": [
+    "まあ200万円ぐらいは"
+   ]
+  }
+ ],
+ "all": [
+  {
+   "seconds": 0.25,
+   "text": "有名歌手の歯を治したい",
+   "box": [
+    49.87,
+    50.14,
+    68.73,
+    4.96
+   ],
+   "linesAtOnce": 3,
+   "fill": "#B5A4A0",
+   "stroke": "#7E7C75",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 0.25,
+   "text": "上の歯がほぼ無い",
+   "box": [
+    50.13,
+    54.94,
+    48.06,
+    4.07
+   ],
+   "linesAtOnce": 3,
+   "fill": "#767376",
+   "stroke": null,
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.07
+  },
+  {
+   "seconds": 0.25,
+   "text": "全部インプラントの費用",
+   "box": [
+    50.0,
+    59.81,
+    64.34,
+    3.92
+   ],
+   "linesAtOnce": 3,
+   "fill": "#6C3034",
+   "stroke": "#7C7677",
+   "strokePx": 6.0,
+   "strokePercentOfHeight": 8.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 3.92
+  },
+  {
+   "seconds": 0.75,
+   "text": "有名歌手の歯を治したい",
+   "box": [
+    50.0,
+    50.16,
+    81.4,
+    5.83
+   ],
+   "linesAtOnce": 3,
+   "fill": "#A69644",
+   "stroke": "#FEFEFD",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.83
+  },
+  {
+   "seconds": 0.75,
+   "text": "上の歯がほぼ無い",
+   "box": [
+    49.87,
+    55.09,
+    58.91,
+    5.81
+   ],
+   "linesAtOnce": 3,
+   "fill": "#272828",
+   "stroke": "#FEFDFD",
+   "strokePx": 8.0,
+   "strokePercentOfHeight": 7.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.81
+  },
+  {
+   "seconds": 0.75,
+   "text": "全部インプラントの費用",
+   "box": [
+    49.74,
+    59.95,
+    77.26,
+    5.1
+   ],
+   "linesAtOnce": 3,
+   "fill": "#D62E31",
+   "stroke": "#FEFDFD",
+   "strokePx": 7.0,
+   "strokePercentOfHeight": 7.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.1
+  },
+  {
+   "seconds": 1.25,
+   "text": "有名歌手の歯を治したい",
+   "box": [
+    49.74,
+    50.14,
+    81.91,
+    6.11
+   ],
+   "linesAtOnce": 3,
+   "fill": "#A69643",
+   "stroke": "#FEFEFD",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.11
+  },
+  {
+   "seconds": 1.25,
+   "text": "上の歯がほぼ無い",
+   "box": [
+    49.87,
+    55.09,
+    58.91,
+    5.81
+   ],
+   "linesAtOnce": 3,
+   "fill": "#272728",
+   "stroke": "#FEFDFD",
+   "strokePx": 8.0,
+   "strokePercentOfHeight": 7.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.81
+  },
+  {
+   "seconds": 1.25,
+   "text": "全部インプラントの費用",
+   "box": [
+    49.74,
+    59.95,
+    77.26,
+    5.1
+   ],
+   "linesAtOnce": 3,
+   "fill": "#D62E31",
+   "stroke": "#FDFCFC",
+   "strokePx": 7.0,
+   "strokePercentOfHeight": 7.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.1
+  },
+  {
+   "seconds": 1.75,
+   "text": "有名歌手の歯を治したい",
+   "box": [
+    49.87,
+    50.16,
+    81.65,
+    5.83
+   ],
+   "linesAtOnce": 3,
+   "fill": "#A69644",
+   "stroke": "#FEFEFD",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.83
+  },
+  {
+   "seconds": 1.75,
+   "text": "上の歯がほぼ無い",
+   "box": [
+    49.74,
+    55.09,
+    58.66,
+    5.81
+   ],
+   "linesAtOnce": 3,
+   "fill": "#272728",
+   "stroke": "#FEFDFD",
+   "strokePx": 8.0,
+   "strokePercentOfHeight": 7.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.81
+  },
+  {
+   "seconds": 1.75,
+   "text": "全部インプラントの費用",
+   "box": [
+    49.61,
+    59.95,
+    77.0,
+    5.1
+   ],
+   "linesAtOnce": 3,
+   "fill": "#D62E31",
+   "stroke": "#FEFDFD",
+   "strokePx": 7.0,
+   "strokePercentOfHeight": 7.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.1
+  },
+  {
+   "seconds": 2.25,
+   "text": "有名歌手の歯を治したい",
+   "box": [
+    49.87,
+    50.22,
+    81.65,
+    5.96
+   ],
+   "linesAtOnce": 3,
+   "fill": "#A69743",
+   "stroke": "#FEFEFD",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.96
+  },
+  {
+   "seconds": 2.25,
+   "text": "上の歯がほぼ無い",
+   "box": [
+    49.87,
+    55.02,
+    58.4,
+    5.38
+   ],
+   "linesAtOnce": 3,
+   "fill": "#282828",
+   "stroke": "#FEFDFD",
+   "strokePx": 9.0,
+   "strokePercentOfHeight": 8.7,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.38
+  },
+  {
+   "seconds": 2.25,
+   "text": "全部インプラントの費用",
+   "box": [
+    49.87,
+    59.88,
+    77.0,
+    4.96
+   ],
+   "linesAtOnce": 3,
+   "fill": "#D62E31",
+   "stroke": "#FEFDFC",
+   "strokePx": 7.0,
+   "strokePercentOfHeight": 7.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 2.75,
+   "text": "有名歌手の歯を治したい",
+   "box": [
+    49.74,
+    50.14,
+    81.91,
+    6.11
+   ],
+   "linesAtOnce": 3,
+   "fill": "#A69744",
+   "stroke": "#FEFEFD",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.11
+  },
+  {
+   "seconds": 2.75,
+   "text": "上の歯がほぼ無い",
+   "box": [
+    50.0,
+    55.09,
+    58.66,
+    5.81
+   ],
+   "linesAtOnce": 3,
+   "fill": "#282828",
+   "stroke": "#FEFDFD",
+   "strokePx": 8.0,
+   "strokePercentOfHeight": 7.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.81
+  },
+  {
+   "seconds": 2.75,
+   "text": "全部インプラントの費用",
+   "box": [
+    49.74,
+    59.95,
+    77.26,
+    5.1
+   ],
+   "linesAtOnce": 3,
+   "fill": "#D62E31",
+   "stroke": "#FEFDFD",
+   "strokePx": 7.0,
+   "strokePercentOfHeight": 7.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.1
+  },
+  {
+   "seconds": 3.25,
+   "text": "有名歌手の歯を治したい",
+   "box": [
+    49.74,
+    50.14,
+    81.91,
+    6.11
+   ],
+   "linesAtOnce": 3,
+   "fill": "#A69744",
+   "stroke": "#FEFEFD",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.11
+  },
+  {
+   "seconds": 3.25,
+   "text": "上の歯がほぼ無い",
+   "box": [
+    50.0,
+    55.09,
+    58.66,
+    5.81
+   ],
+   "linesAtOnce": 3,
+   "fill": "#282828",
+   "stroke": "#FEFDFD",
+   "strokePx": 8.0,
+   "strokePercentOfHeight": 7.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.81
+  },
+  {
+   "seconds": 3.25,
+   "text": "全部インプラントの費用",
+   "box": [
+    49.74,
+    59.88,
+    77.26,
+    5.23
+   ],
+   "linesAtOnce": 3,
+   "fill": "#D62E30",
+   "stroke": "#FEFDFD",
+   "strokePx": 7.0,
+   "strokePercentOfHeight": 7.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.23
+  },
+  {
+   "seconds": 3.75,
+   "text": "有名歌手の歯を治したい",
+   "box": [
+    49.74,
+    50.15,
+    82.06,
+    6.43
+   ],
+   "linesAtOnce": 3,
+   "fill": "#A69645",
+   "stroke": "#FEFDFC",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.43
+  },
+  {
+   "seconds": 3.75,
+   "text": "上の歯がほぼ無い",
+   "box": [
+    50.0,
+    55.09,
+    58.66,
+    5.81
+   ],
+   "linesAtOnce": 3,
+   "fill": "#282828",
+   "stroke": "#FEFDFD",
+   "strokePx": 8.0,
+   "strokePercentOfHeight": 7.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.81
+  },
+  {
+   "seconds": 3.75,
+   "text": "全部インプラントの費用",
+   "box": [
+    49.74,
+    59.95,
+    77.26,
+    5.1
+   ],
+   "linesAtOnce": 3,
+   "fill": "#D62E31",
+   "stroke": "#FEFDFD",
+   "strokePx": 7.0,
+   "strokePercentOfHeight": 7.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.1
+  },
+  {
+   "seconds": 4.25,
+   "text": "有名歌手の歯を治したい",
+   "box": [
+    49.74,
+    50.22,
+    81.91,
+    5.96
+   ],
+   "linesAtOnce": 3,
+   "fill": "#A69744",
+   "stroke": "#FEFEFD",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.96
+  },
+  {
+   "seconds": 4.25,
+   "text": "上の歯がほぼ無い",
+   "box": [
+    49.87,
+    55.02,
+    58.4,
+    5.38
+   ],
+   "linesAtOnce": 3,
+   "fill": "#282828",
+   "stroke": "#FEFDFD",
+   "strokePx": 9.0,
+   "strokePercentOfHeight": 8.7,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.38
+  },
+  {
+   "seconds": 4.25,
+   "text": "全部インプラントの費用",
+   "box": [
+    49.87,
+    59.95,
+    77.0,
+    5.1
+   ],
+   "linesAtOnce": 3,
+   "fill": "#D62E31",
+   "stroke": "#FEFDFD",
+   "strokePx": 7.0,
+   "strokePercentOfHeight": 7.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.1
+  },
+  {
+   "seconds": 4.75,
+   "text": "有名歌手の歯を治したい",
+   "box": [
+    49.87,
+    50.22,
+    81.65,
+    5.96
+   ],
+   "linesAtOnce": 3,
+   "fill": "#A69744",
+   "stroke": "#FEFDFC",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.96
+  },
+  {
+   "seconds": 4.75,
+   "text": "上の歯がほぼ無い",
+   "box": [
+    50.0,
+    55.09,
+    58.66,
+    5.81
+   ],
+   "linesAtOnce": 3,
+   "fill": "#282828",
+   "stroke": "#FEFDFD",
+   "strokePx": 8.0,
+   "strokePercentOfHeight": 7.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.81
+  },
+  {
+   "seconds": 4.75,
+   "text": "全部インプラントの費用",
+   "box": [
+    49.87,
+    59.88,
+    77.0,
+    4.96
+   ],
+   "linesAtOnce": 3,
+   "fill": "#D62E31",
+   "stroke": "#FEFDFD",
+   "strokePx": 7.0,
+   "strokePercentOfHeight": 7.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 5.25,
+   "text": "どんな時もです",
+   "box": [
+    49.74,
+    52.91,
+    49.41,
+    5.12
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FDFDFD",
+   "stroke": "#111010",
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.12
+  },
+  {
+   "seconds": 5.75,
+   "text": "どんな時もです",
+   "box": [
+    49.87,
+    52.91,
+    49.65,
+    5.08
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FCFDFD",
+   "stroke": "#0A0A0A",
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.08
+  },
+  {
+   "seconds": 6.25,
+   "text": "どんな時も好きだねええ、",
+   "box": [
+    48.58,
+    52.98,
+    74.42,
+    5.39
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#FAFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.39
+  },
+  {
+   "seconds": 6.75,
+   "text": "どんな時も好きだねええ、",
+   "box": [
+    48.58,
+    52.83,
+    74.42,
+    5.09
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#FAFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.09
+  },
+  {
+   "seconds": 7.25,
+   "text": "どんな時も好きだねええ、",
+   "box": [
+    48.58,
+    52.91,
+    74.94,
+    5.23
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C6",
+   "stroke": "#FBFCFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.23
+  },
+  {
+   "seconds": 7.75,
+   "text": "こんな歯並びなんだ",
+   "box": [
+    50.0,
+    52.99,
+    64.34,
+    5.69
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#FAFCFD",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.7,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.69
+  },
+  {
+   "seconds": 8.25,
+   "text": "こんな歯並でなんだ",
+   "box": [
+    50.0,
+    52.99,
+    64.86,
+    5.69
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FAFDFE",
+   "stroke": "#3CB2C4",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.69
+  },
+  {
+   "seconds": 8.75,
+   "text": "ええ、歌相当好きよ",
+   "box": [
+    49.48,
+    53.19,
+    63.31,
+    5.54
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C6",
+   "stroke": "#F8FCFD",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.54
+  },
+  {
+   "seconds": 9.25,
+   "text": "ええ、歌相当好きよ",
+   "box": [
+    49.48,
+    53.19,
+    63.31,
+    5.54
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C6",
+   "stroke": "#F9FDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.54
+  },
+  {
+   "seconds": 9.75,
+   "text": "ええ、歌相当好きよ",
+   "box": [
+    49.63,
+    52.71,
+    63.7,
+    5.42
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C6",
+   "stroke": "#F9FCFC",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.42
+  },
+  {
+   "seconds": 10.25,
+   "text": "病院でもよく",
+   "box": [
+    49.1,
+    52.91,
+    42.49,
+    5.25
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F8FDFE",
+   "stroke": "#3BB3C5",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 5.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.25
+  },
+  {
+   "seconds": 10.75,
+   "text": "流してますけど",
+   "box": [
+    49.61,
+    52.91,
+    49.63,
+    4.99
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F8FDFE",
+   "stroke": "#41B3C5",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 5.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.99
+  },
+  {
+   "seconds": 11.25,
+   "text": "流してますけど",
+   "box": [
+    49.61,
+    52.9,
+    49.61,
+    4.96
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FAFDFE",
+   "stroke": "#43B3C5",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 11.75,
+   "text": "ええ、歯並びというか",
+   "box": [
+    49.87,
+    53.12,
+    71.32,
+    6.25
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FDFE",
+   "stroke": "#3EB3C5",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.25
+  },
+  {
+   "seconds": 12.25,
+   "text": "ええ、歯並びというか",
+   "box": [
+    49.89,
+    53.09,
+    71.63,
+    6.87
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F8FCFD",
+   "stroke": "#40B2C4",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.87
+  },
+  {
+   "seconds": 12.75,
+   "text": "ええ、歯並ずというか",
+   "box": [
+    49.87,
+    53.2,
+    71.32,
+    6.1
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FDFE",
+   "stroke": "#3CB3C5",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.1
+  },
+  {
+   "seconds": 13.25,
+   "text": "歯がないよね、",
+   "box": [
+    47.16,
+    53.05,
+    53.03,
+    5.71
+   ],
+   "linesAtOnce": 1,
+   "fill": "#ECE4DF",
+   "stroke": "#750905",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.71
+  },
+  {
+   "seconds": 13.75,
+   "text": "多分この写真で見ると",
+   "box": [
+    51.48,
+    52.92,
+    74.81,
+    5.83
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C6",
+   "stroke": "#FAFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.7,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.83
+  },
+  {
+   "seconds": 14.25,
+   "text": "多分この写真で見ると",
+   "box": [
+    49.22,
+    52.9,
+    70.54,
+    4.96
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B3C6",
+   "stroke": "#FAFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 14.75,
+   "text": "上が全部なくて、",
+   "box": [
+    47.29,
+    53.13,
+    61.18,
+    6.63
+   ],
+   "linesAtOnce": 1,
+   "fill": "#ECE4DF",
+   "stroke": "#760905",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 3.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.63
+  },
+  {
+   "seconds": 15.25,
+   "text": "上が全部なくて、",
+   "box": [
+    47.42,
+    53.2,
+    61.45,
+    6.81
+   ],
+   "linesAtOnce": 1,
+   "fill": "#ECE4DF",
+   "stroke": "#750904",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 3.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.81
+  },
+  {
+   "seconds": 15.75,
+   "text": "上が全部なくて、",
+   "box": [
+    47.42,
+    53.2,
+    61.44,
+    6.77
+   ],
+   "linesAtOnce": 1,
+   "fill": "#ECE4DF",
+   "stroke": "#750904",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 3.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.77
+  },
+  {
+   "seconds": 16.25,
+   "text": "下が前歯しかないような",
+   "box": [
+    49.48,
+    52.9,
+    77.26,
+    4.96
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#FAFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 16.75,
+   "text": "下が前歯しかないような",
+   "box": [
+    49.48,
+    52.9,
+    77.26,
+    4.96
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F9FDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 17.25,
+   "text": "下が前歯しかないような",
+   "box": [
+    49.48,
+    52.9,
+    77.26,
+    4.96
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#FAFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 17.75,
+   "text": "感じなのかな",
+   "box": [
+    49.48,
+    52.97,
+    43.67,
+    5.11
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FAFDFF",
+   "stroke": "#3DB3C6",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 5.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.11
+  },
+  {
+   "seconds": 18.25,
+   "text": "感じなのかな",
+   "box": [
+    49.61,
+    52.91,
+    44.06,
+    5.33
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FEFF",
+   "stroke": "#3CB3C6",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.33
+  },
+  {
+   "seconds": 18.75,
+   "text": "歯の大きさもなんか",
+   "box": [
+    49.61,
+    52.83,
+    64.6,
+    5.38
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C6",
+   "stroke": "#F9FDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.38
+  },
+  {
+   "seconds": 19.25,
+   "text": "歯の大きさもなんか",
+   "box": [
+    49.61,
+    52.91,
+    64.6,
+    5.23
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C6",
+   "stroke": "#F9FDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.23
+  },
+  {
+   "seconds": 19.75,
+   "text": "ちょっとパラパラ",
+   "box": [
+    50.0,
+    52.71,
+    57.1,
+    6.45
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FDFE",
+   "stroke": "#3EB3C4",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.45
+  },
+  {
+   "seconds": 20.25,
+   "text": "ですよね",
+   "box": [
+    49.61,
+    52.9,
+    29.46,
+    4.96
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FDFF",
+   "stroke": "#42B4C6",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 5.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 20.75,
+   "text": "ね、不揃いで",
+   "box": [
+    49.35,
+    52.91,
+    43.52,
+    5.54
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FDFF",
+   "stroke": "#3EB3C6",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.7,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.54
+  },
+  {
+   "seconds": 21.25,
+   "text": "こうなったらもう",
+   "box": [
+    49.63,
+    52.92,
+    56.39,
+    6.12
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FAFDFE",
+   "stroke": "#3FB3C5",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.12
+  },
+  {
+   "seconds": 21.75,
+   "text": "こうなったらもう",
+   "box": [
+    49.48,
+    52.98,
+    55.56,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#FCFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 22.25,
+   "text": "こうなったらもう",
+   "box": [
+    49.48,
+    52.98,
+    55.56,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B4C6",
+   "stroke": "#FBFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 22.75,
+   "text": "上は歯を残せないんで、",
+   "box": [
+    48.32,
+    53.19,
+    73.9,
+    5.54
+   ],
+   "linesAtOnce": 1,
+   "fill": "#35B3C6",
+   "stroke": "#FAFEFF",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.54
+  },
+  {
+   "seconds": 23.25,
+   "text": "上は歯を残せないんで、",
+   "box": [
+    48.45,
+    53.19,
+    74.16,
+    5.54
+   ],
+   "linesAtOnce": 1,
+   "fill": "#35B3C6",
+   "stroke": "#FAFEFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.54
+  },
+  {
+   "seconds": 23.75,
+   "text": "上は歯を残せないんで、",
+   "box": [
+    48.45,
+    53.26,
+    74.16,
+    5.69
+   ],
+   "linesAtOnce": 1,
+   "fill": "#35B3C6",
+   "stroke": "#FAFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.7,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.69
+  },
+  {
+   "seconds": 24.25,
+   "text": "もう全部歯を抜いて、",
+   "box": [
+    48.58,
+    53.35,
+    73.39,
+    6.12
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FEFF",
+   "stroke": "#2359BD",
+   "strokePx": 6.0,
+   "strokePercentOfHeight": 5.1,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 6.12
+  },
+  {
+   "seconds": 24.75,
+   "text": "もう全部歯を抜いて、",
+   "box": [
+    48.71,
+    53.43,
+    73.13,
+    6.27
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FEFF",
+   "stroke": "#2358BE",
+   "strokePx": 6.0,
+   "strokePercentOfHeight": 5.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.27
+  },
+  {
+   "seconds": 25.25,
+   "text": "もう全部歯を抜いて、",
+   "box": [
+    48.58,
+    53.35,
+    72.87,
+    6.12
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FEFF",
+   "stroke": "#2358BE",
+   "strokePx": 6.0,
+   "strokePercentOfHeight": 5.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.12
+  },
+  {
+   "seconds": 25.75,
+   "text": "本当に綺麗に",
+   "box": [
+    49.35,
+    52.9,
+    43.41,
+    4.96
+   ],
+   "linesAtOnce": 1,
+   "fill": "#35B3C6",
+   "stroke": "#FAFDFD",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 26.25,
+   "text": "したいんだったら",
+   "box": [
+    49.87,
+    52.98,
+    55.81,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B3C6",
+   "stroke": "#FAFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 26.75,
+   "text": "インプラント",
+   "box": [
+    49.48,
+    52.99,
+    48.84,
+    5.69
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FDFE",
+   "stroke": "#2359BE",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.6,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 5.69
+  },
+  {
+   "seconds": 27.25,
+   "text": "インプラント",
+   "box": [
+    49.22,
+    53.05,
+    47.83,
+    5.32
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FAFDFF",
+   "stroke": "#2359BE",
+   "strokePx": 6.0,
+   "strokePercentOfHeight": 5.9,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 5.32
+  },
+  {
+   "seconds": 27.75,
+   "text": "似てる患者さん",
+   "box": [
+    49.48,
+    52.9,
+    50.39,
+    4.96
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#FAFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 28.25,
+   "text": "いるんで、",
+   "box": [
+    48.06,
+    53.2,
+    32.04,
+    4.95
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B3C5",
+   "stroke": "#FAFCFD",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.95
+  },
+  {
+   "seconds": 28.75,
+   "text": "この方も",
+   "box": [
+    49.61,
+    52.91,
+    28.45,
+    4.99
+   ],
+   "linesAtOnce": 1,
+   "fill": "#35B3C7",
+   "stroke": "#FBFDFD",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.99
+  },
+  {
+   "seconds": 29.25,
+   "text": "上の歯が全部なくて、",
+   "box": [
+    48.19,
+    53.13,
+    67.96,
+    5.67
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B3C5",
+   "stroke": "#FAFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.67
+  },
+  {
+   "seconds": 29.75,
+   "text": "上の歯が全部なくて、",
+   "box": [
+    48.19,
+    53.2,
+    67.96,
+    5.81
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#FAFCFD",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.81
+  },
+  {
+   "seconds": 30.25,
+   "text": "上の歯が全部なくて、",
+   "box": [
+    48.32,
+    53.19,
+    67.7,
+    5.54
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#F9FCFD",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.54
+  },
+  {
+   "seconds": 30.75,
+   "text": "上の歯が全部なくて、",
+   "box": [
+    48.32,
+    53.19,
+    67.7,
+    5.54
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B3C6",
+   "stroke": "#FAFDFE",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.54
+  },
+  {
+   "seconds": 31.25,
+   "text": "ずっと入れ歯なしで",
+   "box": [
+    49.61,
+    53.05,
+    64.08,
+    4.95
+   ],
+   "linesAtOnce": 1,
+   "fill": "#35B3C6",
+   "stroke": "#FAFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.95
+  },
+  {
+   "seconds": 31.75,
+   "text": "ずっと入れ歯なしで",
+   "box": [
+    49.74,
+    53.05,
+    63.82,
+    4.95
+   ],
+   "linesAtOnce": 1,
+   "fill": "#35B3C6",
+   "stroke": "#FAFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.95
+  },
+  {
+   "seconds": 32.25,
+   "text": "過ごされてて、",
+   "box": [
+    48.21,
+    53.15,
+    47.5,
+    5.32
+   ],
+   "linesAtOnce": 1,
+   "fill": "#35B3C6",
+   "stroke": "#FAFDFF",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.32
+  },
+  {
+   "seconds": 32.75,
+   "text": "過ごされてて、",
+   "box": [
+    48.21,
+    53.15,
+    47.5,
+    5.33
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B3C6",
+   "stroke": "#FAFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.33
+  },
+  {
+   "seconds": 33.25,
+   "text": "物が噛めないからって",
+   "box": [
+    49.22,
+    52.9,
+    70.03,
+    4.96
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C6",
+   "stroke": "#F8FDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 33.75,
+   "text": "物が噛めないからって",
+   "box": [
+    49.22,
+    52.9,
+    70.03,
+    4.96
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C6",
+   "stroke": "#F9FDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 34.25,
+   "text": "ことで、",
+   "box": [
+    48.06,
+    52.83,
+    24.81,
+    5.38
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3AB4C6",
+   "stroke": "#F7FBFC",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.38
+  },
+  {
+   "seconds": 34.75,
+   "text": "インプラントするってなって、",
+   "box": [
+    48.45,
+    52.47,
+    74.16,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F7FCFF",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 2.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 35.25,
+   "text": "インプラントするってなって、",
+   "box": [
+    48.45,
+    52.47,
+    74.16,
+    4.65
+   ],
+   "linesAtOnce": 1,
+   "fill": "#3EB3C3",
+   "stroke": "#FBFDFE",
+   "strokePx": 2.0,
+   "strokePercentOfHeight": 2.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.65
+  },
+  {
+   "seconds": 35.75,
+   "text": "オペした日、",
+   "box": [
+    48.19,
+    53.19,
+    40.57,
+    5.54
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FDFF",
+   "stroke": "#38B3C6",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.54
+  },
+  {
+   "seconds": 36.25,
+   "text": "オペした日、",
+   "box": [
+    48.19,
+    53.27,
+    40.57,
+    5.39
+   ],
+   "linesAtOnce": 1,
+   "fill": "#35B3C6",
+   "stroke": "#FBFEFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.39
+  },
+  {
+   "seconds": 36.75,
+   "text": "その日にも仮歯",
+   "box": [
+    49.61,
+    52.98,
+    50.13,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#35B3C6",
+   "stroke": "#FBFEFF",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 37.25,
+   "text": "その日にも仮歯",
+   "box": [
+    49.74,
+    52.98,
+    49.87,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#35B4C6",
+   "stroke": "#FBFEFF",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 4.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 37.75,
+   "text": "入れれるんですけど、",
+   "box": [
+    48.32,
+    53.19,
+    68.22,
+    5.54
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#FAFDFD",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.54
+  },
+  {
+   "seconds": 38.25,
+   "text": "入れれるんですけど、",
+   "box": [
+    47.04,
+    52.92,
+    68.89,
+    5.83
+   ],
+   "linesAtOnce": 1,
+   "fill": "#39B2C4",
+   "stroke": "#F9FCFC",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.7,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.83
+  },
+  {
+   "seconds": 38.75,
+   "text": "この写真がこれで、",
+   "box": [
+    47.78,
+    52.71,
+    60.23,
+    6.99
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C4",
+   "stroke": "#FAFCFC",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.99
+  },
+  {
+   "seconds": 39.25,
+   "text": "この写真がこれで、",
+   "box": [
+    48.71,
+    53.27,
+    60.21,
+    5.39
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#FBFCFC",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.39
+  },
+  {
+   "seconds": 39.75,
+   "text": "こんだけ1日でバンって",
+   "box": [
+    50.0,
+    52.82,
+    75.71,
+    4.82
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FBFDFD",
+   "stroke": "#2458BC",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 5.4,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 4.82
+  },
+  {
+   "seconds": 40.25,
+   "text": "こんだけ1日でバンって",
+   "box": [
+    50.37,
+    52.71,
+    75.56,
+    5.42
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FCFEFF",
+   "stroke": "#2658B9",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.8,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 5.42
+  },
+  {
+   "seconds": 40.75,
+   "text": "こんだけ1日でバンって",
+   "box": [
+    50.0,
+    52.83,
+    75.71,
+    5.09
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FCFDFE",
+   "stroke": "#2658B9",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 5.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.09
+  },
+  {
+   "seconds": 41.25,
+   "text": "結麗になるんで、",
+   "box": [
+    48.19,
+    53.27,
+    54.04,
+    5.5
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#FAFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.5
+  },
+  {
+   "seconds": 41.75,
+   "text": "結麗になるんで、",
+   "box": [
+    48.19,
+    53.27,
+    54.03,
+    5.46
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#FAFDFD",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.46
+  },
+  {
+   "seconds": 42.25,
+   "text": "槇原さんも",
+   "box": [
+    49.35,
+    52.98,
+    35.69,
+    4.87
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B3C6",
+   "stroke": "#F8FEFF",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.87
+  },
+  {
+   "seconds": 42.75,
+   "text": "もし歯の治療",
+   "box": [
+    49.74,
+    52.91,
+    43.21,
+    5.1
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B3C6",
+   "stroke": "#F7FDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.1
+  },
+  {
+   "seconds": 43.25,
+   "text": "するんだったら、",
+   "box": [
+    48.19,
+    53.27,
+    54.06,
+    5.56
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FDFE",
+   "stroke": "#39B4C6",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.7,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.56
+  },
+  {
+   "seconds": 43.75,
+   "text": "するんだったら、",
+   "box": [
+    48.19,
+    53.27,
+    54.69,
+    6.2
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FDFE",
+   "stroke": "#39B3C5",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.2
+  },
+  {
+   "seconds": 44.25,
+   "text": "多分上の歯抜いたら",
+   "box": [
+    49.35,
+    52.9,
+    63.57,
+    4.96
+   ],
+   "linesAtOnce": 1,
+   "fill": "#35B3C6",
+   "stroke": "#F8FDFD",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 44.75,
+   "text": "多分上の歯抜いたら",
+   "box": [
+    49.35,
+    52.9,
+    63.57,
+    4.96
+   ],
+   "linesAtOnce": 1,
+   "fill": "#35B3C6",
+   "stroke": "#F9FDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 45.25,
+   "text": "一気にバンって",
+   "box": [
+    49.36,
+    53.15,
+    49.79,
+    5.57
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B3C6",
+   "stroke": "#F7FCFD",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.57
+  },
+  {
+   "seconds": 45.75,
+   "text": "白くすることできると",
+   "box": [
+    49.35,
+    52.9,
+    69.77,
+    4.96
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B3C6",
+   "stroke": "#F9FDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 46.25,
+   "text": "白くすることできると",
+   "box": [
+    49.35,
+    52.9,
+    69.77,
+    4.96
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B3C6",
+   "stroke": "#F9FDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 46.75,
+   "text": "思います",
+   "box": [
+    49.74,
+    53.42,
+    29.34,
+    5.91
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B4C6",
+   "stroke": "#EFFAFA",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.91
+  },
+  {
+   "seconds": 47.25,
+   "text": "全部やるってなったら",
+   "box": [
+    49.22,
+    52.9,
+    70.54,
+    4.96
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B3C6",
+   "stroke": "#F8FDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 47.75,
+   "text": "全部やるってなったら",
+   "box": [
+    49.1,
+    52.98,
+    70.28,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B3C5",
+   "stroke": "#F9FCFD",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 48.25,
+   "text": "もう大変ですよ",
+   "box": [
+    49.48,
+    52.91,
+    49.4,
+    5.09
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F8FDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.09
+  },
+  {
+   "seconds": 48.75,
+   "text": "もう大変ですよ",
+   "box": [
+    49.48,
+    52.91,
+    49.41,
+    5.13
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#F9FDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.13
+  },
+  {
+   "seconds": 49.25,
+   "text": "まあもう、",
+   "box": [
+    48.32,
+    53.27,
+    32.56,
+    5.39
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F8FDFE",
+   "stroke": "#3BB3C5",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.39
+  },
+  {
+   "seconds": 49.75,
+   "text": "車買うと",
+   "box": [
+    49.22,
+    52.91,
+    28.71,
+    4.99
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FAFEFF",
+   "stroke": "#3BB4C6",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 5.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.99
+  },
+  {
+   "seconds": 50.25,
+   "text": "思ってください",
+   "box": [
+    50.0,
+    52.29,
+    51.24,
+    6.6
+   ],
+   "linesAtOnce": 1,
+   "fill": "#FAFEFF",
+   "stroke": "#3BB3C5",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.2,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.6
+  },
+  {
+   "seconds": 50.75,
+   "text": "思ってください",
+   "box": [
+    49.61,
+    52.91,
+    49.64,
+    5.04
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C6",
+   "stroke": "#F8FDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.04
+  },
+  {
+   "seconds": 51.25,
+   "text": "思ってください",
+   "box": [
+    49.48,
+    52.98,
+    49.41,
+    4.97
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B3C6",
+   "stroke": "#FAFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.97
+  },
+  {
+   "seconds": 51.75,
+   "text": "まあ200万円ぐらいは",
+   "box": [
+    50.65,
+    52.99,
+    78.04,
+    5.69
+   ],
+   "linesAtOnce": 1,
+   "fill": "#EAC0A4",
+   "stroke": null,
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.69
+  },
+  {
+   "seconds": 52.25,
+   "text": "まあ200万円ぐらいは",
+   "box": [
+    50.52,
+    53.06,
+    77.78,
+    5.54
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F4C65E",
+   "stroke": "#160401",
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.54
+  },
+  {
+   "seconds": 52.75,
+   "text": "しちゃうかな、",
+   "box": [
+    48.71,
+    53.27,
+    47.33,
+    6.35
+   ],
+   "linesAtOnce": 1,
+   "fill": "#39B3C5",
+   "stroke": "#FAFDFF",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.35
+  },
+  {
+   "seconds": 53.25,
+   "text": "しちゃうかな、",
+   "box": [
+    48.84,
+    53.43,
+    47.55,
+    6.27
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#FAFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 6.27
+  },
+  {
+   "seconds": 53.75,
+   "text": "上顎だけでも",
+   "box": [
+    49.35,
+    52.98,
+    42.97,
+    5.29
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B4C6",
+   "stroke": "#FBFEFF",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.29
+  },
+  {
+   "seconds": 54.25,
+   "text": "上顎だけでも",
+   "box": [
+    49.35,
+    52.98,
+    42.95,
+    5.25
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B3C6",
+   "stroke": "#FAFEFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.25
+  },
+  {
+   "seconds": 54.75,
+   "text": "およそ6本",
+   "box": [
+    49.61,
+    52.98,
+    34.11,
+    5.39
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C5",
+   "stroke": "#F9FDFF",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.39
+  },
+  {
+   "seconds": 55.25,
+   "text": "インプラント打って、",
+   "box": [
+    48.32,
+    53.27,
+    67.7,
+    5.39
+   ],
+   "linesAtOnce": 1,
+   "fill": "#38B3C5",
+   "stroke": "#FBFDFF",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.9,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.39
+  },
+  {
+   "seconds": 55.75,
+   "text": "インプラント打って、",
+   "box": [
+    48.32,
+    53.34,
+    67.7,
+    5.53
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B3C6",
+   "stroke": "#FBFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.8,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.53
+  },
+  {
+   "seconds": 56.25,
+   "text": "歯を12本作るんで、",
+   "box": [
+    48.32,
+    53.2,
+    62.55,
+    5.88
+   ],
+   "linesAtOnce": 1,
+   "fill": "#35B3C6",
+   "stroke": "#FAFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.7,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.88
+  },
+  {
+   "seconds": 56.75,
+   "text": "歯を12本作るんで、",
+   "box": [
+    48.32,
+    53.2,
+    62.53,
+    5.81
+   ],
+   "linesAtOnce": 1,
+   "fill": "#35B3C6",
+   "stroke": "#FAFDFF",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.7,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.81
+  },
+  {
+   "seconds": 57.25,
+   "text": "歯を12本作るんで、",
+   "box": [
+    48.32,
+    53.2,
+    62.57,
+    5.94
+   ],
+   "linesAtOnce": 1,
+   "fill": "#35B3C6",
+   "stroke": "#FAFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 2.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.94
+  },
+  {
+   "seconds": 57.75,
+   "text": "うちは180万円",
+   "box": [
+    50.13,
+    53.05,
+    53.78,
+    5.63
+   ],
+   "linesAtOnce": 1,
+   "fill": "#E4BFAB",
+   "stroke": null,
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.63
+  },
+  {
+   "seconds": 58.25,
+   "text": "うちは180万円",
+   "box": [
+    50.0,
+    53.05,
+    54.04,
+    5.64
+   ],
+   "linesAtOnce": 1,
+   "fill": "#E0BDAA",
+   "stroke": null,
+   "strokePx": 0.0,
+   "strokePercentOfHeight": 0.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.64
+  },
+  {
+   "seconds": 58.75,
+   "text": "かなってところ",
+   "box": [
+    49.1,
+    52.98,
+    49.61,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B3C6",
+   "stroke": "#FBFDFF",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 59.25,
+   "text": "かなってところ",
+   "box": [
+    49.1,
+    52.98,
+    49.61,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B3C6",
+   "stroke": "#FBFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 59.75,
+   "text": "ただね、歌手の方って",
+   "box": [
+    49.22,
+    53.2,
+    70.03,
+    5.26
+   ],
+   "linesAtOnce": 1,
+   "fill": "#35B4C6",
+   "stroke": "#FAFEFF",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.26
+  },
+  {
+   "seconds": 60.25,
+   "text": "ただね、歌手の方って",
+   "box": [
+    49.1,
+    53.2,
+    70.28,
+    5.26
+   ],
+   "linesAtOnce": 1,
+   "fill": "#35B3C6",
+   "stroke": "#FAFEFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.0,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.26
+  },
+  {
+   "seconds": 60.75,
+   "text": "極力歯並び",
+   "box": [
+    49.61,
+    52.9,
+    36.69,
+    4.96
+   ],
+   "linesAtOnce": 1,
+   "fill": "#35B4C6",
+   "stroke": "#FAFEFF",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 61.25,
+   "text": "極力歯並び",
+   "box": [
+    49.61,
+    52.9,
+    36.69,
+    4.96
+   ],
+   "linesAtOnce": 1,
+   "fill": "#35B3C6",
+   "stroke": "#FBFDFD",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 61.75,
+   "text": "変えたくないってね",
+   "box": [
+    49.48,
+    52.9,
+    64.34,
+    4.96
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B3C6",
+   "stroke": "#FAFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 62.25,
+   "text": "変えたくないってね",
+   "box": [
+    49.48,
+    52.9,
+    63.82,
+    4.96
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B3C6",
+   "stroke": "#F9FDFF",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.1,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.96
+  },
+  {
+   "seconds": 62.75,
+   "text": "でもこのままでも",
+   "box": [
+    49.35,
+    52.98,
+    56.33,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#36B3C6",
+   "stroke": "#FAFDFD",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 63.25,
+   "text": "でもこのままでも",
+   "box": [
+    49.35,
+    52.98,
+    56.33,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#37B3C6",
+   "stroke": "#FAFDFE",
+   "strokePx": 3.0,
+   "strokePercentOfHeight": 3.3,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 63.75,
+   "text": "いいから、",
+   "box": [
+    48.06,
+    53.05,
+    32.34,
+    5.59
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FDFE",
+   "stroke": "#39B4C5",
+   "strokePx": 4.0,
+   "strokePercentOfHeight": 3.7,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.59
+  },
+  {
+   "seconds": 64.25,
+   "text": "あの歌を歌ってほしい",
+   "box": [
+    49.87,
+    52.98,
+    76.49,
+    4.8
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FDFF",
+   "stroke": "#2458BC",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 5.4,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 4.8
+  },
+  {
+   "seconds": 64.75,
+   "text": "あの歌を歌ってほしい",
+   "box": [
+    50.0,
+    53.12,
+    76.3,
+    5.42
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FEFF",
+   "stroke": "#2458BC",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.8,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 5.42
+  },
+  {
+   "seconds": 65.25,
+   "text": "あの歌を歌ってほしい",
+   "box": [
+    50.0,
+    53.13,
+    76.3,
+    5.42
+   ],
+   "linesAtOnce": 1,
+   "fill": "#F9FEFF",
+   "stroke": "#2458BC",
+   "strokePx": 5.0,
+   "strokePercentOfHeight": 4.8,
+   "shadow": true,
+   "plate": null,
+   "heightPercent": 5.42
+  },
+  {
+   "seconds": 65.75,
+   "text": "歯のお悩みは",
+   "box": [
+    49.87,
+    49.27,
+    51.19,
+    5.6
+   ],
+   "linesAtOnce": 2,
+   "fill": "#F6FEFF",
+   "stroke": "#58B5DA",
+   "strokePx": 7.0,
+   "strokePercentOfHeight": 6.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.6
+  },
+  {
+   "seconds": 65.75,
+   "text": "気軽にご相談ください",
+   "box": [
+    49.61,
+    54.57,
+    80.62,
+    5.69
+   ],
+   "linesAtOnce": 2,
+   "fill": "#F6FEFF",
+   "stroke": "#57B5DB",
+   "strokePx": 7.0,
+   "strokePercentOfHeight": 6.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.69
+  },
+  {
+   "seconds": 66.25,
+   "text": "歯のお悩みは",
+   "box": [
+    49.87,
+    49.27,
+    50.15,
+    5.57
+   ],
+   "linesAtOnce": 2,
+   "fill": "#F6FEFF",
+   "stroke": "#57B5DB",
+   "strokePx": 7.0,
+   "strokePercentOfHeight": 6.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.57
+  },
+  {
+   "seconds": 66.25,
+   "text": "気軽にご相談ください",
+   "box": [
+    49.61,
+    54.57,
+    79.07,
+    5.69
+   ],
+   "linesAtOnce": 2,
+   "fill": "#F6FEFF",
+   "stroke": "#57B5DB",
+   "strokePx": 7.0,
+   "strokePercentOfHeight": 6.4,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.69
+  },
+  {
+   "seconds": 66.75,
+   "text": "歯のお悩みは",
+   "box": [
+    49.87,
+    49.27,
+    50.13,
+    5.52
+   ],
+   "linesAtOnce": 2,
+   "fill": "#F6FEFF",
+   "stroke": "#57B5DB",
+   "strokePx": 7.0,
+   "strokePercentOfHeight": 6.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.52
+  },
+  {
+   "seconds": 66.75,
+   "text": "気軽にご相談ください",
+   "box": [
+    49.61,
+    54.64,
+    79.07,
+    5.54
+   ],
+   "linesAtOnce": 2,
+   "fill": "#F6FEFF",
+   "stroke": "#57B5DB",
+   "strokePx": 7.0,
+   "strokePercentOfHeight": 6.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.54
+  },
+  {
+   "seconds": 67.25,
+   "text": "歯のお悩みは",
+   "box": [
+    49.87,
+    49.27,
+    50.16,
+    5.61
+   ],
+   "linesAtOnce": 2,
+   "fill": "#F6FEFF",
+   "stroke": "#58B5DB",
+   "strokePx": 7.0,
+   "strokePercentOfHeight": 6.5,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.61
+  },
+  {
+   "seconds": 67.25,
+   "text": "気軽にご相談ください",
+   "box": [
+    49.61,
+    54.64,
+    79.07,
+    5.54
+   ],
+   "linesAtOnce": 2,
+   "fill": "#F6FEFF",
+   "stroke": "#57B5DB",
+   "strokePx": 7.0,
+   "strokePercentOfHeight": 6.6,
+   "shadow": false,
+   "plate": null,
+   "heightPercent": 5.54
+  }
+ ]
+}

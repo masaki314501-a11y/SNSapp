@@ -230,7 +230,9 @@ export const runChecklist = (input: ChecklistInput): { state: StepState; items: 
       status: heard === null ? "review" : off.length === 0 ? "ok" : shifted.length >= SPEECH_SHIFT_NG || off.length > heard.length * SPEECH_OFF_NG_SHARE ? "ng" : "review",
       detail:
         heard === null
-          ? "AIに頼めず、聞き直せませんでした。再生して、字幕と声が合っているかを目で確かめてください"
+          ? process.env.LOCAL_GEN === "1" // ローカルだけの生成(サーバーの時だけ値がある)
+            ? "未検査(ローカルだけの生成では、字幕ごとの聞き直しの答えがまだ無い)。再生して、字幕と声が合っているかを目で確かめてください"
+            : "AIに頼めず、聞き直せませんでした。再生して、字幕と声が合っているかを目で確かめてください"
           : off.length === 0
             ? `全${heard.length}個の字幕で、聞こえた言葉と字幕の文が合っています`
             : `聞こえた言葉と合わない字幕が${off.length}個(うち、前後の字幕の言葉が聞こえる=時刻のずれ${shifted.length}個): ` +

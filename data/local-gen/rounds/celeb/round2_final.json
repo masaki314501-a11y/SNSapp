@@ -1,0 +1,68 @@
+{
+ "title": "有名歌手の歯を治したい\n上の歯がほぼ無い\n{1:全部インプラント}の費用",
+ "cta": "歯のお悩みは\n気軽にご相談ください",
+ "frameCount": 0,
+ "emphasis": [
+  {
+   "caption": 15,
+   "style": 99,
+   "tone": "negative",
+   "reason": "歯並び以前に歯が無いという、診た結果の核心"
+  },
+  {
+   "caption": 17,
+   "style": 99,
+   "tone": "negative",
+   "reason": "上の歯が全部無いという深刻な状態を伝える一言"
+  },
+  {
+   "caption": 26,
+   "style": 4,
+   "tone": "positive",
+   "reason": "全部抜くという治療方針の結論"
+  },
+  {
+   "caption": 29,
+   "style": 4,
+   "tone": "positive",
+   "reason": "答えになる治療名(インプラント)"
+  },
+  {
+   "caption": 44,
+   "style": 4,
+   "tone": "positive",
+   "reason": "1日で変わるという、見ている人が驚くポイント"
+  },
+  {
+   "caption": 58,
+   "style": 39,
+   "tone": "positive",
+   "reason": "費用の目安の数字(200万円)"
+  },
+  {
+   "caption": 64,
+   "style": 39,
+   "tone": "positive",
+   "reason": "この医院での具体的な費用の数字(180万円)"
+  },
+  {
+   "caption": 71,
+   "style": 4,
+   "tone": "positive",
+   "reason": "歌ってほしいという本音のオチの一言"
+  }
+ ],
+ "baseLook": {
+  "fontFamily": "Noto Sans JP",
+  "style": "outline",
+  "accentColor": "#2159C2"
+ },
+ "emphasisLook": {
+  "fontFamily": "Noto Serif JP",
+  "textColor": "#FFD300",
+  "bandColor": null
+ },
+ "lookReason": "基本は読みやすい標準ゴシックに青の縁取り。強調は文字スタイルに合わせて明朝体にし、金色の文字で基本と一目で分かるようにした。書体は2つ、色は青・金・赤(ネガティブ用)の3色に収めた",
+ "frameItems": [],
+ "reason": "話は項目を順に挙げる形ではなく、1人の歯の相談と答えなので、手本どおり枠なし(none)・枠0個。名前の確認待ちで書き出しが止まらないよう、タイトルには固有名(槇原敬之・どんな時も)と自信の無い言葉を使わず「有名歌手」と書いた。強調には、診た結果(歯が無い)・治療方針(全部抜いてインプラント)・1日で変わること・費用の数字・オチの一言を選んだ。聞き手の字幕と、効果を言い切る字幕は選んでいない。動画の最後に案内の言葉は無いので、CTAは約束を入れずに相談へ誘う一言にした"
+}

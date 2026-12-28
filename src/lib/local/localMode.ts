@@ -172,10 +172,6 @@ export const localAnswer = (label: string, parts: Part[]): unknown => {
         }),
       };
     }
-    case "字幕を短くする":
-      return { texts: ((context.get(label) as { text: string }[] | undefined) ?? []).map((item) => item.text) };
-    case "誤字・脱字の確認":
-      return { issues: [] };
     case "長さを収める":
       return { removes: [], reasons: [] };
     default:

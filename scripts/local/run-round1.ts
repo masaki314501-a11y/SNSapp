@@ -4,10 +4,11 @@
  * 答え: data/local-gen/rounds/<id>/round1_words.answer.json(済んでいれば呼ばない)
  * 字幕1つの文字数の上限は、今のアプリ(route.ts 工程9)と同じ計算。型は、今は保存してある型(手順8でローカルの型に替える)
  */
-import { readFile, readdir, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { CAPTION_FONT_SIZE_SCALE } from "@video/shared/schema";
 import { runRound } from "@/lib/local/claudeCall";
+import { sourceOf } from "@/lib/local/sources";
 import { captionPhrases, nameMarks, round1Check, round1Prompt, round1Schema, type Round1Karte } from "@/lib/local/round1";
 
 const root = process.cwd();
@@ -15,17 +16,9 @@ const read = async (file: string) => JSON.parse(await readFile(path.join(root, f
 const PLAIN_CAPTION_WIDTH_PX = 1080 - 140 * 2;
 const CLIP_CAPTION_MAX_CHARS = 18;
 
-const templateFor = async (referenceId: string) => {
-  const dir = "data/reference-templates/sns-exact-copy-templates";
-  const files = (await readdir(path.join(root, dir))).filter((f) => f.includes(referenceId)).sort();
-  return files.length ? await read(path.join(dir, files[files.length - 1])) : null;
-};
-
 for (const id of process.argv.slice(2).filter((a) => a !== "--")) {
-  const item = (await read("data/local-gen/baseline.json")).items.find((i: { id: string }) => i.id === id);
-  const project = await read(item.project);
-  const referenceId = path.parse(project.styleReferences?.[0]?.path ?? "").name;
-  const template = await templateFor(referenceId);
+  // 型: 比べる元はその時の保存の型、アプリから入れた素材はアプリが使った型(sources.ts)
+  const template = sourceOf(id).template as { caption?: { fontSize?: string; maxWidthPercent?: number } } | null;
   const scale = (CAPTION_FONT_SIZE_SCALE as Record<string, number>)[template?.caption?.fontSize ?? "medium"] ?? 1;
   const width = template?.caption?.maxWidthPercent ? (template.caption.maxWidthPercent / 100) * 1080 : PLAIN_CAPTION_WIDTH_PX;
   const maxChars = Math.max(6, Math.min(CLIP_CAPTION_MAX_CHARS, Math.floor(width / (48 * scale))));

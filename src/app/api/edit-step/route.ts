@@ -1,4 +1,5 @@
-import { isLocalMode, setLocalVideo } from "@/lib/local/localMode";
+import { isLocalMode, localReady, setLocalVideo } from "@/lib/local/localMode";
+import { ensureLocalPrepared } from "@/lib/local/prepare";
 import { randomUUID } from "node:crypto";
 import { REFERENCE_VIDEO_REQUIRED_MESSAGE, hasReferenceVideoPath } from "@/lib/referenceVideo";
 import { buildColorStandard, checkColorStandard, colorRolesOf } from "@/lib/editSteps/colorStandard";
@@ -209,6 +210,21 @@ export async function POST(request: Request) {
       )
     ).flatMap((pair) => (pair.file ? [{ referencePath: pair.referencePath, file: pair.file }] : []));
   const resolveReferences = async () => (await resolvePairs()).map((pair) => pair.file);
+
+  // ローカルだけの生成(LOCAL_GEN=1。手順9 2026-12-29): この素材の準備(書き起こし・カルテ・回1・回2)が無ければ、先に作る(長くかかる)。
+  // 回1・回2 には、アプリが使う型を渡す(型は手本を入れた時に作り始めている。終わるまで待つ)
+  if (isLocalMode() && localReady(video.absolutePath).length > 0) {
+    const pairs = await resolvePairs();
+    if (pairs[0]) {
+      try {
+        const prepared = await findReferenceTemplate(pairs.map((pair) => pair.file), pairs.map((pair) => pair.referencePath));
+        await ensureLocalPrepared({ material: video.absolutePath, reference: pairs[0].file.absolutePath, template: prepared });
+      } catch (error) {
+        console.error("[edit-step] ローカルの準備に失敗しました", error);
+        return NextResponse.json({ error: error instanceof Error ? error.message : String(error) }, { status: 500 });
+      }
+    }
+  }
 
   // 型は、工程1〜7を始める前に用意しておく(2026-12-15 内藤さん。/api/prepare-template。前は工程1で読み始め、工程2で待っていた)。
   // 型を使う工程(6〜)では、用意した型を使う(アプリの中で覚えている物。無ければ保存から読む)。

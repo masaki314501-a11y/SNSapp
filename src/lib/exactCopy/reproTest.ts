@@ -38,6 +38,7 @@ import { propsFor, type Hint, type Material, type Shot } from "./templateScene";
 export type { Material } from "./templateScene";
 import { usageBetween, type Usage } from "./reproUsage";
 import { setTemplateDetail } from "@/lib/editSteps/templateProgress";
+import { isLocalMode } from "@/lib/local/localMode";
 
 /**
  * 手本の再現テスト(2026-12-14 ピースさん・MASAKIさん)。
@@ -48,6 +49,8 @@ import { setTemplateDetail } from "@/lib/editSteps/templateProgress";
  * 版3(2026-12-17): カードの辺を場面ごとの真ん中の値で測る・カードのそろい・タイトルの出始め・枠の名前の細めの字を足した。前の結果は使わずに試し直す。
  */
 export const REPRO_VERSION = 5;
+/** ローカルだけの生成で型もローカルで作る時(LOCAL_GEN=1・LOCAL_TEMPLATE=1)は、Gemini が読んだ手本の文言を使わない(保存の名前の頭に local_)。2026-12-29 */
+const localTemplatePrefix = () => (isLocalMode() && process.env.LOCAL_TEMPLATE === "1" ? "local_" : "");
 /** 手本の文言を読んだ答えの版(合格ラインを変えても、文言は読み直さない)。 */
 const TEXTS_VERSION = 1;
 /** テストの回数の上限。 */
@@ -1989,7 +1992,7 @@ export const TESTS_DIR = path.join(REFERENCE_STORE_DIR, "tests");
  * 型のプレビュー画面に出す、手本の場面ごとの文言(再現テストで読んで保存した物だけ。AIは使わない)。無ければ null。
  */
 export const previewMaterial = async (template: ReferenceTemplate, file: StyleReferenceFile, referencePath: string): Promise<Material | null> => {
-  const textsFile = path.join(TESTS_DIR, `${referenceIdOf(referencePath)}_文言_v${TEXTS_VERSION}.json`);
+  const textsFile = path.join(TESTS_DIR, `${localTemplatePrefix()}${referenceIdOf(referencePath)}_文言_v${TEXTS_VERSION}.json`);
   const text = await readStoredText(textsFile);
   if (!text) return null;
   const texts = textsParse.parse({ items: JSON.parse(text) }).items;
@@ -2048,7 +2051,7 @@ const runTests = async (params: { template: ReferenceTemplate; file: StyleRefere
   // 最後の一言が出ている場面も読む(2026-12-15 ランキングの最後の一言は終わりの0.5秒だけで、読む場面に入らず、書体を一度も比べていなかった)
   const closingTime = closingTestTime(params.template, duration);
   const times = [...testTimes(duration), ...(closingTime !== null ? [closingTime] : [])];
-  const textsFile = path.join(TESTS_DIR, `${referenceId}_文言_v${TEXTS_VERSION}.json`);
+  const textsFile = path.join(TESTS_DIR, `${localTemplatePrefix()}${referenceId}_文言_v${TEXTS_VERSION}.json`);
   const savedTexts = await readStoredText(textsFile).then((text) => text ?? Promise.reject(new Error("無し"))).then((text) => textsParse.parse({ items: JSON.parse(text) }).items).catch(() => null);
   let texts = savedTexts ?? (await timed("手本の文言を読む(Gemini)", () => readTexts(file, times)));
   // 前に読んだ文言に最後の場面が無ければ、その1枚だけ読み足す
