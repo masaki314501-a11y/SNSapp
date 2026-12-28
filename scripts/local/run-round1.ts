@@ -24,7 +24,7 @@ const templateFor = async (referenceId: string) => {
 for (const id of process.argv.slice(2).filter((a) => a !== "--")) {
   const item = (await read("data/local-gen/baseline.json")).items.find((i: { id: string }) => i.id === id);
   const project = await read(item.project);
-  const referenceId = path.basename(project.styleReferences?.[0]?.path ?? "", ".mp4");
+  const referenceId = path.parse(project.styleReferences?.[0]?.path ?? "").name;
   const template = await templateFor(referenceId);
   const scale = (CAPTION_FONT_SIZE_SCALE as Record<string, number>)[template?.caption?.fontSize ?? "medium"] ?? 1;
   const width = template?.caption?.maxWidthPercent ? (template.caption.maxWidthPercent / 100) * 1080 : PLAIN_CAPTION_WIDTH_PX;

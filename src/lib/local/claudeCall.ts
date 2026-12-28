@@ -31,6 +31,10 @@ export type RoundSpec<T> = {
   /** 1回目を含めた試す回数(既定2) */
   maxTries?: number;
   runner?: ClaudeRunner;
+  /** 答えの形(JSON Schema)を直接渡す時(zod の形から作れない時。型作りの問いなど) */
+  jsonSchema?: object;
+  /** 決まりの文を替える時(既定は回の決まり) */
+  systemPrompt?: string;
 };
 
 export type RoundResult<T> = { answer: T | null; problems: string[]; needsHuman: boolean; tries: number; seconds: number; costUsd: number; fromSaved: boolean };
@@ -107,7 +111,7 @@ export const runRound = async <T>(spec: RoundSpec<T>): Promise<RoundResult<T>> =
     if (parsed.success) return { answer: parsed.data, problems: [], needsHuman: false, tries: 0, seconds: 0, costUsd: 0, fromSaved: true };
   }
   const runner = spec.runner ?? claudeCli;
-  const jsonSchema = z.toJSONSchema(spec.schema, { target: "draft-7" });
+  const jsonSchema = spec.jsonSchema ?? z.toJSONSchema(spec.schema, { target: "draft-7" });
   const maxTries = spec.maxTries ?? 2;
   let problems: string[] = [];
   let seconds = 0;
@@ -119,7 +123,7 @@ export const runRound = async <T>(spec: RoundSpec<T>): Promise<RoundResult<T>> =
     const prompt = problems.length
       ? `${spec.prompt}\n\n==== 前の答えは、プログラムの検査に外れました。次の所を直して、全部を答え直してください ====\n${problems.map((p, i) => `${i + 1}. ${p}`).join("\n")}\n`
       : spec.prompt;
-    const run = await runner({ prompt, jsonSchema, cwd: spec.cwd ?? spec.workDir, systemPrompt: SYSTEM_PROMPT });
+    const run = await runner({ prompt, jsonSchema, cwd: spec.cwd ?? spec.workDir, systemPrompt: spec.systemPrompt ?? SYSTEM_PROMPT });
     seconds += run.seconds;
     costUsd += run.costUsd ?? 0;
     last = run.structured ?? run.text;

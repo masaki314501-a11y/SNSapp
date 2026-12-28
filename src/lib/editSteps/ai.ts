@@ -1,3 +1,4 @@
+import { askByClaude, CLAUDE_ASK_LABELS } from "@/lib/local/askByClaude";
 import { withUsageLabel } from "@/lib/gemini/usageLog";
 import { GoogleGenAI, Type, type Part, type Schema } from "@google/genai";
 import { RGB_RULE } from "@/lib/exactCopy/palette";
@@ -351,7 +352,8 @@ const askJson = async <T>(params: {
   const handoff = handoffDirFor(params.label);
   if (handoff) return askViaFile(handoff, params);
   // ローカルだけの生成(LOCAL_GEN=1。2026-12-28): Gemini の代わりに、準備で作った回の答え・カルテ・無料の測りから同じ形で答える
-  if (isLocalMode()) return params.parse.parse(localAnswer(params.label, params.parts));
+  // 型作りの問い(手順8。2026-12-29)は、場面の絵を claude -p に見せて答えてもらう(askByClaude.ts)
+  if (isLocalMode()) return CLAUDE_ASK_LABELS.has(params.label) ? askByClaude(params) : params.parse.parse(localAnswer(params.label, params.parts));
   const ai = client();
   let lastError: unknown;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {

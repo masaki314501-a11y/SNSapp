@@ -33,6 +33,15 @@
    "reference": "/Users/naito/Downloads/動画生成/手本動画が違う動画/有名人の歯/動画食わせた/この歯になりたい.MP4",
    "project": "data/generation-projects/1223_有名人の歯_手本＝この歯になりたい_工程順_1223.json",
    "video": "/Users/naito/Downloads/動画生成/手本動画が違う動画/有名人の歯/生成動画/有名人の歯_手本＝この歯になりたい_工程順_1223.mp4"
+  },
+  {
+   "id": "implant",
+   "genre": "５分でできるインプラント",
+   "material": "/Users/naito/Downloads/動画生成/手本動画が違う動画/５分でできるインプラント/カット動画/カット_5分でできるインプラント治療.mp4",
+   "reference": "/Users/naito/Downloads/動画生成/手本動画が違う動画/５分でできるインプラント/動画食わせた/鶴田先生.MOV",
+   "project": "data/generation-projects/1223_５分でできるインプラント_手本＝鶴田先生_工程順_1223.json",
+   "video": "/Users/naito/Downloads/動画生成/手本動画が違う動画/５分でできるインプラント/生成動画/５分でできるインプラント_手本＝鶴田先生_工程順_1223.mp4",
+   "note": "12/29 手順7で足した、直しに使っていない素材"
   }
  ]
 }

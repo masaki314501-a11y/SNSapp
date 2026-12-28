@@ -61,3 +61,5 @@ eval-results/
 /data/reference-templates/
 /.local-tools/
 /data/local-gen/karte/
+/data/local-gen/rounds/*/check/
+/data/local-gen/asks/

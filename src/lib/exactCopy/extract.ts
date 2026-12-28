@@ -2,6 +2,7 @@
  * 工程順の生成で使う、見た目の手本の型の読み取り(手本の画面から測る)。
  * 古い作り方(src/lib/editSteps/templateExtract.ts。2026-12-15に削除)の写しから始め、直しはこちらに入れてきた。
  */
+import { isLocalMode } from "@/lib/local/localMode";
 import { REFERENCE_STORE_DIR, readStoredText, writeStoredText } from "@/lib/referenceStore";
 import { noteFfCall, timed } from "./templateTiming";
 import { Type, type Part, type Schema } from "@google/genai";
@@ -4606,7 +4607,9 @@ export const keepGlow = (glow: string | null, measured: Rgb[], others: (string |
 // ---------- 読み取りと覚えておく所 ----------
 
 const memory = new Map<string, Promise<ReferenceTemplate | null>>();
-const cachePath = (key: string) => path.join(CACHE_DIR, `${key.replace(/[^0-9a-zA-Z_-]/g, "_")}.json`);
+// ローカルだけの生成で型もローカルで作る時(LOCAL_GEN=1 と LOCAL_TEMPLATE=1。手順8 2026-12-29)は、Gemini で作って保存した型を使わない。
+// ローカルで作った型は頭に local_ を付けて別に保存する
+const cachePath = (key: string) => path.join(CACHE_DIR, `${isLocalMode() && process.env.LOCAL_TEMPLATE === "1" ? "local_" : ""}${key.replace(/[^0-9a-zA-Z_-]/g, "_")}.json`);
 
 /** 手本の保存場所から、型を覚えておく時の名前(ファイル名から拡張子を除いた物)。 */
 /**

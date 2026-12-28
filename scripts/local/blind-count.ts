@@ -9,6 +9,7 @@
  * 使い方: npx vite-node --config vitest.config.ts scripts/local/blind-count.ts -- <id> [...]
  */
 import { readFile, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { runRound } from "@/lib/local/claudeCall";
@@ -70,7 +71,10 @@ ${table}`;
   // ローカルの誤りに印が付いていたか: その行と前後1行の、自信が無い言葉・固有名の確認の印が、誤りの言葉と重なるか、
   // 数える側が書いた説明(ローカルがどう書いたか)の中にあるか(数える側は正しい言葉を word に書くので、間違った所に付いた印は説明の方に出る)
   const marks = await read(`data/local-gen/rounds/${id}/round1_marks.json`);
-  const markWords: { line: number; word: string }[] = [...marks.unsure, ...marks.names];
+  // 人の確認の印(後から人が付けた物。data/local-gen/rounds/<id>/human_marks.json)も印として数える
+  const humanFile = path.join(root, `data/local-gen/rounds/${id}/human_marks.json`);
+  const human = existsSync(humanFile) ? (await read(`data/local-gen/rounds/${id}/human_marks.json`)).marks : [];
+  const markWords: { line: number; word: string }[] = [...marks.unsure, ...marks.names, ...human];
   const marked = (e: Err) => markWords.some((m) => Math.abs(m.line - e.row) <= 1 && (stripPeriods(e.word).includes(stripPeriods(m.word)) || stripPeriods(m.word).includes(stripPeriods(e.word)) || stripPeriods(e.note).includes(stripPeriods(m.word))));
   const localDetail = counted(localErrors).map((e) => ({ ...e, 印: marked(e) }));
   const unmarked = localDetail.filter((e) => !e.印);

@@ -17,7 +17,7 @@ const read = async (file: string) => JSON.parse(await readFile(path.join(root, f
 for (const id of process.argv.slice(2).filter((a) => a !== "--")) {
   const item = (await read("data/local-gen/baseline.json")).items.find((i: { id: string }) => i.id === id);
   const project = await read(item.project);
-  const referenceId = path.basename(project.styleReferences?.[0]?.path ?? "", ".mp4");
+  const referenceId = path.parse(project.styleReferences?.[0]?.path ?? "").name;
   const dir = "data/reference-templates/sns-exact-copy-templates";
   const files = (await readdir(path.join(root, dir))).filter((f) => f.includes(referenceId)).sort();
   const template = await read(path.join(dir, files[files.length - 1]));

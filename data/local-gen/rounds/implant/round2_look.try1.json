@@ -1,0 +1,68 @@
+{
+ "title": "インプラントのオペ中\\n歯科医師の説明",
+ "cta": "",
+ "frameCount": 0,
+ "emphasis": [
+  {
+   "caption": 18,
+   "style": 1,
+   "tone": "positive",
+   "reason": "オペが5分くらいで終わるという、この動画で一番残したい数字"
+  },
+  {
+   "caption": 21,
+   "style": 1,
+   "tone": "positive",
+   "reason": "「最速だと思う」という演者の本音の一言"
+  },
+  {
+   "caption": 31,
+   "style": 1,
+   "tone": "positive",
+   "reason": "早く終わる理由の答え(ガイドを作っておく)"
+  },
+  {
+   "caption": 32,
+   "style": 1,
+   "tone": "positive",
+   "reason": "早さの理由になる物の名前(マウスピース)"
+  },
+  {
+   "caption": 43,
+   "style": 1,
+   "tone": "positive",
+   "reason": "オペの時間の結論(5分から)"
+  },
+  {
+   "caption": 44,
+   "style": 1,
+   "tone": "positive",
+   "reason": "オペの時間の結論(10分くらい)の数字"
+  },
+  {
+   "caption": 58,
+   "style": 1,
+   "tone": "positive",
+   "reason": "相談の次にはもうオペという、流れの答え"
+  },
+  {
+   "caption": 76,
+   "style": 1,
+   "tone": "positive",
+   "reason": "被せまで3ヶ月くらい待つという期間の数字"
+  }
+ ],
+ "baseLook": {
+  "fontFamily": "Noto Sans JP",
+  "style": "outline",
+  "accentColor": "#000000"
+ },
+ "emphasisLook": {
+  "fontFamily": "Noto Serif JP",
+  "textColor": "#FFFFFF",
+  "bandColor": null
+ },
+ "lookReason": "基本は読みやすい標準ゴシックに黒い縁取りにして、色を増やさないようにした。強調はよく使うcreative-082(白い文字・青緑の縁・明朝体)にそろえた。書体が変わり、縁も青緑になるので、基本との違いがすぐ分かる。青緑は医療の清潔な感じに合う。色は青緑の1色だけ(影の濃い灰色を黒として数えない場合)で、書体は2つに収めた。",
+ "frameItems": [],
+ "reason": "話は順位や項目を挙げる形ではなく、オペ中の説明なので、手本と同じ枠なし(枠0)にした。タイトルは2行で、1行目に場面、2行目に誰が話しているかを書いて、肩書きと名前の形に寄せた。強調には、時間と期間の数字(5分・10分・3ヶ月)、早く終わる理由(ガイド・マウスピース)、本音の一言(最速)を選んだ。聞き手の字幕と、効果を言い切る「腫れや痛みがほとんど出ない」の字幕は選んでいない。自信の無い言葉(被せなど)の字幕も選んでいないので、確認待ちで書き出しが止まることはない。"
+}

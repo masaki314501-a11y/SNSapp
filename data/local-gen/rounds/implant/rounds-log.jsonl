@@ -1,0 +1,4 @@
+{"at":"2026-12-28T15:41:13.984Z","round":"round1_words","tries":1,"seconds":41.4,"costUsd":0.1671356,"models":["claude-haiku-5-5","claude-opus-5-5"],"ok":true}
+{"at":"2026-12-28T15:41:32.343Z","round":"round2_look","try":1,"seconds":17.9,"costUsd":0.21152100000000001,"ok":false,"problems":["タイトルの行数が 1 です(手本は 2 行)"]}
+{"at":"2026-12-28T15:41:48.621Z","round":"round2_look","tries":2,"seconds":34.2,"costUsd":0.41936,"models":["claude-haiku-5-5","claude-opus-5-5"],"ok":true}
+{"at":"2026-12-28T15:46:14.536Z","round":"round4_check","tries":1,"seconds":28.1,"costUsd":0.34996700000000003,"models":["claude-haiku-5-5","claude-opus-5-5"],"ok":true}

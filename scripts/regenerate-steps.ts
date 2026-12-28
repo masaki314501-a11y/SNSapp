@@ -31,6 +31,8 @@ const BASE = "http://localhost:3000";
 const LAST = EDIT_STEPS.length;
 const REVIEW_STEPS = [stepOfKind(8), stepOfKind(10), stepOfKind(14)];
 const MAX_REDO = 2;
+/** ローカルだけの生成で書き出しを止めた時の文(src/lib/local/localMode.ts の localExportBlock) */
+const LOCAL_BLOCK = "書き出しを止めました(ローカルだけの生成";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const C = "/Users/naito/SNSapp/node_modules/@remotion/compositor-darwin-arm64";
 const fenv = { ...process.env, DYLD_LIBRARY_PATH: C };
@@ -194,6 +196,8 @@ const render = async (project: VideoProject): Promise<string> => {
   for (let attempt = 1; attempt <= 3; attempt++) {
     try { return await renderOnce(project); } catch (error) {
       lastError = error;
+      // ローカルだけの生成で、確認の済んでいない言葉があって止めた時は、試し直しても同じなので繰り返さない(2026-12-29)
+      if (String(error instanceof Error ? error.message : error).includes(LOCAL_BLOCK)) throw error;
       console.log(`  書き出しをやり直します(${attempt}回目): ${error instanceof Error ? error.message : error}`);
     }
   }
@@ -281,6 +285,8 @@ const makeOne = async (name: string, cut: string, reference: string, output: str
       step++;
     }
     const project = await loadProject();
+    // 書き出しが止まっても、工程を作り直さずに書き出しだけし直せるよう、先にプロジェクトを残す(FROM_STEP=工程の数+1 で使う)
+    await writeFile(path.join(DIR, path.basename(output).replace(/\.mp4$/, ".json")), JSON.stringify(project, null, 1));
     const rendered = await timed("書き出し", () => render(project));
     const rid = `${name}_${++reviewNo}_書き出し`;
     const decision = await askReview(name, "書き出し後", rid, { ...(await finalSheet(rendered, rid)), 動画: rendered });
@@ -391,7 +397,7 @@ for (const genre of genres) {
         console.log(`  → 失敗: ${message}`);
         await genLog(genre, label, new Date(t0), `失敗(${fromText}${message.slice(0, 40)})`, null);
         // 手本の再現テストで止まった時は、押し直しても同じなので繰り返さない
-        if (tries < 2 && !message.includes("手本の再現テストが合っていない")) {
+        if (tries < 2 && !message.includes("手本の再現テストが合っていない") && !message.includes(LOCAL_BLOCK)) {
           if (error instanceof StepFailure) {
             console.log(`  5分待って、止まった工程${error.step}から続けます(前の工程の結果はそのまま使う)`);
             start = { kind: "resume", step: error.step };
