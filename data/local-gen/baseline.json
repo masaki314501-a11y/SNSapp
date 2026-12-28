@@ -1,20 +1,38 @@
 {
  "note": "ローカル化の比べる元(12/28 固定)。Gemini だけで作った回。素材・手本・プロジェクト(今の答え)・完成動画",
  "items": [
-  {"id": "ranking", "genre": "治したほうがいい症状ランキング",
+  {
+   "id": "ranking",
+   "genre": "治したほうがいい症状ランキング",
    "material": "/Users/naito/Downloads/動画生成/手本動画が違う動画/治したほうがいい症状ランキング/カット動画/症状ランキング_カット動画.mp4",
    "reference": "/Users/naito/Downloads/動画生成/手本動画が違う動画/治したほうがいい症状ランキング/動画食わせた/こんな歯になりたいランキング.MP4",
    "project": "data/generation-projects/1223_治したほうがいい症状ランキング_手本＝こんな歯になりたいランキング_工程順_1223.json",
-   "video": "/Users/naito/Downloads/動画生成/手本動画が違う動画/治したほうがいい症状ランキング/生成動画/治したほうがいい症状ランキング_手本＝こんな歯になりたいランキング_工程順_1223.mp4"},
-  {"id": "ng", "genre": "歯が欠けやすくなるNG習慣",
+   "video": "/Users/naito/Downloads/動画生成/手本動画が違う動画/治したほうがいい症状ランキング/生成動画/治したほうがいい症状ランキング_手本＝こんな歯になりたいランキング_工程順_1223.mp4"
+  },
+  {
+   "id": "ng",
+   "genre": "歯が欠けやすくなるNG習慣",
    "material": "/Users/naito/Downloads/動画生成/手本動画が違う動画/歯が欠けやすくなるNG習慣/カット/カット動画.mp4",
    "reference": "/Users/naito/Downloads/動画生成/手本動画が違う動画/歯が欠けやすくなるNG習慣/手本/完成動画.mp4",
    "project": "data/generation-projects/1224_歯が欠けやすくなるNG習慣_手本＝完成動画_工程順_1224.json",
-   "video": "/Users/naito/Downloads/動画生成/手本動画が違う動画/歯が欠けやすくなるNG習慣/生成動画/歯が欠けやすくなるNG習慣_手本＝完成動画_工程順_1224.mp4"},
-  {"id": "word", "genre": "このワードが出たら要注意な歯医者さん",
+   "video": "/Users/naito/Downloads/動画生成/手本動画が違う動画/歯が欠けやすくなるNG習慣/生成動画/歯が欠けやすくなるNG習慣_手本＝完成動画_工程順_1224.mp4"
+  },
+  {
+   "id": "word",
+   "genre": "このワードが出たら要注意な歯医者さん",
    "material": "/Users/naito/Downloads/動画生成/手本動画が違う動画/このワードが出たら要注意な歯医者さん/カット動画/カット動画.mp4",
    "reference": "/Users/naito/Downloads/動画生成/手本動画が違う動画/このワードが出たら要注意な歯医者さん/手本動画/将来歯が残ってない歯並び.mp4",
    "project": "data/generation-projects/1224_このワードが出たら要注意な歯医者さん_手本＝将来歯が残ってない歯並び_工程順_1224.json",
-   "video": "/Users/naito/Downloads/動画生成/手本動画が違う動画/このワードが出たら要注意な歯医者さん/生成動画/このワードが出たら要注意な歯医者さん_手本＝将来歯が残ってない歯並び_工程順_1224.mp4"}
+   "video": "/Users/naito/Downloads/動画生成/手本動画が違う動画/このワードが出たら要注意な歯医者さん/生成動画/このワードが出たら要注意な歯医者さん_手本＝将来歯が残ってない歯並び_工程順_1224.mp4"
+  },
+  {
+   "id": "celeb",
+   "genre": "有名人の歯",
+   "note": "4本目(決め8の新しい素材)。2026-12-28 に選んだ",
+   "material": "/Users/naito/Downloads/動画生成/手本動画が違う動画/有名人の歯/カット動画/カット_有名人の歯どう治療する？.mp4",
+   "reference": "/Users/naito/Downloads/動画生成/手本動画が違う動画/有名人の歯/動画食わせた/この歯になりたい.MP4",
+   "project": "data/generation-projects/1223_有名人の歯_手本＝この歯になりたい_工程順_1223.json",
+   "video": "/Users/naito/Downloads/動画生成/手本動画が違う動画/有名人の歯/生成動画/有名人の歯_手本＝この歯になりたい_工程順_1223.mp4"
+  }
  ]
 }
