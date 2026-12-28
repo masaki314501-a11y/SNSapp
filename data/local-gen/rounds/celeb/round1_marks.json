@@ -1,0 +1,56 @@
+{
+ "unsure": [
+  {
+   "line": 10,
+   "word": "なんか",
+   "note": "Aだけ「なんか」がある"
+  },
+  {
+   "line": 21,
+   "word": "この",
+   "note": "A・Bは「その」、Dは2か所で「この」"
+  }
+ ],
+ "names": [
+  {
+   "line": 2,
+   "word": "槇原敬之",
+   "kind": "人名",
+   "reason": "一覧に無い",
+   "candidate": "槇原敬之",
+   "source": "回1の Claude が正式と思う表記(出どころは未確認)"
+  },
+  {
+   "line": 23,
+   "word": "槇原",
+   "kind": "人名",
+   "reason": "一覧に無い",
+   "candidate": "槇原敬之",
+   "source": "回1の Claude が正式と思う表記(出どころは未確認)"
+  },
+  {
+   "line": 34,
+   "word": "槇原",
+   "kind": "人名",
+   "reason": "一覧に無い",
+   "candidate": "槇原敬之",
+   "source": "回1の Claude が正式と思う表記(出どころは未確認)"
+  },
+  {
+   "line": 3,
+   "word": "どんな時も",
+   "kind": "曲名・作品名",
+   "reason": "一覧に無い",
+   "candidate": "どんなときも。",
+   "source": "回1の Claude が正式と思う表記(出どころは未確認)"
+  },
+  {
+   "line": 4,
+   "word": "どんな時も",
+   "kind": "曲名・作品名",
+   "reason": "一覧に無い",
+   "candidate": "どんなときも。",
+   "source": "回1の Claude が正式と思う表記(出どころは未確認)"
+  }
+ ]
+}

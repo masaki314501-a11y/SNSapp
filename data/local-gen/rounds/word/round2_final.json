@@ -1,0 +1,81 @@
+{
+ "title": "将来歯が残らない歯医者の言葉",
+ "cta": "",
+ "frameCount": 4,
+ "emphasis": [
+  {
+   "caption": 5,
+   "style": 101,
+   "tone": "negative",
+   "reason": "1つ目の項目名「ちょっと危ない」の出だし。要注意な言葉の段階なのでネガティブ"
+  },
+  {
+   "caption": 6,
+   "style": 101,
+   "tone": "negative",
+   "reason": "1つ目の項目名「ちょっと危ない」の続き"
+  },
+  {
+   "caption": 48,
+   "style": 101,
+   "tone": "negative",
+   "reason": "2つ目の項目名「普通に危ない」の出だし"
+  },
+  {
+   "caption": 79,
+   "style": 101,
+   "tone": "negative",
+   "reason": "3つ目の項目名「かなり危ない」"
+  },
+  {
+   "caption": 129,
+   "style": 101,
+   "tone": "negative",
+   "reason": "4つ目の項目名「超危険度マックス」の出だし"
+  },
+  {
+   "caption": 130,
+   "style": 101,
+   "tone": "negative",
+   "reason": "4つ目の項目名「超危険度マックス」の続き"
+  }
+ ],
+ "baseLook": {
+  "fontFamily": "Noto Sans JP",
+  "style": "outline",
+  "accentColor": "#000000"
+ },
+ "emphasisLook": {
+  "fontFamily": "Noto Serif JP",
+  "textColor": "#FF1800",
+  "bandColor": null
+ },
+ "lookReason": "基本の字幕は読みやすい標準ゴシックに黒の縁取り。強調は危なさの段階を示す項目名なので、ネガティブ用の赤い明朝体(creative-058)にした。書体はゴシックと明朝の2つ、色は白・黒以外では赤系だけなので、3色以内に収まる",
+ "frameItems": [
+  {
+   "frame": 4,
+   "caption": 5,
+   "label": "ちょっと危ない",
+   "image": 115
+  },
+  {
+   "frame": 3,
+   "caption": 48,
+   "label": "普通に危ない",
+   "image": 117
+  },
+  {
+   "frame": 2,
+   "caption": 79,
+   "label": "かなり危ない",
+   "image": 116
+  },
+  {
+   "frame": 1,
+   "caption": 129,
+   "label": "超危険度マックス",
+   "image": 118
+  }
+ ],
+ "reason": "危なさの度合いの順に、要注意な歯医者の言葉を4つ挙げるランキング型なので、手本と同じrankingで枠は4つにした。サブタイトルは手本の形「将来〇〇が〇〇ない〇〇」に合わせて1行にした。手本の札は、上が一番危ない段階(危険・ガチ危険が上、プチ危険・まぁ耐えが下)と読めたので、超危険度マックスを枠1に、ちょっと危ないを枠4に入れた。強調には項目名の字幕だけを選び、「絶対治ります」のように効果を言い切る字幕は外した。画像は、話題が同じ作った絵(口をゆすぐ・痛みを我慢・絶対治る・削って判断)を各項目に当てた。自信の無い言葉と確認の印が付いた固有名は、どこにも使っていない"
+}

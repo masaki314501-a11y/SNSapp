@@ -1,0 +1,27 @@
+{
+ "id": "ng",
+ "names": [
+  {
+   "official": "日本",
+   "reading": "ニッポン",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 3.5,
+   "count": 6
+  },
+  {
+   "official": "新庄",
+   "reading": "シンジョウ",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 57.0,
+   "count": 3
+  },
+  {
+   "official": "清原",
+   "reading": "キヨハラ",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 57.0,
+   "count": 3
+  }
+ ],
+ "note": "手本の画面の文字(3回以上)と本人の入力だけから作った。素材の Gemini 版の答えは使っていない"
+}

@@ -111,7 +111,7 @@ export const localAnswer = (label: string, parts: Part[]): unknown => {
       return { summary: round1.summary, ...SPEECH_FORMAT(round1), items: round1.items.map((item) => ({ name: item.name, rank: item.rank })) };
     }
     case "タイトルと枠": {
-      const round2 = readRound<Round2>("round2_look.answer.json");
+      const round2 = readRound<Round2>("round2_final.json");
       return {
         title: round2.title,
         titleLook: { fontFamily: "Noto Sans JP", textColor: "#FFFFFF", strokeColor: "#000000", bandColor: null, animation: "none" },
@@ -139,7 +139,7 @@ export const localAnswer = (label: string, parts: Part[]): unknown => {
       };
     }
     case "強調テロップ": {
-      const round2 = readRound<Round2>("round2_look.answer.json");
+      const round2 = readRound<Round2>("round2_final.json");
       const phrases = readRound<Phrase[]>("round1_phrases.json");
       const captions = (context.get(label) as string[] | undefined) ?? [];
       const map = mapCaptions(phrases, captions);
@@ -160,7 +160,7 @@ export const localAnswer = (label: string, parts: Part[]): unknown => {
       };
     }
     case "枠に入れる画像": {
-      const round2 = readRound<Round2>("round2_look.answer.json");
+      const round2 = readRound<Round2>("round2_final.json");
       const catalog = JSON.parse(readFileSync(path.join(ROOT, "data", "image-library", "catalog.json"), "utf8")) as { name: string; description: string }[];
       const { items, library } = (context.get(label) as { items: string[]; library: { name: string; description: string }[] } | undefined) ?? { items: [], library: [] };
       return {
@@ -187,7 +187,7 @@ export const localAnswer = (label: string, parts: Part[]): unknown => {
 export const localReady = (absolutePath: string): string[] => {
   setLocalVideo(absolutePath);
   const id = currentId();
-  return ["round1_words.answer.json", "round1_phrases.json", "round2_look.answer.json"].filter((name) => !existsSync(path.join(LOCAL_DIR, "rounds", id, name)));
+  return ["round1_words.answer.json", "round1_phrases.json", "round2_final.json"].filter((name) => !existsSync(path.join(LOCAL_DIR, "rounds", id, name)));
 };
 
 /**

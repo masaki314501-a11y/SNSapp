@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { EMPHASIS_PROMPT, ITEM_TONE_NOTE, TEMPLATE_OBJECTS_NOTE, TITLE_DEFINITION_NOTE, type PlacedObjects } from "@/lib/editSteps/ai";
 import { TEXT_STYLE_CHOICES } from "@/lib/editSteps/textStyleCatalog";
-import type { Round1 } from "./round1";
+import { stripPeriods, type NameMark, type Round1 } from "./round1";
 
 /**
  * 回2 見せ方(ローカルだけの生成。2026-12-28)。タイトル・枠の言葉と画像・強調と文字スタイルを1回で決める。
@@ -24,6 +24,10 @@ export type Round2Input = {
     frameContent: string | null;
     plateCaptions: boolean;
   };
+  /** 固有名の確認の印(回1の後にプログラムが付けた物。2026-12-29 決め2) */
+  nameMarks: NameMark[];
+  /** 手本の枠の高さに出ていた画面の文字(上から。Apple Vision で読んだ物。枠の札の並びを合わせるため) */
+  referenceFrameTexts: string[];
   /** 画像の素材集(名前と説明) */
   library: { id: string; name: string; description: string }[];
 };
@@ -56,6 +60,7 @@ export const round2Prompt = (input: Round2Input) => {
 【話の要約】${r1.summary}
 【話の中の項目】${r1.items.map((item) => `${item.name}${item.rank !== null ? `(${item.rank}位)` : ""}`).join("・") || "(なし)"} / 発表の順: ${r1.order}
 【自信の無い言葉】${unsure.join("、") || "(なし)"}  ※タイトル・枠の言葉・強調に使ってもよいが、使った所は人の確認が済むまで書き出しを止めます
+【確認の印が付いた固有名】${input.nameMarks.map((m) => `${m.word}(${m.line}番の話・${m.reason}・候補「${m.candidate}」)`).join("、") || "(なし)"}  ※使った所は、上と同じく書き出しを止めます
 
 ==== 1. タイトルと最後の一言 ====
 ${TEMPLATE_OBJECTS_NOTE({ titleLines: input.template.titleLines, kind: input.template.kind as never, wording: input.template.wording, hasCta: input.template.hasCta, titleParts: input.template.titleParts as never })}
@@ -70,6 +75,9 @@ ${staffCaptions.length ? `【聞き手の字幕】次の番号の字幕は画面
 
 【強調テロップの見た目は、ツールの文字スタイル${TEXT_STYLE_CHOICES.length}個から選びます】emphasis の style に番号で答えてください。tone はネガティブ(悪い結果・痛み・症状の悪化・不安)か、ポジティブ(それ以外)。ネガティブは【ネガティブ用】の印の付いた物から、ポジティブは印の無い物から選ぶ。【よく使う】の印の物を先に。
 ${styles}
+
+${input.referenceFrameTexts.length ? `【手本の枠のあたりに出ていた画面の文字(上から順。機械で読んだので字が崩れていることがあります)】${input.referenceFrameTexts.join(" / ")}
+- 手本の枠に札(順位・段階・危なさの度合いの言葉など)が並んでいる時は、その並びに合わせて、項目を入れる枠を決める(frame 1 が一番上の枠)` : ""}
 
 ==== 3. 枠に入れる画像 ====
 frameItems の image に、次の素材集の番号を入れる(項目に合う物が無ければ null。同じ画像を2回使わない)。
@@ -124,6 +132,9 @@ export const round2Marks = (input: Round2Input, answer: Round2): Round2Marks => 
     ...answer.emphasis.map((pick) => ({ where: `強調(字幕${pick.caption})`, text: input.captions[pick.caption - 1]?.text ?? "" })),
   ];
   for (const word of new Set(unsure)) for (const use of used) if (use.text.includes(word)) blocked.push(`${use.where}「${use.text}」に自信の無い言葉「${word}」`);
+  for (const mark of input.nameMarks)
+    for (const use of used)
+      if (stripPeriods(use.text).includes(stripPeriods(mark.word))) blocked.push(`${use.where}「${use.text}」に確認の印の固有名「${mark.word}」(${mark.reason}・候補「${mark.candidate}」)`);
   if (input.template.kind === "ranking" && input.round1.items.length < input.template.frameCount)
     confirm.push(`話の項目が ${input.round1.items.length} 個で、手本の枠(${input.template.frameCount} 個)より少ない`);
   return { blocked, confirm };

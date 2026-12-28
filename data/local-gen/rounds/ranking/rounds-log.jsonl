@@ -1,3 +1,3 @@
-{"at":"2026-12-28T12:23:55.174Z","round":"probe_fix","tries":1,"seconds":28.2,"costUsd":0.14998979999999998,"models":["claude-haiku-5-5","claude-opus-5-5"],"ok":true}
-{"at":"2026-12-28T14:11:26.391Z","round":"round1_words","tries":1,"seconds":61,"costUsd":0.29539350000000003,"models":["claude-haiku-5-5","claude-opus-5-5"],"ok":true}
-{"at":"2026-12-28T14:31:55.108Z","round":"round2_look","tries":1,"seconds":24.2,"costUsd":0.28076460000000003,"models":["claude-haiku-5-5","claude-opus-5-5"],"ok":true}
+{"at":"2026-12-28T15:11:03.823Z","round":"round1_words","try":1,"seconds":64.1,"costUsd":0.21999790000000005,"ok":false,"problems":["captions の番号 3:「八重歯は2位です」が7文字を超えています","captions の番号 9:「出ちゃってる方は」が7文字を超えています"]}
+{"at":"2026-12-28T15:11:53.455Z","round":"round1_words","tries":2,"seconds":113.69999999999999,"costUsd":0.41581770000000007,"models":["claude-haiku-5-5","claude-opus-5-5"],"ok":true}
+{"at":"2026-12-28T15:14:10.091Z","round":"round2_look","tries":1,"seconds":27.5,"costUsd":0.22859539999999998,"models":["claude-haiku-5-5","claude-opus-5-5"],"ok":true}

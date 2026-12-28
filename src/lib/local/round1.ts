@@ -15,6 +15,8 @@ export type Round1Karte = {
   B: Segment[];
   D: RelistenTarget[];
   glossary: { title: string[]; fromReference: string[]; dental: string[] };
+  /** 固有名の一覧(手本の画面の文字・本人の入力。正式な表記と出どころ)。2026-12-29 決め2・5 */
+  names: { official: string; source: string }[];
   faces: number;
   maxChars: number;
 };
@@ -35,6 +37,16 @@ export const round1Schema = z.object({
   items: z.array(z.object({ name: z.string(), rank: z.number().int().nullable(), lines: z.array(z.number().int()) })),
   order: z.enum(["順番通り", "順不同", "項目なし"]),
   captions: z.array(z.object({ line: z.number().int(), parts: z.array(z.string()) })),
+  // 固有名と思う言葉(2026-12-29 決め2)。word は text の中の文字のまま。listed は固有名の一覧の、同じ物の表記(無ければ null)。official は正式と思う表記
+  properNouns: z.array(
+    z.object({
+      word: z.string(),
+      kind: z.enum(["人名", "グループ名", "曲名・作品名", "商品・サービス名", "店・医院・会社名", "地名", "その他"]),
+      lines: z.array(z.number().int()),
+      listed: z.string().nullable(),
+      official: z.string(),
+    })
+  ),
 });
 export type Round1 = z.infer<typeof round1Schema>;
 
@@ -57,6 +69,9 @@ export const round1Prompt = (karte: Round1Karte) => {
 手本の画面の言葉: ${karte.glossary.fromReference.join("、") || "(なし)"}
 歯科の言葉: ${karte.glossary.dental.join("、")}
 
+【固有名の一覧(正式な表記と、その出どころ)】
+${karte.names.map((n) => `- ${n.official}(${n.source})`).join("\n") || "(なし)"}
+
 【候補】
 ${lines}
 
@@ -72,7 +87,12 @@ ${lines}
 3. summary: 話の内容の要約(3文以内)
 4. items: 話の中で順に紹介される項目(ランキングの症状・NG習慣の1つずつ など)。name は話の中の言葉のまま(lines の text に入っている言葉)。rank は順位があれば数、無ければ null。lines はその項目を話している番号
    order: 項目の発表の順(順番通り/順不同/項目なし)
-5. captions: 表示用の字幕。番号ごとに、lines の text を、1つ全角${karte.maxChars}文字以内に区切る(parts をつなぐと text と同じになるように。文字を変えない・足さない・消さない。意味の切れ目で、言葉の途中では区切らない)。字幕の数を減らしたい時も文字は消さない`;
+5. captions: 表示用の字幕。番号ごとに、lines の text を、1つ全角${karte.maxChars}文字以内に区切る(parts をつなぐと text と同じになるように。文字を変えない・足さない・消さない。意味の切れ目で、言葉の途中では区切らない)。字幕の数を減らしたい時も文字は消さない
+6. properNouns: text の中の固有名と思う言葉を全部(人名・グループ名・曲名や作品名・商品名・店や医院の名前・地名など)。
+   - word: text の中の文字のまま。lines: その言葉がある番号
+   - listed: 固有名の一覧の中の同じ物の表記(一覧の文字のまま)。一覧に無ければ null
+   - official: 正式と思う表記(句点や記号も含めて。分からなければ word と同じ)
+   - lines の text では、固有名は正しいと思う表記で書く(一覧にある物は一覧の表記)。一覧に無い物は、プログラムが確認の印を付けます`;
 };
 
 /** プログラムの検査。外れた所を文で返す。 */
@@ -114,7 +134,48 @@ export const round1Check = (karte: Round1Karte, answer: Round1): string[] => {
     }
   }
   for (let i = 1; i <= n; i++) if (byIndex.get(i)?.text.trim() && !captioned.has(i)) problems.push(`captions に番号 ${i} がありません`);
+  for (const noun of answer.properNouns) {
+    if (noun.lines.length === 0) problems.push(`固有名「${noun.word}」の lines が空です`);
+    for (const index of noun.lines) {
+      const line = byIndex.get(index);
+      if (!line) problems.push(`固有名「${noun.word}」の番号 ${index} がありません`);
+      else if (!stripPeriods(line.text).includes(stripPeriods(noun.word))) problems.push(`固有名「${noun.word}」が番号 ${index} の text にありません`);
+    }
+    if (noun.listed !== null && !karte.names.some((n) => n.official === noun.listed)) problems.push(`固有名「${noun.word}」の listed「${noun.listed}」は固有名の一覧にありません(一覧の文字のまま書くか null)`);
+  }
   return problems;
+};
+
+/** 照らし合わせでは「。」と空白を除いて比べる(2026-12-29 決め4)。 */
+export const stripPeriods = (text: string) => text.replace(/[。．\s　]/g, "");
+
+export type NameMark = { line: number; word: string; kind: string; reason: "正式な表記と違う" | "一覧に無い"; candidate: string; source: string };
+
+/**
+ * 固有名の確認の印(2026-12-29 決め2)。一覧に無い物と、一覧の正式な表記と違う物に付ける。
+ * 字幕の文字は変えない(候補を出すだけ。決め3)。
+ */
+export const nameMarks = (karte: Round1Karte, answer: Round1): NameMark[] =>
+  answer.properNouns.flatMap((noun) => {
+    const entry = noun.listed === null ? null : karte.names.find((n) => n.official === noun.listed);
+    if (entry && stripPeriods(entry.official) === stripPeriods(noun.word)) return [];
+    const mark = entry
+      ? { reason: "正式な表記と違う" as const, candidate: entry.official, source: entry.source }
+      : { reason: "一覧に無い" as const, candidate: noun.official, source: "回1の Claude が正式と思う表記(出どころは未確認)" };
+    return noun.lines.map((line) => ({ line, word: noun.word, kind: noun.kind, ...mark }));
+  });
+
+/**
+ * 字幕の「。」を消す(手本の字幕に句点は無い。今のアプリの工程9と同じ: 終わりの「。」は消し、途中の「。」は空白)。
+ * 固有名の中の「。」は消さない(2026-12-29 決め4)。
+ */
+export const dropPeriods = (text: string, names: string[]) => {
+  const keep = names.filter((name) => /[。．]/.test(name) && text.includes(name));
+  let out = text;
+  keep.forEach((name, i) => (out = out.split(name).join(`\u0000${i}\u0000`)));
+  out = out.replace(/[。．]+$/u, "").replace(/[。．]+/gu, "　").trim();
+  keep.forEach((name, i) => (out = out.split(`\u0000${i}\u0000`).join(name)));
+  return out;
 };
 
 /**
@@ -122,6 +183,7 @@ export const round1Check = (karte: Round1Karte, answer: Round1): string[] => {
  * 番号ごとに、A のその番号の言葉の時間を、区切った字幕の文字数の割合で分ける(言葉の切れ目に寄せる)。
  */
 export const captionPhrases = (karte: Round1Karte, answer: Round1): { start: number; end: number; text: string; line: number }[] => {
+  const names = [...karte.names.map((n) => n.official), ...answer.properNouns.map((n) => n.word)];
   const phrases: { start: number; end: number; text: string; line: number }[] = [];
   for (const caption of [...answer.captions].sort((a, b) => a.line - b.line)) {
     const seg = karte.A[caption.line - 1];
@@ -129,7 +191,8 @@ export const captionPhrases = (karte: Round1Karte, answer: Round1): { start: num
     const words = seg.words.length ? seg.words : [{ start: seg.start, end: seg.end, word: seg.text }];
     const start = words[0].start;
     const end = words[words.length - 1].end;
-    const parts = caption.parts.map((p) => p.trim()).filter(Boolean);
+    // 文字の数と秒の割り振りは元の文字で求め、表示する文字だけ「。」を消す
+    const parts = caption.parts.map((p) => p.trim()).filter((p) => dropPeriods(p, names));
     const total = parts.reduce((sum, p) => sum + [...p].length, 0) || 1;
     // 言葉の切れ目の秒(区切りを寄せる先)
     const cuts = words.slice(1).map((w) => w.start);
@@ -139,7 +202,7 @@ export const captionPhrases = (karte: Round1Karte, answer: Round1): { start: num
       used += [...part].length;
       let to = k === parts.length - 1 ? end : start + ((end - start) * used) / total;
       if (k < parts.length - 1 && cuts.length) to = cuts.reduce((best, c) => (Math.abs(c - to) < Math.abs(best - to) && c > at ? c : best), cuts.find((c) => c > at) ?? to);
-      phrases.push({ start: Math.round(at * 100) / 100, end: Math.round(Math.max(to, at + 0.1) * 100) / 100, text: part, line: caption.line });
+      phrases.push({ start: Math.round(at * 100) / 100, end: Math.round(Math.max(to, at + 0.1) * 100) / 100, text: dropPeriods(part, names), line: caption.line });
       at = Math.max(to, at + 0.1);
     });
   }

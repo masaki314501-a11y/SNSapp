@@ -1,0 +1,105 @@
+{
+ "title": "矯正した方がいい\n歯の症状ランキング",
+ "cta": "予約はプロフィールの\nリンクから",
+ "frameCount": 6,
+ "emphasis": [
+  {
+   "caption": 5,
+   "style": 99,
+   "tone": "negative",
+   "reason": "演者が1つ目の項目名「八重歯」を言う字幕。矯正した方がいい症状なのでネガティブ"
+  },
+  {
+   "caption": 6,
+   "style": 38,
+   "tone": "positive",
+   "reason": "八重歯の順位「2位」の発表"
+  },
+  {
+   "caption": 42,
+   "style": 38,
+   "tone": "positive",
+   "reason": "出っ歯の順位「3位」の発表"
+  },
+  {
+   "caption": 47,
+   "style": 38,
+   "tone": "positive",
+   "reason": "バニーティースの順位「5位」の発表"
+  },
+  {
+   "caption": 57,
+   "style": 38,
+   "tone": "positive",
+   "reason": "ガミースマイルの順位「4位」の発表"
+  },
+  {
+   "caption": 59,
+   "style": 99,
+   "tone": "negative",
+   "reason": "演者が項目名「開咬」を言う字幕。症状なのでネガティブ"
+  },
+  {
+   "caption": 61,
+   "style": 38,
+   "tone": "positive",
+   "reason": "開咬の順位「1位」で、動画で一番の答え"
+  },
+  {
+   "caption": 104,
+   "style": 38,
+   "tone": "positive",
+   "reason": "小さい歯の順位「6位」の発表"
+  }
+ ],
+ "baseLook": {
+  "fontFamily": "Noto Sans JP",
+  "style": "outline",
+  "accentColor": "#2159C2"
+ },
+ "emphasisLook": {
+  "fontFamily": "Dela Gothic One",
+  "textColor": "#FFE14D",
+  "bandColor": null
+ },
+ "lookReason": "基本は読みやすい標準ゴシックに医療らしい青の縁取り。強調は極太書体と黄色の文字で、基本と色も書体もはっきり変えた。順位は金色、症状名は赤のネガティブ用にして、色は青・黄・赤の3色に収めた。",
+ "frameItems": [
+  {
+   "frame": 2,
+   "caption": 4,
+   "label": "八重歯",
+   "image": 1
+  },
+  {
+   "frame": 3,
+   "caption": 15,
+   "label": "出っ歯",
+   "image": 23
+  },
+  {
+   "frame": 5,
+   "caption": 43,
+   "label": "バニーティース",
+   "image": 25
+  },
+  {
+   "frame": 4,
+   "caption": 48,
+   "label": "ガミースマイル",
+   "image": 4
+  },
+  {
+   "frame": 1,
+   "caption": 58,
+   "label": "開咬",
+   "image": 24
+  },
+  {
+   "frame": 6,
+   "caption": 94,
+   "label": "小さい歯",
+   "image": 26
+  }
+ ],
+ "reason": "話は6つの症状に順位を付けるランキングなので、手本と同じ ranking の枠にして、枠の数は話に合わせて6個にした。それぞれの項目は、話の中で言った順位と同じ番号の枠に入れた(開咬が1、八重歯が2、出っ歯が3、ガミースマイルが4、バニーティースが5、小さい歯が6)。画面の枠は5個なので、6位の小さい歯は6番の枠にした。この枠が作れるかどうかは確認が必要。強調は、聞き手の字幕を外して、演者が言った項目名と順位の字幕だけにした。最後の一言は、動画の最後で話している予約リンクの案内に合わせた。自信の無い言葉「八重歯」を、字幕4番の枠と字幕5番の強調に使ったので、人の確認が済むまで書き出しは止まる。"
+}

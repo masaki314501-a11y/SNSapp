@@ -1,0 +1,62 @@
+{
+ "id": "ranking",
+ "names": [
+  {
+   "official": "新庄剛志",
+   "reading": "シンジョウツヨシ",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 13.0,
+   "count": 4
+  },
+  {
+   "official": "真剣佑",
+   "reading": "シンケンユウ",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 16.0,
+   "count": 10
+  },
+  {
+   "official": "新田真剣佑",
+   "reading": "シンデンシンケンユウ",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 16.0,
+   "count": 35
+  },
+  {
+   "official": "新垣結衣",
+   "reading": "アラガキユイ",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 34.0,
+   "count": 28
+  },
+  {
+   "official": "ガッキー",
+   "reading": "ガッキー",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 38.5,
+   "count": 3
+  },
+  {
+   "official": "カリナ",
+   "reading": "カリナ",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 47.5,
+   "count": 9
+  },
+  {
+   "official": "石原さとみ",
+   "reading": "イシハラサトミ",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 68.0,
+   "count": 51
+  },
+  {
+   "official": "石原",
+   "reading": "イシハラ",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 71.0,
+   "count": 7
+  }
+ ],
+ "note": "手本の画面の文字(3回以上)と本人の入力だけから作った。素材の Gemini 版の答えは使っていない"
+}

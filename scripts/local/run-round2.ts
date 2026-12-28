@@ -2,7 +2,10 @@
  * 回2(見せ方)を、比べる元の素材で流す(2026-12-28 ローカルだけの生成 手順5)。
  * 使い方: npx vite-node --config vitest.config.ts scripts/local/run-round2.ts -- <id> [...]
  * 答え: data/local-gen/rounds/<id>/round2_look.answer.json と round2_marks.json(書き出しを止める印・確認の印)
+ * 題と項目名の枠だけ、読みが固有名の一覧の名前と同じで表記が違う所を、一覧の表記に直す(2026-12-29 決め3)。
+ *   直した物は round2_final.json(工程にはこちらを渡す)、直した記録は round2_names.json。ふつうの字幕・強調の字幕は変えない
  */
+import { spawnSync } from "node:child_process";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { runRound } from "@/lib/local/claudeCall";
@@ -35,11 +38,38 @@ for (const id of process.argv.slice(2).filter((a) => a !== "--")) {
       frameContent: template.frames?.content ?? null,
       plateCaptions: template.caption?.style === "pill" && Boolean(template.caption?.box),
     },
+    nameMarks: (await read(`data/local-gen/rounds/${id}/round1_marks.json`)).names,
+    referenceFrameTexts: template.frames
+      ? ((await read(`data/local-gen/glossary/${id}.json`)).screenTexts as { text: string; count: number; y: number }[])
+          .filter((t) => t.count >= 3 && t.y >= template.frames.topPercent - 3 && t.y <= template.frames.bottomPercent && /[ぁ-んァ-ヶ一-龠]/.test(t.text))
+          .sort((a, b) => a.y - b.y)
+          .map((t) => t.text)
+      : [],
     library: catalog.map((c) => ({ id: c.id, name: c.name, description: c.description })),
   };
   const workDir = path.join(root, "data/local-gen/rounds", id);
   const result = await runRound({ name: "round2_look", prompt: round2Prompt(input), schema: round2Schema, check: (a) => round2Check(input, a), workDir });
-  const marks = result.answer ? round2Marks(input, result.answer) : null;
-  if (marks) await writeFile(path.join(workDir, "round2_marks.json"), JSON.stringify(marks, null, 1));
-  console.log(JSON.stringify({ id, tries: result.tries, seconds: result.seconds, costUsd: result.costUsd, needsHuman: result.needsHuman, problems: result.problems.slice(0, 4), marks, fromSaved: result.fromSaved }));
+  let marks = null;
+  let fixes: unknown[] = [];
+  if (result.answer) {
+    const answer = result.answer;
+    const names = (await read(`data/local-gen/proper-nouns/${id}.json`)).names;
+    const titleLines = answer.title.split("\n");
+    const texts = [...titleLines, ...answer.frameItems.map((item) => item.label)];
+    const python = path.join(root, ".local-tools/venv/bin/python");
+    const run = spawnSync(python, [path.join(root, "scripts/local/proper_nouns.py"), "fix"], { input: JSON.stringify({ texts, names }), encoding: "utf8" });
+    if (run.status !== 0) throw new Error(run.stderr);
+    const fixed = JSON.parse(run.stdout) as { texts: string[]; fixes: { index: number; from: string; to: string; source: string }[] };
+    fixes = fixed.fixes.map((f) => ({ where: f.index < titleLines.length ? "タイトル" : `枠${answer.frameItems[f.index - titleLines.length].frame}`, from: f.from, to: f.to, source: f.source }));
+    const final = {
+      ...answer,
+      title: fixed.texts.slice(0, titleLines.length).join("\n"),
+      frameItems: answer.frameItems.map((item, i) => ({ ...item, label: fixed.texts[titleLines.length + i] })),
+    };
+    await writeFile(path.join(workDir, "round2_final.json"), JSON.stringify(final, null, 1));
+    await writeFile(path.join(workDir, "round2_names.json"), JSON.stringify({ 直した: fixes }, null, 1));
+    marks = round2Marks(input, final);
+    await writeFile(path.join(workDir, "round2_marks.json"), JSON.stringify(marks, null, 1));
+  }
+  console.log(JSON.stringify({ id, fixes, referenceFrameTexts: input.referenceFrameTexts, tries: result.tries, seconds: result.seconds, costUsd: result.costUsd, needsHuman: result.needsHuman, problems: result.problems.slice(0, 4), marks, fromSaved: result.fromSaved }));
 }

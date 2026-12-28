@@ -1,0 +1,81 @@
+{
+ "title": "NG習慣別 歯が欠ける原因解説",
+ "cta": "",
+ "frameCount": 5,
+ "emphasis": [
+  {
+   "caption": 4,
+   "style": 101,
+   "tone": "negative",
+   "reason": "1つ目の項目名「歯ぎしり」。歯が欠けやすくなるNG習慣なのでネガティブ"
+  },
+  {
+   "caption": 5,
+   "style": 101,
+   "tone": "negative",
+   "reason": "1つ目の項目名の続き「食いしばり」。NG習慣なのでネガティブ"
+  },
+  {
+   "caption": 43,
+   "style": 101,
+   "tone": "negative",
+   "reason": "3つ目の項目名「硬いもの」。NG習慣なのでネガティブ(2つ目の「爪を噛む」は聞き手の字幕なので選ばない)"
+  },
+  {
+   "caption": 78,
+   "style": 101,
+   "tone": "negative",
+   "reason": "4つ目の項目名「よく吐いちゃう」。NG習慣なのでネガティブ"
+  },
+  {
+   "caption": 80,
+   "style": 101,
+   "tone": "negative",
+   "reason": "5つ目の項目名「炭酸ばっか」。NG習慣なのでネガティブ"
+  }
+ ],
+ "baseLook": {
+  "fontFamily": "Noto Sans JP",
+  "style": "outline",
+  "accentColor": "#000000"
+ },
+ "emphasisLook": {
+  "fontFamily": "Noto Serif JP",
+  "textColor": "#FF1800",
+  "bandColor": null
+ },
+ "lookReason": "基本の字幕は読みやすい標準ゴシックに黒の縁取りを付けて、色を増やさないようにした。強調はNG習慣の項目名なので、ネガティブ用の赤いグラデーションのスタイル(明朝体)にして、基本の字幕と書体も色もはっきり違うようにした。書体は2つ、白と黒以外の色は赤系の1色だけ。",
+ "frameItems": [
+  {
+   "frame": 1,
+   "caption": 4,
+   "label": "歯ぎしり",
+   "image": 122
+  },
+  {
+   "frame": 2,
+   "caption": 24,
+   "label": "爪を噛む",
+   "image": 119
+  },
+  {
+   "frame": 3,
+   "caption": 43,
+   "label": "硬いもの",
+   "image": 120
+  },
+  {
+   "frame": 4,
+   "caption": 78,
+   "label": "よく吐く",
+   "image": 121
+  },
+  {
+   "frame": 5,
+   "caption": 80,
+   "label": "炭酸",
+   "image": 147
+  }
+ ],
+ "reason": "話の中では、歯が欠けやすくなるNG習慣を5つ、順位を付けずに挙げている。なので手本と同じランキングの枠を使い、話した順に1〜5の枠へ入れた。サブタイトルは手本の「〇〇別 〇〇解説」の形にそろえて1行で書いた。自信の無い言葉は、タイトル・枠・強調のどれにも使っていない。強調は項目名の字幕だけにした。「爪を噛む」は聞き手が話した字幕なので強調には選ばず、枠にだけ入れた。"
+}

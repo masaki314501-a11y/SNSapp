@@ -1,0 +1,41 @@
+{
+ "id": "celeb",
+ "names": [
+  {
+   "official": "石原さとみ",
+   "reading": "イシハラサトミ",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 6.0,
+   "count": 10
+  },
+  {
+   "official": "韓国アイドル",
+   "reading": "カンコクアイドル",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 9.0,
+   "count": 4
+  },
+  {
+   "official": "aespaカリナ",
+   "reading": "aespaカリナ",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 14.5,
+   "count": 95
+  },
+  {
+   "official": "正中",
+   "reading": "セイチュウ",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 62.0,
+   "count": 10
+  },
+  {
+   "official": "結麗",
+   "reading": "ケツレイ",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 72.0,
+   "count": 4
+  }
+ ],
+ "note": "手本の画面の文字(3回以上)と本人の入力だけから作った。素材の Gemini 版の答えは使っていない"
+}

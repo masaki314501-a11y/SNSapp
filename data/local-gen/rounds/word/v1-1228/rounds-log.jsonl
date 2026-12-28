@@ -1,0 +1,3 @@
+{"at":"2026-12-28T12:24:50.186Z","round":"probe_fix","tries":1,"seconds":25.7,"costUsd":0.1148657,"models":["claude-haiku-5-5","claude-opus-5-5"],"ok":true}
+{"at":"2026-12-28T14:27:38.451Z","round":"round1_words","tries":1,"seconds":69.1,"costUsd":0.2489518,"models":["claude-haiku-5-5","claude-opus-5-5"],"ok":true}
+{"at":"2026-12-28T14:32:55.486Z","round":"round2_look","tries":1,"seconds":18.2,"costUsd":0.22113739999999998,"models":["claude-haiku-5-5","claude-opus-5-5"],"ok":true}

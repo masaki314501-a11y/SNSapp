@@ -1,0 +1,81 @@
+{
+ "title": "NG習慣別 歯が欠ける原因解説",
+ "cta": "",
+ "frameCount": 5,
+ "emphasis": [
+  {
+   "caption": 4,
+   "style": 101,
+   "tone": "negative",
+   "reason": "1つ目のNG習慣「歯ぎしり」の項目名"
+  },
+  {
+   "caption": 5,
+   "style": 101,
+   "tone": "negative",
+   "reason": "1つ目のNG習慣の続き「食いしばり」の項目名"
+  },
+  {
+   "caption": 43,
+   "style": 101,
+   "tone": "negative",
+   "reason": "3つ目のNG習慣「硬いもの」の項目名(2つ目の爪の字幕は聞き手の字幕なので選ばない)"
+  },
+  {
+   "caption": 78,
+   "style": 101,
+   "tone": "negative",
+   "reason": "4つ目のNG習慣「よく吐いちゃう」の項目名"
+  },
+  {
+   "caption": 80,
+   "style": 101,
+   "tone": "negative",
+   "reason": "5つ目のNG習慣「炭酸ばっか」の項目名"
+  }
+ ],
+ "baseLook": {
+  "fontFamily": "Noto Sans JP",
+  "style": "outline",
+  "accentColor": "#000000"
+ },
+ "emphasisLook": {
+  "fontFamily": "Noto Serif JP",
+  "textColor": "#FF1800",
+  "bandColor": null
+ },
+ "lookReason": "基本は読みやすい標準ゴシックの白文字に黒縁。強調はNG習慣なのでネガティブ用の赤い明朝(creative-058)にして、書体も色も基本と分かれるようにした。白・黒以外の色は赤系だけで3色以内、書体は2つ。",
+ "frameItems": [
+  {
+   "frame": 1,
+   "caption": 4,
+   "label": "歯ぎしり",
+   "image": 122
+  },
+  {
+   "frame": 2,
+   "caption": 24,
+   "label": "爪をやたら噛む",
+   "image": 119
+  },
+  {
+   "frame": 3,
+   "caption": 43,
+   "label": "硬いもの",
+   "image": 120
+  },
+  {
+   "frame": 4,
+   "caption": 78,
+   "label": "よく吐いちゃう",
+   "image": 121
+  },
+  {
+   "frame": 5,
+   "caption": 80,
+   "label": "炭酸ばっか",
+   "image": 147
+  }
+ ],
+ "reason": "話の項目は5つ(歯ぎしり・爪・硬いもの・吐く・炭酸)で、順位は言っていないので話した順に枠1〜5へ入れた。手本の枠も5個で、ランキングの枠に合う。枠の言葉は前回の外れを直し、字幕に出ている言葉をそのまま使った(「歯ぎしり」「爪をやたら」+「噛む」「硬いもの」「よく吐いちゃう」「炭酸ばっか」)。「よく吐いちゃう」は自信の無い言葉なので、人の確認まで書き出しが止まる。サブタイトルは手本の形「〇〇別 〇〇解説」に合わせた。"
+}
