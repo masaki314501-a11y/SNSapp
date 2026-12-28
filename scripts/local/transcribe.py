@@ -2,6 +2,7 @@
 
 使い方: .local-tools/venv/bin/python scripts/local/transcribe.py <動画> <出力.json> [設定名 A|B] [モデル]
   設定 A: beam 5・声の無い所を飛ばす(VAD)・前の文に引きずられない
+  設定 C: A に言葉の一覧(歯科)を手がかりとして渡す
   設定 B: beam 1・温度を上げながらやり直す・VAD なし・前の文を手がかりにする
 出力: {"setting", "model", "seconds", "language", "segments": [{start, end, text, words: [{start, end, word, prob}]}]}
 """
@@ -20,7 +21,10 @@ FFMPEG = ROOT / "node_modules/@remotion/compositor-darwin-arm64/ffmpeg"
 SETTINGS = {
     "A": dict(beam_size=5, vad_filter=True, condition_on_previous_text=False, temperature=0.0),
     "B": dict(beam_size=1, vad_filter=False, condition_on_previous_text=True, temperature=[0.0, 0.2, 0.4, 0.6]),
+    # C: A と同じで、言葉の一覧(data/local-gen/glossary-*.txt)を手がかり(initial_prompt)に渡す
+    "C": dict(beam_size=5, vad_filter=True, condition_on_previous_text=False, temperature=0.0),
 }
+GLOSSARY = ROOT / "data/local-gen/glossary-dental.txt"
 
 
 def to_wav(video: str, out: str) -> None:
@@ -37,7 +41,13 @@ def main() -> None:
         wav = str(Path(tmp) / "a.wav")
         to_wav(video, wav)
         model = WhisperModel(model_name, device="cpu", compute_type="int8")
-        segments, info = model.transcribe(wav, language="ja", word_timestamps=True, **SETTINGS[setting])
+        extra = {}
+        if setting == "C":
+            words = GLOSSARY.read_text().strip()
+            extra = {"initial_prompt": f"歯科医院の動画です。{words}"}  # hotwords も足すと長すぎて止まった
+        # kotoba-whisper(縮めたモデル)は言葉ごとの時刻合わせでメモリーが足りず止まったので、文の書き起こしだけにする(時刻は large-v3 の物を使う)
+        word_times = "kotoba" not in model_name
+        segments, info = model.transcribe(wav, language="ja", word_timestamps=word_times, **SETTINGS[setting], **extra)
         result = []
         for seg in segments:
             result.append({
