@@ -1,0 +1,175 @@
+{
+ "id": "word",
+ "template": "/Users/naito/SNSapp/data/reference-templates/grown-templates/b542d8b202f141b4e55b4d6b106a9c1b/current.json",
+ "clips": 138,
+ "phrasesCompared": 160,
+ "reading": {
+  "checked": 137,
+  "notA": 9,
+  "notB": 8,
+  "notAny": 5
+ },
+ "counts": {
+  "字幕を出していない所": 1,
+  "抜け": 1,
+  "文字の違い": 6,
+  "枠の言葉の時刻ずれ": 4,
+  "決め待ち": 1,
+  "色・形の違い": 1,
+  "読みの違い": 5
+ },
+ "findings": [
+  {
+   "kind": "文字の違い",
+   "clip": 10,
+   "seconds": 5.22,
+   "caption": "二度お口",
+   "detail": "確認済み「一」→ 字幕「二」",
+   "counted": true
+  },
+  {
+   "kind": "文字の違い",
+   "clip": 16,
+   "seconds": 8.6,
+   "caption": "御口の中の",
+   "detail": "確認済み「お」→ 字幕「御」",
+   "counted": true
+  },
+  {
+   "kind": "文字の違い",
+   "clip": 40,
+   "seconds": 23.22,
+   "caption": "危ないかな",
+   "detail": "確認済み「」→ 字幕「危ないかな」",
+   "counted": true
+  },
+  {
+   "kind": "文字の違い",
+   "clip": 58,
+   "seconds": 34.52,
+   "caption": "まだ",
+   "detail": "確認済み「わからなくは」→ 字幕「まだ」",
+   "counted": true
+  },
+  {
+   "kind": "抜け",
+   "clip": 75,
+   "seconds": 45.42,
+   "caption": "人工的に",
+   "detail": "確認済みの「それは」が字幕に無い(この字幕の前後)",
+   "counted": true
+  },
+  {
+   "kind": "文字の違い",
+   "clip": 76,
+   "seconds": 45.82,
+   "caption": "それは",
+   "detail": "確認済み「」→ 字幕「それは」",
+   "counted": true
+  },
+  {
+   "kind": "文字の違い",
+   "clip": 100,
+   "seconds": 62.1,
+   "caption": "持たせるように必ず",
+   "detail": "確認済み「」→ 字幕「必ず」",
+   "counted": true
+  },
+  {
+   "kind": "字幕を出していない所",
+   "clip": 137,
+   "seconds": 87.18,
+   "caption": "",
+   "detail": "確認済みの「ご相談」の時間の字幕が空(字幕137〜137)。わざとか抜けかは人が見る",
+   "counted": false
+  },
+  {
+   "kind": "読みの違い",
+   "clip": 11,
+   "seconds": 5.86,
+   "caption": "ゆすいで",
+   "detail": "字幕の読み「ユスイデ」が、同じ時間の A「療中ニイチドオクチニスウヨウニクダサイチョット」・B「療中ニイチドオクチニスウヨウニクダサイチョット」・D「チリョウシンケイノチリョウチュウニイチドオクチニスイコンデクダサイチョット」と合わない(合う割合 A 0.50・B 0.50 ・D 0.75)",
+   "counted": true
+  },
+  {
+   "kind": "読みの違い",
+   "clip": 16,
+   "seconds": 8.6,
+   "caption": "御口の中の",
+   "detail": "字幕の読み「オクチノナカノ」が、同じ時間の A「ナイカネッコノナカニダエキノナカノダエキハゼッタイイリ」・B「ナイカネッコノナカニダエキノナカノダエキハゼッタイイリ」と合わない(合う割合 A 0.57・B 0.57)",
+   "counted": true
+  },
+  {
+   "kind": "読みの違い",
+   "clip": 40,
+   "seconds": 23.22,
+   "caption": "危ないかな",
+   "detail": "字幕の読み「アブナイカナ」が、同じ時間の A「デスケドトカスコシイタミハアリマスケドガンバッテ」・B「デスケドトカスコシイタミハアリマスケドガンバッテ」・D「フツウニチョットイタイデスケドトカスコシイタミハアリマスケドガンガガンバッテクダサイトオモッテイマス」と合わない(合う割合 A 0.17・B 0.17 ・D 0.33)",
+   "counted": true
+  },
+  {
+   "kind": "読みの違い",
+   "clip": 66,
+   "seconds": 38.96,
+   "caption": "しみないように",
+   "detail": "字幕の読み「シミナイヨウニ」が、同じ時間の A「ガンバッテクダサイッテシミノヨウニシテクレヨッテイワレテネ」・B「ガンバッテクダサイシミノヨウニシテクレヨッテイウノガ」・D「ウンデスケドガンバッテクダサイジシミノヨウニシテクレヨフツウニアブナイカ」と合わない(合う割合 A 0.71・B 0.71 ・D 0.71)",
+   "counted": true
+  },
+  {
+   "kind": "読みの違い",
+   "clip": 100,
+   "seconds": 62.1,
+   "caption": "持たせるように必ず",
+   "detail": "字幕の読み「モタセルヨウニカナラズ」が、同じ時間の A「ケドタダボクラハイッショウモタセルヨウニチリョウハスルンデ」・B「ケドタダボクラハイッショウモタセルヨウニチリョウハスルンデ」・D「ンデスケドタダボクラハイッショウモタセルヨウニチリョウハスルンデソ」と合わない(合う割合 A 0.64・B 0.64 ・D 0.64)",
+   "counted": true
+  },
+  {
+   "kind": "色・形の違い",
+   "clip": 120,
+   "seconds": 73.56,
+   "caption": "治療のゴールを",
+   "detail": "captionAnimation: この字幕 \"pop\" / 同じ話す人(?)のほかの字幕 \"cut\"(130/131)",
+   "counted": true
+  },
+  {
+   "kind": "決め待ち",
+   "clip": null,
+   "seconds": null,
+   "caption": null,
+   "detail": "話す人(?)の字幕の色 #33B3C7 が型の字の色 #F5FDFE と違う(工程9の話す人ごとの色。決め待ち)",
+   "counted": false
+  },
+  {
+   "kind": "枠の言葉の時刻ずれ",
+   "clip": null,
+   "seconds": null,
+   "caption": null,
+   "detail": "枠の言葉「ちょっと危ない」が 41.32秒から出る。この項目を話すのは 1.7秒ごろ",
+   "counted": true
+  },
+  {
+   "kind": "枠の言葉の時刻ずれ",
+   "clip": null,
+   "seconds": null,
+   "caption": null,
+   "detail": "枠の言葉「ちょっと危ない」が 41.32秒から出る。この項目を話すのは 1.7秒ごろ",
+   "counted": true
+  },
+  {
+   "kind": "枠の言葉の時刻ずれ",
+   "clip": null,
+   "seconds": null,
+   "caption": null,
+   "detail": "枠の言葉「かなり危ない」が 1.68秒から出る。この項目を話すのは 41.3秒ごろ",
+   "counted": true
+  },
+  {
+   "kind": "枠の言葉の時刻ずれ",
+   "clip": null,
+   "seconds": null,
+   "caption": null,
+   "detail": "枠の言葉「かなり危ない」が 1.68秒から出る。この項目を話すのは 41.3秒ごろ",
+   "counted": true
+  }
+ ]
+}

@@ -22,8 +22,12 @@ export type FrameWords = {
  *   同じ言葉が出る → 項目の名前を枠の下に始めから出す
  * 手本の文言に番号(frameNumber)があれば、今までどおり(null)。
  */
-export const frameWordsOf = (texts: ReferenceTexts, frames: Frames): FrameWords | null => {
-  if (texts.some((item) => item.part === "frameNumber")) return null;
+export const frameWordsOf = (given: ReferenceTexts, frames: Frames): FrameWords | null => {
+  // 数字の無い「番号」は、番号ではなく枠ごとの言葉(2026-12-29: claude -p が読んだこのワードの手本の文言で、
+  // 「ガチ危険」などを frameNumber と書いた。Gemini は cardName と書いていた)
+  const numeric = (text: string) => /[0-9０-９]/.test(text);
+  if (given.some((item) => item.part === "frameNumber" && numeric(item.text))) return null;
+  const texts = given.map((item) => (item.part === "frameNumber" ? { ...item, part: "cardName" as const } : item));
   const inColumn = (item: ReferenceTexts[number]) =>
     Math.abs(item.xPercent - frames.xPercent) < frames.widthPercent / 2 + 3 && item.yPercent > frames.topPercent - 2 && item.yPercent < frames.bottomPercent + 2;
   const times = [...new Set(texts.map((item) => item.seconds))].sort((a, b) => a - b);

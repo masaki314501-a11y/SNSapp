@@ -446,6 +446,25 @@ const combine = (measures: TextMeasure[]): TextMeasure | null => {
   return { ...lead, span: middle(good.map((m) => m.span)), dx: middle(good.map((m) => m.dx)), dy: middle(good.map((m) => m.dy)), sx: middle(good.map((m) => m.sx)), sy: middle(good.map((m) => m.sy)), edgeWidth: widths.length > 0 ? middle(widths) : null };
 };
 const sizeOf = (m: TextMeasure) => Math.sqrt(m.sx * m.sy);
+/**
+ * 枠ごとに測った物のうち、ほかの枠(2つ以上)の重なった位置のずれの真ん中から、横か縦で許しの3倍より離れた物の番号。
+ * 枠の番号・名前は全部の枠で同じ所に描くので、1つの枠だけ大きく離れた所で重なったのは、手本の別の字との取り違え
+ * (2026-12-29 ローカルの型の再現テスト: このワードの枠1の番号を横13.2%・縦33.6%で測った。ほかのテストではいつも横19.5%・縦25.5%)。
+ */
+export const strayMeasures = (list: ({ dx: number; dy: number } | null)[]): Set<number> => {
+  const strays = new Set<number>();
+  list.forEach((m, i) => {
+    if (!m) return;
+    const others = list.filter((o, k): o is { dx: number; dy: number } => k !== i && o !== null);
+    if (others.length < 2) return;
+    const mx = middle(others.map((o) => o.dx));
+    const my = middle(others.map((o) => o.dy));
+    const spread = Math.max(...others.map((o) => Math.abs(o.dx - mx))) <= LIMITS.xPercent * 3 && Math.max(...others.map((o) => Math.abs(o.dy - my))) <= LIMITS.yPercent * 3;
+    if (spread && (Math.abs(m.dx - mx) > LIMITS.xPercent * 3 || Math.abs(m.dy - my) > LIMITS.yPercent * 3)) strays.add(i);
+  });
+  return strays;
+};
+const STRAY_NOTE = "測る誤差: ほかの枠と離れた所で重なった(手本の別の字との取り違え。型の直しにも使わない)";
 /** 位置・大きさが合格の幅に入っている(書体の描き比べは、これが合ってからの値を使う)。 */
 /** 行の終わりの全角の「！」などは右側が空くので、半角で書いた手本とは真ん中が少しずれて見える。その分の横の許し(%)。 */
 const trailingSlack = (text: string | undefined, fontPx: number | undefined): number => (/[！？。、」）]$/.test(text ?? "") ? ((fontPx ?? 0) * 25) / W : 0);
@@ -1649,7 +1668,15 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     );
     // 枠の言葉の手本で、比べる場面の始めからもう項目を言った後の枠は、比べられる場面が無い(このワードの枠1は1.8秒で言っている)
     const unseen = (i: number) => Boolean(template.frames!.number.texts?.length) && wordShots(i).length === 0;
-    measured.forEach(({ items, m }, i) => (unseen(i) ? undefined : m ? findings.push(...compareText(`枠${i + 1}の番号`, m).filter((f) => f.result !== "info")) : findings.push(noMatch(`枠${i + 1}の番号`, Math.max(0, ...items.map((x) => x.score))))));
+    const numberStrays = strayMeasures(measured.map(({ m }) => m));
+    measured.forEach(({ items, m }, i) =>
+      unseen(i)
+        ? undefined
+        : m
+          ? findings.push(...compareText(`枠${i + 1}の番号`, m).filter((f) => f.result !== "info").map((f) => (numberStrays.has(i) && f.result === "different" ? { ...f, result: "info" as const, note: STRAY_NOTE } : f)))
+          : findings.push(noMatch(`枠${i + 1}の番号`, Math.max(0, ...items.map((x) => x.score))))
+    );
+    for (const i of numberStrays) measured[i] = { ...measured[i], m: null };
     console.info(`[再現テスト] 枠の番号の字の明るさの幅: ${measured.map(({ m }, i) => `${i + 1}位 ${m?.inkSpread ?? "-"}・縦のずれ ${m ? round2(m.dy) : "-"}`).join(" / ")}`);
     // 上下で色の変わる番号(金・銀)は大きさを測り損ねるので、大きさ・位置は1色の番号で直す
     const flat = measured.flatMap(({ m }, i) => (m && (m.inkSpread ?? 0) <= GRADIENT_SPREAD ? [{ m, i }] : []));
@@ -1754,7 +1781,17 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
           },
         }
       );
-      measured.forEach(({ list, m }, i) => (m ? findings.push(...compareText(`枠${i + 1}の名前`, m, { glow: Boolean(frameLabel.look.glowColor) }).filter((f) => f.result !== "info")) : findings.push(noMatch(`枠${i + 1}の名前`, Math.max(0, ...list.map((x) => x.score))))));
+      const nameStrays = strayMeasures(measured.map(({ m }) => m));
+      measured.forEach(({ list, m }, i) =>
+        m
+          ? findings.push(
+              ...compareText(`枠${i + 1}の名前`, m, { glow: Boolean(frameLabel.look.glowColor) })
+                .filter((f) => f.result !== "info")
+                .map((f) => (nameStrays.has(i) && f.result === "different" ? { ...f, result: "info" as const, note: STRAY_NOTE } : f))
+            )
+          : findings.push(noMatch(`枠${i + 1}の名前`, Math.max(0, ...list.map((x) => x.score))))
+      );
+      for (const i of nameStrays) measured[i] = { ...measured[i], m: null };
       const good = measured.flatMap(({ m }) => (m ? [m] : []));
       if (good.length > 0) {
         const label = next.frames!.label;

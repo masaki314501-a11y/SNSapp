@@ -2,9 +2,12 @@
 
 使い方: .local-tools/venv/bin/python scripts/local/relisten.py <id>  → data/local-gen/transcripts/<id>_D.json
 対象(Whisper A のかたまりごと):
-  - A と B の読みが食い違う所
+  - A と B の読みが食い違う所のうち、大事な言葉(名詞・動詞・形容詞・副詞)の読みが食い違う所
+    (12/29 ピース: 聞き直す所を大事な言葉と空の区間に絞る。助詞・言いよどみだけの食い違いは聞き直さない)
   - 一覧の言葉と読みが近いのに一致しない所(読み3字以上の言葉で、似かたが 0.75 以上1未満、その言葉が入っていない)
   - 短すぎる・空の所(読みが2字以下、または 1秒あたり3字未満)
+音は最初に1回だけ取り出し(16kHz)、聞き直す所ごとに配列から切り分ける(12/29。以前は所ごとに ffmpeg で動画を読んでいた)。
+使い方2: relisten.py <id> --count → 聞き直す所の数だけ出す(Whisper は動かさない)
 聞き直し: 前後1.5秒広げて切り出し、large-v3 に一覧の言葉を hotwords として渡す(この短い聞き直しだけ。「誘導あり」の印)。
   切り出した中から、元のかたまりの時刻に入る言葉だけを候補Dにする。
 選べる印: D の読みが A か B の読みと近い(似かた 0.5 以上)時だけ selectable=true。
@@ -14,10 +17,11 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import fugashi
-from faster_whisper import WhisperModel
+from faster_whisper import WhisperModel, decode_audio
 
 ROOT = Path(__file__).resolve().parents[2]
 FFMPEG = ROOT / "node_modules/@remotion/compositor-darwin-arm64/ffmpeg"
@@ -26,11 +30,23 @@ PAD = 1.5
 NEAR_GLOSSARY = 0.75  # 0.6 では「1位」「おじ」「ゴール」など短い言葉がどこにでも似て、41個中37個が対象になった
 NEAR_AB = 0.5
 tagger = fugashi.Tagger()
+CONTENT = ("名詞", "動詞", "形容詞", "副詞")
 PUNCT = set("、。,.!?！？「」『』()（）・…ー〜~- 　")
 
 
 def reading(text: str) -> str:
     return "".join(ch for ch in "".join((w.feature.kana or w.surface) for w in tagger(text)) if ch not in PUNCT)
+
+
+def content_readings(text: str) -> list:
+    """大事な言葉(名詞・動詞・形容詞・副詞。非自立は除く)の読みの並び。"""
+    out = []
+    for w in tagger(text):
+        if w.feature.pos1 in CONTENT and w.feature.pos2 != "非自立可能" and w.feature.pos2 != "非自立":
+            r = "".join(ch for ch in (w.feature.kana or w.surface) if ch not in PUNCT)
+            if r:
+                out.append(r)
+    return out
 
 
 def sim(a: str, b: str) -> float:
@@ -66,13 +82,18 @@ def main():
     glossary = [(w, reading(w)) for w in words]
     b_words = [w for s in B for w in s["words"]]
     targets = []
+    skipped_minor = 0
     for i, seg in enumerate(A):
         end = A[i + 1]["start"] if i + 1 < len(A) else 1e9
         b_text = "".join(w["word"] for w in b_words if seg["start"] <= (w["start"] + w["end"]) / 2 < end)
         ra, rb = reading(seg["text"]), reading(b_text)
         reasons = []
         if ra != rb:
-            reasons.append("AとBの読みが食い違う")
+            ca, cb = content_readings(seg["text"]), content_readings(b_text)
+            if ca != cb:
+                reasons.append("AとBの大事な言葉の読みが食い違う")
+            else:
+                skipped_minor += 1
         misses = near_miss(ra, seg["text"], glossary)
         if misses:
             reasons.append("一覧の言葉と読みが近いのに一致しない: " + "・".join(f"{w}({s})" for w, s in misses))
@@ -82,14 +103,26 @@ def main():
         if reasons:
             targets.append({"index": i + 1, "start": seg["start"], "end": seg["end"], "A": seg["text"], "B": b_text, "readingA": ra, "readingB": rb, "reasons": reasons,
                             "hint": [w for w, _ in misses]})
-    print(f"{vid}: 聞き直す所 {len(targets)}", flush=True)
+    print(f"{vid}: 聞き直す所 {len(targets)}(Aのかたまり {len(A)}個・助詞などだけの食い違いで外した {skipped_minor})", flush=True)
+    if "--count" in sys.argv:
+        print(json.dumps({"id": vid, "segments": len(A), "targets": len(targets), "skippedMinor": skipped_minor,
+                          "byReason": {k: sum(any(r.startswith(k) for r in t["reasons"]) for t in targets) for k in ("AとB", "一覧", "短すぎる")}}, ensure_ascii=False))
+        return
+    t0 = time.time()
     model = WhisperModel("large-v3", device="cpu", compute_type="int8")
+    t_model = time.time() - t0
     title = json.loads((ROOT / "data/local-gen/glossary" / f"{vid}.json").read_text())["title"]
+    t0 = time.time()
     with tempfile.TemporaryDirectory() as tmp:
+        full = f"{tmp}/full.wav"
+        subprocess.run([str(FFMPEG), "-y", "-loglevel", "error", "-i", str(video), "-vn", "-ac", "1", "-ar", "16000", full], check=True, env=ENV)
+        audio = decode_audio(full, sampling_rate=16000)
+    t_audio = time.time() - t0
+    t0 = time.time()
+    if True:
         for target in targets:
             clip_start = max(0.0, target["start"] - PAD)
-            wav = f"{tmp}/c.wav"
-            subprocess.run([str(FFMPEG), "-y", "-loglevel", "error", "-ss", str(clip_start), "-t", str(target["end"] + PAD - clip_start), "-i", str(video), "-vn", "-ac", "1", "-ar", "16000", wav], check=True, env=ENV)
+            wav = audio[int(clip_start * 16000): int((target["end"] + PAD) * 16000)]
             # hotwords: 近かった言葉を先に、続けて一覧の言葉(長いと短い切り出しでも答えが長く続き遅くなったので 120字まで)
             hot = ""
             for w in target["hint"] + [w for w, _ in glossary]:
@@ -107,7 +140,10 @@ def main():
             target["similarityToA"] = round(sim(rd, target["readingA"]), 2)
             target["similarityToB"] = round(sim(rd, target["readingB"]), 2)
             target["selectable"] = max(target["similarityToA"], target["similarityToB"]) >= NEAR_AB
-    (tdir / f"{vid}_D.json").write_text(json.dumps({"pad": PAD, "nearGlossary": NEAR_GLOSSARY, "nearAB": NEAR_AB, "title": title, "targets": targets}, ensure_ascii=False, indent=1))
+    stats = {"segments": len(A), "targets": len(targets), "skippedMinor": skipped_minor, "modelLoads": 1, "videoReads": 1,
+             "modelSeconds": round(t_model, 1), "audioSeconds": round(t_audio, 1), "listenSeconds": round(time.time() - t0, 1)}
+    print(json.dumps(stats, ensure_ascii=False))
+    (tdir / f"{vid}_D.json").write_text(json.dumps({"pad": PAD, "nearGlossary": NEAR_GLOSSARY, "nearAB": NEAR_AB, "title": title, "stats": stats, "targets": targets}, ensure_ascii=False, indent=1))
     print(f"{vid}: 聞き直し {len(targets)}か所(Aのかたまり {len(A)}個のうち)・選べる {sum(t['selectable'] for t in targets)}")
 
 

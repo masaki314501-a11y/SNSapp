@@ -45,8 +45,20 @@ type Phrase = { start: number; end: number; text: string; line: number };
 export const localCaptionPhrases = (): { start: number; end: number; text: string }[] =>
   readRound<Phrase[]>("round1_phrases.json").map(({ start, end, text }) => ({ start, end, text }));
 
+type Face = { found: boolean; xPercent?: number; yPercent?: number; widthPercent?: number; heightPercent?: number; count?: number; others?: unknown[] };
+
+/** 顔が2つ以上の絵があれば、人が選ぶ印を data/local-gen/rounds/<id>/face_marks.json に足す(いちばん大きい顔を使うのは今まで通り)。 */
+const markTwoFaces = (label: string, faces: Face[]) => {
+  const many = faces.flatMap((face, image) => ((face.count ?? 0) >= 2 ? [{ image: image + 1, count: face.count, chosen: { x: face.xPercent, y: face.yPercent }, others: face.others }] : []));
+  if (many.length === 0) return;
+  const file = path.join(LOCAL_DIR, "rounds", currentId(), "face_marks.json");
+  const marks = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as unknown[]) : [];
+  marks.push({ at: new Date().toISOString(), label, images: many, note: "いちばん大きい顔を使った。どの顔を避ける・追うかは人が選ぶ" });
+  writeFileSync(file, JSON.stringify(marks, null, 1));
+};
+
 /** 画像(inlineData)の顔を、無料の顔検出(YuNet)で測る。 */
-const facesOnImages = (parts: Part[]) => {
+const facesOnImages = (parts: Part[], label: string) => {
   const images = parts.filter((part) => part.inlineData?.data);
   if (images.length === 0) return [];
   const dir = mkdtempSync(path.join(os.tmpdir(), "local-face-"));
@@ -59,7 +71,9 @@ const facesOnImages = (parts: Part[]) => {
     const python = path.join(ROOT, ".local-tools", "venv", "bin", "python");
     const run = spawnSync(python, [path.join(ROOT, "scripts", "local", "faces_on_images.py"), ...files], { encoding: "utf8" });
     if (run.status !== 0) throw new Error(`顔の測りに失敗しました: ${run.stderr.slice(-300)}`);
-    return JSON.parse(run.stdout.trim().split("\n").pop() ?? "[]") as { found: boolean; xPercent?: number; yPercent?: number; widthPercent?: number; heightPercent?: number }[];
+    const faces = JSON.parse(run.stdout.trim().split("\n").pop() ?? "[]") as Face[];
+    markTwoFaces(label, faces);
+    return faces;
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -99,9 +113,9 @@ export const localAnswer = (label: string, parts: Part[]): unknown => {
     case "言い間違いの検出":
       return { cuts: [] };
     case "顔の位置(目盛り付きの場面)":
-      return { faces: facesOnImages(parts) };
+      return { faces: facesOnImages(parts, label) };
     case "クリップごとの顔": {
-      const face = facesOnImages(parts)[0];
+      const face = facesOnImages(parts, label)[0];
       if (!face?.found) return { found: false };
       const box = [face.yPercent! - face.heightPercent! / 2, face.xPercent! - face.widthPercent! / 2, face.yPercent! + face.heightPercent! / 2, face.xPercent! + face.widthPercent! / 2];
       return { found: true, box_2d: box.map((v) => Math.round(v * 10)) };
@@ -207,3 +221,31 @@ export const localExportBlock = (videoSrcs: string[]): string | null => {
   }
   return null;
 };
+
+/**
+ * 書き出し直前のデータ比べ(2026-12-29 ピース)。字幕の文字・時刻・読み(A・B)・色・形・題・枠の言葉を、確認済みの字幕と型のデータに比べる
+ * (scripts/local/precheck.py。AI は使わない)。結果は data/local-gen/rounds/<名前>/precheck.json。
+ * 今は書き出しを止めない(誤りでない物がどれだけ出るかを見てから決める)。回4 がこの結果を「プログラムが見つけた所」として出す。
+ */
+export const localPrecheck = (props: { clips?: { src?: string }[] }): string | null => {
+  if (!isLocalMode()) return null;
+  const index = JSON.parse(readFileSync(path.join(LOCAL_DIR, "index.json"), "utf8")) as Record<string, string>;
+  const src = (props.clips ?? []).find((clip) => clip.src)?.src;
+  if (!src) return null;
+  const base = path.basename(src.split("?")[0], path.extname(src.split("?")[0]));
+  const id = index[base] ?? base;
+  if (!existsSync(path.join(LOCAL_DIR, "rounds", id, "round1_phrases.json"))) return null;
+  const dir = mkdtempSync(path.join(os.tmpdir(), "local-precheck-"));
+  try {
+    const propsFile = path.join(dir, "props.json");
+    writeFileSync(propsFile, JSON.stringify(props));
+    const python = path.join(ROOT, ".local-tools", "venv", "bin", "python");
+    const out = path.join(LOCAL_DIR, "rounds", id, "precheck.json");
+    const run = spawnSync(python, [path.join(ROOT, "scripts", "local", "precheck.py"), id, propsFile, "auto", out], { encoding: "utf8", env: process.env });
+    if (run.status !== 0) return `データ比べに失敗しました: ${run.stderr.slice(-300)}`;
+    return run.stdout.trim();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+

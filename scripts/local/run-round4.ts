@@ -5,7 +5,9 @@
  * - 直しがあれば、回2の答え(round2_final.json)と回1の字幕(round1_phrases.json)に当てる。当てる前の物は *.before_round<n>.json に残す
  * - 直しの記録: rounds/<id>/round<n>_applied.json。標準出力の最後の行に、直した数を出す(0なら作り直さない)
  */
+import { twoFaceSpans, type FaceTrack } from "@/lib/local/faces";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { copyFile, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -85,6 +87,44 @@ if (result.answer && round < 6 && result.answer.fixes.length > 0) {
   await writeFile(path.join(workDir, "round2_final.json"), JSON.stringify(next.round2, null, 1));
   await writeFile(path.join(workDir, "round1_phrases.json"), JSON.stringify(next.phrases, null, 1));
 }
-await writeFile(path.join(workDir, `round${round}_applied.json`), JSON.stringify({ applied, style, referenceLook, generatedLook, forHuman: result.answer?.forHuman ?? [], summary: result.answer?.summary ?? "", notApplied: round >= 6 ? result.answer?.fixes ?? [] : [] }, null, 1));
-console.log(JSON.stringify({ id, round, tries: result.tries, seconds: result.seconds, costUsd: result.costUsd, needsHuman: result.needsHuman, problems: result.problems.slice(0, 4), applied, forHuman: result.answer?.forHuman, summary: result.answer?.summary }));
+// 顔が2つ以上の所は、プログラムが「人が選ぶ」印を足す(12/29。Claude には聞かない)
+const faceFor: { seconds: number | null; what: string; level: "必ず直す"; kind: "そのほか"; by: "プログラム" }[] = [];
+const mediaFile = path.join(root, "data/local-gen/karte", id, "media.json");
+if (existsSync(mediaFile)) {
+  const media = JSON.parse(readFileSync(mediaFile, "utf8")) as { faces: FaceTrack[]; faceStep: number };
+  for (const span of twoFaceSpans(media.faces, media.faceStep))
+    faceFor.push({ seconds: span.from, what: `素材の ${span.from}〜${span.to}秒(素材の時間)に顔が${span.faces.length}つ同時に映っています。字幕が避ける顔・追う顔を人が選んでください`, level: "必ず直す", kind: "そのほか", by: "プログラム" });
+}
+const faceMarksFile = path.join(workDir, "face_marks.json");
+if (existsSync(faceMarksFile))
+  for (const mark of JSON.parse(readFileSync(faceMarksFile, "utf8")) as { label: string; images: { image: number; count: number }[] }[])
+    faceFor.push({ seconds: null, what: `生成中の「${mark.label}」で、${mark.images.length}枚の絵に顔が2つ以上ありました(いちばん大きい顔を使った)。どの顔かを人が選んでください`, level: "必ず直す", kind: "そのほか", by: "プログラム" });
+// 書き出し直前のデータ比べ(書き出しの口が rounds/<id>/precheck.json に書く)と、字幕ごとの真ん中のコマの読み取り(12/29)
+type Finding = { kind: string; seconds: number | null; detail: string; counted: boolean };
+const programFor: { seconds: number | null; what: string; level: "必ず直す" | "気になれば直す"; kind: "style" | "そのほか"; by: "プログラム" }[] = [];
+const precheckFile = path.join(workDir, "precheck.json");
+const screenFile = path.join(checkDir, `screen_round${round}.json`);
+execFileSync(python, [path.join(root, "scripts/local/screen_check.py"), video, projectFile, screenFile], { encoding: "utf8", maxBuffer: 1 << 26 });
+const precheck = existsSync(precheckFile) ? (JSON.parse(readFileSync(precheckFile, "utf8")) as { findings: Finding[] }) : null;
+const screen = JSON.parse(readFileSync(screenFile, "utf8")) as { findings: Finding[] };
+for (const f of [...(precheck?.findings ?? []), ...screen.findings])
+  programFor.push({ seconds: f.seconds, what: `【${f.kind}】${f.detail}`, level: f.counted ? "必ず直す" : "気になれば直す", kind: f.kind === "色・形の違い" ? "style" : "そのほか", by: "プログラム" });
+// 書き出した動画と手本の比べ(題・枠の形。12/29 ピース: 再現テストに書き出した動画と手本の比較を加える)。字幕の見た目は上の style で出しているので、題と枠だけ足す
+const grownTemplate = (() => {
+  const hash = createHash("sha256").update(readFileSync(item.reference)).digest("hex").slice(0, 32);
+  const name = process.env.LOCAL_TEMPLATE === "1" ? `local_${hash}` : hash;
+  const file = path.join(root, "data/reference-templates/grown-templates", name, "current.json");
+  return existsSync(file) ? file : null;
+})();
+const renderFile = path.join(checkDir, `render_vs_reference_round${round}.json`);
+if (grownTemplate && existsSync(path.join(lookDir, "reference.json")) && existsSync(path.join(lookDir, `round${round}.json`))) {
+  execFileSync(python, [path.join(root, "scripts/local/render_vs_reference.py"), item.reference, video, grownTemplate, path.join(lookDir, "reference.json"), path.join(lookDir, `round${round}.json`), renderFile], { encoding: "utf8", maxBuffer: 1 << 26 });
+  const compared = JSON.parse(readFileSync(renderFile, "utf8")) as { rows: { part: string; what: string; reference: unknown; rendered: unknown; result: string }[] };
+  for (const r of compared.rows)
+    if (r.part !== "字幕" && r.result === "different")
+      programFor.push({ seconds: null, what: `【書き出しと手本の違い】${r.part}の${r.what}: 手本 ${String(r.reference)} / 書き出した動画 ${String(r.rendered)}`, level: "必ず直す", kind: "style", by: "プログラム" });
+}
+const forHuman = [...faceFor, ...programFor, ...(result.answer?.forHuman ?? [])];
+await writeFile(path.join(workDir, `round${round}_applied.json`), JSON.stringify({ applied, style, referenceLook, generatedLook, forHuman, summary: result.answer?.summary ?? "", notApplied: round >= 6 ? result.answer?.fixes ?? [] : [] }, null, 1));
+console.log(JSON.stringify({ id, round, tries: result.tries, seconds: result.seconds, costUsd: result.costUsd, needsHuman: result.needsHuman, problems: result.problems.slice(0, 4), applied, forHuman, summary: result.answer?.summary }));
 console.log(`APPLIED ${applied.length}`);

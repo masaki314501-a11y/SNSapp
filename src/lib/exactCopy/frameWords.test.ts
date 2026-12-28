@@ -37,6 +37,24 @@ describe("ランキングの枠の出し方を手本の文言から見分ける"
     expect(next.label.position).toBe("top");
   });
 
+  it("数字の無い言葉を「枠の番号」と読んだ時も、枠ごとの言葉にする(12/29 claude -p の文言)", () => {
+    const words = ["ガチ危険", "危険", "プチ危険", "まぁ耐え"];
+    const ys = [25, 41, 56, 72];
+    const texts: ReferenceTexts = [
+      ...words.map((text, i) => ({ seconds: 0.6, part: "frameNumber" as const, text, xPercent: 20, yPercent: ys[i] })),
+      ...words.slice(1).map((text, i) => ({ seconds: 10, part: "frameNumber" as const, text, xPercent: 20, yPercent: ys[i + 1] })),
+    ];
+    expect(frameWordsOf(texts, frames())!.words).toEqual(words);
+  });
+
+  it("数字の入った「枠の番号」があれば、今までどおり番号", () => {
+    const texts: ReferenceTexts = [
+      { seconds: 0.6, part: "frameNumber", text: "1位", xPercent: 20, yPercent: 25 },
+      { seconds: 0.6, part: "frameNumber", text: "2位", xPercent: 20, yPercent: 41 },
+    ];
+    expect(frameWordsOf(texts, frames())).toBeNull();
+  });
+
   it("始めから終わりまで枠の下に出ている言葉は、項目の名前(NG習慣の手本)", () => {
     const names = ["A4", "A3", "A2", "A1", "BL1"];
     const f = frames({ xPercent: 22, widthPercent: 28, topPercent: 17.5, bottomPercent: 90.8, gapPercent: 1.5, defaultCount: 5 });

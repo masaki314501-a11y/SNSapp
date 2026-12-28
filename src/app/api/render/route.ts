@@ -1,4 +1,4 @@
-import { localExportBlock } from "@/lib/local/localMode";
+import { localExportBlock, localPrecheck } from "@/lib/local/localMode";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse, after } from "next/server";
@@ -118,6 +118,9 @@ export async function POST(request: Request) {
   // ローカルだけの生成(LOCAL_GEN=1): 題・項目名・強調の言葉に確認待ちの印があれば書き出さない(2026-12-28 決め6)
   const blocked = localExportBlock(((parsed.data as { clips?: { src?: string }[] }).clips ?? []).flatMap((clip) => (clip.src ? [clip.src] : [])));
   if (blocked) return NextResponse.json({ error: blocked }, { status: 409 });
+  // ローカルだけの生成: 書き出し直前のデータ比べ(記録するだけ。止めない。2026-12-29)
+  const precheck = localPrecheck(parsed.data as { clips?: { src?: string }[] });
+  if (precheck) console.log(`[ローカル] 書き出し直前のデータ比べ: ${precheck}`);
 
   // clips[].srcだけでなく、sfx[].src・bgm.srcも同じ理由(コメント参照)で絶対URL化が必要。
   // ここが漏れていると、SE/AIナレーション/BGMを使った動画の書き出しがヘッドレスChromeの
