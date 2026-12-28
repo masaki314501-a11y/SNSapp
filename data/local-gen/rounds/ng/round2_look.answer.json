@@ -1,0 +1,81 @@
+{
+ "title": "NG習慣別 歯が欠ける原因解説",
+ "cta": "",
+ "frameCount": 5,
+ "emphasis": [
+  {
+   "caption": 4,
+   "style": 101,
+   "tone": "negative",
+   "reason": "1つ目のNG習慣の項目名「歯ぎしり」"
+  },
+  {
+   "caption": 5,
+   "style": 101,
+   "tone": "negative",
+   "reason": "1つ目の項目名の続き「食いしばり」"
+  },
+  {
+   "caption": 43,
+   "style": 101,
+   "tone": "negative",
+   "reason": "3つ目のNG習慣の項目名「硬いもの」(2つ目の爪の字幕は聞き手の字幕なので選ばない)"
+  },
+  {
+   "caption": 78,
+   "style": 101,
+   "tone": "negative",
+   "reason": "4つ目のNG習慣の項目名「よく吐いちゃう」"
+  },
+  {
+   "caption": 80,
+   "style": 101,
+   "tone": "negative",
+   "reason": "5つ目のNG習慣の項目名「炭酸ばっか」"
+  }
+ ],
+ "baseLook": {
+  "fontFamily": "Noto Sans JP",
+  "style": "outline",
+  "accentColor": "#000000"
+ },
+ "emphasisLook": {
+  "fontFamily": "Dela Gothic One",
+  "textColor": "#FF1800",
+  "bandColor": null
+ },
+ "lookReason": "基本の字幕は読みやすい標準ゴシックに黒の縁取りを付けて目立たせすぎないようにしました。強調はNG習慣なので、ネガティブ用の赤系の文字スタイルに合わせて赤い文字と極太の書体にし、基本の字幕との違いがすぐ分かるようにしました。白・黒以外の色は赤の1色だけで、書体は2つです。",
+ "frameItems": [
+  {
+   "frame": 1,
+   "caption": 4,
+   "label": "歯ぎしり",
+   "image": 122
+  },
+  {
+   "frame": 2,
+   "caption": 24,
+   "label": "爪をやたら噛む",
+   "image": 119
+  },
+  {
+   "frame": 3,
+   "caption": 43,
+   "label": "硬いもの",
+   "image": 120
+  },
+  {
+   "frame": 4,
+   "caption": 78,
+   "label": "よく吐いちゃう",
+   "image": 121
+  },
+  {
+   "frame": 5,
+   "caption": 80,
+   "label": "炭酸ばっか",
+   "image": 131
+  }
+ ],
+ "reason": "話は歯が欠けやすくなるNG習慣を5つ順に挙げているので、手本と同じランキングの枠を使い、枠は5個にしました。順位は話していないため、挙げた順に1から入れました。枠の言葉は、話の中の言い方(爪をやたら噛む・よく吐いちゃう)をそのまま使って直しました。"
+}

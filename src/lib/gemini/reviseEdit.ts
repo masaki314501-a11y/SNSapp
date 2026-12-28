@@ -1,4 +1,5 @@
 import { GoogleGenAI, type Part } from "@google/genai";
+import { assertGeminiAllowed } from "@/lib/local/localMode";
 import { referenceVideoPart, type StyleReferenceFile } from "@/lib/editSteps/ai";
 import { z } from "zod";
 import {
@@ -207,7 +208,7 @@ export const reviseEdit = async (input: ReviseEditInput): Promise<ReviseEditResu
   if (!apiKey) {
     throw new Error("GEMINI_API_KEYが未設定です");
   }
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = (assertGeminiAllowed("編集の直し"), new GoogleGenAI({ apiKey }));
   const model = process.env.GEMINI_REVISE_MODEL || DEFAULT_MODEL;
   const originalClips = new Map(input.state.clips.map((clip) => [clip.id, clip]));
   const originalSfxIds = new Set(input.state.sfx.flatMap((s) => (s.id != null ? [s.id] : [])));

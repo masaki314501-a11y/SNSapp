@@ -1,4 +1,5 @@
 import "@/lib/gemini/usageLog";
+import { assertGeminiAllowed } from "@/lib/local/localMode";
 import { GoogleGenAI, type Part } from "@google/genai";
 import {
   CAPTION_ANIMATION_OPTIONS,
@@ -120,7 +121,7 @@ export const breakdownEditExample = async (example: EditExample): Promise<EditEx
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEYが未設定です");
 
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = (assertGeminiAllowed("手本の分解"), new GoogleGenAI({ apiKey }));
   const model = process.env.GEMINI_AUTO_EDIT_MODEL || DEFAULT_MODEL;
   const uploadedFileNames: string[] = [];
   try {

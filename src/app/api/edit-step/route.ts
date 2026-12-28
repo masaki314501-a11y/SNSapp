@@ -1,3 +1,4 @@
+import { isLocalMode, setLocalVideo } from "@/lib/local/localMode";
 import { randomUUID } from "node:crypto";
 import { REFERENCE_VIDEO_REQUIRED_MESSAGE, hasReferenceVideoPath } from "@/lib/referenceVideo";
 import { buildColorStandard, checkColorStandard, colorRolesOf } from "@/lib/editSteps/colorStandard";
@@ -189,6 +190,8 @@ export async function POST(request: Request) {
   // Geminiの記録に工程と動画の印を付ける(12/24 原価の内訳。記録だけ)
   markUsage({ step: `工程${step}`, video: videoPath });
   const video = await resolveUploadedVideo(videoPath);
+  // ローカルだけの生成(LOCAL_GEN=1): 準備で作った回の答えを、この動画の物から読む
+  if (isLocalMode() && video) setLocalVideo(video.absolutePath);
   if (!video) return NextResponse.json({ error: "動画が見つかりません。最初の画面から動画を選び直してください" }, { status: 404 });
 
   const state = parsed.data.state as StepState;
@@ -944,7 +947,8 @@ export async function POST(request: Request) {
           // 2026-12-19 MASAKIさん: 絵を作る時は、その項目を話した字幕の文も渡す。置く前に絵を確かめ、合わなければ1回だけ作り直す
           const fillTopic = (state.templateTitle ?? "").replace(/\n/g, " ");
           const spoken = spokenOfFills(frameFills, segments);
-          const canMake = process.env.FILL_IMAGE_GENERATION !== "0";
+          // ローカルだけの生成(LOCAL_GEN=1)では絵を作らない(2026-12-28 決め5: 絵を作る呼び出しは置き換えない。素材集か型の図形で代用)
+          const canMake = process.env.FILL_IMAGE_GENERATION !== "0" && !isLocalMode();
           const madeImages = missingLabels.length > 0 && canMake ? await makeFillImages(missingLabels, fillTopic, { spoken }) : null;
           const settledImages = await settleFillImages({
             labels: imageLabels,

@@ -1,4 +1,5 @@
 import { GoogleGenAI, MediaResolution, Type, type Content, type Part } from "@google/genai";
+import { assertGeminiAllowed } from "@/lib/local/localMode";
 import {
   CAPTION_ANIMATION_OPTIONS,
   CAPTION_FONT_FAMILY_OPTIONS,
@@ -146,7 +147,7 @@ export const extractStyle = async (input: ExtractStyleInput): Promise<ExtractedS
     throw new Error("GEMINI_API_KEYが未設定です");
   }
 
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = (assertGeminiAllowed("見た目の読み取り"), new GoogleGenAI({ apiKey }));
   const model = process.env.GEMINI_STYLE_MODEL || DEFAULT_MODEL;
   const prompt = buildPrompt(input.kind === "image" ? "image" : "video", input.kind === "image" ? input.images.length : 1);
 

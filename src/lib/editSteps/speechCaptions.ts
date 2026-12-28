@@ -7,6 +7,7 @@
  * かたまりごとの音だけをAIに聞かせて、言葉を書き起こしてもらう。字幕の出始め・終わりは、そのかたまりの秒数にする。
  * 1つのかたまりに字幕が2つ以上ある時だけ、かたまりの中を文字数で分け、近くの間に寄せる。
  */
+import { isLocalMode, localCaptionPhrases } from "@/lib/local/localMode";
 import { RenderInternals } from "@remotion/renderer";
 import { Type, type Part } from "@google/genai";
 import { z } from "zod";
@@ -310,6 +311,8 @@ export const transcribeBySpeech = async (
   /** まとめた字幕の長さの上限(手本の字幕1つの長さ。秒)。 */
   mergedMaxSeconds = DEFAULT_MERGED_SECONDS
 ): Promise<CaptionPhrase[]> => {
+  // ローカルだけの生成(LOCAL_GEN=1): 回1の表示用の字幕と、カルテ(Whisper の言葉の秒)の秒を使う
+  if (isLocalMode()) return localCaptionPhrases();
   const chunks = groupSpeechChunks(activity.spans, activity.levels);
   if (chunks.length === 0) return [];
   const pcm = await readPcm(absoluteVideoPath);

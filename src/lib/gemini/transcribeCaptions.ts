@@ -1,4 +1,5 @@
 import "@/lib/gemini/usageLog";
+import { assertGeminiAllowed } from "@/lib/local/localMode";
 import { GoogleGenAI, Type } from "@google/genai";
 import { z } from "zod";
 import { CLIP_CAPTION_MAX_CHARS, truncateNaturally } from "./textUtils";
@@ -113,7 +114,7 @@ export const transcribeCaptions = async (
     throw new Error("GEMINI_API_KEYが未設定です");
   }
 
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = (assertGeminiAllowed("動画まるごとの書き起こし"), new GoogleGenAI({ apiKey }));
   const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
 
   input.onProgress?.("uploading");

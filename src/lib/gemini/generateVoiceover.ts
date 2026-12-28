@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { assertGeminiAllowed } from "@/lib/local/localMode";
 import { runWithGeminiRateLimit } from "./rateLimiter";
 import {
   isCreditExhaustedError,
@@ -76,7 +77,7 @@ export const generateVoiceover = async (input: GenerateVoiceoverInput): Promise<
     throw new Error("GEMINI_API_KEYが未設定です");
   }
 
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = (assertGeminiAllowed("声の作成"), new GoogleGenAI({ apiKey }));
   const model = resolveVoiceoverModel();
 
   let lastError: unknown;

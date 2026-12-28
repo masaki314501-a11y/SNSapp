@@ -19,6 +19,7 @@ import { selectEditExamples } from "@/lib/gemini/editExampleSelection";
 import { sanitizeSvgFragment, type FigureLayer } from "./figure";
 import { toReferenceLayout, type ObjectLayout, type ReferenceLayout } from "./logic";
 import { askViaFile, handoffDirFor } from "./claudeHandoff";
+import { assertGeminiAllowed, isLocalMode, localAnswer, setLocalContext } from "@/lib/local/localMode";
 
 /**
  * 工程ごとの編集(編集マニュアルの1〜11)のうち、AIに頼む工程(3・6・8・10)。
@@ -34,6 +35,14 @@ const TIMEOUT_MS = 90_000;
 const MAX_ATTEMPTS = 3;
 
 const client = () => {
+  // ローカルだけの生成では、渡すだけなら止めず、Gemini の機能に触れた所で止める(動画を送る所・頼む所はローカルの道に分かれる)
+  if (isLocalMode())
+    return new Proxy({} as GoogleGenAI, {
+      get: (_target, key) => {
+        assertGeminiAllowed(`工程のAI(${String(key)})`);
+        return undefined;
+      },
+    });
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEYが未設定です");
   return new GoogleGenAI({ apiKey });
@@ -53,6 +62,8 @@ const UPLOAD_REUSE_MS = 40 * 60 * 60 * 1000;
  */
 const uploadsInFlight = new Map<string, Promise<string>>();
 const uploadOnce = async (ai: GoogleGenAI, absolutePath: string, mimeType: string, failure: string): Promise<string> => {
+  // ローカルだけの生成(LOCAL_GEN=1)では動画を Gemini に送らない
+  if (isLocalMode()) return `local://${absolutePath}`;
   const key = `${absolutePath}|${mimeType}`;
   const cached = uploadedVideos.get(key);
   if (cached && cached.expiresAt > Date.now()) return cached.uri;
@@ -74,7 +85,7 @@ const uploadOnce = async (ai: GoogleGenAI, absolutePath: string, mimeType: strin
  * 工程3の始めに約40秒アップロードを待っていた)。送る物は工程で送る物と同じ(同じ場所・同じ形式なら1回だけ送る)。失敗しても工程の時に送り直す。
  */
 export const prewarmVideoUpload = (absolutePath: string, mimeType: string): void => {
-  if (!process.env.GEMINI_API_KEY) return;
+  if (!process.env.GEMINI_API_KEY || isLocalMode()) return;
   void uploadOnce(client(), absolutePath, mimeType, "動画のアップロードに失敗しました").catch((error: unknown) =>
     console.warn("[先にアップロード] 失敗しました(工程の時に送り直します)", error instanceof Error ? error.message : error)
   );
@@ -256,7 +267,7 @@ export const readReferenceLayout = async (references: StyleReferenceFile[] | und
  * メモは同じ手本の組み合わせなら1回だけ作って使い回す。
  */
 const referenceParts = async (references: StyleReferenceFile[] | undefined): Promise<Part[]> => {
-  if (!references || references.length === 0) return [];
+  if (!references || references.length === 0 || isLocalMode()) return [];
   const ai = client();
   const media = await referenceMedia(ai, references);
   const key = references.map((file) => file.absolutePath).join("|");
@@ -313,6 +324,7 @@ const examplePart = async (ai: GoogleGenAI, mediaPath: string, mimeType: string)
 
 /** 手本を見せる部分(手本が無ければ空)。完成動画を見せる。 */
 const exampleParts = async (absolutePath: string, mimeType: string): Promise<Part[]> => {
+  if (isLocalMode()) return [];
   const ai = client();
   const examples = await examplesFor(ai, absolutePath, mimeType);
   if (examples.length === 0) return [];
@@ -338,6 +350,8 @@ const askJson = async <T>(params: {
   // 試し用の分岐(2026-12-28): CLAUDE_HANDOFF_DIR がある時だけ、決めた呼び出しをファイル経由で答えてもらう(claudeHandoff.ts)
   const handoff = handoffDirFor(params.label);
   if (handoff) return askViaFile(handoff, params);
+  // ローカルだけの生成(LOCAL_GEN=1。2026-12-28): Gemini の代わりに、準備で作った回の答え・カルテ・無料の測りから同じ形で答える
+  if (isLocalMode()) return params.parse.parse(localAnswer(params.label, params.parts));
   const ai = client();
   let lastError: unknown;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
@@ -1163,6 +1177,7 @@ export const pickEmphasis = async (input: {
   plateItems: number[];
 }> => {
   const { captions } = input;
+  setLocalContext("強調テロップ", captions);
   const examples = input.withExamples === false ? [] : await exampleParts(input.absolutePath, input.mimeType);
   const guide = input.withExamples === false ? [] : await stepGuidePart();
   const references = await referenceParts(input.references);
@@ -1366,6 +1381,7 @@ export const pickLibraryImages = async (
   library: { name: string; description: string }[]
 ): Promise<(number | null)[]> => {
   if (items.length === 0 || library.length === 0) return [];
+  setLocalContext("枠に入れる画像", { items, library });
   const result = await askJson({
     model: STEP_MODEL,
     label: "枠に入れる画像",
@@ -1454,6 +1470,7 @@ ${items.map((item, index) => `${index + 1}: ${item.text.replace(/\n/g, "")} [${i
 /** 9. 話すのが速くて読み切れない字幕を、読める文字数に短くする(texts は items と同じ順)。 */
 export const shortenCaptions = async (items: { text: string; maxChars: number }[]): Promise<string[]> => {
   if (items.length === 0) return [];
+  setLocalContext("字幕を短くする", items);
   const result = await askJson({
     model: STEP_MODEL,
     label: "字幕を短くする",
@@ -1545,6 +1562,7 @@ export const identifySpeakers = async (input: {
   speakers: { id: string; gender: "female" | "male" | "unknown"; role: "performer" | "camera" | "host"; how: string }[];
   lines: { index: number; speaker: string }[];
 }> => {
+  setLocalContext("話す人の見分け", input.lines);
   const part = await videoPart(client(), input.absolutePath, input.mimeType);
   return askJson({
     model: STEP_MODEL,

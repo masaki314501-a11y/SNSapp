@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { assertGeminiAllowed } from "@/lib/local/localMode";
 import { GoogleGenAI } from "@google/genai";
 import "@/lib/gemini/usageLog";
 import { runWithGeminiRateLimit } from "@/lib/gemini/rateLimiter";
@@ -41,7 +42,7 @@ export const SPOKEN_PART = (label: string, spoken: string) =>
 const generateOne = async (label: string, topic: string, spoken?: string): Promise<{ buffer: Buffer; extension: string }> => {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEYが未設定です");
-  const ai = new GoogleGenAI({ apiKey });
+  const ai = (assertGeminiAllowed("絵を作る"), new GoogleGenAI({ apiKey }));
   let lastError: unknown;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
