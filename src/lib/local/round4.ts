@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { stripPeriods, type NameMark, type Round1 } from "./round1";
 import { realNewlines, type Round2 } from "./round2";
+import { SPEAKER_CAPTION_COLORS, SPEAKER_CAPTION_EDGE, STAFF_CAPTION_COLOR } from "@/lib/editSteps/captionPalette";
 
 /**
  * 回4 仕上がり確認(ローカルだけの生成。2026-12-29)。回5・回6 も同じ形で、直した後の動画をもう一度見る。
@@ -89,6 +90,7 @@ ${input.previous.length ? `\n【前の回で直した物】(同じ直しは繰�
 - forHuman: 上の5つでは直せない物(顔の寄り・字幕の位置・色・効果音・切り方など)。人が見る所として書く
   - level: 必ず直す(見る人が読めない・意味を取り違える・手本と見てすぐ分かるほど違う・出してはいけない物)/ 気になれば直す(それ以外)
   - kind: 字幕・タイトル・枠の色や形(字の色・縁・影・板・行の数・大きさ)の違いは style。上の「字幕の見た目の違い」は1つずつ style で書き、what に測った数字(手本と出来た動画の値)をそのまま入れる
+  - ふつうの字幕(板の上の字でない字幕)の字の色・縁の色は、話す人ごとに決まる(水色・緑・ピンク・オレンジ・黒の字、縁は白。2026-12-29 の決め)。手本と色が違うことは書かない。決まりの色でない・同じ人で色が変わる時だけ書く(強調した字幕・タイトル・枠の色は今までどおり手本と比べる)
 - 直す所が無ければ fixes は空。細かい好みでは直さない
 - summary: 確かめた結果の要約(2文以内)
 
@@ -167,6 +169,9 @@ export const applyRound4 = (round2: Round2, phrases: Phrase[], answer: Round4) =
   return { round2: next2, phrases: nextPhrases, applied };
 };
 
+/** 話す人ごとの字幕の色(12/15 の決め・2026-12-29 MASAKIさんの決めで字幕の色はこれに固定)。 */
+const SPEAKER_FILLS = [...SPEAKER_CAPTION_COLORS.female, ...SPEAKER_CAPTION_COLORS.male, STAFF_CAPTION_COLOR];
+
 /** 字幕の見た目の測り(scripts/local/caption_look.py の groups の先頭 = 一番多い字幕の組)。 */
 export type LookGroup = { fill: string; count: number; stroke: string | null; strokePercentOfHeight: number; shadowShare: number; plateShare: number; heightPercent: number; linesAtOnce: number };
 export type StyleDiff = { item: string; reference: string; generated: string; template: string | null };
@@ -182,10 +187,20 @@ const colorGap = (a: string, b: string) => Math.max(...rgbOf(a).map((v, i) => Ma
 export const styleDiffs = (reference: LookGroup, generated: LookGroup, template: { textColor?: string; accentColor?: string; style?: string } | null): StyleDiff[] => {
   const diffs: StyleDiff[] = [];
   const t = (v: string | undefined) => v ?? null;
-  if (colorGap(reference.fill, generated.fill) > 40) diffs.push({ item: "字の色", reference: reference.fill, generated: generated.fill, template: t(template?.textColor) });
-  if (!reference.stroke !== !generated.stroke) diffs.push({ item: "縁の有無", reference: reference.stroke ? "あり" : "なし", generated: generated.stroke ? "あり" : "なし", template: t(template?.style) });
-  else if (reference.stroke && generated.stroke && colorGap(reference.stroke, generated.stroke) > 40)
-    diffs.push({ item: "縁の色", reference: reference.stroke, generated: generated.stroke, template: t(template?.accentColor) });
+  const plate = generated.plateShare >= 0.5;
+  if (plate) {
+    // 板の上の字幕は、板ごと手本のまま(12/15 の決め)なので、手本と比べる
+    if (colorGap(reference.fill, generated.fill) > 40) diffs.push({ item: "字の色", reference: reference.fill, generated: generated.fill, template: t(template?.textColor) });
+    if (!reference.stroke !== !generated.stroke) diffs.push({ item: "縁の有無", reference: reference.stroke ? "あり" : "なし", generated: generated.stroke ? "あり" : "なし", template: t(template?.style) });
+    else if (reference.stroke && generated.stroke && colorGap(reference.stroke, generated.stroke) > 40)
+      diffs.push({ item: "縁の色", reference: reference.stroke, generated: generated.stroke, template: t(template?.accentColor) });
+  } else {
+    // 2026-12-29 MASAKIさんの決め: 字幕の色は話す人ごとの色固定(縁は白)。手本の色とは比べず、決まった色かを確かめる
+    if (!SPEAKER_FILLS.some((color) => colorGap(color, generated.fill) <= 40))
+      diffs.push({ item: "字の色(話す人ごとの色でない)", reference: "水色・緑・ピンク・オレンジ・黒のどれか", generated: generated.fill, template: null });
+    if (!generated.stroke || colorGap(generated.stroke, SPEAKER_CAPTION_EDGE) > 40)
+      diffs.push({ item: "縁の色(白でない)", reference: "白", generated: generated.stroke ?? "縁なし", template: null });
+  }
   if (reference.stroke && generated.stroke && Math.abs(reference.strokePercentOfHeight - generated.strokePercentOfHeight) >= 2)
     diffs.push({ item: "縁の太さ(字の高さ比)", reference: `${reference.strokePercentOfHeight}%`, generated: `${generated.strokePercentOfHeight}%`, template: null });
   if (reference.shadowShare >= 0.2 !== generated.shadowShare >= 0.2)

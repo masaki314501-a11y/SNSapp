@@ -8,8 +8,10 @@
      - 同じ字でも、確認済みの字幕の時刻と字幕の時刻(素材の時間)が重ならない → 「時刻のずれ」
      - 確認済みの字幕のうち、どの字幕の時間にも重ならない物(切った所)は比べない
   2. 字幕の読み: 字幕ごとの読み(MeCab)を、同じ時間の Whisper A・B(・聞き直しD)の読みと比べる。どれとも8割未満しか合わない → 「読みの違い」
-  3. 色・形: 強調でない字幕を話す人ごとに分け、いちばん多い値と違う字幕 → 「色・形の違い」。
-     いちばん多い色が型の字の色と違う時は「決め待ち」(話す人ごとの色の決まり 12/15 と、手本が全て 12/10。数には入れない)
+  3. 色・形: 強調でない字幕を話す人ごとに分け、いちばん多い値と違う字幕 → 「色・形の違い」(字の色は除く。出演者が2人いれば色が2つあるため)。
+     字の色は、話す人ごとの決まった色(水色・緑・ピンク・オレンジ・黒。12/15 の決め)のどれでもない字幕 → 「話す人の色でない」。
+     手本・型の字幕の色とは比べない(2026-12-29 MASAKIさんの決め: 字幕の色は話す人ごとの色固定。型には字幕の色を含めない)。
+     字幕が板の上の字(captionStyle が pill)の時は、板ごと手本のまま(12/15 の決め)なので比べない
   3b. 強調の見た目: 確認済みの強調で同じ見た目の番号を選んだ字幕どうしで、見た目(textStyleId)がいちばん多い物と違う字幕
   4. 題: 確認済みの題(回2 round2_final.json)の行と言葉が近い重ねた文字を題とみなし、行ごとに同じか比べる
   5. 枠・重ねた文字: 題でない重ねた文字が、確認済みの枠の言葉・型の枠の言葉・番号・最後の一言・話した言葉のどれにも無い → 「枠の言葉の違い」
@@ -165,29 +167,33 @@ def main():
             add("読みの違い", i, f"字幕の読み「{r}」が、同じ時間の A「{ra}」・B「{rb}」{'・D「' + rd + '」' if rd else ''}と合わない(合う割合 A {ca:.2f}・B {cb:.2f}{' ・D %.2f' % cd if rd else ''})")
 
     # 3. 色・形(強調でない字幕を話す人ごとに)
-    STYLE_KEYS = sorted({k for c in clips for k in c if k.startswith("caption") and k not in ("caption", "captionSpeakerRole", "captionEmphasis", "captionShiftPercent", "captionFitScale", "captionWordColors")})
+    STYLE_KEYS = sorted({k for c in clips for k in c if k.startswith("caption") and k not in ("caption", "captionSpeakerRole", "captionEmphasis", "captionShiftPercent", "captionFitScale", "captionWordColors", "captionTextColor")})
     by_role = {}
     for i, clip in enumerate(clips):
         if clip.get("captionEmphasis") or not norm(clip.get("caption", "")):
             continue
         by_role.setdefault(clip.get("captionSpeakerRole", "?"), []).append(i)
-    majority_color = {}
     for role, idx in by_role.items():
         for key in STYLE_KEYS:
             values = [json.dumps(clips[i].get(key), sort_keys=True) for i in idx]
             top, count = max(((v, values.count(v)) for v in set(values)), key=lambda x: x[1])
-            if key == "captionTextColor":
-                majority_color[role] = json.loads(top)
             if count < len(values) * 0.6:
                 continue
             for i, v in zip(idx, values):
                 if v != top:
                     add("色・形の違い", i, f"{key}: この字幕 {v} / 同じ話す人({role})のほかの字幕 {top}({count}/{len(values)})")
-    if template and template.get("caption"):
-        tc = (template["caption"].get("textColor") or "").upper()
-        for role, color in majority_color.items():
-            if color and tc and color.upper() != tc:
-                add("決め待ち", None, f"話す人({role})の字幕の色 {color} が型の字の色 {tc} と違う(工程9の話す人ごとの色。決め待ち)", counted=False)
+    # 字の色: 話す人ごとの決まった色か(2026-12-29 MASAKIさんの決め。手本・型の色とは比べない)
+    speaker_colors = {"#D65C91", "#E78A20", "#2E9443", "#33B3C7", "#000000"}
+    if (props.get("captionStyle") or "outline") != "pill":
+        base_color = ((props.get("captionLayout") or {}).get("textColor") or "").upper()
+        for role, idx in by_role.items():
+            for i in idx:
+                color = (clips[i].get("captionTextColor") or base_color).upper()
+                if color not in speaker_colors:
+                    add("話す人の色でない", i, f"字の色 {color or '無し'} が、話す人ごとの決まった色(水色・緑・ピンク・オレンジ・黒)のどれでもない(話す人 {role})")
+        edge = (props.get("primaryColor") or "").upper()
+        if edge and edge != "#FFFFFF":
+            add("話す人の色でない", None, f"ふつうの字幕の縁の色 {edge} が白でない(話す人ごとの色の決まりでは縁は白)")
 
     # 4. 題 / 5. 枠・重ねた文字
     overlays = props.get("globalOverlays") or []

@@ -71,6 +71,8 @@ const FONT_RETRY_SCORE = 0.72;
 export const SHAPE_PASS = 0.8;
 /** 字の中の明るさの幅がこれより大きい字は、上下で色の変わる字(グラデーション。ランキングの金・銀の番号)。型は1色でしか描けない。 */
 const GRADIENT_SPREAD = 60;
+/** 板でない字幕の色を数えない理由(2026-12-29 MASAKIさんの決め)。 */
+export const SPEAKER_COLOR_NOTE = "字幕の色は話す人ごとの色固定(縁は白)。型には字幕の色を含めないので、手本との違いに数えない(12/29 MASAKIさんの決め)";
 
 const round1 = (v: number) => Math.round(v * 10) / 10;
 const round2 = (v: number) => Math.round(v * 100) / 100;
@@ -1258,6 +1260,11 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
       if (!mv) continue;
       const own = withVariant(template, k).caption;
       const rows = compareText(`字幕(見た目${k + 1})`, mv, {}).filter((row) => row.what === "字の色" || row.what === "縁の色");
+      // 2026-12-29 MASAKIさんの決め: 字幕の色は話す人ごとの色固定。型には字幕の色を含めないので、見た目の種類の色も数えず、直さない
+      if (!plate) {
+        findings.push(...rows.map((row) => ({ ...row, result: "info" as const, note: SPEAKER_COLOR_NOTE })));
+        continue;
+      }
       findings.push(...rows);
       const variant = next.caption.variants![k];
       if (colorGapRgb(white(mv.ink), white(rgbOf(own.textColor))) > LIMITS.color) {
@@ -1307,14 +1314,14 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
       const edgeRow = rows.find((row) => row.what === "縁の色");
       const edgeRight = m.edge !== null && colorGapRgb(white(m.edge), white(rgbOf(template.caption.accentColor))) <= LIMITS.color;
       if (edgeRow?.result === "different" && edgeRight) Object.assign(edgeRow, { result: "rule", note: "型の縁は手本と同じ。色の付いた通常テロップの縁は白にする決まり(12/7)" });
+      // 2026-12-29 MASAKIさんの決め: 板でない字幕の色は話す人ごとの色固定(縁は白)。手本との違いに数えず、型の色も直さない
+      // (型の字幕の色のデータは消さずに残す)。話す人ごとの決まった色かは、書き出しの前後の確かめ(precheck・render_vs_reference・回4)で見る
+      if (!plate)
+        for (const row of rows) if (row.what === "字の色" || row.what === "縁の色") Object.assign(row, { result: "info", note: SPEAKER_COLOR_NOTE });
       findings.push(...rows);
-      if (mainLook && !typeRight) {
+      if (plate && mainLook && !typeRight) {
         change(`字幕の字の色 ${template.caption.textColor} → ${hexOf(m.ink)}`);
         next.caption.textColor = hexOf(m.ink);
-      }
-      if (mainLook && !plate && m.edge && !edgeRight) {
-        change(`字幕の縁の色 ${template.caption.accentColor} → ${hexOf(m.edge)}`);
-        next.caption.accentColor = hexOf(m.edge);
       }
       const s = sizeOf(m);
       if (Math.abs(s - 1) > LIMITS.size / 2) {

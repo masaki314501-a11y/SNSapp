@@ -67,8 +67,9 @@ const groupsOf = (template: ReferenceTemplate): Group[] => [
       { label: "大きさ", path: ["caption", "fontSize"], kind: "captionSize" },
       { label: "大きさの倍率", path: ["caption", "sizeScale"], kind: "number", min: 0.4, max: 2.5, step: 0.05, unit: "倍" },
       { label: "書体", path: ["caption", "fontFamily"], kind: "font" },
-      color("字の色", ["caption", "textColor"]),
-      color(template.caption.style === "pill" ? "板の色" : "縁の色", ["caption", "accentColor"]),
+      // 2026-12-29 MASAKIさんの決め: 字幕の色は話す人ごとの色固定(縁は白)。型には字幕の色を含めないので、欄を出さない
+      // (型の色のデータは消さずに残す)。板の上の字幕だけは、板ごと手本のまま描く決まり(12/15)なので、色の欄を残す
+      ...(template.caption.style === "pill" ? [color("字の色", ["caption", "textColor"]), color("板の色", ["caption", "accentColor"])] : []),
     ],
   },
   ...(template.frames
@@ -525,6 +526,11 @@ export const TemplateEditor: React.FC<{ referencePath: string }> = ({ referenceP
         {/* 選んだ物の数字と色(直すとすぐプレビューに映る) */}
         <div className="flex flex-col gap-1">
           {fields.length === 0 ? <p className="text-sm">この型には、ここで直せる物がありません</p> : null}
+          {group?.id === "caption" ? (
+            <p className="text-sm" style={{ color: "var(--muted)" }}>
+              {template.caption.style === "pill" ? "板の上の字幕は、手本の板と字の色で描きます" : "字幕の色は、話す人ごとに決まります"}
+            </p>
+          ) : null}
           {fields.map((field) => {
             const key = field.path.join(".");
             const value = getAt(template, field.path);

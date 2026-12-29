@@ -46,6 +46,10 @@ def cdiff(a, b):
     return None if a is None or b is None else max(abs(x - y) for x, y in zip(a, b))
 
 
+# 話す人ごとの字幕の色(src/lib/editSteps/captionPalette.ts の SPEAKER_CAPTION_COLORS と STAFF_CAPTION_COLOR)
+SPEAKER_COLORS = ["#D65C91", "#E78A20", "#2E9443", "#33B3C7", "#000000"]
+
+
 def row(part, what, ref, made, ok):
     return {"part": part, "what": what, "reference": ref, "rendered": made, "result": "ok" if ok else "different"}
 
@@ -56,10 +60,17 @@ def captions(ref_look, gen_look):
     g = (json.loads(Path(gen_look).read_text()).get("groups") or [None])[0]
     if not r or not g:
         return [row("字幕", "見た目", "測れない" if not r else "測れた", "測れない" if not g else "測れた", False)]
-    d = cdiff(r["fill"], g["fill"])
-    rows.append(row("字幕", "字の色", r["fill"], g["fill"], d is not None and d <= 40))
     rs, gs = r.get("stroke"), g.get("stroke")
-    rows.append(row("字幕", "縁の色", rs or "縁なし", gs or "縁なし", (rs is None) == (gs is None) and (rs is None or (cdiff(rs, gs) or 0) <= 40)))
+    if g.get("plateShare", 0) >= 0.5:
+        # 板の上の字幕は、板ごと手本のまま(12/15 の決め)なので、手本と比べる
+        d = cdiff(r["fill"], g["fill"])
+        rows.append(row("字幕", "字の色", r["fill"], g["fill"], d is not None and d <= 40))
+        rows.append(row("字幕", "縁の色", rs or "縁なし", gs or "縁なし", (rs is None) == (gs is None) and (rs is None or (cdiff(rs, gs) or 0) <= 40)))
+    else:
+        # 2026-12-29 MASAKIさんの決め: 字幕の色は話す人ごとの色固定。手本とは比べず、決まった色(縁は白)かを確かめる
+        near = min((cdiff(g["fill"], c) for c in SPEAKER_COLORS), key=lambda v: 999 if v is None else v)
+        rows.append({**row("字幕", "字の色(話す人ごとの色か)", "水色・緑・ピンク・オレンジ・黒のどれか", g["fill"], near is not None and near <= 40), "note": f"手本の字の色 {r['fill']} とは比べない(字幕の色は話す人ごとの色固定 12/29)"})
+        rows.append({**row("字幕", "縁の色(白か)", "白", gs or "縁なし", gs is not None and (cdiff(gs, "#FFFFFF") or 0) <= 40), "note": f"手本の縁 {rs or '縁なし'} とは比べない"})
     rows.append(row("字幕", "縁の太さ(字の高さ比%)", r["strokePercentOfHeight"], g["strokePercentOfHeight"], abs(r["strokePercentOfHeight"] - g["strokePercentOfHeight"]) < 2))
     rows.append(row("字幕", "影(行の割合)", r["shadowShare"], g["shadowShare"], abs(r["shadowShare"] - g["shadowShare"]) < 0.2))
     rows.append(row("字幕", "同時の行の数", round(r["linesAtOnce"]), round(g["linesAtOnce"]), round(r["linesAtOnce"]) == round(g["linesAtOnce"])))
