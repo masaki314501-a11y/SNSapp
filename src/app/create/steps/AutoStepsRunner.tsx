@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { saveProject, type VideoProject } from "@/lib/videoProject";
-import { ReproStopError, StepStopError, TEMPLATE_PREP_TITLE, acceptReproMismatch, nextAutoStepOf, prepareTemplate, runEditStep } from "@/lib/editSteps/client";
+import { ReproStopError, StepStopError, TEMPLATE_PREP_TITLE, acceptReproMismatch, nextAutoStepOf, prepareTemplate, retryReproFix, runEditStep } from "@/lib/editSteps/client";
 import { AUTO_STEPS, EDIT_STEPS, FIRST_SHOWN_STEP } from "@/lib/editSteps/steps";
 import { toFriendlyErrorMessage } from "@/lib/friendlyError";
 import { useWakeLock } from "../useWakeLock";
@@ -99,9 +99,9 @@ export const AutoStepsRunner: React.FC<{ project: VideoProject; onProject: (proj
     void run(project);
   };
   /** 手本の再現テストで残った違いを見たうえで、この型のまま進む。 */
-  const acceptAndRetry = async (referencePath: string) => {
+  const acceptAndRetry = async (referencePath: string, retryFix = false) => {
     try {
-      await acceptReproMismatch(referencePath);
+      await (retryFix ? retryReproFix(referencePath) : acceptReproMismatch(referencePath));
     } catch (caught) {
       setError({ message: toFriendlyErrorMessage(caught, "進められませんでした") });
       return;
@@ -185,9 +185,14 @@ export const AutoStepsRunner: React.FC<{ project: VideoProject; onProject: (proj
           )}
           <div className="flex flex-wrap gap-2">
             {error.reproReference ? (
-              <button type="button" className="btn-primary" onClick={() => void acceptAndRetry(error.reproReference!)}>
-                違いを承知で進む
-              </button>
+              <>
+                <button type="button" className="btn-primary" onClick={() => void acceptAndRetry(error.reproReference!)}>
+                  違いを承知で進む
+                </button>
+                <button type="button" className="btn-outline" onClick={() => void acceptAndRetry(error.reproReference!, true)}>
+                  もう一度直す
+                </button>
+              </>
             ) : (
               <button type="button" className="btn-primary" onClick={retry}>
                 止まった工程からもう一度

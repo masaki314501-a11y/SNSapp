@@ -199,3 +199,27 @@
     --stage-h: calc(100vh - 230px);
   }
 }
+
+/* 再現テストが合っていない時の短い知らせ(2026-12-29 ピース。直す画面はその下にいつもどおり出す) */
+.mismatch {
+  width: 100%;
+  max-width: 28rem;
+  margin: 0 auto 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  background: var(--warning-soft);
+  color: var(--warning-text);
+}
+.mismatch summary {
+  cursor: pointer;
+}
+.mismatch ul {
+  margin: 6px 0 0;
+  padding-left: 1.2em;
+}
+@media (min-width: 1024px) {
+  .mismatch {
+    max-width: calc(1280px - 48px);
+  }
+}

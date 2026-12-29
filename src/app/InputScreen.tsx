@@ -21,7 +21,7 @@ import { uploadVideoFile } from "./create/uploadVideoFile";
 import { useExtractStyleJob, type ExtractedStyle } from "./create/useExtractStyleJob";
 import { WaitTime } from "@/components/WaitTime";
 import { toFriendlyErrorMessage } from "@/lib/friendlyError";
-import { acceptReproMismatch, resumeStepOf } from "@/lib/editSteps/client";
+import { acceptReproMismatch, resumeStepOf, retryReproFix } from "@/lib/editSteps/client";
 import styles from "./input.module.css";
 import { TemplateIssuesPanel } from "./create/template/TemplateIssuesPanel";
 
@@ -224,6 +224,24 @@ const TemplatePrepStatus: React.FC<{ prep: TemplatePrep; referencePath: string |
             }}
           >
             {accepting ? "印を付けています…" : "違いを承知で進む"}
+          </button>
+        ) : null}
+        {/* 2026-12-29 内藤さん「全く治せない」: 進むだけでなく、直す流れをもう一度回せるようにした */}
+        {referencePath ? (
+          <button
+            type="button"
+            className="btn-outline w-fit"
+            disabled={accepting}
+            onClick={() => {
+              setAccepting(true);
+              setAcceptError(null);
+              retryReproFix(referencePath)
+                .then(onAccepted)
+                .catch((error: unknown) => setAcceptError(toFriendlyErrorMessage(error, "もう一度直せませんでした")))
+                .finally(() => setAccepting(false));
+            }}
+          >
+            もう一度直す
           </button>
         ) : null}
         {acceptError ? <span>{acceptError}</span> : null}

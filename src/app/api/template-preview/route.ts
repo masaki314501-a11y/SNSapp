@@ -3,7 +3,7 @@ import { z } from "zod";
 import { REFERENCE_VIDEO_REQUIRED_MESSAGE } from "@/lib/referenceVideo";
 import { isStyleReferencePath, resolveStyleReference } from "@/lib/styleReference";
 import { findReferenceTemplate, referenceIdOf } from "@/lib/editSteps/templateStore";
-import { ReproMismatchError, reproNoteOf } from "@/lib/exactCopy/reproGate";
+import { ReproMismatchError, remainingDifferences, reproNoteOf } from "@/lib/exactCopy/reproGate";
 import { hashOf, previewMaterial } from "@/lib/exactCopy/reproTest";
 import { readEditedTemplate, saveEditedTemplate } from "@/lib/exactCopy/editedTemplate";
 import { explainStepError } from "@/lib/editSteps/stepErrors";
@@ -20,14 +20,22 @@ const pathSchema = z.string().min(1).max(300).refine(isStyleReferencePath, "見�
 const load = async (referencePath: string) => {
   const file = await resolveStyleReference(referencePath);
   if (!file || file.kind !== "video") return null;
-  const base = await findReferenceTemplate([file], [referencePath], { edits: false });
-  if (!base) return { file, base: null, edited: null, material: null };
+  // 2026-12-29 ピース「型を見る・直す」: 再現テストが合っていなくても、直す画面は出す。門が止めた型(テストで一番違いの少なかった型)を見せ、
+  // テストの文章は画面の上に短く出すだけにする(前は 409 で文章だけが出て、型を見ることも直すこともできなかった)。門と承知の印の動きは変えない
+  let mismatch: { count: number; rounds: number; list: string[] } | null = null;
+  const base = await findReferenceTemplate([file], [referencePath], { edits: false }).catch((error: unknown) => {
+    if (!(error instanceof ReproMismatchError)) throw error;
+    const list = remainingDifferences(error.result);
+    mismatch = { count: list.length, rounds: error.result.rounds.length, list };
+    return error.result.template;
+  });
+  if (!base) return { file, base: null, edited: null, material: null, mismatch };
   const edited = await readEditedTemplate(referenceIdOf(referencePath));
   const material = await previewMaterial(base, file, referencePath).catch((error: unknown) => {
     console.warn("[型のプレビュー] 手本の文言を読めませんでした", error);
     return null;
   });
-  return { file, base, edited, material };
+  return { file, base, edited, material, mismatch };
 };
 
 const failure = (error: unknown) => {
@@ -55,6 +63,7 @@ export async function POST(request: Request) {
       edited: loaded.edited?.template ? { template: loaded.edited.template, savedAt: loaded.edited.savedAt, baseChanged: loaded.edited.baseHash !== hashOf(loaded.base) } : null,
       material: loaded.material,
       note: reproNoteOf(parsed.data.referencePath) ?? "",
+      mismatch: loaded.mismatch,
     });
   } catch (error) {
     return failure(error);

@@ -750,7 +750,13 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
       change(`${part}の書体を戻す ${current ?? "決まっていない"} → ${swapped.font}(替えた後の重なりの良さ ${round2(score)} が、替える前の ${round2(swapped.score)} より低い)`);
       return;
     }
-    if (aligned && params.fontsTried.has(settled)) return;
+    // 2026-12-29 内藤さん「全く治せない」: 描き比べた時は合格の重なりに届く書体があったのに、後の回で今の書体が届かなくなった時は、
+    // もう1度だけ描き比べ直す(矯正の手本の字幕: 描き比べで Zen Maru Gothic 0.84 を選び、3回目は同じ型のまま0.77。
+    // 一番良い書体の重なりが0.84のままなので、直す所も決まりの側に分ける所も無く止まっていた)
+    const again = `${part}(もう一度)`;
+    const stale = aligned && score < SHAPE_PASS && (params.fontCeiling.get(part) ?? 0) >= SHAPE_PASS && !params.fontsTried.has(again);
+    if (stale) params.fontsTried.add(again);
+    else if (aligned && params.fontsTried.has(settled)) return;
     if (!aligned && params.fontsTried.has(part)) return;
     params.fontsTried.add(part);
     if (aligned) params.fontsTried.add(settled);
@@ -1267,7 +1273,30 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
     if (!m || matched * 2 < measures.length) findings.push(noMatch("字幕", measures.length > 0 ? middle(measures.map((x) => x.score)) : 0));
     const mainCaptions = captions.filter(({ variant }) => variant === undefined);
     const typical = mainCaptions.find(({ m: one }) => one?.score === (measures.length > 0 ? middle(measures.map((x) => x.score)) : -1)) ?? mainCaptions[0] ?? captions[0];
-    if (mainCaptions.length > 0) await swapFont("字幕", ["字幕"], measures.length > 0 ? middle(measures.map((x) => x.score)) : 0, template.caption.fontFamily, async (font) => (await measureCaption({ ...template, caption: { ...template.caption, fontFamily: font } }, typical.shot)).m, (font) => void (next.caption.fontFamily = font), placedRight(m));
+    // 書体の良し悪しは、字の形の合否と同じ測り方で決める(2026-12-29: 合否は一番よく重なった場面の値、描き比べは真ん中の値の1場面で、
+    // 描き比べで0.84の書体を選んでも合否は0.77になることがあった)。今の書体でよく重なった3場面で描き、一番良い値で比べる
+    const fontShots = mainCaptions
+      .filter(({ m: one }) => one)
+      .sort((a, b) => b.m!.score - a.m!.score)
+      .slice(0, 3)
+      .map(({ shot }) => shot);
+    const leadScore = (list: (TextMeasure | null)[]) => list.reduce<TextMeasure | null>((a, b) => (b && (!a || b.score > a.score) ? b : a), null);
+    if (mainCaptions.length > 0)
+      await swapFont(
+        "字幕",
+        ["字幕"],
+        fontShots.length > 0 ? (mainLook?.score ?? 0) : measures.length > 0 ? middle(measures.map((x) => x.score)) : 0,
+        template.caption.fontFamily,
+        async (font) => {
+          const changed = { ...template, caption: { ...template.caption, fontFamily: font } };
+          if (fontShots.length === 0) return (await measureCaption(changed, typical.shot)).m;
+          const list: (TextMeasure | null)[] = [];
+          for (const shot of fontShots) list.push((await measureCaption(changed, shot)).m);
+          return leadScore(list);
+        },
+        (font) => void (next.caption.fontFamily = font),
+        placedRight(m)
+      );
     if (m) {
       // いつもの見た目で重なった場面が無い時は、色・縁・字の形は見た目の種類の所で見たので、位置と大きさだけにする
       const rows = compareText("字幕", m, { plate }).filter((row) => mainLook || !["字の色", "縁の色", "縁の太さ", "字の形(書体)"].includes(row.what));
@@ -1428,8 +1457,15 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
       change(`カードの並び ${before} → 左${row.leftPercent}〜右${row.rightPercent}%・縦${round1(row.yPercent - row.heightPercent / 2)}〜${round1(row.yPercent + row.heightPercent / 2)}%・すき間${row.gapPercent}%`);
     } else {
       // 並び全体は合っていて、カードごとに辺がずれている時(日韓の手本で、左右のカードの上の辺が58.1%と59.7%): カードごとのずれで直す
+      // 2026-12-29 内藤さん「全く治せない」: カード同士のそろい(差)が違う時は、1枚ごとのずれが許しの内でも動かす
+      // (矯正の手本で、カード1の右の辺 +0.4%・カード2の右の辺 -0.5% と1枚ずつは許しの内で、幅の差 -0.9% が直らないまま止まった)
+      // 動かすのは、違っていたそろいの辺だけ(幅なら左右)。合っている辺まで小さく動かすと、赤い丸などを辺と取り違えて測り直しがぶれた
+      const evenWrong = findings.filter((f) => f.part === "カードの大きさのそろい" && f.result === "different").map((f) => f.what);
+      const evenSides = new Set<string>(
+        evenWrong.flatMap((what) => (what.endsWith("幅の差") ? ["left", "right"] : what.endsWith("高さの差") ? ["top", "bottom"] : what.endsWith("上の辺の差") ? ["top"] : what.endsWith("下の辺の差") ? ["bottom"] : []))
+      );
       shifts.forEach((shift, i) => {
-        const keys = (["top", "bottom", "left", "right"] as const).filter((k) => shift[k] !== null && Math.abs(shift[k]!) > LIMITS.rectPercent);
+        const keys = (["top", "bottom", "left", "right"] as const).filter((k) => shift[k] !== null && Math.abs(shift[k]!) > (evenSides.has(k) ? 0.1 : LIMITS.rectPercent));
         if (keys.length === 0) return;
         const cards: NonNullable<NonNullable<ReferenceTemplate["compare"]>["cards"]> = next.compare!.cards?.length ? next.compare!.cards : Array.from({ length: shifts.length }, () => ({}));
         next.compare = { ...next.compare!, cards };

@@ -49,8 +49,10 @@ export const readResult = async (referenceId: string, hash: string): Promise<Rep
 /** 手本ごとの、最後に止めた型(「違いを承知で進む」を押した時に、どの型の話かを決める)。 */
 // 2026-12-22 内藤さん「先行けんて」: 開発中のサーバーでは、画面の道(route)ごとにこのファイルが別々に読まれることがあり、
 // 「型を用意する」で止めた型を「違いを承知で進む」の道から見つけられなかった。プロセスで1つに持つ(templateProgress.ts と同じ)。
-const shared = globalThis as { __reproStopped?: Map<string, string>; __reproRunning?: Map<string, Promise<ReproResult>>; __reproNotes?: Map<string, string> };
+const shared = globalThis as { __reproStopped?: Map<string, string>; __reproRunning?: Map<string, Promise<ReproResult>>; __reproNotes?: Map<string, string>; __reproRetry?: Set<string> };
 const stopped = (shared.__reproStopped ??= new Map<string, string>());
+/** 「もう一度直す」を押した型(保存したテストの結果を使わずに、直す流れをもう一度回す)。 */
+const retrying = (shared.__reproRetry ??= new Set<string>());
 const running = (shared.__reproRunning ??= new Map<string, Promise<ReproResult>>());
 const notes = (shared.__reproNotes ??= new Map<string, string>());
 
@@ -121,21 +123,24 @@ export const testReproduction = async (template: ReferenceTemplate, file: StyleR
     notes.set(id, "再現テストは、動画ファイルの手本だけ(この手本ではしていません)");
     return { result: null, accepted: false, hash };
   }
-  let result = await readResult(id, hash);
+  const key = `${id}_${hash}`;
+  let result = retrying.has(key) ? null : await readResult(id, hash);
   // 本番のサーバーは絵を描けないので、保存してある結果(手元・リポジトリ・R2)だけ使う(2026-12-16)
   if (!result && !canDraw()) {
     notes.set(id, "この環境では絵を描けないので、再現テストをしていません(保存した結果もありません)");
     return { result: null, accepted: false, hash };
   }
   if (!result) {
-    const key = `${id}_${hash}`;
     const task =
       running.get(key) ??
       (async () => {
         const made = await runReproductionTest({ template, file, referencePath });
         await writeLogs(made).catch((error: unknown) => console.warn("[再現テスト] 記録を書けませんでした", error));
         return made;
-      })().finally(() => running.delete(key));
+      })().finally(() => {
+        running.delete(key);
+        retrying.delete(key);
+      });
     running.set(key, task);
     result = await task;
   }
@@ -189,5 +194,20 @@ export const acceptMismatch = async (referencePath: string): Promise<boolean> =>
   await writeStoredText(acceptFile(id, hash), `${new Date().toISOString()}\n${remainingDifferences(result).join("\n")}\n`);
   const at = new Date();
   await appendFile(REPRO_LOG, `- ${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())} 手本 ${id}: 残った違い${remainingDifferences(result).length}つを承知で、本番に進めた\n\n`).catch(() => undefined);
+  return true;
+};
+
+/**
+ * 「もう一度直す」(2026-12-29 内藤さん「全く治せない」): 止まった型の保存したテストの結果を使わず、次に型を用意する時に
+ * 直す流れ(描いて比べる→直す、最大6回)をもう一度回す。前の結果は「結果.前.<日時>.json」に残す。絵を描けない環境では使えない。
+ */
+export const retryReproduction = async (referencePath: string): Promise<boolean> => {
+  const id = referenceIdOf(referencePath);
+  const hash = stopped.get(id);
+  if (!hash || !canDraw()) return false;
+  const before = await readStoredText(resultFile(id, hash));
+  if (before !== null) await writeFile(path.join(TESTS_DIR, `${id}_${hash}`, `結果.前.${new Date().toISOString().replace(/[:.]/g, "-")}.json`), before);
+  retrying.add(`${id}_${hash}`);
+  stopped.delete(id);
   return true;
 };

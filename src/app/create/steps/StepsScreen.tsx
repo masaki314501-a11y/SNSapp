@@ -14,6 +14,7 @@ import {
   RETRY_STEP_BY_CHECK,
   ReproStopError,
   acceptReproMismatch,
+  retryReproFix,
   dropResultsFrom,
   nextAutoStepOf,
   rewordAndRecheck,
@@ -194,9 +195,9 @@ export const StepsScreen: React.FC<{ step?: number }> = ({ step: pageStep }) => 
   };
 
   /** 手本の再現テストで残った違いを見たうえで、この型のまま進む。 */
-  const acceptAndRun = async (referencePath: string) => {
+  const acceptAndRun = async (referencePath: string, retryFix = false) => {
     try {
-      await acceptReproMismatch(referencePath);
+      await (retryFix ? retryReproFix(referencePath) : acceptReproMismatch(referencePath));
     } catch (caught) {
       setError({ step, message: toFriendlyErrorMessage(caught, "進められませんでした") });
       return;
@@ -505,6 +506,11 @@ export const StepsScreen: React.FC<{ step?: number }> = ({ step: pageStep }) => 
         {error?.step === step && error.reproReference ? (
           <button type="button" className="btn-outline w-fit" disabled={running !== null} onClick={() => void acceptAndRun(error.reproReference!)}>
             違いを承知で進む
+          </button>
+        ) : null}
+        {error?.step === step && error.reproReference ? (
+          <button type="button" className="btn-outline w-fit" disabled={running !== null} onClick={() => void acceptAndRun(error.reproReference!, true)}>
+            もう一度直す
           </button>
         ) : null}
       </section>

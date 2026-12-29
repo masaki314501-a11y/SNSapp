@@ -107,6 +107,13 @@ export const acceptReproMismatch = async (referencePath: string): Promise<void> 
   if (!response.ok) throw new Error(json?.error ?? "進める印を付けられませんでした");
 };
 
+/** 再現テストで止まった型を、もう一度直す印を付ける(次に型を用意する時に、直す流れをもう一度回す)。 */
+export const retryReproFix = async (referencePath: string): Promise<void> => {
+  const response = await fetch("/api/reference-test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ referencePath, action: "retry" }) });
+  const json = (await response.json().catch(() => null)) as { error?: string } | null;
+  if (!response.ok) throw new Error(json?.error ?? "もう一度直せませんでした");
+};
+
 type StepResponse = { state: StepState; note: string; details?: string[]; checks?: CheckItem[]; selfReview?: { fromStep: number; reasons: string[] } };
 
 /** 工程を1つ実行し、その工程を済ませたプロジェクトを返す(この工程より後ろの結果は消す)。 */

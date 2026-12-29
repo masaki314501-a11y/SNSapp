@@ -150,7 +150,14 @@ const setAt = <T,>(value: T, path: Path, next: unknown): T => {
 };
 const isHex = (text: string) => /^#[0-9A-Fa-f]{6}$/.test(text);
 
-type Loaded = { base: ReferenceTemplate; edited: { template: ReferenceTemplate; savedAt: string; baseChanged: boolean } | null; material: Material | null; note: string };
+type Loaded = {
+  base: ReferenceTemplate;
+  edited: { template: ReferenceTemplate; savedAt: string; baseChanged: boolean } | null;
+  material: Material | null;
+  note: string;
+  /** 再現テストが合っていない時の、残った違い(画面の上に短く出す。直す画面はいつもどおり出す)。 */
+  mismatch?: { count: number; rounds: number; list: string[] } | null;
+};
 
 const call = async (method: "POST" | "PUT" | "DELETE", body: object) => {
   const response = await fetch("/api/template-preview", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -421,6 +428,19 @@ export const TemplateEditor: React.FC<{ referencePath: string }> = ({ referenceP
   };
 
   return (
+    <>
+    {loaded.mismatch ? (
+      <details className={styles.mismatch} role="status">
+        <summary>
+          再現テストで手本と違う所が{loaded.mismatch.count}つ残っています({loaded.mismatch.rounds}回試した型を表示中)。ここで直して保存できます
+        </summary>
+        <ul>
+          {loaded.mismatch.list.map((text) => (
+            <li key={text}>{text}</li>
+          ))}
+        </ul>
+      </details>
+    ) : null}
     <div className={styles.layout}>
       {/* 左(スマホでは上に貼り付け): プレビュー */}
       <div className={styles.preview}>
@@ -475,7 +495,7 @@ export const TemplateEditor: React.FC<{ referencePath: string }> = ({ referenceP
       {/* 右(スマホでは下): 直す欄 */}
       <div className={styles.controls}>
         <p className="text-xs" style={{ color: "var(--muted)" }}>
-          {loaded.edited ? `手で直して保存した型を表示中(${loaded.edited.savedAt.slice(0, 16).replace("T", " ")} 保存)` : "手本から自動で測った型を表示中"}
+          {loaded.edited ? `手で直して保存した型を表示中(${new Date(loaded.edited.savedAt).toLocaleString("ja-JP", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })} 保存)` : "手本から自動で測った型を表示中"}
           {loaded.edited?.baseChanged ? "。保存の後に、自動の型の作り方が変わりました(直した型をそのまま使います)" : ""}
           {loaded.note ? `。${loaded.note}` : ""}
         </p>
@@ -645,5 +665,6 @@ export const TemplateEditor: React.FC<{ referencePath: string }> = ({ referenceP
         </Link>
       </div>
     </div>
+    </>
   );
 };
