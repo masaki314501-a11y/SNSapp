@@ -1,0 +1,81 @@
+{
+ "title": "矯正している人が多い職業ランキング",
+ "cta": "ご予約は\nプロフィールのリンク欄から",
+ "frameCount": 5,
+ "emphasis": [
+  {
+   "caption": 12,
+   "style": 37,
+   "tone": "positive",
+   "reason": "1つ目の項目名「学生さん」が出る字幕。圧倒的に一番多いと話している"
+  },
+  {
+   "caption": 22,
+   "style": 37,
+   "tone": "positive",
+   "reason": "2つ目の項目名「接客業」が出る字幕"
+  },
+  {
+   "caption": 38,
+   "style": 37,
+   "tone": "positive",
+   "reason": "3つ目の項目名「美容師」が最初に出る字幕"
+  },
+  {
+   "caption": 74,
+   "style": 37,
+   "tone": "positive",
+   "reason": "4つ目の項目名「会社員」が出る字幕"
+  },
+  {
+   "caption": 81,
+   "style": 37,
+   "tone": "positive",
+   "reason": "5つ目の項目名「自営業」が出る字幕"
+  }
+ ],
+ "baseLook": {
+  "fontFamily": "Noto Sans JP",
+  "style": "outline",
+  "accentColor": "#000000"
+ },
+ "emphasisLook": {
+  "fontFamily": "Noto Serif JP",
+  "textColor": "#FF5D00",
+  "bandColor": null
+ },
+ "lookReason": "基本は読みやすい標準ゴシックの黒縁にし、項目名だけをオレンジの明朝体にして違いを一目で分かるようにした。項目はどれも悪い物ではないのでポジティブ用の1種類にそろえ、色数と書体数を上限内に収めた。",
+ "frameItems": [
+  {
+   "frame": 1,
+   "caption": 12,
+   "label": "学生",
+   "image": 77
+  },
+  {
+   "frame": 2,
+   "caption": 22,
+   "label": "接客業",
+   "image": null
+  },
+  {
+   "frame": 3,
+   "caption": 38,
+   "label": "美容師",
+   "image": null
+  },
+  {
+   "frame": 4,
+   "caption": 74,
+   "label": "会社員",
+   "image": 72
+  },
+  {
+   "frame": 5,
+   "caption": 81,
+   "label": "自営業",
+   "image": null
+  }
+ ],
+ "reason": "患者に多い職業を5つ順に挙げる話なので、手本と同じランキングの枠を5個にした。順位を言っているのは学生(圧倒的に一番)だけなので1番に入れ、残りは挙げた順に2〜5番へ入れた。2番以降は話の中で順位を言っていない。小さい子ども(少ない層)と同業の歯医者は、多い職業として挙げた物ではないので枠に入れていない。接客業・美容師・自営業は素材集に合う絵が無いため画像なしにした。自信の無い言葉と確認の印が付いた固有名は、タイトル・枠・強調・最後の一言に使っていない。"
+}

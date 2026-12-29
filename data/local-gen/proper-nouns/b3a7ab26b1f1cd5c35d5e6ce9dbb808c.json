@@ -1,0 +1,76 @@
+{
+ "id": "b3a7ab26b1f1cd5c35d5e6ce9dbb808c",
+ "names": [
+  {
+   "official": "日本",
+   "reading": "ニッポン",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 2.5,
+   "count": 183
+  },
+  {
+   "official": "アメリカ",
+   "reading": "アメリカ",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 8.0,
+   "count": 133
+  },
+  {
+   "official": "ドイツ",
+   "reading": "ドイツ",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 16.0,
+   "count": 137
+  },
+  {
+   "official": "デンマーク",
+   "reading": "デンマーク",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 24.0,
+   "count": 139
+  },
+  {
+   "official": "フィリピン",
+   "reading": "フィリピン",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 34.5,
+   "count": 118
+  },
+  {
+   "official": "韓国",
+   "reading": "カンコク",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 41.5,
+   "count": 109
+  },
+  {
+   "official": "中国",
+   "reading": "チュウゴク",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 45.0,
+   "count": 99
+  },
+  {
+   "official": "アルゼンチン",
+   "reading": "アルゼンチン",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 53.0,
+   "count": 80
+  },
+  {
+   "official": "アフガニスタン",
+   "reading": "アフガニスタン",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 58.0,
+   "count": 77
+  },
+  {
+   "official": "イタリア",
+   "reading": "イタリア",
+   "source": "手本の画面の文字(Apple Vision で読んだ物)",
+   "firstSeconds": 67.5,
+   "count": 54
+  }
+ ],
+ "note": "手本の画面の文字(3回以上)と本人の入力だけから作った。素材の Gemini 版の答えは使っていない"
+}

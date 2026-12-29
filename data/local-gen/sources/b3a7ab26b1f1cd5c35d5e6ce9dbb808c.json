@@ -1,0 +1,580 @@
+{
+ "id": "b3a7ab26b1f1cd5c35d5e6ce9dbb808c",
+ "material": "/Users/naito/SNSapp/public/videos/b3a7ab26b1f1cd5c35d5e6ce9dbb808c.mp4",
+ "reference": "/Users/naito/SNSapp/public/videos/299061d920555e1e5bc0ce08ddde8c7e.mp4",
+ "template": {
+  "name": "見た目の手本",
+  "referenceIds": [
+   "299061d920555e1e5bc0ce08ddde8c7e"
+  ],
+  "kind": "ranking",
+  "face": {
+   "xPercent": 74,
+   "yPercent": 31.5,
+   "heightPercent": 16
+  },
+  "caption": {
+   "topPercent": 50.8,
+   "bottomPercent": 60,
+   "xPercent": 71.2,
+   "maxWidthPercent": 59.5,
+   "fontSize": "large",
+   "fontFamily": "Noto Sans JP",
+   "style": "outline",
+   "textColor": "#33B0C2",
+   "accentColor": "#F8FCFD",
+   "variants": [
+    {
+     "textColor": "#F6494F",
+     "edgeColor": "#F9FAF9",
+     "fontFamily": "Noto Sans JP",
+     "examples": [
+      "10%とか",
+      "10位"
+     ]
+    }
+   ],
+   "accentWords": {
+    "color": "#FF474A",
+    "when": "数字・割合"
+   }
+  },
+  "emphasisStyles": [
+   {
+    "role": "【驚き・感情】驚き・感情(手本では「日本は\nめちゃ低い」「あんなに広告\n回してるのに…」のような言葉)",
+    "fontFamily": "Noto Serif JP",
+    "textColor": "#FEFEFE",
+    "bandColor": null,
+    "strokeColor": "#1C1C1E",
+    "scale": 1.03,
+    "sound": "exact:audio/exact-sfx/299061d920555e1e5bc0ce08ddde8c7e/cand03.wav"
+   },
+   {
+    "role": "【強み・おすすめ】強み・おすすめ(手本では「みんな\n歯が綺麗」のような言葉)",
+    "fontFamily": "Noto Serif JP",
+    "textColor": "#F4E982",
+    "bandColor": null,
+    "strokeColor": "#5AA3C2",
+    "scale": 0.8
+   },
+   {
+    "role": "【否定・注意】否定・注意(手本では「矯正してる人\n見たことない」のような言葉)",
+    "fontFamily": "Noto Serif JP",
+    "textColor": "#FBE4FE",
+    "bandColor": null,
+    "strokeColor": "#610799",
+    "glowColor": "#1A063E",
+    "scale": 1.2,
+    "sound": "exact:audio/exact-sfx/299061d920555e1e5bc0ce08ddde8c7e/cand16.wav"
+   },
+   {
+    "role": "【否定・注意】否定・注意(手本では「※自重」のような言葉)",
+    "fontFamily": "Noto Sans JP",
+    "textColor": "#010101",
+    "bandColor": null,
+    "strokeColor": "#FDFDFD",
+    "scale": 1.53
+   },
+   {
+    "role": "【結論・決め台詞】結論・決め台詞(手本では「18歳以下は\n矯正無料」「僕1人で全部担う」のような言葉)",
+    "fontFamily": "Noto Sans JP",
+    "textColor": "#D32325",
+    "bandColor": null,
+    "strokeColor": "#F7F1E1",
+    "scale": 0.8,
+    "sound": "exact:audio/exact-sfx/299061d920555e1e5bc0ce08ddde8c7e/cand33.wav"
+   },
+   {
+    "role": "【結論・決め台詞】結論・決め台詞(手本では「歯が法律」のような言葉)",
+    "fontFamily": "Noto Sans JP",
+    "textColor": "#F9FCFB",
+    "bandColor": null,
+    "strokeColor": "#125FC7",
+    "scale": 2.13,
+    "outerStroke": {
+     "color": "#F8FBFC",
+     "widthPx": 6.8
+    },
+    "sound": "exact:audio/exact-sfx/299061d920555e1e5bc0ce08ddde8c7e/cand06.wav"
+   }
+  ],
+  "title": {
+   "align": "center",
+   "xPercent": 50,
+   "yPercent": 11.5,
+   "fontSizePx": 53,
+   "maxWidthPercent": 88,
+   "lineCount": 1,
+   "lines": [
+    {
+     "fontFamily": "RocknRoll One",
+     "color": "#FDFDFD",
+     "strokeColor": "#0E0B07",
+     "strokeWidthPx": 4.3
+    }
+   ],
+   "wording": "1行で「〇〇している割合が高い△△ランキング」のように、並べる基準と対象を言い切り、最後を「ランキング」で締める",
+   "band": {
+    "color": "#E3DA48",
+    "topPercent": 8.3,
+    "heightPercent": 5.8,
+    "opacity": 0.78
+   }
+  },
+  "frames": {
+   "xPercent": 30.3,
+   "widthPercent": 25.1,
+   "topPercent": 18.1,
+   "bottomPercent": 82.9,
+   "gapPercent": 2.6,
+   "maxHeightPercent": 5,
+   "defaultCount": 10,
+   "shape": {
+    "borderWidthPx": 0,
+    "fillColor": "#FFFFFF",
+    "fillOpacity": 1,
+    "cornerRadiusPx": 0
+   },
+   "number": {
+    "format": "{n}",
+    "fontSizePx": 65,
+    "looks": [
+     {
+      "fontFamily": "Mochiy Pop One",
+      "color": "#FBF5E1",
+      "strokeColor": "#FFFDFA",
+      "gradient": {
+       "top": "#B0A634",
+       "bottom": "#FFFEFF"
+      }
+     },
+     {
+      "fontFamily": "Noto Sans JP",
+      "color": "#FFFFFE",
+      "strokeColor": "#5D5A59",
+      "gradient": {
+       "top": "#B0AEAD",
+       "bottom": "#CAC8C6"
+      },
+      "strokeWidthPx": 4
+     },
+     {
+      "fontFamily": "Zen Maru Gothic",
+      "color": "#FBF9F4",
+      "strokeColor": "#5F564A",
+      "gradient": {
+       "top": "#DAD3C6",
+       "bottom": "#A8783D"
+      },
+      "strokeWidthPx": 34.5
+     },
+     {
+      "fontFamily": "Noto Sans JP",
+      "color": "#010000",
+      "strokeColor": "#FDFDFD"
+     },
+     {
+      "fontFamily": "Noto Sans JP",
+      "color": "#010000",
+      "strokeColor": "#FDFDFD"
+     },
+     {
+      "fontFamily": "Noto Sans JP",
+      "color": "#000000",
+      "strokeColor": "#FBF9F7",
+      "strokeWidthPx": 6.3
+     },
+     {
+      "fontFamily": "Noto Sans JP",
+      "color": "#010000",
+      "strokeColor": "#FFFFFF",
+      "strokeWidthPx": 6.5
+     },
+     {
+      "fontFamily": "Noto Sans JP",
+      "color": "#040202",
+      "strokeColor": "#FDFDFD"
+     },
+     {
+      "fontFamily": "Noto Sans JP",
+      "color": "#040201",
+      "strokeColor": "#FDFDFD"
+     },
+     {
+      "fontFamily": "Noto Sans JP",
+      "color": "#000000",
+      "strokeColor": "#FDFDFD"
+     }
+    ],
+    "measuredSize": true,
+    "scales": [
+     1,
+     0.75,
+     1.2,
+     1.02,
+     1.03,
+     0.99,
+     0.9,
+     1,
+     1.01,
+     0.91
+    ],
+    "dxPercent": -10.6,
+    "dyPercent": 0.65,
+    "dys": [
+     2.43,
+     1.3,
+     0,
+     0,
+     0,
+     0,
+     -0.78,
+     -0.42,
+     0,
+     -0.52
+    ]
+   },
+   "content": "text",
+   "label": {
+    "fontSizePx": 45,
+    "look": {
+     "fontFamily": "Noto Sans JP",
+     "color": "#010101",
+     "bandColor": "#FDFDFD"
+    }
+   },
+   "popup": {
+    "xPercent": 71.8,
+    "yPercent": 77.5,
+    "widthPercent": 37,
+    "heightPercent": 5,
+    "seconds": 6,
+    "name": {
+     "fontSizePx": 100,
+     "look": {
+      "fontFamily": "Noto Sans JP",
+      "color": "#010101",
+      "strokeColor": "#FEFEFE"
+     },
+     "yPercent": 77.5
+    }
+   }
+  },
+  "cta": {
+   "xPercent": 49.71,
+   "yPercent": 57.04,
+   "fontSizePx": 91,
+   "look": {
+    "fontFamily": "Noto Serif JP",
+    "color": "#FCFDFD",
+    "strokeColor": "#3D9BC4",
+    "gradient": {
+     "top": "#304859",
+     "bottom": "#FDFDFD"
+    }
+   },
+   "seconds": 2.9,
+   "maxWidthPercent": 74
+  },
+  "emphasisShare": 0.3,
+  "measureWobble": {
+   "runs": 3,
+   "seconds": [
+    230,
+    234,
+    204
+   ],
+   "items": [
+    {
+     "path": "face.xPercent",
+     "values": [
+      74,
+      74,
+      75
+     ],
+     "chosen": 74,
+     "spread": 1
+    },
+    {
+     "path": "face.yPercent",
+     "values": [
+      32.5,
+      31.5,
+      31.5
+     ],
+     "chosen": 31.5,
+     "spread": 1
+    },
+    {
+     "path": "face.heightPercent",
+     "values": [
+      16,
+      16.5,
+      14.5
+     ],
+     "chosen": 16,
+     "spread": 2
+    },
+    {
+     "path": "caption.maxWidthPercent",
+     "values": [
+      68.3,
+      59.5,
+      59.5
+     ],
+     "chosen": 59.5,
+     "spread": 8.8
+    },
+    {
+     "path": "caption.variants",
+     "values": [
+      "[{\"textColor\":\"#F6494F\",\"edgeColor\":\"#F9FAF9\",\"fontFamily\":\"…",
+      null,
+      "[{\"textColor\":\"#FEFEFE\",\"edgeColor\":\"#1C1C1E\",\"fontFamily\":\"…"
+     ],
+     "chosen": "[{\"textColor\":\"#F6494F\",\"edgeColor\":\"#F9FAF9\",\"fontFamily\":\"…"
+    },
+    {
+     "path": "emphasisStyles",
+     "values": [
+      "[{\"role\":\"【驚き・感情】驚き・感情(手本では「日本は\\nめちゃ低い」「あんなに広告\\n回してるのに…」のような…",
+      "[{\"role\":\"【結論・決め台詞】結論・決め台詞(手本では「日本は\\nめちゃ低い」「あんなに広告\\n回してるのに…」…",
+      "[{\"role\":\"【結論・決め台詞】結論・決め台詞(手本では「炎上不可避」「アフガニスタン!?」のような言葉)\",\"f…"
+     ],
+     "chosen": "[{\"role\":\"【驚き・感情】驚き・感情(手本では「日本は\\nめちゃ低い」「あんなに広告\\n回してるのに…」のような…"
+    },
+    {
+     "path": "title.wording",
+     "values": [
+      "1行で「〇〇している割合が高い△△ランキング」のように、並べる基準と対象を言い切り、最後を「ランキング」で締める",
+      "1行で「〇〇している割合が高い△△ランキング」のように、何を基準に何を並べるかを言い切り、「ランキング」で終える",
+      "1行だけで「〇〇している割合が高い△△ランキング」のように、並べる基準と対象を言い切り、最後を「ランキング」で締める"
+     ],
+     "chosen": "1行で「〇〇している割合が高い△△ランキング」のように、並べる基準と対象を言い切り、最後を「ランキング」で締める"
+    },
+    {
+     "path": "title.band.color",
+     "values": [
+      "#E4D947",
+      "#E3DA48",
+      "#E3DA48"
+     ],
+     "chosen": "#E3DA48"
+    },
+    {
+     "path": "frames.number.looks[0].fontFamily",
+     "values": [
+      "Mochiy Pop One",
+      "Yusei Magic",
+      "Mochiy Pop One"
+     ],
+     "chosen": "Mochiy Pop One"
+    },
+    {
+     "path": "frames.number.looks[0].color",
+     "values": [
+      "#BEB85C",
+      "#BEB343",
+      "#C0B95D"
+     ],
+     "chosen": "#BEB85C"
+    },
+    {
+     "path": "frames.number.looks[0].strokeColor",
+     "values": [
+      "#FFFEFA",
+      "#FFFDFA",
+      "#FFFDFA"
+     ],
+     "chosen": "#FFFDFA"
+    },
+    {
+     "path": "frames.number.looks[1].color",
+     "values": [
+      "#9C9C9C",
+      "#9C9A99",
+      "#9B9897"
+     ],
+     "chosen": "#9C9C9C"
+    },
+    {
+     "path": "frames.number.looks[1].strokeColor",
+     "values": [
+      "#FEFDFD",
+      "#FEFDFC",
+      "#FEFDFC"
+     ],
+     "chosen": "#FEFDFC"
+    },
+    {
+     "path": "frames.number.looks[2].color",
+     "values": [
+      "#8F6331",
+      "#996829",
+      "#996829"
+     ],
+     "chosen": "#996829"
+    },
+    {
+     "path": "frames.number.looks[3].color",
+     "values": [
+      "#010101",
+      "#010000",
+      "#010000"
+     ],
+     "chosen": "#010000"
+    },
+    {
+     "path": "frames.number.looks[3].strokeColor",
+     "values": [
+      "#FDFCFC",
+      "#FDFDFD",
+      "#FDFDFD"
+     ],
+     "chosen": "#FDFDFD"
+    },
+    {
+     "path": "frames.label.look.fontFamily",
+     "values": [
+      "Zen Kaku Gothic New",
+      "Noto Sans JP",
+      "Noto Sans JP"
+     ],
+     "chosen": "Noto Sans JP"
+    },
+    {
+     "path": "frames.label.look.color",
+     "values": [
+      "#030303",
+      "#010101",
+      "#010101"
+     ],
+     "chosen": "#010101"
+    },
+    {
+     "path": "frames.label.look.bandColor",
+     "values": [
+      "#FEFEFE",
+      "#FDFDFD",
+      "#FDFDFD"
+     ],
+     "chosen": "#FDFDFD"
+    },
+    {
+     "path": "frames.popup.seconds",
+     "values": [
+      6,
+      6,
+      7
+     ],
+     "chosen": 6,
+     "spread": 1
+    },
+    {
+     "path": "cta.look.color",
+     "values": [
+      "#FCFDFD",
+      "#F6FCFD",
+      "#FCFDFD"
+     ],
+     "chosen": "#FCFDFD"
+    },
+    {
+     "path": "cta.look.strokeColor",
+     "values": [
+      "#3D9BC4",
+      "#44A9D5",
+      "#3C9BC3"
+     ],
+     "chosen": "#3D9BC4"
+    },
+    {
+     "path": "emphasisShare",
+     "values": [
+      0.28,
+      0.3,
+      0.3
+     ],
+     "chosen": 0.3,
+     "spread": 0.02
+    }
+   ]
+  },
+  "sounds": [
+   {
+    "id": "exact:audio/exact-sfx/299061d920555e1e5bc0ce08ddde8c7e/cand03.wav",
+    "label": "手本で、【驚き・感情】驚き・感情(手本では「日本は\nめちゃ低い」「あんなに広告\n回してるのに…」のような言葉)の強調が出た時の音(10.85秒)"
+   },
+   {
+    "id": "exact:audio/exact-sfx/299061d920555e1e5bc0ce08ddde8c7e/cand16.wav",
+    "label": "手本で、【否定・注意】否定・注意(手本では「矯正してる人\n見たことない」のような言葉)の強調が出た時の音(45.25秒)"
+   },
+   {
+    "id": "exact:audio/exact-sfx/299061d920555e1e5bc0ce08ddde8c7e/cand33.wav",
+    "label": "手本で、【結論・決め台詞】結論・決め台詞(手本では「18歳以下は\n矯正無料」「僕1人で全部担う」のような言葉)の強調が出た時の音(87.55秒)"
+   },
+   {
+    "id": "exact:audio/exact-sfx/299061d920555e1e5bc0ce08ddde8c7e/cand06.wav",
+    "label": "手本で、【結論・決め台詞】結論・決め台詞(手本では「歯が法律」のような言葉)の強調が出た時の音(25.3秒)"
+   },
+   {
+    "id": "exact:audio/exact-sfx/299061d920555e1e5bc0ce08ddde8c7e/cand00.wav",
+    "label": "手本で、見出し・次の項目・写真が出るたびに毎回鳴らしていた音(2.35秒など)"
+   }
+  ],
+  "structureSound": "exact:audio/exact-sfx/299061d920555e1e5bc0ce08ddde8c7e/cand00.wav",
+  "bgm": {
+   "src": "audio/exact-sfx/299061d920555e1e5bc0ce08ddde8c7e/bgm.wav",
+   "volume": 1
+  },
+  "sfxPerTenSeconds": 2.6,
+  "speech": {
+   "summary": "歯の矯正をしている人が多い国を、歯科医らしき話し手が予想しながら1位から10位に並べていくランキング。日本を9位、法律で無料になると話すデンマークを1位、アメリカを2位と順不同で置き、途中で中国を10位から7位に変えてアフガニスタンを10位にする。最後に答え合わせをすると上位3つは当たりでフィリピンとアルゼンチンが逆だったと分かり、日本の低さに触れて矯正を呼びかけて終わる。",
+   "format": "ranking",
+   "order": "unordered",
+   "items": [
+    {
+     "name": "日本",
+     "rank": 9
+    },
+    {
+     "name": "ドイツ",
+     "rank": 4
+    },
+    {
+     "name": "デンマーク",
+     "rank": 1
+    },
+    {
+     "name": "アメリカ",
+     "rank": 2
+    },
+    {
+     "name": "フィリピン",
+     "rank": 8
+    },
+    {
+     "name": "韓国",
+     "rank": 6
+    },
+    {
+     "name": "中国",
+     "rank": 7
+    },
+    {
+     "name": "アルゼンチン",
+     "rank": 5
+    },
+    {
+     "name": "アフガニスタン",
+     "rank": 10
+    },
+    {
+     "name": "イタリア",
+     "rank": 3
+    }
+   ]
+  }
+ },
+ "note": "アプリから入れた素材(ローカルだけの生成の準備)"
+}
