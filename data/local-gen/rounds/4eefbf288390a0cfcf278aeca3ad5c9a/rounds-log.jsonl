@@ -1,0 +1,4 @@
+{"at":"2026-12-29T15:55:17.491Z","round":"round1_words","tries":1,"seconds":64.3,"costUsd":0.2519952,"models":["claude-haiku-5-5","claude-opus-5-6"],"ok":true}
+{"at":"2026-12-29T15:55:39.787Z","round":"round1_words","try":1,"seconds":67,"costUsd":0.19057539999999998,"ok":false,"problems":["captions の番号 5:「なかったりとかするから」が10文字を超えています","captions の番号 35:「12点くらいでしょうか」が10文字を超えています"]}
+{"at":"2026-12-29T15:56:43.438Z","round":"round1_words","tries":2,"seconds":130.6,"costUsd":0.44610059999999996,"models":["claude-haiku-5-5","claude-opus-5-6"],"ok":true}
+{"at":"2026-12-29T15:57:10.398Z","round":"round2_look","tries":1,"seconds":26.7,"costUsd":0.25483160000000005,"models":["claude-haiku-5-5","claude-opus-5-6"],"ok":true}

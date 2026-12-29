@@ -1,0 +1,3 @@
+{"at":"2026-12-29T17:39:58.467Z","round":"round1_words","try":1,"seconds":35.9,"costUsd":0.2573963,"ok":false,"problems":["captions の番号 33:「ダメになっちゃうケースが」が11文字を超えています"]}
+{"at":"2026-12-29T17:40:37.500Z","round":"round1_words","tries":2,"seconds":74.9,"costUsd":0.4316614,"models":["claude-haiku-5-5","claude-opus-5-6"],"ok":true}
+{"at":"2026-12-29T17:40:57.636Z","round":"round2_look","tries":1,"seconds":19.8,"costUsd":0.2814791,"models":["claude-haiku-5-5","claude-opus-5-6"],"ok":true}

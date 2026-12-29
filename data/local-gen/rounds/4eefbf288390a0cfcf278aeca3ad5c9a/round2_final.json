@@ -1,0 +1,165 @@
+{
+ "title": "ベニア治療4種類を点数で比較",
+ "cta": "ご予約・ご相談は\nプロフのリンクから！",
+ "frameCount": 4,
+ "emphasis": [
+  {
+   "caption": 5,
+   "style": 37,
+   "tone": "positive",
+   "reason": "ゼロネイトの白さの点数(答え)"
+  },
+  {
+   "caption": 13,
+   "style": 99,
+   "tone": "negative",
+   "reason": "ゼロネイトの自然感の低い点数(透明感が無いという弱点)"
+  },
+  {
+   "caption": 16,
+   "style": 37,
+   "tone": "positive",
+   "reason": "ゼロネイトの費用の点数(答え)"
+  },
+  {
+   "caption": 26,
+   "style": 37,
+   "tone": "positive",
+   "reason": "ゼロネイトの通院期間の点数(答え)"
+  },
+  {
+   "caption": 38,
+   "style": 99,
+   "tone": "negative",
+   "reason": "ゼロネイトの歯のダメージの低い点数(歯を削る弱点)"
+  },
+  {
+   "caption": 41,
+   "style": 37,
+   "tone": "positive",
+   "reason": "Wの白さの点数(答え)"
+  },
+  {
+   "caption": 50,
+   "style": 37,
+   "tone": "positive",
+   "reason": "Wの自然感の点数(答え)"
+  },
+  {
+   "caption": 54,
+   "style": 37,
+   "tone": "positive",
+   "reason": "Wの費用の点数(答え)"
+  },
+  {
+   "caption": 59,
+   "style": 37,
+   "tone": "positive",
+   "reason": "Wの通院期間の点数(答え)"
+  },
+  {
+   "caption": 64,
+   "style": 37,
+   "tone": "positive",
+   "reason": "Wの歯のダメージの点数。言い直して確定した満点"
+  },
+  {
+   "caption": 69,
+   "style": 37,
+   "tone": "positive",
+   "reason": "ラミネートベニアの白さの点数(答え)"
+  },
+  {
+   "caption": 77,
+   "style": 37,
+   "tone": "positive",
+   "reason": "ラミネートベニアの自然感の点数(答え)"
+  },
+  {
+   "caption": 80,
+   "style": 37,
+   "tone": "positive",
+   "reason": "ラミネートベニアの費用の点数(答え)"
+  },
+  {
+   "caption": 97,
+   "style": 37,
+   "tone": "positive",
+   "reason": "ラミネートベニアの通院期間の点数(答え)"
+  },
+  {
+   "caption": 104,
+   "style": 99,
+   "tone": "negative",
+   "reason": "ラミネートベニアの歯のダメージが0点という一番強い弱点"
+  },
+  {
+   "caption": 108,
+   "style": 37,
+   "tone": "positive",
+   "reason": "ブラックヒルの白さの点数(答え)"
+  },
+  {
+   "caption": 115,
+   "style": 37,
+   "tone": "positive",
+   "reason": "ブラックヒルの自然感の点数(答え)"
+  },
+  {
+   "caption": 119,
+   "style": 99,
+   "tone": "negative",
+   "reason": "ブラックヒルの費用の低い点数(値段が高い弱点)"
+  },
+  {
+   "caption": 127,
+   "style": 37,
+   "tone": "positive",
+   "reason": "ブラックヒルの通院期間の点数(答え)"
+  },
+  {
+   "caption": 129,
+   "style": 37,
+   "tone": "positive",
+   "reason": "ブラックヒルの歯のダメージの点数(答え)"
+  }
+ ],
+ "baseLook": {
+  "fontFamily": "Noto Sans JP",
+  "style": "outline",
+  "accentColor": "#000000"
+ },
+ "emphasisLook": {
+  "fontFamily": "Noto Serif JP",
+  "textColor": "#FF5D00",
+  "bandColor": null
+ },
+ "lookReason": "基本は読みやすい標準ゴシックの黒い縁取り。強調は明朝体にして、点数はオレンジ、低い点数や弱点は濃い赤で分ける。書体は2つ、色は白・黒を除いて主にオレンジ・赤・淡い金の3系統に抑えた。",
+ "frameItems": [
+  {
+   "frame": 1,
+   "caption": 2,
+   "label": "ゼロネイト",
+   "image": null
+  },
+  {
+   "frame": 2,
+   "caption": 39,
+   "label": "W",
+   "image": null
+  },
+  {
+   "frame": 3,
+   "caption": 65,
+   "label": "ラミネートベニア",
+   "image": null
+  },
+  {
+   "frame": 4,
+   "caption": 105,
+   "label": "ブラックヒル",
+   "image": null
+  }
+ ],
+ "reason": "4つのベニア治療を項目ごとの点数で比べる話で、順位は言っていないため、タイトルは「ランキング」ではなく「比較」で締め、枠は挙げた順に1から入れた。項目名の字幕は4つのうち3つが聞き手の声で強調に選べないため、演者が答える点数の字幕を強調にした。素材集に各ベニアを表す画像は無いので、画像は入れていない。ゼロネイト・W・ブラックヒルの名前と、強調に使った「でした」「かな」は人の確認が必要。"
+}
