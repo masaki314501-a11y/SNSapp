@@ -15,7 +15,7 @@ import { z } from "zod";
  */
 
 export type ClaudeRun = { ok: boolean; structured: unknown; text: string; costUsd: number | null; models: string[]; seconds: number; error?: string };
-export type ClaudeRunner = (args: { prompt: string; jsonSchema: object; cwd: string; systemPrompt: string }) => Promise<ClaudeRun>;
+export type ClaudeRunner = (args: { prompt: string; jsonSchema: object; cwd: string; systemPrompt: string; /** 時間切れ(ミリ秒)。省くと20分。 */ timeoutMs?: number }) => Promise<ClaudeRun>;
 
 export type RoundSpec<T> = {
   /** 回の名前(ファイル名に使う。例 "round1_words") */
@@ -35,6 +35,8 @@ export type RoundSpec<T> = {
   jsonSchema?: object;
   /** 決まりの文を替える時(既定は回の決まり) */
   systemPrompt?: string;
+  /** 1回の claude -p の時間切れ(ミリ秒)。省くと20分。 */
+  timeoutMs?: number;
 };
 
 export type RoundResult<T> = { answer: T | null; problems: string[]; needsHuman: boolean; tries: number; seconds: number; costUsd: number; fromSaved: boolean };
@@ -63,7 +65,7 @@ export const findClaudeBin = (): string => {
 };
 
 /** 本物の claude -p を呼ぶ */
-export const claudeCli: ClaudeRunner = ({ prompt, jsonSchema, cwd, systemPrompt }) =>
+export const claudeCli: ClaudeRunner = ({ prompt, jsonSchema, cwd, systemPrompt, timeoutMs }) =>
   new Promise((resolve) => {
     const started = Date.now();
     const args = [
@@ -78,12 +80,20 @@ export const claudeCli: ClaudeRunner = ({ prompt, jsonSchema, cwd, systemPrompt 
     const child = spawn(findClaudeBin(), args, { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
     let stdout = "";
     let stderr = "";
-    const timer = setTimeout(() => child.kill("SIGTERM"), 20 * 60 * 1000);
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGTERM");
+    }, timeoutMs ?? 20 * 60 * 1000);
     child.stdout.on("data", (chunk) => (stdout += chunk));
     child.stderr.on("data", (chunk) => (stderr += chunk));
     child.on("close", (code) => {
       clearTimeout(timer);
       const seconds = Math.round((Date.now() - started) / 100) / 10;
+      if (timedOut) {
+        resolve({ ok: false, structured: undefined, text: stdout, costUsd: null, models: [], seconds, error: `時間切れ(${Math.round((timeoutMs ?? 0) / 1000)}秒)` });
+        return;
+      }
       try {
         const parsed = JSON.parse(stdout);
         resolve({
@@ -123,7 +133,7 @@ export const runRound = async <T>(spec: RoundSpec<T>): Promise<RoundResult<T>> =
     const prompt = problems.length
       ? `${spec.prompt}\n\n==== 前の答えは、プログラムの検査に外れました。次の所を直して、全部を答え直してください ====\n${problems.map((p, i) => `${i + 1}. ${p}`).join("\n")}\n`
       : spec.prompt;
-    const run = await runner({ prompt, jsonSchema, cwd: spec.cwd ?? spec.workDir, systemPrompt: spec.systemPrompt ?? SYSTEM_PROMPT });
+    const run = await runner({ prompt, jsonSchema, cwd: spec.cwd ?? spec.workDir, systemPrompt: spec.systemPrompt ?? SYSTEM_PROMPT, timeoutMs: spec.timeoutMs });
     seconds += run.seconds;
     costUsd += run.costUsd ?? 0;
     last = run.structured ?? run.text;

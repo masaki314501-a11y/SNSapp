@@ -1,0 +1,145 @@
+{
+ "patches": [
+  {
+   "target": "字幕",
+   "number": 18,
+   "op": "set",
+   "field": "durationInSeconds",
+   "value": 1.25
+  },
+  {
+   "target": "字幕",
+   "number": 36,
+   "op": "set",
+   "field": "durationInSeconds",
+   "value": 1.1
+  },
+  {
+   "target": "字幕",
+   "number": 42,
+   "op": "set",
+   "field": "durationInSeconds",
+   "value": 1.4
+  },
+  {
+   "target": "画面の文字",
+   "number": 10,
+   "op": "set",
+   "field": "durationInSeconds",
+   "value": 16.25
+  },
+  {
+   "target": "画面の文字",
+   "number": 11,
+   "op": "set",
+   "field": "startOffsetSeconds",
+   "value": 26.55
+  },
+  {
+   "target": "画面の文字",
+   "number": 12,
+   "op": "set",
+   "field": "startOffsetSeconds",
+   "value": 30.51
+  },
+  {
+   "target": "画面の文字",
+   "number": 13,
+   "op": "set",
+   "field": "startOffsetSeconds",
+   "value": 37.73
+  },
+  {
+   "target": "画面の文字",
+   "number": 14,
+   "op": "set",
+   "field": "startOffsetSeconds",
+   "value": 58.73
+  },
+  {
+   "target": "画面の文字",
+   "number": 15,
+   "op": "set",
+   "field": "startOffsetSeconds",
+   "value": 68.75
+  },
+  {
+   "target": "画面の文字",
+   "number": 16,
+   "op": "set",
+   "field": "startOffsetSeconds",
+   "value": 68.75
+  },
+  {
+   "target": "画像",
+   "number": 3,
+   "op": "set",
+   "field": "durationInSeconds",
+   "value": 16.25
+  },
+  {
+   "target": "画像",
+   "number": 4,
+   "op": "set",
+   "field": "startOffsetSeconds",
+   "value": 24.87
+  },
+  {
+   "target": "画像",
+   "number": 5,
+   "op": "set",
+   "field": "startOffsetSeconds",
+   "value": 26.55
+  },
+  {
+   "target": "画像",
+   "number": 6,
+   "op": "set",
+   "field": "startOffsetSeconds",
+   "value": 29.11
+  },
+  {
+   "target": "画像",
+   "number": 7,
+   "op": "set",
+   "field": "startOffsetSeconds",
+   "value": 30.51
+  },
+  {
+   "target": "画像",
+   "number": 8,
+   "op": "set",
+   "field": "startOffsetSeconds",
+   "value": 36.81
+  },
+  {
+   "target": "画像",
+   "number": 9,
+   "op": "set",
+   "field": "startOffsetSeconds",
+   "value": 37.73
+  },
+  {
+   "target": "画像",
+   "number": 10,
+   "op": "set",
+   "field": "startOffsetSeconds",
+   "value": 39.49
+  },
+  {
+   "target": "画像",
+   "number": 11,
+   "op": "set",
+   "field": "startOffsetSeconds",
+   "value": 58.73
+  },
+  {
+   "target": "画像",
+   "number": 12,
+   "op": "set",
+   "field": "startOffsetSeconds",
+   "value": 65.53
+  }
+ ],
+ "cannot": []
+}

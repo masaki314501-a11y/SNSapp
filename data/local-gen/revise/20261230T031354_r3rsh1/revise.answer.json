@@ -1,0 +1,14 @@
+{
+ "patches": [
+  {
+   "target": "字幕",
+   "number": 3,
+   "subNumber": null,
+   "op": "set",
+   "field": "caption",
+   "value": "症状ベスト5",
+   "seconds": null
+  }
+ ],
+ "cannot": []
+}

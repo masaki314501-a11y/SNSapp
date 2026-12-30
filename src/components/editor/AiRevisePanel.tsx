@@ -17,6 +17,8 @@ type ReviseState =
 type Props = {
   /** 見た目の手本の場所。あればAIに手本の動画も見せる。 */
   referencePath?: string | null;
+  /** カット動画の場所(ローカルモードで、確認待ちの言葉を見つけるため)。 */
+  videoPath?: string | null;
   /** 送信時点の編集内容。場面・効果音のidは今の並び順の番号。 */
   buildState: () => EditableState;
   videoDurationInSeconds: number;
@@ -42,6 +44,7 @@ export const AiRevisePanel: React.FC<Props> = ({
   canUndo,
   onUndo,
   referencePath,
+  videoPath,
   undoCount = 0,
 }) => {
   const [instruction, setInstruction] = useState("");
@@ -89,6 +92,7 @@ export const AiRevisePanel: React.FC<Props> = ({
           state: current,
           // 渡す物: 指示文・編集中の中身・手本の動画(2026-12-22 内藤さん)
           referencePath: referencePath ?? null,
+          videoPath: videoPath ?? null,
         }),
       });
       const data = await res.json().catch(() => null);

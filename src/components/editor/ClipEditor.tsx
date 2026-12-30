@@ -2109,6 +2109,7 @@ export const ClipEditor: React.FC = () => {
               undoCount={aiUndoSnapshots.length}
               onUndo={undoAiRevision}
               referencePath={project?.styleReferences?.[0]?.path ?? null}
+              videoPath={project?.videoPath ?? null}
             />
         </div>
         {settingsView === "tab" ? tabSettings : null}

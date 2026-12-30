@@ -1,0 +1,23 @@
+{
+ "patches": [
+  {
+   "target": "画面の文字",
+   "number": 1,
+   "subNumber": null,
+   "op": "set",
+   "field": "fontSizePx",
+   "value": 54,
+   "seconds": null
+  },
+  {
+   "target": "画面の文字",
+   "number": 2,
+   "subNumber": null,
+   "op": "set",
+   "field": "fontSizePx",
+   "value": 54,
+   "seconds": null
+  }
+ ],
+ "cannot": []
+}

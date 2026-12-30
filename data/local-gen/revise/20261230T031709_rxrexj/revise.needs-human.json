@@ -1,0 +1,10 @@
+{
+ "problems": [
+  "答えの形: patches: Invalid input: expected array, received string",
+  "答えの形: cannot: Invalid input: expected array, received number"
+ ],
+ "last": {
+  "patches": "ここは壊した答え",
+  "cannot": 7
+ }
+}

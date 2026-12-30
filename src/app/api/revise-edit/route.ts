@@ -5,6 +5,8 @@ import { createReviseEditJob, updateReviseEditJob } from "@/lib/gemini/reviseEdi
 import { toFriendlyErrorMessage } from "@/lib/friendlyError";
 import { isStyleReferencePath, resolveStyleReference } from "@/lib/styleReference";
 import { markUsage } from "@/lib/gemini/usageLog";
+import { isLocalMode } from "@/lib/local/localMode";
+import { reviseEditLocal } from "@/lib/local/reviseLocal";
 
 export const runtime = "nodejs";
 
@@ -15,6 +17,8 @@ const requestSchema = z.object({
   state: editableStateSchema,
   /** 見た目の手本の場所(編集中のプロジェクトの手本)。AIに手本の動画も見せる。 */
   referencePath: z.string().max(300).nullable().optional(),
+  /** カット動画の場所(ローカルモードで、確認待ちの言葉を見つけるためだけに使う)。 */
+  videoPath: z.string().max(300).nullable().optional(),
 });
 
 /**
@@ -34,6 +38,12 @@ export async function POST(request: Request) {
   after(async () => {
     try {
       const referencePath = parsed.data.referencePath;
+      // ローカルモード(LOCAL_GEN=1)は claude -p で直す(2026-12-30 MASAKIさん)。失敗しても Gemini には切り替えない。通常モードは今までどおり
+      if (isLocalMode()) {
+        const result = await reviseEditLocal({ ...parsed.data, referencePath: referencePath && isStyleReferencePath(referencePath) ? referencePath : null });
+        updateReviseEditJob(jobId, { status: "done", ...result });
+        return;
+      }
       const reference = referencePath && isStyleReferencePath(referencePath) ? await resolveStyleReference(referencePath) : null;
       const result = await reviseEdit({ ...parsed.data, reference });
       updateReviseEditJob(jobId, { status: "done", ...result });
