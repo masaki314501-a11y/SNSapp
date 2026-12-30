@@ -272,7 +272,14 @@ const Waiting: React.FC<{ text: string; referencePath: string }> = ({ text, refe
   );
 };
 
-export const TemplateEditor: React.FC<{ referencePath: string }> = ({ referencePath }) => {
+export const TemplateEditor: React.FC<{
+  referencePath: string;
+  /** 2026-12-30「作る画面を1画面1つに」: 3の画面で、出来た型を手本と並べて見るだけの形(直す欄・保存のボタンは出さない)。 */
+  compareOnly?: boolean;
+  /** 直した後に戻る先(戻るボタンの行き先と言葉)。 */
+  backHref?: string;
+  backLabel?: string;
+}> = ({ referencePath, compareOnly = false, backHref = "/", backLabel = "3 型を作る に戻る" }) => {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [template, setTemplate] = useState<ReferenceTemplate | null>(null);
   const [history, setHistory] = useState<ReferenceTemplate[]>([]);
@@ -281,7 +288,7 @@ export const TemplateEditor: React.FC<{ referencePath: string }> = ({ referenceP
   const [message, setMessage] = useState<string | null>(null);
   const [shotIndex, setShotIndex] = useState(0);
   const [groupId, setGroupId] = useState("title");
-  const [view, setView] = useState<View>("overlay");
+  const [view, setView] = useState<View>(compareOnly ? "side" : "overlay");
   const [playing, setPlaying] = useState(false);
   const [activePath, setActivePath] = useState<string | null>(null);
   const overlayRef = useRef<PlayerRef>(null);
@@ -359,7 +366,7 @@ export const TemplateEditor: React.FC<{ referencePath: string }> = ({ referenceP
       const json = await call("PUT", { referencePath, template });
       const savedAt = String(json.savedAt ?? new Date().toISOString());
       setLoaded((current) => current && { ...current, edited: { template, savedAt, baseChanged: false } });
-      setMessage(`型として保存しました(${new Date(savedAt).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })})。「入れる画面に戻る」から「作る」を押すと、この型で作ります`);
+      setMessage(`型として保存しました(${new Date(savedAt).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" })})。「${backLabel}」で戻ると、この型で作ります`);
     } catch (caught) {
       setMessage(toFriendlyErrorMessage(caught, "保存できませんでした"));
     } finally {
@@ -383,7 +390,7 @@ export const TemplateEditor: React.FC<{ referencePath: string }> = ({ referenceP
     }
   };
 
-  if (!referencePath) return <p className="p-4 text-sm">見た目の手本が選ばれていません。入れる画面で「① 手本動画」を入れてから開いてください</p>;
+  if (!referencePath) return <p className="p-4 text-sm">手本動画が選ばれていません。作る画面の「2 手本動画」で入れてから開いてください</p>;
   if (error) return <p className="p-4 text-sm" style={{ color: "var(--danger-text)" }}>{error}</p>;
   if (!template || !loaded)
     return (
@@ -420,7 +427,7 @@ export const TemplateEditor: React.FC<{ referencePath: string }> = ({ referenceP
               loop
             />
           ) : null}
-          {kind === "overlay" ? (
+          {kind === "overlay" && !compareOnly ? (
             <BoxLayer template={template} boxes={boxes} line={line} onStart={remember} onChange={setTemplate} />
           ) : null}
         </div>
@@ -428,22 +435,7 @@ export const TemplateEditor: React.FC<{ referencePath: string }> = ({ referenceP
     );
   };
 
-  return (
-    <>
-    {loaded.mismatch ? (
-      <details className={styles.mismatch} role="status">
-        <summary>
-          再現テストで手本と違う所が{loaded.mismatch.count}つ残っています({loaded.mismatch.rounds}回試した型を表示中)。ここで直して保存できます
-        </summary>
-        <ul>
-          {loaded.mismatch.list.map((text) => (
-            <li key={text}>{text}</li>
-          ))}
-        </ul>
-      </details>
-    ) : null}
-    <div className={styles.layout}>
-      {/* 左(スマホでは上に貼り付け): プレビュー */}
+  const previewBlock = (
       <div className={styles.preview}>
         <div className={styles.toolbar}>
           <div className={styles.segmented} role="group" aria-label="見方">
@@ -484,14 +476,36 @@ export const TemplateEditor: React.FC<{ referencePath: string }> = ({ referenceP
         ) : (
           <p className="text-sm">手本の場面の文言がまだ無いので、プレビューを描けません(再現テストを一度通すと出ます)</p>
         )}
-        <p className={styles.hint}>
-          {view === "reference"
-            ? "手本だけを出しています。「重ねる」か「並べる」で型を出すと、黄色の箱で直せます"
-            : boxes.length > 0
-              ? "黄色の箱をつかんで動かす・右下の丸で大きさを変える。水色の線は、さわっている数字の欄の位置"
-              : "このタブの物は、欄の数字で直します"}
-        </p>
+        {compareOnly ? null : (
+          <p className={styles.hint}>
+            {view === "reference"
+              ? "手本だけを出しています。「重ねる」か「並べる」で型を出すと、黄色の箱で直せます"
+              : boxes.length > 0
+                ? "黄色の箱をつかんで動かす・右下の丸で大きさを変える。水色の線は、さわっている数字の欄の位置"
+                : "このタブの物は、欄の数字で直します"}
+          </p>
+        )}
       </div>
+  );
+  if (compareOnly) return previewBlock;
+
+  return (
+    <>
+    {loaded.mismatch ? (
+      <details className={styles.mismatch} role="status">
+        <summary>
+          再現テストで手本と違う所が{loaded.mismatch.count}つ残っています({loaded.mismatch.rounds}回試した型を表示中)。ここで直して保存できます
+        </summary>
+        <ul>
+          {loaded.mismatch.list.map((text) => (
+            <li key={text}>{text}</li>
+          ))}
+        </ul>
+      </details>
+    ) : null}
+    <div className={styles.layout}>
+      {/* 左(スマホでは上に貼り付け): プレビュー */}
+      {previewBlock}
 
       {/* 右(スマホでは下): 直す欄 */}
       <div className={styles.controls}>
@@ -659,15 +673,15 @@ export const TemplateEditor: React.FC<{ referencePath: string }> = ({ referenceP
         <button type="button" className="btn-primary px-4 py-2 text-sm" disabled={!dirty || Boolean(busy)} onClick={() => void save()}>
           {busy ?? "型として保存"}
         </button>
-        {/* 2026-12-22 内藤さん「直した後生成に戻れんくない?」: 入れる画面へ戻る(入れた①②は入れる画面が覚えている) */}
+        {/* 2026-12-22 内藤さん「直した後生成に戻れんくない?」: 作る画面の「3 型を作る」へ戻る(入れた動画と、今の段は作る画面が覚えている) */}
         <Link
-          href="/"
+          href={backHref}
           className="btn-outline px-3 py-2 text-sm"
           onClick={(event) => {
             if (dirty && !window.confirm("まだ保存していない直しがあります。保存せずに戻りますか?")) event.preventDefault();
           }}
         >
-          入れる画面に戻る(この型で作る)
+          {backLabel}
         </Link>
       </div>
     </div>

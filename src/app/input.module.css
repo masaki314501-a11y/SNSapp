@@ -292,3 +292,111 @@
     width: calc(min(50vh, 460px) * 9 / 8 + 24px);
   }
 }
+
+/* 2026-12-30 MASAKIさん「1画面で1つのことだけ」: 4つの画面に分けた時の物 */
+.stepHead {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* 今どの段か(例: 2／4 手本動画) */
+.stepNow {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent);
+}
+/* 動画の枠1つを、真ん中に小さめに置く */
+.single {
+  display: grid;
+  grid-template-columns: min(100%, 240px);
+  justify-content: center;
+}
+.navRow {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+.smallLink {
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: underline;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.savedList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--background-elevated-2);
+}
+.savedHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.savedItem,
+.pickedRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px;
+  border-radius: 8px;
+  text-align: left;
+  color: var(--foreground);
+  background: var(--background);
+  border: 1px solid var(--border);
+}
+.savedItem {
+  cursor: pointer;
+}
+.savedItem:hover {
+  border-color: var(--foreground);
+}
+.savedItem video,
+.pickedRow video,
+.pickedEmpty {
+  flex-shrink: 0;
+  width: 40px;
+  aspect-ratio: 9 / 16;
+  object-fit: cover;
+  border-radius: 4px;
+  background: var(--stage-background);
+}
+.savedText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.savedName {
+  font-size: 15px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prepButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.compare {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* 名前は切らずに全部出す(間違えて入れた時に気づけるように) */
+.single .fileName {
+  white-space: normal;
+  word-break: break-all;
+}

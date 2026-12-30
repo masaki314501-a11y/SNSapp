@@ -7,7 +7,7 @@ export default async function TemplatePage({ searchParams }: { searchParams: Pro
   const referencePath = typeof ref === "string" ? ref : "";
   return (
     <div className="flow-page">
-      <AppTopBar backHref="/" backLabel="入れる画面へ戻る" backIcon="home" title="型を見る・直す" phase="入れる" />
+      <AppTopBar backHref="/" backLabel="3 型を作る に戻る" backIcon="home" title="型を見る・直す" phase="入れる" />
       <TemplateEditor referencePath={referencePath} />
     </div>
   );

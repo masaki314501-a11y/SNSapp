@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Clipcraft | テロップスタイル
 export default function TextStylesPage() {
   return (
     <div className="flow-page">
-      <AppTopBar backHref="/" backLabel="入れる画面へ戻る" backIcon="home" title="テロップスタイルの一覧" />
+      <AppTopBar backHref="/" backLabel="最初の画面へ戻る" backIcon="home" title="テロップスタイルの一覧" />
       <TextStyleList />
     </div>
   );

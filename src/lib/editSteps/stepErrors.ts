@@ -39,7 +39,7 @@ const RULES: { pattern: RegExp; cause: string; advice: string }[] = [
   {
     pattern: /ENOENT|no such file|not found.*(mp4|mov|file)/i,
     cause: "使う動画のファイルが、サーバーに見つかりませんでした。しばらく使わないとサーバーが眠り、入れた動画が消えることがあります",
-    advice: "入れる画面から、手本動画と作る動画を入れ直して、もう一度「作る」を押してください",
+    advice: "最初の画面から、カット動画と手本動画を入れ直して、4の画面でもう一度「作る」を押してください",
   },
   {
     pattern: /ffmpeg|ffprobe|spawn|Invalid data found|moov atom/i,

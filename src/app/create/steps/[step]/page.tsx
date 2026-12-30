@@ -15,7 +15,7 @@ export default async function CreateStepPage({ params }: { params: Promise<{ ste
       {/* 自動の工程(1〜7)は「作る」、画面で決める工程(8〜10)からは「確かめて書き出す」 */}
       <AppTopBar
         backHref="/"
-        backLabel="入れる画面へ戻る"
+        backLabel="最初の画面へ戻る"
         backIcon="home"
         title={title}
         phase={isAutoStep(number) ? "作る" : "確かめて書き出す"}

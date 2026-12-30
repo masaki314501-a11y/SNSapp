@@ -199,7 +199,7 @@ export const AutoStepsRunner: React.FC<{ project: VideoProject; onProject: (proj
               </button>
             )}
             <Link href="/" className="btn-outline">
-              入れる画面へ戻る
+              最初の画面へ戻る
             </Link>
           </div>
         </div>
