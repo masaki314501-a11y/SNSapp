@@ -82,6 +82,55 @@ describe("ローカルの「AIに修正を頼む」の当てはめ", () => {
     expect(describeChanges(state, after)).toEqual(["字幕1: 長さ(秒) 2→1.5", "画面の文字2「1位」を消した", "効果音1(ポン)を消した"]);
   });
 
+  it("画面の文字と枠(丸)を足せる・一覧に出る(ほかは同じ)", () => {
+    const answer: ReviseAnswer = {
+      patches: [
+        { target: "画面の文字", number: 1, op: "add", item: { text: "ここ重要!", xPercent: 50, yPercent: 60, fontSizePx: 90, color: "#FF3B30", startOffsetSeconds: 2, durationInSeconds: 2 } },
+        { target: "枠", number: 1, op: "add", item: { kind: "circle", xPercent: 50, yPercent: 60, widthPercent: 40, heightPercent: 20, borderColor: "#FF3B30", startOffsetSeconds: 2, durationInSeconds: 2 } },
+      ],
+      cannot: [],
+    };
+    const { state: after, rejected } = applyPatches(state, answer, opts);
+    expect(rejected).toEqual([]);
+    expect(after.globalOverlays.slice(0, 2)).toEqual(state.globalOverlays);
+    expect(after.globalOverlays[2]).toMatchObject({ text: "ここ重要!", fontSizePx: 90, color: "#FF3B30" });
+    expect(after.globalShapes[1]).toMatchObject({ kind: "circle", widthPercent: 40 });
+    expect(after.clips).toEqual(state.clips);
+    expect(describeChanges(state, after)).toEqual([
+      "画面の文字3「ここ重要!」を足した(横50%・縦60%・字の大きさ90・2秒から2秒)",
+      "枠2(丸)を足した(横50%・縦60%・幅40%・高さ20%・2秒から2秒)",
+    ]);
+  });
+
+  it("最後の文字と最後の枠を消すと、両方が一覧に出る", () => {
+    const answer: ReviseAnswer = {
+      patches: [
+        { target: "画面の文字", number: 2, op: "remove" },
+        { target: "枠", number: 1, op: "remove" },
+      ],
+      cannot: [],
+    };
+    const { state: after } = applyPatches(state, answer, opts);
+    expect(describeChanges(state, after)).toEqual(["画面の文字2「1位」を消した", "枠1を消した"]);
+  });
+
+  it("確認待ちの言葉・描けない値・数の上限を超える物は足さない", () => {
+    const many = Array.from({ length: 13 }, (_, i) => ({ target: "画面の文字" as const, number: 1, op: "add" as const, item: { text: `文字${i}` } }));
+    const answer: ReviseAnswer = {
+      patches: [
+        { target: "画面の文字", number: 1, op: "add", item: { text: "八重歯に注意" } },
+        { target: "枠", number: 1, op: "add", item: { widthPercent: 500 } },
+        { target: "画像", number: 1, op: "add", item: { xPercent: 50 } },
+        ...many,
+      ],
+      cannot: [],
+    };
+    const { state: after, rejected } = applyPatches(state, answer, opts);
+    expect(after.globalOverlays).toHaveLength(2 + 12);
+    expect(after.globalShapes).toHaveLength(1);
+    expect(rejected).toHaveLength(4);
+  });
+
   it("失敗の文から次にすることを出す", () => {
     expect(friendlyFailure(["claude が答えを返しませんでした: Not logged in · Please run /login"])).toContain("ログイン");
     expect(friendlyFailure(["claude が答えを返しませんでした: Claude AI usage limit reached"])).toContain("利用枠");

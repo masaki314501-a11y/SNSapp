@@ -1,0 +1,15 @@
+{
+ "patches": [
+  {
+   "target": "画面の文字",
+   "number": 17,
+   "op": "remove"
+  },
+  {
+   "target": "枠",
+   "number": 8,
+   "op": "remove"
+  }
+ ],
+ "cannot": []
+}

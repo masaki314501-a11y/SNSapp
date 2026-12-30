@@ -14,17 +14,45 @@ import { SFX_PRESETS } from "@/components/editor/audioPresets";
 export const TARGETS = ["字幕", "場面の文字", "場面の画像", "画面の文字", "画像", "枠", "効果音", "冒頭の見出し", "締め", "全体"] as const;
 export type Target = (typeof TARGETS)[number];
 
+/** 新しく足す画面の文字・枠の中身(書ける項目だけ。足した後に描く側の形で確かめる)。 */
+export const newItemSchema = z.object({
+  text: z.string().nullable().optional(),
+  kind: z.enum(["rect", "circle"]).nullable().optional(),
+  startOffsetSeconds: z.number().nullable().optional(),
+  durationInSeconds: z.number().nullable().optional(),
+  xPercent: z.number().nullable().optional(),
+  yPercent: z.number().nullable().optional(),
+  widthPercent: z.number().nullable().optional(),
+  heightPercent: z.number().nullable().optional(),
+  fontSizePx: z.number().nullable().optional(),
+  color: z.string().nullable().optional(),
+  strokeColor: z.string().nullable().optional(),
+  backgroundColor: z.string().nullable().optional(),
+  borderColor: z.string().nullable().optional(),
+  borderWidthPx: z.number().nullable().optional(),
+  fillColor: z.string().nullable().optional(),
+  fillOpacity: z.number().nullable().optional(),
+  cornerRadiusPx: z.number().nullable().optional(),
+  rotationDeg: z.number().nullable().optional(),
+  animation: z.string().nullable().optional(),
+  fontFamily: z.string().nullable().optional(),
+});
+/** 1回の直しで足せる数(文字と枠を合わせて)。 */
+export const MAX_ADDED_OBJECTS = 12;
+
 export const patchSchema = z.object({
   target: z.enum(TARGETS),
   /** 何番の物か(1から)。冒頭の見出し・締め・全体は 1。 */
   number: z.number().int().min(1),
   /** 場面の文字・場面の画像の時、その場面の中の何番目か(1から)。 */
   subNumber: z.number().int().min(1).nullable().optional(),
-  /** set=項目を変える / remove=物を消す(field があれば、その項目だけ消す) / add=効果音を足す(value にプリセット、seconds に秒) */
+  /** set=項目を変える / remove=物を消す(field があれば、その項目だけ消す) / add=新しく足す(効果音・画面の文字・枠) */
   op: z.enum(["set", "remove", "add"]),
   field: z.string().nullable().optional(),
   value: z.union([z.string(), z.number(), z.boolean(), z.null()]).optional(),
   seconds: z.number().nullable().optional(),
+  /** add で画面の文字・枠を足す時の中身(2026-12-30 内藤さん「オブジェクトを直す機能も欲しい」→ AIで足すこともできる)。書かない項目は描く側の既定の値 */
+  item: newItemSchema.nullable().optional(),
 });
 export type Patch = z.infer<typeof patchSchema>;
 
@@ -95,6 +123,7 @@ export const applyPatches = (input: EditableState, answer: ReviseAnswer, options
   const removed = { clips: new Set<number>(), globalOverlays: new Set<number>(), globalImages: new Set<number>(), globalShapes: new Set<number>(), sfx: new Set<number>() };
   const clipRemoved = new Map<number, { overlays: Set<number>; images: Set<number> }>();
   const addedSfx: Json[] = [];
+  let addedObjects = 0;
   const presetIds = new Set(SFX_PRESETS.map((p) => p.id));
 
   const held = (value: unknown) => (typeof value === "string" ? options.heldWords.find((word) => word && value.includes(word)) : undefined);
@@ -150,9 +179,36 @@ export const applyPatches = (input: EditableState, answer: ReviseAnswer, options
 
   for (const patch of answer.patches) {
     const field = patch.field ?? null;
+    if (patch.op === "add" && (patch.target === "画面の文字" || patch.target === "枠")) {
+      // 新しい画面の文字・枠(四角・丸)。書いてある項目だけを使い、描く側の形(既定の値も入る)で確かめてから足す
+      const raw = Object.fromEntries(Object.entries(patch.item ?? {}).filter(([, value]) => value !== null && value !== undefined));
+      const isText = patch.target === "画面の文字";
+      if (isText) delete raw.kind;
+      if (addedObjects >= MAX_ADDED_OBJECTS) {
+        rejected.push(`${patch.target}を足す: 1回で足せるのは${MAX_ADDED_OBJECTS}個までです`);
+        continue;
+      }
+      if (isText && !(typeof raw.text === "string" && raw.text.trim())) {
+        rejected.push("画面の文字を足す: 文言がありません");
+        continue;
+      }
+      if (held(raw.text)) {
+        rejected.push(`画面の文字を足す: 確認待ちの言葉「${held(raw.text)}」は使いません`);
+        continue;
+      }
+      if (!isText) delete raw.text;
+      const parsed = (isText ? textOverlaySchema : shapeOverlaySchema).safeParse(raw);
+      if (!parsed.success) {
+        rejected.push(`${patch.target}を足す: 描けない値があります(${parsed.error.issues.slice(0, 2).map((issue) => issue.path.join(".")).join("・")})`);
+        continue;
+      }
+      (isText ? globalOverlays : globalShapes).push(parsed.data as Json);
+      addedObjects++;
+      continue;
+    }
     if (patch.op === "add") {
       if (patch.target !== "効果音") {
-        rejected.push(`${where(patch)}: 足せるのは効果音だけです(新しい文字・絵・場面は足しません)`);
+        rejected.push(`${where(patch)}: 足せるのは効果音・画面の文字・枠だけです(新しい絵・場面は足しません)`);
         continue;
       }
       const presetId = typeof patch.value === "string" ? patch.value : "";
@@ -335,7 +391,12 @@ export const describeChanges = (before: EditableState, after: ReviseEditResult["
         removedLeft--;
       }
     });
-    if (lb.length > j) lines.push(`${label}を${lb.length - j}個足した`);
+    lb.slice(j).forEach((item, k) => {
+      const where = `横${show(item.xPercent)}%・縦${show(item.yPercent)}%`;
+      const size = item.fontSizePx !== undefined ? `・字の大きさ${show(item.fontSizePx)}` : item.widthPercent !== undefined ? `・幅${show(item.widthPercent)}%・高さ${show(item.heightPercent)}%` : "";
+      const time = `・${show(item.startOffsetSeconds)}秒から${item.durationInSeconds !== undefined ? `${show(item.durationInSeconds)}秒` : "最後まで"}`;
+      lines.push(`${label}${j + k + 1}${nameOf(item)}${item.kind === "circle" ? "(丸)" : ""}を足した(${where}${size}${time})`);
+    });
   };
   list("画面の文字", before.globalOverlays, after.globalOverlays);
   list("画像", before.globalImages, after.globalImages);

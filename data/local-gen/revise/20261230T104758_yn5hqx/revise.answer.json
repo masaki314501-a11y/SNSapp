@@ -1,0 +1,37 @@
+{
+ "patches": [
+  {
+   "target": "画面の文字",
+   "number": 1,
+   "op": "add",
+   "item": {
+    "text": "ここ重要!",
+    "startOffsetSeconds": 5,
+    "durationInSeconds": 3,
+    "xPercent": 50,
+    "yPercent": 50,
+    "fontSizePx": 120,
+    "color": "#EE3135",
+    "strokeColor": "#F9F9F8",
+    "fontFamily": "Noto Sans JP"
+   }
+  },
+  {
+   "target": "枠",
+   "number": 1,
+   "op": "add",
+   "item": {
+    "kind": "circle",
+    "startOffsetSeconds": 5,
+    "durationInSeconds": 3,
+    "xPercent": 50,
+    "yPercent": 50,
+    "widthPercent": 68,
+    "borderColor": "#EE3135",
+    "borderWidthPx": 14,
+    "fillOpacity": 0
+   }
+  }
+ ],
+ "cannot": []
+}

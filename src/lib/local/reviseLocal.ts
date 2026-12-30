@@ -121,11 +121,15 @@ ${input.selectedClipId !== null ? `(利用者は今、字幕${input.selectedClip
 
 ## 答え方
 - patches に、1つの直しを1行ずつ書く: target(物の種類)・number(何番か。1から)・op・field(項目)・value(新しい値)
-  - op=set: 項目を変える。op=remove: 物を消す(field を書くと、その項目だけ消す。寄りをやめる時は target=字幕・field=zoom)。op=add: 効果音を足す(value=用意した音の名前・seconds=鳴らす秒)
+  - op=set: 項目を変える。op=remove: 物を消す(field を書くと、その項目だけ消す。寄りをやめる時は target=字幕・field=zoom)
+  - op=add: 新しく足す。効果音は value=用意した音の名前・seconds=鳴らす秒。画面の文字・枠は number=1 にして、item に中身を書く
+    (画面の文字: text・startOffsetSeconds・durationInSeconds・xPercent・yPercent・fontSizePx・color・strokeColor・backgroundColor。
+     枠: kind(rect=角の丸い四角 / circle=丸)・startOffsetSeconds・durationInSeconds・xPercent・yPercent・widthPercent・heightPercent・borderColor・borderWidthPx・fillColor・fillOpacity。
+     丸(circle)は widthPercent が直径(画面の幅に対する%)で、heightPercent は使わない。秒は動画の先頭から。位置は物の中心。手本の型の数字があれば、似た物の位置・大きさ・色に合わせる。1回で足すのは12個まで)
   - 場面の文字・場面の画像は number=場面の番号、subNumber=その場面の中の何番目か
   - 変えてよい項目: ${TARGETS.map((target) => `${target}(${FIELDS_OF[target].join("・")})`).join(" / ")}
   - 数の項目は数で。xPercent・yPercent は 0〜100(物の中心)、fontSizePx は 20〜220。色は #RRGGBB。emphasisWords は言葉を「、」でつなぐ
-  - 新しい文字・絵・枠・場面は足さない(足せるのは効果音だけ)。画像の中身(src)は変えない
+  - 足せるのは効果音・画面の文字・枠(四角・丸)だけ。新しい絵・写真・場面は足さない。画像の中身(src)は変えない。依頼に無い物は足さない
 - cannot に、出来ない依頼を書く(request=依頼のその部分・reason=理由)。例: 声の調子・話し方を変える、BGMを聞き分ける・選ぶ、新しい絵や写真を作る、
   映っている物を動かす・消す、元の動画に無い場面を足す。出来ない依頼は、patches に何も書かない
 - 字幕の色は話す人ごとに決まっているので変えない(全体の primaryColor は項目に無い)
