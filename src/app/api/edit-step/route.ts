@@ -7,7 +7,7 @@ import { stableFace } from "@/lib/editSteps/stableFace";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { MAX_CLIPS, MIN_CLIPS } from "@video/templates/standard/schema";
-import { CAPTION_FONT_SIZE_SCALE, type CaptionFontSize, type CaptionStyle } from "@video/shared/schema";
+import { CAPTION_FONT_SIZE_SCALE, type CaptionFontSize, type CaptionLayout, type CaptionStyle } from "@video/shared/schema";
 import { CLIP_CAPTION_MAX_CHARS } from "@/lib/gemini/textUtils";
 /** 型が無い時の、ふつうの字幕の幅(px。字幕の部品の CAPTION_MAX_WIDTH_PX と同じ: 左右140pxずつ空ける)。 */
 const PLAIN_CAPTION_WIDTH_PX = 1080 - 140 * 2;
@@ -27,6 +27,7 @@ import {
   applyEmphasis,
   buildObjects,
   chinCaptionY,
+  topAnchoredLayout,
   emphasisEffects,
   framingForFace,
   clearOfFrameColumn,
@@ -372,15 +373,11 @@ export async function POST(request: Request) {
             const sizeLabel = { small: "小", medium: "中", large: "大", xlarge: "特大" }[placed.fontSize];
             // 高さは、演者の顎先から0.5cm下(2026-12-15 内藤さん。どの動画にも使う決め)。横・幅・見た目は型どおり
             const face = segments.find((segment) => segment.faceBox)?.faceBox;
-            const chinY = face ? chinCaptionY(face, state.framing, { style: captionLook.style, fontSize: placed.fontSize }) : null;
-            const shift = chinY !== null ? chinY - placed.yPercent : 0;
-            const moved = (value: number | undefined) => (value === undefined ? undefined : Math.round((value + shift) * 100) / 100);
-            const layout = {
-              ...placed.layout,
-              ...(placed.layout.bottomPercent !== undefined ? { bottomPercent: moved(placed.layout.bottomPercent) } : {}),
-              ...(placed.layout.centerPercent !== undefined ? { centerPercent: moved(placed.layout.centerPercent) } : {}),
-            };
-            const yPercent = moved(placed.yPercent)!;
+            const chinY = face ? chinCaptionY(face, state.framing, { style: captionLook.style, fontSize: placed.fontSize, sizeScale: placed.layout.sizeScale }) : null;
+            // 顎の決めの時は、1行目の上の端を顎先+4%に置く(型の下の端・真ん中では固定しない。行の数・縮める倍率で上の端が動かないように)。
+            // 収まらない時は型どおり(下の端・真ん中の固定も型のまま)
+            const layout = chinY !== null ? topAnchoredLayout(placed.layout) : placed.layout;
+            const yPercent = chinY ?? placed.yPercent;
             return {
               state: {
                 ...state,
@@ -659,6 +656,9 @@ export async function POST(request: Request) {
             ...(state.captionLayout?.bottomPercent !== undefined ? { bottomPercent: state.captionLayout.bottomPercent } : {}),
             ...(state.captionLayout?.centerPercent !== undefined ? { centerPercent: state.captionLayout.centerPercent } : {}),
           };
+          // 工程4で顎の決めにより1行目の上の端で置いた時(下の端・真ん中の固定が無い時)は、型の下の端・真ん中を戻さない(2026-12-31)
+          const topAnchored = Boolean(state.captionLayout) && state.captionLayout?.bottomPercent === undefined && state.captionLayout?.centerPercent === undefined && state.captionYPercent !== null;
+          const keptLayout = (layout: CaptionLayout) => (topAnchored ? topAnchoredLayout(layout) : { ...layout, ...keptCaptionPlace });
           // 2026-12-15 内藤さん(ピースさん経由): ふつうの字幕の色は、話す人ごとに固定する(同じ人は動画の中でずっと同じ色。縁は白)。
           // 女性はピンクかオレンジ、男性は緑か水色、カメラマン・司会進行は黒い字。前の「型の色に一番近い5色のうちの1色」の代わり。
           // 話す人は、AIが動画の声と画面の人物の両方を見て見分ける。手本の字幕が板の上の字の時だけ、板ごと手本のまま
@@ -712,13 +712,13 @@ export async function POST(request: Request) {
                   primaryColor: SPEAKER_CAPTION_EDGE,
                 },
                 ...(template ? { captionFontSize: templateCaption(template).fontSize } : {}),
-                captionLayout: { ...(template ? { ...templateCaption(template).layout, ...keptCaptionPlace } : (state.captionLayout ?? {})), textColor: bySpeaker.mainColor },
+                captionLayout: { ...(template ? keptLayout(templateCaption(template).layout) : (state.captionLayout ?? {})), textColor: bySpeaker.mainColor },
               }
             : template && plainLook
             ? {
                 captionLook: { fontFamily: template.caption.fontFamily, captionStyle: plainLook.style, primaryColor: plainLook.accentColor },
                 captionFontSize: templateCaption(template).fontSize,
-                captionLayout: { ...templateCaption(template).layout, ...keptCaptionPlace, textColor: plainLook.textColor },
+                captionLayout: { ...keptLayout(templateCaption(template).layout), textColor: plainLook.textColor },
               }
             : hasReference
               ? {

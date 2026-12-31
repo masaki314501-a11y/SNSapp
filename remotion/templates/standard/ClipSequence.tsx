@@ -2,7 +2,8 @@ import React from "react";
 import { AbsoluteFill } from "remotion";
 import type { ClipProps } from "./schema";
 import type { CaptionFontFamily, CaptionFontSize, CaptionLayout, CaptionPosition, CaptionStyle, VideoAdjust, VideoFraming } from "../../shared/schema";
-import { resolveFontFamilyStack } from "../../shared/schema";
+import { CAPTION_FONT_SIZE_SCALE, resolveFontFamilyStack } from "../../shared/schema";
+import { CAPTION_GLYPH_TOP_EM, VIDEO_HEIGHT } from "../../shared/constants";
 import { TextOverlays } from "../../shared/TextOverlays";
 import { ImageOverlays } from "../../shared/ImageOverlays";
 import { MediaBackground } from "../../shared/MediaBackground";
@@ -57,6 +58,16 @@ const shiftLayout = (layout: CaptionLayout | undefined, shift: number | undefine
 const fitLayout = (layout: CaptionLayout | undefined, scale: number | undefined): CaptionLayout | undefined => {
   if (!scale || scale >= 1) return layout;
   return { ...(layout ?? {}), sizeScale: (layout?.sizeScale ?? 1) * scale };
+};
+
+/**
+ * 上の端で置いた字幕(下の端・真ん中の固定が無い字幕)を縮めた時に下げる幅(%)。行の箱の上から字の上の端までも縮むので、
+ * その減った分だけ下げて、1行目の字の上の端を縮めない字幕と同じ高さにそろえる(2026-12-31 MASAKIさん「この高さで統一」)。
+ */
+const fitTopShift = (layout: CaptionLayout | undefined, fontSize: CaptionFontSize, scale: number | undefined): number => {
+  if (!scale || scale >= 1 || layout?.bottomPercent !== undefined || layout?.centerPercent !== undefined) return 0;
+  const fontPx = 48 * CAPTION_FONT_SIZE_SCALE[fontSize] * (layout?.sizeScale ?? 1);
+  return ((CAPTION_GLYPH_TOP_EM * fontPx * (1 - scale)) / VIDEO_HEIGHT) * 100;
 };
 
 const clipSpeechSpans = (
@@ -140,7 +151,7 @@ export const ClipSequence: React.FC<Props> = ({
         fontFamily={captionFontFamily ?? fontFamily}
         position={clipCaptionPosition ?? captionPosition}
         // このクリップだけ位置を変えた時は、その位置(上・中央・下)を使う
-        yPercent={clipCaptionPosition ? undefined : captionYPercent !== undefined && captionShiftPercent ? captionYPercent + captionShiftPercent : captionYPercent}
+        yPercent={clipCaptionPosition ? undefined : captionYPercent !== undefined && captionShiftPercent ? captionYPercent + captionShiftPercent : captionYPercent !== undefined ? captionYPercent + fitTopShift(captionLayout, clipFontSize ?? fontSize, captionFitScale) : captionYPercent}
         layout={fitLayout(shiftLayout(captionTextColor ? { ...captionLayout, textColor: captionTextColor } : captionLayout, clipCaptionPosition ? undefined : captionShiftPercent), captionFitScale)}
         fontSize={clipFontSize ?? fontSize}
         emphasisWords={emphasisWords}

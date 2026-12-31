@@ -96,10 +96,12 @@ describe("工程ごとの編集(機械でやる工程)", () => {
   it("7. テロップは顎先から0.5cm(画面の高さの4%)下に固定する(収まらなければnull)", () => {
     const look = { style: "outline" as const, fontSize: "medium" as const };
     const y = chinCaptionY({ xPercent: 50, yPercent: 35, widthPercent: 30, heightPercent: 20 }, null, look)!;
-    // 顎先は顔の範囲の下の端 35 + 10 = 45%。その4%下
-    expect(y).toBeCloseTo(49, 1);
+    // 顎先は顔の範囲の下の端 35 + 10 = 45%。字の上の端がその4%下(49%)。置く高さは行の箱の上なので、字の大きさ48pxの0.15倍(0.375%)上
+    expect(y).toBeCloseTo(48.6, 5);
     // 1.2倍に拡大(中心の高さ30%)した時は、顎先も拡大した後の所 30 + (45 - 30)×1.2 = 48% から4%下
-    expect(chinCaptionY({ xPercent: 50, yPercent: 35, widthPercent: 30, heightPercent: 20 }, { scale: 1.2, focusXPercent: 50, focusYPercent: 30 }, look)).toBeCloseTo(52, 1);
+    expect(chinCaptionY({ xPercent: 50, yPercent: 35, widthPercent: 30, heightPercent: 20 }, { scale: 1.2, focusXPercent: 50, focusYPercent: 30 }, look)).toBeCloseTo(51.6, 5);
+    // 字が大きいほど引く分も大きい(大・1.15倍 = 71.8px → 0.56%)
+    expect(chinCaptionY({ xPercent: 50, yPercent: 35, widthPercent: 30, heightPercent: 20 }, null, { style: "outline", fontSize: "large", sizeScale: 1.15 })).toBeCloseTo(48.4, 5);
     expect(chinCaptionY({ xPercent: 50, yPercent: 85, widthPercent: 30, heightPercent: 20 }, null, look)).toBeNull();
   });
 

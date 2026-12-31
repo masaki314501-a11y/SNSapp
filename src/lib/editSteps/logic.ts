@@ -1,5 +1,6 @@
 import type { SpeechGrasp } from "./ai";
 import { CAPTION_FONT_SIZE_SCALE } from "@video/shared/schema";
+import { CAPTION_GLYPH_TOP_EM, VIDEO_HEIGHT } from "@video/shared/constants";
 import type {
   CaptionAnimation,
   CaptionEmphasis,
@@ -359,15 +360,30 @@ const CAPTION_LOWEST_BOTTOM_PERCENT = 100 - (160 / 1920) * 100;
 export const chinCaptionY = (
   face: FaceBox,
   framing: VideoFraming | null,
-  look: { style: CaptionStyle; fontSize: CaptionFontSize },
+  look: { style: CaptionStyle; fontSize: CaptionFontSize; sizeScale?: number },
   sampleText = "テロップの高さの見本\n2行目"
 ): number | null => {
   // 顎先 = 顔の範囲の下の端(余白を足さない)を、拡大した後の画面の上に移した所
   const rawChin = face.yPercent + face.heightPercent / 2;
   const chin = framing ? framing.focusYPercent + (rawChin - framing.focusYPercent) * framing.scale : rawChin;
-  const y = Math.round((chin + CHIN_GAP_PERCENT) * 10) / 10;
+  // 4%は顎先から「1行目の字の上の端」まで(2026-12-31 MASAKIさん)。字幕を置く高さは行の箱の上の端なので、
+  // 箱の上から字(白い縁を含む)の上の端までの分を引く
+  const fontPx = 48 * CAPTION_FONT_SIZE_SCALE[look.fontSize] * (look.sizeScale ?? 1);
+  const glyphGap = ((CAPTION_GLYPH_TOP_EM * fontPx) / VIDEO_HEIGHT) * 100;
+  const y = Math.round((chin + CHIN_GAP_PERCENT - glyphGap) * 10) / 10;
   const band = captionBox(sampleText, "top", look.style, look.fontSize);
   return y + (band.bottom - band.top) <= CAPTION_LOWEST_BOTTOM_PERCENT ? y : null;
+};
+
+/**
+ * 7. 顎の決めで高さを決めた時の字幕の置き方: 1行目の上の端を captionYPercent に置く(型の「下の端」「真ん中」で固定しない)。
+ * 2026-12-31 MASAKIさん「ふつうのテロップの高さは、顎先からテロップの1行目の上の端まで4%。最初から最後まで統一」。
+ * 前は型の下の端(bottomPercent)を顎の高さの分だけずらしていたので、上の端が行の数と縮める倍率で動いた
+ * (症状ランキング 12/30: 字幕が全部1行になり、上の端が顎先+4%より約6%下。12/23 の Gemini 版は2行が多く約1%下)。
+ */
+export const topAnchoredLayout = (layout: CaptionLayout): CaptionLayout => {
+  const { bottomPercent: _bottom, centerPercent: _center, ...rest } = layout;
+  return rest;
 };
 
 /**

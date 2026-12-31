@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ProjectSegment } from "@/lib/videoProject";
 import { captionArea, keepCaptionsClear } from "./captionClear";
-import type { StepState } from "./logic";
+import { topAnchoredLayout, type StepState } from "./logic";
 
 const segment = (over: Partial<ProjectSegment>): ProjectSegment =>
   ({ key: "a", caption: "こんにちは", startFromSeconds: 0, durationInSeconds: 2, captionAnimation: "none", volume: 1, ...over }) as ProjectSegment;
@@ -84,5 +84,22 @@ describe("字幕を顔と物に重ねない(12/16 鈴木さん)", () => {
     expect(next.globalOverlays[0].yPercent).toBeCloseTo(53 + move, 5);
     expect(next.templateImages![1].moveFrom!.yPercent).toBeCloseTo(61 + move, 5);
     expect(next.templateImages![1].yPercent).toBe(27);
+  });
+});
+
+describe("顎の決めの字幕は1行目の上の端で置く(2026-12-31 MASAKIさん)", () => {
+  const templateLayout = { xPercent: 59.1, maxWidthPercent: 64, bottomPercent: 55.9, sizeScale: 1.15 };
+  it("型の下の端・真ん中の固定を外す(横・幅・大きさは型のまま)", () => {
+    expect(topAnchoredLayout({ ...templateLayout, centerPercent: 50 })).toEqual({ xPercent: 59.1, maxWidthPercent: 64, sizeScale: 1.15 });
+  });
+  it("1行・2行・縮めた字幕でも、上の端は同じ高さ", () => {
+    const layout = topAnchoredLayout(templateLayout);
+    const top = (caption: string, sizeScale = 1) => captionArea({ caption }, { yPercent: 46.7, layout: { ...layout, sizeScale: 1.15 * sizeScale }, fontSize: "large", captionStyle: "outline" })!.top;
+    expect(top("1位です")).toBeCloseTo(46.7, 5);
+    expect(top("八重歯は2位\n出っ歯")).toBeCloseTo(46.7, 5);
+    expect(top("1位です", 0.7)).toBeCloseTo(46.7, 5);
+    // 前の置き方(下の端で固定)では、1行と2行で上の端が1行分ちがった
+    const old = (caption: string) => captionArea({ caption }, { yPercent: 46.7, layout: templateLayout, fontSize: "large", captionStyle: "outline" })!.top;
+    expect(old("1位です") - old("八重歯は2位\n出っ歯")).toBeGreaterThan(3);
   });
 });
