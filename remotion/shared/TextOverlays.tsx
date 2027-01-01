@@ -43,7 +43,10 @@ const OverlayText: React.FC<{ overlay: TextOverlay; fontFamilyStack: string; obj
     ? { transform: undefined, opacity: undefined, clipPath: undefined, filter: undefined }
     : getCaptionAnimationStyle(overlay.animation, frame, fps);
   const layout = resolveOverlayLayout(overlay);
-  const lines = layout.lines;
+  // 縦書きは、1字ずつ行にして縦に並べる(2027-01-01: ブラウザーの中の書き出しが writing-mode を描かず、縦書きのタイトルが消えていた)。
+  // 言葉ごとに色を変える物(parts)は行の数え方が変わるので、今までどおり writing-mode で描く
+  const charColumn = Boolean(overlay.vertical) && !(overlay.parts && overlay.parts.length > 0);
+  const lines = charColumn ? [...layout.lines.join("")] : layout.lines;
   const progress = moveFrom
     ? interpolate(frame, [0, Math.max(1, Math.round(MOVE_SECONDS * fps))], [0, 1], {
         extrapolateLeft: "clamp",
@@ -80,7 +83,8 @@ const OverlayText: React.FC<{ overlay: TextOverlay; fontFamilyStack: string; obj
     fontStyle: overlay.italic ? "italic" : undefined,
     fontSize: fontSizePx,
     fontWeight: overlay.fontWeight ?? 900,
-    lineHeight: 1.2,
+    // 1字ずつ縦に並べる時は、縦書きの字の送り(1字ぶん)に近づける
+    lineHeight: charColumn ? 1.05 : 1.2,
   };
   // 上から下へ色の変わる塗り(背景を字の形に切り抜く)。縁・外側の線の層はそのまま
   const gradientFill: React.CSSProperties = overlay.fillGradient
@@ -140,7 +144,7 @@ const OverlayText: React.FC<{ overlay: TextOverlay; fontFamilyStack: string; obj
         // 途中で折り返されていた。文字の長さぶんの幅を取り、画面の9割を超える時だけ折り返す。
         width: "max-content",
         maxWidth: overlay.vertical ? undefined : "80%",
-        writingMode: overlay.vertical ? "vertical-rl" : undefined,
+        writingMode: overlay.vertical && !charColumn ? "vertical-rl" : undefined,
         whiteSpace: overlay.vertical ? "nowrap" : undefined,
         textAlign: overlay.textAlign ?? "center",
       }}
@@ -192,7 +196,7 @@ const OverlayText: React.FC<{ overlay: TextOverlay; fontFamilyStack: string; obj
               fontStyle: overlay.italic ? "italic" : undefined,
               fontSize: fontSizePx,
               fontWeight: overlay.fontWeight ?? 900,
-              lineHeight: 1.2,
+              lineHeight: charColumn ? 1.05 : 1.2,
               textShadow,
             }}
           >
