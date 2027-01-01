@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { localReady } from "./localMode";
 
@@ -47,6 +47,16 @@ export const ensureLocalPrepared = (input: { material: string; reference: string
     mkdirSync(path.join(LOCAL_DIR, "sources"), { recursive: true });
     const sourceFile = path.join(LOCAL_DIR, "sources", `${name}.json`);
     // 比べる元の素材は baseline.json から引くので書かない
+    // 2027-01-01: 手本(型)が前の準備と変わった時は、回2(見せ方)を作り直す(前の型の出し方のまま枠が作られていた)。前の答えは消さずによける
+    if (existsSync(sourceFile)) {
+      const before = JSON.parse(readFileSync(sourceFile, "utf8")) as { reference?: string };
+      const roundsDir = path.join(LOCAL_DIR, "rounds", name);
+      if (before.reference && before.reference !== input.reference && existsSync(roundsDir)) {
+        const aside = path.join(roundsDir, `_前の手本_${path.basename(before.reference, path.extname(before.reference))}`);
+        mkdirSync(aside, { recursive: true });
+        for (const file of readdirSync(roundsDir)) if (file.startsWith("round2_")) renameSync(path.join(roundsDir, file), path.join(aside, file));
+      }
+    }
     if (!index[id] || index[id] === id)
       writeFileSync(sourceFile, JSON.stringify({ id: name, material: input.material, reference: input.reference, template: input.template, note: "アプリから入れた素材(ローカルだけの生成の準備)" }, null, 1));
     const transcript = (setting: string) => path.join(LOCAL_DIR, "transcripts", `${name}_${setting}.json`);

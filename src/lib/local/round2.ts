@@ -131,8 +131,14 @@ export const round2Check = (input: Round2Input, answer: Round2): string[] => {
     }
     // 枠の言葉は、話した言葉(回1の文)か、その字幕のまわりの言葉にある物だけ
     const spoken = input.round1.lines.map((line) => line.text).join("");
-    if (!spoken.includes(item.label)) problems.push(`枠 ${item.frame} の言葉「${item.label}」は話の中にありません(話していない言葉は入れない)`);
+    // 積んだ箱の札(index 1 の物)は、話の中身の種類の言葉(「略語」「意味」など)なので、話した言葉でなくてよい(2027-01-01 看護師)
+    const tag = Boolean(input.template.compare?.stacked) && item.caption === 1 && item.frame >= 1 && item.frame <= answer.frameCount;
+    if (!tag && !spoken.includes(item.label)) problems.push(`枠 ${item.frame} の言葉「${item.label}」は話の中にありません(話していない言葉は入れない)`);
   }
+  if (input.template.compare?.stacked)
+    for (let frame = 1; frame <= answer.frameCount; frame++)
+      if (!answer.frameItems.some((item) => item.frame === frame && item.caption === 1))
+        problems.push(`箱 ${frame} の札がありません(箱ごとに、caption 1 で札の言葉を答える。例: 略語の話なら「略語」「意味」)`);
   return problems;
 };
 
