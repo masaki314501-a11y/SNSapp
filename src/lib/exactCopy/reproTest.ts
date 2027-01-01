@@ -1276,7 +1276,9 @@ const testOnce = async (params: { template: ReferenceTemplate; material: Materia
         variant.edgeColor = hexOf(mv.edge);
       }
     }
-    findings.push({ part: "字幕", what: "行の分け方", reference: lineCounts.join(" / "), drawn: `${lineCounts.length}場面のうち${lineCounts.length - wrapped}場面が同じ行数`, result: wrapped * 2 > lineCounts.length ? "different" : "ok" });
+    // 2027-01-01 MASAKIさんの決め: 行の分け方の違いは「記録だけ」。門では止めない(違う場面は info で残す)
+    findings.push({ part: "字幕", what: "行の分け方", reference: lineCounts.join(" / "), drawn: `${lineCounts.length}場面のうち${lineCounts.length - wrapped}場面が同じ行数`,
+      ...(wrapped * 2 > lineCounts.length ? { result: "info" as const, note: "記録だけ: 字幕の行の分け方(2027-01-01 MASAKIさんの決め)" } : { result: "ok" as const }) });
     if (!m || matched * 2 < measures.length) findings.push(noMatch("字幕", measures.length > 0 ? middle(measures.map((x) => x.score)) : 0));
     const mainCaptions = captions.filter(({ variant }) => variant === undefined);
     const typical = mainCaptions.find(({ m: one }) => one?.score === (measures.length > 0 ? middle(measures.map((x) => x.score)) : -1)) ?? mainCaptions[0] ?? captions[0];
