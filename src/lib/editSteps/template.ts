@@ -1071,7 +1071,9 @@ export const placeTemplateFills = (given: StepState, template: ReferenceTemplate
             moveFrom: { xPercent: popup.xPercent, yPercent: popup.yPercent, widthPercent: popup.widthPercent, heightPercent: popup.heightPercent },
           });
           if (popup.name) {
-            const size = fitFontSize([{ text: fill.label, look: popup.name.look }], popup.name.fontSizePx, Math.max(30, popup.widthPercent + 4));
+            // 生成の時は、名前の字も内側の線からはみ出さない幅に収める(はみ出すと、書き出しで枠の列ごと縮められる)
+            const room = options?.guide ? 2 * Math.min(popup.xPercent - GUIDE_BOX.left, GUIDE_BOX.right - popup.xPercent) - 7 : Infinity; // 帯の左右の余白(約5%)の分も引く
+            const size = fitFontSize([{ text: fill.label, look: popup.name.look }], popup.name.fontSizePx, Math.min(room, Math.max(30, popup.widthPercent + 4)));
             texts.push(tagged(textOverlay(fill.label, popup.name.look, { xPercent: popup.xPercent, yPercent: popup.name.yPercent, fontSizePx: size }), start, nameEnd));
           }
         } else {
@@ -1261,7 +1263,9 @@ export const placeTemplateFills = (given: StepState, template: ReferenceTemplate
     const start = cuts.length > 0 ? cuts.reduce((best, at) => (Math.abs(at - planned) < Math.abs(best - planned) ? at : best)) : planned;
     const lines = ctaText.split("\n").map((line) => line.trim()).filter(Boolean);
     // 幅は、手本の幅(手本の文字の長さで決まった幅)より広げてよい(看護師の手本は幅40%で、少し長い文言の字が手本の6割になった)
-    const size = fitFontSize(lines.map((text) => ({ text, look: cta.look })), cta.fontSizePx, Math.max(cta.maxWidthPercent, 80));
+    // 生成の時は、内側の線からはみ出さない幅にする(はみ出すと、書き出しで同じ時に出ている枠の列ごと縮められる。2027-01-01)
+    const ctaRoom = options?.guide ? 2 * Math.min(cta.xPercent - GUIDE_BOX.left, GUIDE_BOX.right - cta.xPercent) - 5 : Infinity;
+    const size = fitFontSize(lines.map((text) => ({ text, look: cta.look })), cta.fontSizePx, Math.min(ctaRoom, Math.max(cta.maxWidthPercent, 80)));
     lines.forEach((line, index) => {
       const offset = index - (lines.length - 1) / 2;
       const lineSize = Math.round(size * (cta.lineScales?.[index] ?? 1));
