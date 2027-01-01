@@ -23,6 +23,8 @@ export type Round2Input = {
     frameCount: number;
     frameContent: string | null;
     plateCaptions: boolean;
+    /** 比べるカードの型(kind=compare の時)。2027-01-01: 前はローカルの回2がランキングにしか答えず、比べる手本でカードが出なかった */
+    compare?: { topicHeading: boolean; cardContent: "image" | "text" | "none"; pile: boolean; marker: boolean; stacked?: { tags: string[] } };
   };
   /** 固有名の確認の印(回1の後にプログラムが付けた物。2026-12-29 決め2) */
   nameMarks: NameMark[];
@@ -46,7 +48,14 @@ export const round2Schema = z.object({
 export type Round2 = z.infer<typeof round2Schema>;
 
 export const placedObjectsOf = (input: Round2Input): PlacedObjects =>
-  input.template.kind === "ranking" ? { kind: "frames", layout: "ranking", frameCount: input.template.frameCount } : { kind: "none" };
+  input.template.kind === "ranking"
+    ? { kind: "frames", layout: "ranking", frameCount: input.template.frameCount }
+    : input.template.kind === "compare" && input.template.compare
+      ? { kind: "frames", layout: "compare", frameCount: input.template.frameCount, ...input.template.compare }
+      : { kind: "none" };
+
+/** 比べるカードで、今の話題の見出しを入れる番号(template.ts の TOPIC_FRAME と同じ)。 */
+const COMPARE_TOPIC_FRAME = 9;
 
 export const round2Prompt = (input: Round2Input) => {
   const r1 = input.round1;
@@ -66,7 +75,7 @@ export const round2Prompt = (input: Round2Input) => {
 ${TEMPLATE_OBJECTS_NOTE({ titleLines: input.template.titleLines, kind: input.template.kind as never, wording: input.template.wording, hasCta: input.template.hasCta, titleParts: input.template.titleParts as never })}
 ${TITLE_DEFINITION_NOTE(input.template.openingTitle)}
 - title: 手本の行数(${input.template.titleLines}行)に合わせ、行は改行(\\n)で分ける。cta: 最後の一言(手本に無ければ空)
-- frameCount: 枠の数(手本の枠は${input.template.frameCount}個。話の項目の数に合わせる)
+${input.template.kind === "compare" ? `- frameCount: 比べるカードの数(手本は${input.template.frameCount}枚。比べている物・組の数。2〜4)` : `- frameCount: 枠の数(手本の枠は${input.template.frameCount}個。話の項目の数に合わせる)`}
 
 ==== 2. 強調と枠 ====
 ${EMPHASIS_PROMPT(input.captions.map((c) => c.text), "", objects, false, input.template.plateCaptions)}
@@ -113,7 +122,8 @@ export const round2Check = (input: Round2Input, answer: Round2): string[] => {
   const usedImages = new Set<number>();
   for (const item of answer.frameItems) {
     if (item.caption < 1 || item.caption > n) problems.push(`枠 ${item.frame} の字幕番号 ${item.caption} はありません`);
-    if (item.frame < 1 || item.frame > answer.frameCount) problems.push(`枠の番号 ${item.frame} はありません(1〜${answer.frameCount})`);
+    const topic = input.template.kind === "compare" && input.template.compare?.topicHeading && item.frame === COMPARE_TOPIC_FRAME;
+    if (!topic && (item.frame < 1 || item.frame > answer.frameCount)) problems.push(`枠の番号 ${item.frame} はありません(1〜${answer.frameCount})`);
     if (item.image !== null) {
       if (item.image < 1 || item.image > input.library.length) problems.push(`枠 ${item.frame} の画像 ${item.image} は素材集にありません`);
       if (usedImages.has(item.image)) problems.push(`画像 ${item.image} を2回使っています`);

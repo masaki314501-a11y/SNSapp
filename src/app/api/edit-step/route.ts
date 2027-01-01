@@ -271,7 +271,7 @@ export async function POST(request: Request) {
   // (型があっても、話の内容が手本の出し方と違って、話に合わせた枠を置いた時は、その枠は今までの入れ方。最後の一言だけ型どおり)
   const fillsFor = (next: StepState): StepState => {
     const own = template && effectiveKind(next, template) === "none" && next.globalShapes.some((shape) => shape.kind === "rect" && !shape.decorative);
-    const filled = !template ? placeFrameFills(next) : placeTemplateFills(own ? placeFrameFills(next) : next, template);
+    const filled = !template ? placeFrameFills(next) : placeTemplateFills(own ? placeFrameFills(next) : next, template, { guide: true });
     // 2026-12-24 鈴木さん: オブジェクトの説明の文字は、枠の中からはみ出さない(入らない時だけ字を小さくする。fitInFrames.ts)
     const fitted = fitTextsInFrames(filled, filled.templateTitle);
     if (fitted.shrunk > 0) console.log(`[枠に収める] ${fitted.shrunk}個の文字を枠に収まる大きさにしました${fitted.stillOver.length > 0 ? `(14pxでも入らない: ${fitted.stillOver.join("・")})` : ""}`);

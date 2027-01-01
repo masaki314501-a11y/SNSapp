@@ -107,6 +107,13 @@ const SPEECH_FORMAT = (round1: Round1) => {
   return { format, order };
 };
 
+/** 工程8に渡した型の説明(TEMPLATE_OBJECTS_NOTE)から、手本の出し方を読む。 */
+const templateKindOf = (parts: Part[]): "ranking" | "compare" | "none" | null => {
+  const text = parts.map((part) => (typeof part === "object" && part && "text" in part ? String(part.text ?? "") : "")).join("\n");
+  const found = text.match(/手本の出し方は「(ranking|compare|none)/);
+  return found ? (found[1] as "ranking" | "compare" | "none") : null;
+};
+
 /** askJson の代わりに答える。答えの形は、その呼び出しの元の形(Gemini に頼んでいた形)のまま。 */
 export const localAnswer = (label: string, parts: Part[]): unknown => {
   switch (label) {
@@ -129,7 +136,8 @@ export const localAnswer = (label: string, parts: Part[]): unknown => {
       return {
         title: round2.title,
         titleLook: { fontFamily: "Noto Sans JP", textColor: "#FFFFFF", strokeColor: "#000000", bandColor: null, animation: "none" },
-        layout: round2.frameCount >= 2 ? "ranking" : "none",
+        // 2027-01-01: 手本の出し方が比べるカードなら compare と答える(前は必ず ranking と答え、比べる手本でカードが出ず空の枠が出た)
+        layout: round2.frameCount >= 2 ? (templateKindOf(parts) === "compare" ? "compare" : "ranking") : "none",
         frameCount: round2.frameCount,
         frameLook: { borderColor: "#FFFFFF", borderWidthPx: 4, fillColor: null, cornerRadiusPx: 8, numberColor: "#FFFFFF", animation: "none" },
         figure: null,

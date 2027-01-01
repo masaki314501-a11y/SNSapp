@@ -940,12 +940,43 @@ const delayTitleStart = (state: StepState, template: ReferenceTemplate): StepSta
 };
 
 /**
+ * 2027-01-01 内藤さん「要確認のやつ 酷すぎてやり直し」: ランキングの大きく出す絵(手本は右の端まで)が内側の線からはみ出すと、
+ * 書き出しの時に隣の枠の列と一まとまりで縮められ、サブタイトルと枠の間(12/22の決め)が崩れて枠が小さくなった。
+ * 絵だけを、枠の列との間と線の間に収まるよう、同じ倍率で縮めて寄せる。名前の文字も絵の下の端に合わせて動かす。
+ */
+export const popupInGuide = <P extends TemplateBox & { name?: { yPercent: number } }>(popup: P, frame: TemplateBox): P => {
+  const box = { left: popup.xPercent - popup.widthPercent / 2, right: popup.xPercent + popup.widthPercent / 2, top: popup.yPercent - popup.heightPercent / 2, bottom: popup.yPercent + popup.heightPercent / 2 };
+  const inside = box.left >= GUIDE_BOX.left && box.right <= GUIDE_BOX.right && box.top >= GUIDE_BOX.top && box.bottom <= GUIDE_BOX.bottom;
+  if (inside) return popup;
+  const frameRight = frame.xPercent + frame.widthPercent / 2;
+  const frameLeft = frame.xPercent - frame.widthPercent / 2;
+  // 枠の列の右にある絵は、枠との間(手本のすき間。無ければ1%)より左へ行かない。左にある絵は、その逆
+  const left = box.left >= frameRight ? Math.max(GUIDE_BOX.left, frameRight + Math.max(1, box.left - frameRight)) : GUIDE_BOX.left;
+  const right = box.right <= frameLeft ? Math.min(GUIDE_BOX.right, frameLeft - Math.max(1, frameLeft - box.right)) : GUIDE_BOX.right;
+  const scale = Math.min(1, (right - left) / popup.widthPercent, (GUIDE_BOX.bottom - GUIDE_BOX.top) / popup.heightPercent);
+  const width = popup.widthPercent * scale;
+  const height = popup.heightPercent * scale;
+  const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
+  const xPercent = clamp(popup.xPercent, left + width / 2, right - width / 2);
+  const yPercent = clamp(popup.yPercent, GUIDE_BOX.top + height / 2, GUIDE_BOX.bottom - height / 2);
+  const moved = yPercent + height / 2 - box.bottom;
+  return {
+    ...popup,
+    xPercent: round2(xPercent),
+    yPercent: round2(yPercent),
+    widthPercent: round2(width),
+    heightPercent: round2(height),
+    ...(popup.name ? { name: { ...popup.name, yPercent: round2(popup.name.yPercent + moved) } } : {}),
+  };
+};
+
+/**
  * 10・12・14. 型どおりに、枠・カードへ項目を入れ、丸・最後の一言を置く(前に入れた物は外して入れ直す)。
  * ランキング: 項目を言った時に、手本どおり大きく出してから枠へ入れる(絵が無ければ項目名の文字)。
  * 比べる: カードの下に名前、その上に比べる物の絵(か話題ごとの中身の文字)、カードの上に今の話題の見出し、
  * 選ばれた方の絵に丸(言い切った字幕の間だけ)。
  */
-export const placeTemplateFills = (given: StepState, template: ReferenceTemplate): StepState => {
+export const placeTemplateFills = (given: StepState, template: ReferenceTemplate, options?: { guide?: boolean }): StepState => {
   const state = delayTitleStart(hideTitleBeforeEnd(given, template), template);
   const base = state.globalOverlays.filter((overlay) => overlay.tag !== TEMPLATE_FILL_TAG && overlay.tag !== CTA_STAGE_TAG);
   const fills = state.frameFills ?? [];
@@ -1030,7 +1061,8 @@ export const placeTemplateFills = (given: StepState, template: ReferenceTemplate
         // 枠の線(線だけの図形は画像の上に描かれる)の内側に、枠いっぱいに収める。名前を枠の上に置く手本は、名前の下に収める
         const below = label.position === "top" ? labelHalf * 2 + 1.2 : 0;
         const inFrame = imageOf(src, { ...rect, yPercent: rect.yPercent + below / 2, heightPercent: rect.heightPercent - below }, { fit: below > 0 ? "contain" : "cover", cornerRadiusPx: frames.shape.cornerRadiusPx });
-        const popup = frames.popup;
+        // 生成の時だけ: 大きく出す絵が画面の内側の線からはみ出す時は、絵だけを線の中へ縮めて寄せる(枠の列は動かさない)
+        const popup = frames.popup && options?.guide ? popupInGuide(frames.popup, rect) : frames.popup;
         if (popup) {
           images.push(imageOf(src, popup, { startOffsetSeconds: round2(start), durationInSeconds: round2(popupSeconds), cornerRadiusPx: frames.shape.cornerRadiusPx, fit: "cover" }));
           images.push({

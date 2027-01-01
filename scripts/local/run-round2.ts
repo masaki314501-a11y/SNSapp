@@ -10,6 +10,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { runRound } from "@/lib/local/claudeCall";
 import { sourceOf } from "@/lib/local/sources";
+import { pilesPictures } from "@/lib/editSteps/template";
 import { round2Check, round2Marks, round2Prompt, round2Schema, type Round2Input } from "@/lib/local/round2";
 
 const root = process.cwd();
@@ -36,6 +37,19 @@ for (const id of process.argv.slice(2).filter((a) => a !== "--")) {
       frameCount: template.frames?.defaultCount ?? 0,
       frameContent: template.frames?.content ?? null,
       plateCaptions: template.caption?.style === "pill" && Boolean(template.caption?.box),
+      // 比べるカードの型(2027-01-01): カードの数は積んだ箱ならその数、左右のカードなら手本の枚数(無ければ2)
+      ...(template.kind === "compare" && template.compare
+        ? {
+            frameCount: template.compare.boxes?.length || template.compare.cards?.length || 2,
+            compare: {
+              topicHeading: Boolean(template.compare.topic),
+              cardContent: template.compare.content ?? "text",
+              pile: pilesPictures(template.compare),
+              marker: Boolean(template.compare.marker),
+              ...(template.compare.boxes?.length ? { stacked: { tags: template.compare.tagWords ?? [] } } : {}),
+            },
+          }
+        : {}),
     },
     nameMarks: (await read(`data/local-gen/rounds/${id}/round1_marks.json`)).names,
     referenceFrameTexts: template.frames
