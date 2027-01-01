@@ -2142,7 +2142,8 @@ const runTests = async (params: { template: ReferenceTemplate; file: StyleRefere
   if (texts !== savedTexts) await writeStoredText(textsFile, JSON.stringify(texts, null, 1));
   // 型に入れ物が無い、縦に積んだ箱(看護師の手本の札の付いた2つの箱と問題の番号)は、手本の画素から測って型に足す(2026-12-16 内藤さん「型に足りない場所を足す」)
   let start = params.template;
-  const layout = start.kind === "none" ? stackedLayoutOf(texts) : null;
+  // 2027-01-01: 型が比べるカード(横並び)でも、札が縦に積まれて読めた時は、積んだ箱に置き換える(型作りの指示で積んだ箱も compare と答えるようにした)
+  const layout = start.kind === "none" || (start.kind === "compare" && !start.compare?.boxes?.length) ? stackedLayoutOf(texts) : null;
   if (layout) {
     const compare = await measureStackedCards(layout, (seconds) => frames.at(seconds)).catch(() => null);
     if (compare) {

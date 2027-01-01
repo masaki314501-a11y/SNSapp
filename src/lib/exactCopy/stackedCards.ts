@@ -52,7 +52,8 @@ export const stackedLayoutOf = (texts: ReferenceTexts): StackedLayout | null => 
   if (names.length < 2 || names.length > 4) return null;
   if (Math.max(...names.map((n) => n.xPercent)) - Math.min(...names.map((n) => n.xPercent)) > 8) return null;
   if (names.some((name, i) => i > 0 && name.yPercent - names[i - 1].yPercent < 8)) return null;
-  const topics = texts.filter((item) => item.part === "topic" && item.text);
+  // 箱の中の言葉は、読み取りで「その他」になることがある(2027-01-01 看護師: 「白い箱(文字なし・一般用語の欄)・転んだなど」)。番号と丸は除く
+  const topics = texts.filter((item) => (item.part === "topic" || (item.part === "other" && !/^\s*\d+\s*[/／]\s*\d+|丸|円|○/.test(item.text))) && item.text);
   const contents = names.map((name, i) => {
     const below = names[i + 1]?.yPercent ?? name.yPercent + 20;
     const list = topics.filter((item) => item.yPercent > name.yPercent && item.yPercent < Math.min(below, name.yPercent + 20));
@@ -60,7 +61,7 @@ export const stackedLayoutOf = (texts: ReferenceTexts): StackedLayout | null => 
   });
   if (contents.some((c) => c === null)) return null;
   // 番号(「1/8問」): 場面ごとに数字が変わるので、数字を除いた形でまとめる
-  const numbered = texts.filter((item) => (item.part === "frameNumber" || item.part === "topic") && /^\s*\d+\s*[/／]\s*\d+/.test(item.text));
+  const numbered = texts.filter((item) => (item.part === "frameNumber" || item.part === "topic" || item.part === "other") && /^\s*\d+\s*[/／]\s*\d+/.test(item.text));
   const counter =
     numbered.length >= 3
       ? {
@@ -184,11 +185,20 @@ export const measureStackedCards = async (
   for (const [i, name] of layout.names.entries()) {
     const content = layout.contents[i];
     // 箱の中の言葉と札の両方が出ている場面(無ければ札の場面)
-    const seconds = content.seconds.find((s) => name.seconds.includes(s)) ?? name.seconds[0];
-    const raster = await frameAt(seconds);
-    // 箱の色: 言葉の辺りで一番多い色(白い箱)
+    // 2027-01-01 看護師: 最初の場面では箱が空のことがある(言葉の色が測れず、箱を足せなかった)。言葉の色が見つかる場面を順に探す
     const around = { xPercent: content.xPercent, yPercent: content.yPercent, widthPercent: 50, heightPercent: 4 };
-    const colors = dominantColors(raster.pixels, raster.width, raster.height, around);
+    const candidates = [...content.seconds.filter((s) => name.seconds.includes(s)), ...(content.seconds.some((s) => name.seconds.includes(s)) ? [] : [name.seconds[0]])];
+    let raster = await frameAt(candidates[0]);
+    let colors = dominantColors(raster.pixels, raster.width, raster.height, around);
+    for (const seconds of candidates) {
+      const tried = await frameAt(seconds);
+      const found = dominantColors(tried.pixels, tried.width, tried.height, around);
+      if (found.length > 0 && found.some((c) => gap(c, found[0]) > 80)) {
+        raster = tried;
+        colors = found;
+        break;
+      }
+    }
     if (colors.length === 0) return null;
     const plate = colors[0];
     const rect = plateAround(raster.pixels, raster.width, raster.height, { ...around, widthPercent: 60, heightPercent: 8 }, hex(plate));

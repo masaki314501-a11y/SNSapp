@@ -156,7 +156,7 @@ export const TEMPLATE_EXTRACT_PROMPT = (stillTimes: number[]) => `
 - 手本に無い物は null。
 
 ## 項目
-- kind: ranking=番号付きの枠を縦に並べて項目を順に入れる / compare=カードを横に並べて比べる / none=どちらでもない。
+- kind: ranking=番号付きの枠を縦に並べて項目を順に入れる / compare=カードを横に並べて比べる(同じ形の板を上下に積んで、話題ごとに2つの言い方・見方を並べる形も compare。その時は compare の yPercent を2枚全体の中心にし、note に積んでいる事を書く) / none=どちらでもない。
 - face: 話している人の顔(中心と、髪の生え際からあごまでの高さ)。
 - caption: 話した言葉のふつうの字幕。動画の中で一番多く・長く出ている字幕の見た目がふつうの字幕(場面の絵を全部見比べて決める)。
   それより少ない回数だけ出る、目立つ見た目の字幕は emphasisStyles に入れる。caption の look.seconds には、ふつうの字幕が出ている場面の秒数を答える。
