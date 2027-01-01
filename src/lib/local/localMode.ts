@@ -176,7 +176,11 @@ export const localAnswer = (label: string, parts: Part[]): unknown => {
         baseLook: round2.baseLook,
         emphasisLook: round2.emphasisLook,
         lookReason: round2.lookReason,
-        frameItems: round2.frameItems.flatMap((item) => (map.has(item.caption) ? [{ frame: item.frame, index: map.get(item.caption)!, label: item.label }] : [])),
+        // 字幕を出さない区切り(冒頭の問いかけなど)に付けた項目は、次にある字幕へ付ける(2027-01-01 日韓: 比べるカードの名前が消えた)
+        frameItems: round2.frameItems.flatMap((item) => {
+          const at = map.has(item.caption) ? item.caption : [...map.keys()].filter((k) => k > item.caption).sort((a, b) => a - b)[0];
+          return at !== undefined ? [{ frame: item.frame, index: map.get(at)!, label: item.label }] : [];
+        }),
         figureItems: [],
         plateItems: [],
       };
