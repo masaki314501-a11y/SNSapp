@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>正解の四角を直す</title>
+<style>
+body{font-family:-apple-system,"Hiragino Sans",sans-serif;margin:0;display:flex;height:100vh;font-size:14px}
+#left{width:230px;overflow:auto;border-right:1px solid #ccc;padding:8px}
+#mid{flex:1;overflow:auto;background:#333;display:flex;justify-content:center;align-items:flex-start;padding:10px}
+#right{width:330px;overflow:auto;border-left:1px solid #ccc;padding:8px}
+.st{padding:4px;cursor:pointer;border-radius:4px}.st.on{background:#dde}.st.ok::after{content:" ✔確かめた";color:green}
+canvas{cursor:crosshair}
+.obj{padding:3px;border-bottom:1px solid #eee;cursor:pointer}.obj.on{background:#ffe}
+label{display:block;margin-top:6px}input,select,textarea{width:100%;box-sizing:border-box}
+button{margin:3px 2px;padding:5px 8px}
+.help{color:#555;font-size:12px;line-height:1.5}
+</style></head><body>
+<div id="left"><b>静止画(15枚)</b><div id="list"></div>
+<hr><button onclick="save()">直した答えを保存(ダウンロード)</button>
+<label>保存した答えを読み込む<input type="file" accept=".json" onchange="loadFile(this)"></label>
+<p class="help">・四角をドラッグで動かす。四隅をドラッグで大きさを変える。<br>・何も無い所をドラッグすると、新しい四角。<br>・右で種類・文字・行数・見え方を直す。<br>・1枚を見終えたら「この絵は確かめた」に印。<br>・保存した JSON を MASAKIさんに確かめてもらうまで、正解としては使いません。</p></div>
+<div id="mid"><canvas id="cv"></canvas></div>
+<div id="right"><div id="form"></div><hr><b>この絵の物</b><div id="objs"></div></div>
+<script>
+let DOC = __DOC__;
+const IMG_DIR = "../静止画15枚/";
+const COL = {band:"#0cc",title:"#fc0",caption:"#0f0",emphasis:"#f80",frame:"#00f",frame_label:"#f0f",frame_image:"#0af",popup:"#f00",popup_name:"#80f",card:"#00f",card_label:"#f0f",card_image:"#0af",topic_label:"#ff0",topic_image:"#f00",watermark:"#888"};
+const names = Object.keys(DOC.stills); let cur = names[0], sel = null, img = new Image(), drag = null;
+const cv = document.getElementById("cv"), cx = cv.getContext("2d");
+function list(){document.getElementById("list").innerHTML = names.map(n=>`<div class="st ${n===cur?"on":""} ${DOC.stills[n].checked?"ok":""}" onclick="pick('${n}')">${n}</div>`).join("")}
+function pick(n){cur=n;sel=null;img=new Image();img.onload=()=>{cv.width=img.width;cv.height=img.height;draw()};img.src=IMG_DIR+n;list();side()}
+function objs(){return DOC.stills[cur].objects}
+function draw(){cx.drawImage(img,0,0);for(const o of objs()){const [a,b,c,d]=o.box;cx.strokeStyle=COL[o.kind]||"#fff";cx.lineWidth=o===sel?3:(o.visible==="semi"?1:2);cx.setLineDash(o.visible==="semi"?[5,3]:[]);cx.strokeRect(a,b,c-a,d-b);cx.setLineDash([]);cx.fillStyle=cx.strokeStyle;cx.font="11px sans-serif";cx.fillText(o.kind+(o.lines?" "+o.lines+"行":""),a+2,b+11);if(o===sel){for(const [x,y] of [[a,b],[c,b],[a,d],[c,d]])cx.fillRect(x-4,y-4,8,8)}}}
+function side(){const st=DOC.stills[cur];document.getElementById("objs").innerHTML=objs().map((o,i)=>`<div class="obj ${o===sel?"on":""}" onclick="selI(${i})">${o.id} ${DOC.kinds[o.kind]||o.kind} ${o.text?"「"+o.text.replace(/\n/g,"/")+"」":""}</div>`).join("");
+ let f=`<label><input type="checkbox" style="width:auto" ${st.checked?"checked":""} onchange="DOC.stills[cur].checked=this.checked;list()"> この絵は確かめた</label>`;
+ if(sel){f+=`<label>種類<select onchange="sel.kind=this.value;draw();side()">${Object.entries(DOC.kinds).map(([k,v])=>`<option value="${k}" ${k===sel.kind?"selected":""}>${v}</option>`).join("")}</select></label>
+ <label>文字(行ごとに改行)<textarea rows="3" oninput="sel.text=this.value;side2()">${sel.text||""}</textarea></label>
+ <label>行数<input type="number" min="0" value="${sel.lines||""}" oninput="sel.lines=this.value?+this.value:undefined;draw()"></label>
+ <label>見え方<select onchange="sel.visible=this.value;draw()"><option value="full" ${sel.visible!=="semi"?"selected":""}>はっきり</option><option value="semi" ${sel.visible==="semi"?"selected":""}>半透明・フェード途中</option></select></label>
+ <label>四角(左上x,左上y,右下x,右下y)<input value="${sel.box.join(",")}" onchange="sel.box=this.value.split(',').map(Number);draw()"></label>
+ <label>メモ<input value="${sel.note||""}" oninput="sel.note=this.value"></label>
+ <button onclick="del()">この四角を消す</button>`}
+ document.getElementById("form").innerHTML=f}
+function side2(){const el=document.getElementById("objs");el.innerHTML=objs().map((o,i)=>`<div class="obj ${o===sel?"on":""}" onclick="selI(${i})">${o.id} ${DOC.kinds[o.kind]||o.kind} ${o.text?"「"+o.text.replace(/\n/g,"/")+"」":""}</div>`).join("")}
+function selI(i){sel=objs()[i];draw();side()}
+function del(){const a=objs();a.splice(a.indexOf(sel),1);sel=null;draw();side()}
+function pos(e){const r=cv.getBoundingClientRect();return [Math.round((e.clientX-r.left)*cv.width/r.width),Math.round((e.clientY-r.top)*cv.height/r.height)]}
+cv.onmousedown=e=>{const [x,y]=pos(e);
+ if(sel){const [a,b,c,d]=sel.box;const corners=[[a,b,0,1],[c,b,2,1],[a,d,0,3],[c,d,2,3]];for(const [px,py,ix,iy] of corners)if(Math.abs(px-x)<8&&Math.abs(py-y)<8){drag={mode:"corner",ix,iy};return}}
+ const hit=objs().filter(o=>x>=o.box[0]&&x<=o.box[2]&&y>=o.box[1]&&y<=o.box[3]).sort((p,q)=>(p.box[2]-p.box[0])*(p.box[3]-p.box[1])-(q.box[2]-q.box[0])*(q.box[3]-q.box[1]))[0];
+ if(hit){sel=hit;drag={mode:"move",x,y,box:[...hit.box]};draw();side();return}
+ const o={id:"n"+Date.now()%100000,kind:"caption",box:[x,y,x+1,y+1],visible:"full"};objs().push(o);sel=o;drag={mode:"corner",ix:2,iy:3};draw();side()};
+cv.onmousemove=e=>{if(!drag||!sel)return;const [x,y]=pos(e);if(drag.mode==="move"){const dx=x-drag.x,dy=y-drag.y;sel.box=[drag.box[0]+dx,drag.box[1]+dy,drag.box[2]+dx,drag.box[3]+dy]}else{sel.box[drag.ix]=x;sel.box[drag.iy]=y}draw()};
+window.onmouseup=()=>{if(drag&&sel){const [a,b,c,d]=sel.box;sel.box=[Math.min(a,c),Math.min(b,d),Math.max(a,c),Math.max(b,d)];side()}drag=null};
+function save(){const d={...DOC,status:"ピースさんが直した答え(MASAKIさんの確かめ前)",edited:new Date().toISOString()};const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:"application/json"}));a.download="正解_直した.json";a.click()}
+function loadFile(inp){const r=new FileReader();r.onload=()=>{DOC=JSON.parse(r.result);pick(cur)};r.readAsText(inp.files[0])}
+pick(cur);
+</script></body></html>
